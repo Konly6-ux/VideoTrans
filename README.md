@@ -46,6 +46,58 @@ pip install -r requirements.txt
 python sp.py
 ```
 
+## 📁 重要文件说明
+
+**⚠️ 注意：以下大文件夹不会上传到GitHub仓库中**
+
+### 不包含在仓库中的文件夹：
+
+- **`models/` (约9GB)** - AI模型文件
+  - 包含 Whisper 语音识别模型
+  - 需要首次运行时自动下载
+  - 或手动下载放置到此目录
+
+- **`venv/` (约3GB)** - Python虚拟环境
+  - 需要本地创建：`python -m venv venv`
+  - 激活环境后安装依赖
+
+- **`logs/` (动态大小)** - 运行日志
+  - 程序运行时自动生成
+  - 用于调试和错误排查
+
+### 首次运行设置：
+
+1. **创建必需目录**
+```bash
+mkdir -p models logs tmp
+```
+
+2. **创建虚拟环境**（推荐）
+```bash
+python -m venv venv
+# macOS/Linux
+source venv/bin/activate
+# Windows
+venv\Scripts\activate
+```
+
+3. **安装依赖**
+```bash
+pip install -r requirements.txt
+```
+
+4. **模型自动下载**
+   - 首次使用语音识别时，程序会自动下载对应模型
+   - 推荐使用 `large-v3-turbo` 模型（速度快，精度高）
+   - 模型文件较大（1-3GB），请确保网络稳定
+
+### 为什么不上传这些文件？
+
+- **GitHub文件大小限制**：单个文件不能超过100MB，仓库总大小建议不超过1GB
+- **用户自定义**：不同用户可能需要不同的模型和环境配置
+- **下载效率**：这些大文件通过专门渠道下载更快更稳定
+- **版本控制**：避免大文件影响git操作性能
+
 ## 📋 使用说明
 
 ### 基本使用流程
