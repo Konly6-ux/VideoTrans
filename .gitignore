@@ -166,4 +166,11 @@ Thumbs.db
 # Diretórios específicos do projeto
 videotrans/core/
 videotrans/planner/
-videotrans/util/segments.py
+videotrans/util/segments.pyvenv/
+models/
+logs/
+tmp/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
