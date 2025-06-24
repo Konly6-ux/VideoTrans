@@ -146,7 +146,10 @@ class TransCreate(BaseTask):
             self.shoud_hebing = True
 
         # 最终需要输出的mp4视频
-        self.cfg['targetdir_mp4'] = f"{self.cfg['target_dir']}/{self.cfg['noextname']}.mp4"
+        # 确保名称末尾是.mp4
+        mp4_name = self.cfg['noextname'] if self.cfg['noextname'].endswith('.mp4') else f"{self.cfg['noextname']}.mp4"
+        self.cfg['targetdir_mp4'] = f"{self.cfg['target_dir']}/{mp4_name}"
+        config.logger.info(f"设置输出视频路径: {self.cfg['targetdir_mp4']}")
         self._unlink_size0(self.cfg['targetdir_mp4'])
 
         # 是否需要背景音分离：分离出的原始音频文件
@@ -195,8 +198,20 @@ class TransCreate(BaseTask):
             self.cfg['source_language'], None)
         if source_code:
             self.cfg['source_language_code'] = source_code
-        # 检测字幕原始语言
-        self.cfg['detect_language'] = get_audio_code(show_source=self.cfg['source_language_code']) if self.cfg['source_language_code']!='auto' else 'auto'
+        # 检测字幕原始语言 - 修复语言代码错误
+        if self.cfg['source_language_code'] != 'auto':
+            detect_lang = get_audio_code(show_source=self.cfg['source_language_code'])
+            # 修复常见的语言代码错误
+            if detect_lang in ['ch', 'chi', 'cn']:
+                detect_lang = 'zh'
+            elif detect_lang == 'zh-cn' or detect_lang == 'zh-CN':
+                detect_lang = 'zh'
+            elif detect_lang and len(detect_lang) > 2 and detect_lang.startswith('zh'):
+                detect_lang = 'zh'  # 所有zh开头的都改为zh
+            self.cfg['detect_language'] = detect_lang
+            print(f"🌐 检测语言代码: {self.cfg['source_language_code']} -> {detect_lang}")
+        else:
+            self.cfg['detect_language'] = 'auto'
         # 原始语言一定存在
         self.cfg['source_sub'] = f"{self.cfg['target_dir']}/{self.cfg['source_language_code']}.srt"
         # 原始语言wav
@@ -368,6 +383,12 @@ class TransCreate(BaseTask):
                 msg = f'显存不足，请使用较小模型，比如 tiny/base/small {msg}' if config.defaulelang == 'zh' else f'Insufficient video memory, use a smaller model such as tiny/base/small {msg}'
             elif re.search(r'cudnn', msg, re.I):
                 msg = f'cuDNN错误，请尝试升级显卡驱动，重新安装CUDA12.x和cuDNN9 {msg}' if config.defaulelang == 'zh' else f'cuDNN error, please try upgrading the graphics card driver and reinstalling CUDA12.x and cuDNN9 {msg}'
+            elif re.search(r'没有识别到任何说话声', msg, re.I):
+                import sys
+                if sys.platform == 'darwin':
+                    msg = f'Mac系统上没有检测到语音。可能原因：1.输入文件没有语音 2.Mac系统兼容性问题。请尝试：1.检查输入文件是否有语音 2.使用较小的模型(tiny) 3.确保已安装samplerate库' if config.defaulelang == 'zh' else f'No speech detected on Mac system. Possible reasons: 1.Input file has no speech 2.Mac system compatibility issue. Try: 1.Check if input file has speech 2.Use smaller model(tiny) 3.Make sure samplerate library is installed'
+                else:
+                    msg = f'没有识别到任何说话声，请检查输入文件是否有语音' if config.defaulelang == 'zh' else f'No speech detected, please check if the input file has speech'
             self.hasend = True
             self._signal(text=msg, type='error')
             tools.send_notification(str(e), f'{self.cfg["basename"]}')
@@ -419,7 +440,15 @@ class TransCreate(BaseTask):
                 self.precent = 100
         except Exception as e:
             self.hasend = True
-            self._signal(text=str(e), type='error')
+            error_msg = str(e)
+            config.logger.error(f"配音阶段出错: {error_msg}", exc_info=True)
+            
+            # 详细的错误分析
+            if "target_wav" in error_msg:
+                config.logger.error(f"目标音频文件路径: {self.cfg.get('target_wav', 'None')}")
+                config.logger.error(f"目标音频文件是否存在: {Path(self.cfg.get('target_wav', '')).exists() if self.cfg.get('target_wav') else False}")
+            
+            self._signal(text=f"配音阶段出错: {error_msg}", type='error')
             tools.send_notification(str(e), f'{self.cfg["basename"]}')
             raise
         self.status_text = config.transobj['endtrans']
@@ -450,7 +479,15 @@ class TransCreate(BaseTask):
                 self._tts()
         except Exception as e:
             self.hasend = True
-            self._signal(text=str(e), type='error')
+            error_msg = str(e)
+            config.logger.error(f"配音阶段出错: {error_msg}", exc_info=True)
+            
+            # 详细的错误分析
+            if "target_wav" in error_msg:
+                config.logger.error(f"目标音频文件路径: {self.cfg.get('target_wav', 'None')}")
+                config.logger.error(f"目标音频文件是否存在: {Path(self.cfg.get('target_wav', '')).exists() if self.cfg.get('target_wav') else False}")
+            
+            self._signal(text=f"配音阶段出错: {error_msg}", type='error')
             tools.send_notification(str(e), f'{self.cfg["basename"]}')
             raise
 
@@ -505,7 +542,15 @@ class TransCreate(BaseTask):
                 f.write(srt.strip())
         except Exception as e:
             self.hasend = True
-            self._signal(text=str(e), type='error')
+            error_msg = str(e)
+            config.logger.error(f"配音阶段出错: {error_msg}", exc_info=True)
+            
+            # 详细的错误分析
+            if "target_wav" in error_msg:
+                config.logger.error(f"目标音频文件路径: {self.cfg.get('target_wav', 'None')}")
+                config.logger.error(f"目标音频文件是否存在: {Path(self.cfg.get('target_wav', '')).exists() if self.cfg.get('target_wav') else False}")
+            
+            self._signal(text=f"配音阶段出错: {error_msg}", type='error')
             tools.send_notification(str(e), f'{self.cfg["basename"]}')
             raise
 
@@ -538,7 +583,15 @@ class TransCreate(BaseTask):
             self._join_video_audio_srt()
         except Exception as e:
             self.hasend = True
-            self._signal(text=str(e), type='error')
+            error_msg = str(e)
+            config.logger.error(f"配音阶段出错: {error_msg}", exc_info=True)
+            
+            # 详细的错误分析
+            if "target_wav" in error_msg:
+                config.logger.error(f"目标音频文件路径: {self.cfg.get('target_wav', 'None')}")
+                config.logger.error(f"目标音频文件是否存在: {Path(self.cfg.get('target_wav', '')).exists() if self.cfg.get('target_wav') else False}")
+            
+            self._signal(text=f"配音阶段出错: {error_msg}", type='error')
             tools.send_notification(str(e), f'{self.cfg["basename"]}')
             raise
         self.precent = 100
@@ -570,14 +623,84 @@ class TransCreate(BaseTask):
         try:
             if 'shound_del_name' in self.cfg:
                 Path(self.cfg['shound_del_name']).unlink(missing_ok=True)
+            
             if self.cfg['only_video']:
+                # 获取源文件路径
                 mp4_path = Path(self.cfg['targetdir_mp4'])
-                mp4_path.rename(mp4_path.parent.parent / mp4_path.name)
-                shutil.rmtree(self.cfg['target_dir'],ignore_errors=True)
+                config.logger.info(f"处理完成后的视频文件: {mp4_path}, 是否存在: {mp4_path.exists()}")
+                
+                # 目标路径
+                dest_path = mp4_path.parent.parent / mp4_path.name
+                config.logger.info(f"目标输出路径: {dest_path}")
+                
+                if mp4_path.exists():
+                    # 确保目标目录存在
+                    dest_path.parent.mkdir(parents=True, exist_ok=True)
+                    
+                    # 日志记录源文件信息
+                    file_size = mp4_path.stat().st_size
+                    config.logger.info(f"源视频文件大小: {file_size} 字节")
+                    
+                    # 如果目标文件已存在，先删除
+                    if dest_path.exists():
+                        dest_path.unlink()
+                        config.logger.info(f"已删除已存在的目标文件: {dest_path}")
+                    
+                    # 使用复制而非移动，以增加兼容性
+                    shutil.copy2(mp4_path, dest_path)
+                    config.logger.info(f"已成功复制视频文件到: {dest_path}")
+                    
+                    # 检查复制后的文件
+                    if dest_path.exists():
+                        dest_size = dest_path.stat().st_size
+                        config.logger.info(f"目标视频文件大小: {dest_size} 字节")
+                        
+                        # 验证复制是否成功
+                        if dest_size == file_size:
+                            config.logger.info("视频文件大小验证成功")
+                            # 复制成功后删除源目录
+                            shutil.rmtree(self.cfg['target_dir'], ignore_errors=True)
+                            config.logger.info(f"已删除临时目录: {self.cfg['target_dir']}")
+                        else:
+                            config.logger.error(f"文件大小不匹配! 源: {file_size}, 目标: {dest_size}")
+                    else:
+                        config.logger.error(f"复制后目标文件不存在: {dest_path}")
+                else:
+                    config.logger.error(f"源视频文件不存在: {mp4_path}")
+                    
+                    # 尝试在临时目录中查找任何MP4文件
+                    parent_dir = mp4_path.parent
+                    config.logger.info(f"搜索目录: {parent_dir}")
+                    
+                    if parent_dir.exists():
+                        alt_files = list(parent_dir.glob('*.mp4'))
+                        config.logger.info(f"找到的MP4文件: {alt_files}")
+                        
+                        if alt_files:
+                            alt_file = alt_files[0]
+                            dest_path = mp4_path.parent.parent / alt_file.name
+                            config.logger.info(f"找到替代视频文件: {alt_file} -> {dest_path}")
+                            
+                            if dest_path.exists():
+                                dest_path.unlink()
+                            
+                            shutil.copy2(alt_file, dest_path)
+                            config.logger.info(f"已复制替代文件到: {dest_path}")
+                            
+                            if dest_path.exists():
+                                config.logger.info(f"替代文件复制成功, 大小: {dest_path.stat().st_size} 字节")
+                                shutil.rmtree(self.cfg['target_dir'], ignore_errors=True)
+                            else:
+                                config.logger.error(f"替代文件复制失败")
+                    else:
+                        config.logger.error(f"源目录不存在: {parent_dir}")
+            
+            # 最后进行清理
             Path(self.cfg['shibie_audio']).unlink(missing_ok=True)
-            shutil.rmtree(self.cfg['cache_folder'],ignore_errors=True)
+            shutil.rmtree(self.cfg['cache_folder'], ignore_errors=True)
+            config.logger.info(f"清理完成")
         except Exception as e:
-            config.logger.exception(e, exc_info=True)
+            config.logger.exception(f"处理完成后清理文件时出错: {e}", exc_info=True)
 
 
     # 分离音频 和 novoice.mp4
@@ -706,6 +829,13 @@ class TransCreate(BaseTask):
             uuid=self.uuid,
             inst=self
         )
+        
+        # 检查配音是否成功完成
+        config.logger.info(f"TTS完成，检查目标音频文件: {self.cfg['target_wav']}")
+        if not tools.vail_file(self.cfg['target_wav']):
+            config.logger.error(f"TTS完成但目标音频文件不存在: {self.cfg['target_wav']}")
+            # 尝试合并分段音频
+            self._merge_tts_segments()
         if config.settings.get('save_segment_audio',False):
             outname=self.cfg['target_dir']+f'/segment_audio_{self.cfg["noextname"]}'
             Path(outname).mkdir(parents=True, exist_ok=True)
@@ -964,15 +1094,35 @@ class TransCreate(BaseTask):
 
         # 判断novoice_mp4是否完成
         tools.is_novoice_mp4(self.cfg['novoice_mp4'], self.cfg['noextname'])
+        config.logger.info(f"准备视频合成，无声视频文件: {self.cfg['novoice_mp4']}, 是否存在: {Path(self.cfg['novoice_mp4']).exists()}")
 
         # 需要配音但没有配音文件
         if self.shoud_dubbing and not tools.vail_file(self.cfg['target_wav']):
-            raise Exception(f"{config.transobj['Dubbing']}{config.transobj['anerror']}:{self.cfg['target_wav']}")
+            # 尝试自动修复：查找其他可能的音频文件
+            possible_files = [
+                f"{self.cfg['cache_folder']}/{self.cfg['target_language_code']}.m4a",
+                f"{self.cfg['target_dir']}/{self.cfg['target_language_code']}.m4a",
+                f"{self.cfg['cache_folder']}/target-dubbing.m4a",
+                f"{self.cfg['cache_folder']}/lastend.m4a"
+            ]
+            
+            fixed = False
+            for possible_file in possible_files:
+                if tools.vail_file(possible_file):
+                    config.logger.info(f"找到备用音频文件，自动修复: {possible_file} -> {self.cfg['target_wav']}")
+                    shutil.copy2(possible_file, self.cfg['target_wav'])
+                    fixed = True
+                    break
+            
+            if not fixed:
+                config.logger.error(f"配音文件缺失且无法自动修复: {self.cfg['target_wav']}")
+                raise Exception(f"{config.transobj['Dubbing']}{config.transobj['anerror']}:{self.cfg['target_wav']}")
 
 
         subtitles_file, subtitle_langcode = None, None
         if self.cfg['subtitle_type'] > 0:
             subtitles_file, subtitle_langcode = self._process_subtitles()
+            config.logger.info(f"处理字幕文件: {subtitles_file}, 语言代码: {subtitle_langcode}")
 
         self.precent = 90 if self.precent < 90 else self.precent
         # 添加背景音乐
@@ -988,18 +1138,31 @@ class TransCreate(BaseTask):
         protxt = config.TEMP_DIR + f"/compose{time.time()}.txt"
         threading.Thread(target=self._hebing_pro, args=(protxt,)).start()
 
+        # 确保目标目录存在
+        Path(self.cfg['target_dir']).mkdir(parents=True, exist_ok=True)
+        # 确保目标文件的目录存在
+        Path(self.cfg['targetdir_mp4']).parent.mkdir(parents=True, exist_ok=True)
+        
         # 字幕嵌入时进入视频目录下
-        os.chdir(Path(self.cfg['novoice_mp4']).parent.resolve())
+        video_dir = Path(self.cfg['novoice_mp4']).parent.resolve()
+        os.chdir(video_dir)
+        config.logger.info(f"切换到视频目录: {video_dir}")
+        
         if tools.vail_file(self.cfg['target_wav']):
             shutil.copy2(self.cfg['target_wav'], self.cfg['target_wav_output'])
+            config.logger.info(f"已复制音频文件: {self.cfg['target_wav']} -> {self.cfg['target_wav_output']}")
+        
         try:
             self.status_text = '视频+字幕+配音合并中' if config.defaulelang == 'zh' else 'Video + Subtitles + Dubbing in merge'
+            config.logger.info(f"开始合成视频，输出路径: {self.cfg['targetdir_mp4']}")
+            
             # 有配音有字幕
             if self.cfg['voice_role'] != 'No' and self.cfg['subtitle_type'] > 0:
                 if self.cfg['subtitle_type'] in [1, 3]:
                     self._signal(text=config.transobj['peiyin-yingzimu'])
+                    config.logger.info("使用配音+硬字幕模式")
                     # 需要配音+硬字幕
-                    tools.runffmpeg([
+                    ffmpeg_cmd = [
                         "-y",
                         "-progress",
                         protxt,
@@ -1022,11 +1185,14 @@ class TransCreate(BaseTask):
                         '-preset',
                         config.settings['preset'],
                         Path(self.cfg['targetdir_mp4']).as_posix()
-                    ])
+                    ]
+                    config.logger.info(f"执行ffmpeg命令: {' '.join(ffmpeg_cmd)}")
+                    tools.runffmpeg(ffmpeg_cmd)
                 else:
                     # 配音+软字幕
                     self._signal(text=config.transobj['peiyin-ruanzimu'])
-                    tools.runffmpeg([
+                    config.logger.info("使用配音+软字幕模式")
+                    ffmpeg_cmd = [
                         "-y",
                         "-progress",
                         protxt,
@@ -1049,11 +1215,14 @@ class TransCreate(BaseTask):
                         "-movflags",
                         "+faststart",
                         Path(self.cfg['targetdir_mp4']).as_posix()
-                    ])
+                    ]
+                    config.logger.info(f"执行ffmpeg命令: {' '.join(ffmpeg_cmd)}")
+                    tools.runffmpeg(ffmpeg_cmd)
             elif self.cfg['voice_role'] != 'No':
                 # 有配音无字幕
                 self._signal(text=config.transobj['onlypeiyin'])
-                tools.runffmpeg([
+                config.logger.info("使用仅配音模式")
+                ffmpeg_cmd = [
                     "-y",
                     "-progress",
                     protxt,
@@ -1070,10 +1239,13 @@ class TransCreate(BaseTask):
                     "-movflags",
                     "+faststart",
                     Path(self.cfg['targetdir_mp4']).as_posix()
-                ])
+                ]
+                config.logger.info(f"执行ffmpeg命令: {' '.join(ffmpeg_cmd)}")
+                tools.runffmpeg(ffmpeg_cmd)
             # 硬字幕无配音  原始 wav 合并
             elif self.cfg['subtitle_type'] in [1, 3]:
                 self._signal(text=config.transobj['onlyyingzimu'])
+                config.logger.info("使用仅硬字幕模式")
                 cmd = [
                     "-y",
                     "-progress",
@@ -1084,6 +1256,7 @@ class TransCreate(BaseTask):
                 if tools.vail_file(self.cfg['source_wav']):
                     cmd.append('-i')
                     cmd.append(Path(self.cfg['source_wav']).as_posix())
+                    config.logger.info(f"添加原始音频: {self.cfg['source_wav']}")
 
                 cmd.append('-c:v')
                 cmd.append(f'libx{self.video_codec_num}')
@@ -1103,10 +1276,12 @@ class TransCreate(BaseTask):
                     config.settings['preset'],
                     Path(self.cfg['targetdir_mp4']).as_posix(),
                 ]
+                config.logger.info(f"执行ffmpeg命令: {' '.join(cmd)}")
                 tools.runffmpeg(cmd)
             elif self.cfg['subtitle_type'] in [2, 4]:
                 # 无配音软字幕
                 self._signal(text=config.transobj['onlyruanzimu'])
+                config.logger.info("使用仅软字幕模式")
                 # 原视频
                 cmd = [
                     "-y",
@@ -1119,6 +1294,7 @@ class TransCreate(BaseTask):
                 if tools.vail_file(self.cfg['source_wav']):
                     cmd.append("-i")
                     cmd.append(Path(self.cfg['source_wav']).as_posix())
+                    config.logger.info(f"添加原始音频: {self.cfg['source_wav']}")
                 # 目标字幕流
                 cmd += [
                     "-i",
@@ -1142,11 +1318,30 @@ class TransCreate(BaseTask):
                     config.settings['preset']
                 ]
                 cmd.append(Path(self.cfg['targetdir_mp4']).as_posix())
+                config.logger.info(f"执行ffmpeg命令: {' '.join(cmd)}")
                 tools.runffmpeg(cmd)
+            else:
+                # 如果没有字幕和配音，直接复制原始视频
+                config.logger.info("没有字幕和配音，复制原始无声视频")
+                shutil.copy2(self.cfg['novoice_mp4'], self.cfg['targetdir_mp4'])
+                
+            # 验证输出文件是否存在且大小大于0
+            output_file = Path(self.cfg['targetdir_mp4'])
+            if not output_file.exists():
+                config.logger.error(f"视频文件未生成: {self.cfg['targetdir_mp4']}")
+                raise Exception(f"视频文件未成功生成：{self.cfg['targetdir_mp4']}")
+            elif output_file.stat().st_size == 0:
+                config.logger.error(f"视频文件大小为0: {self.cfg['targetdir_mp4']}")
+                raise Exception(f"视频文件大小为0：{self.cfg['targetdir_mp4']}")
+            else:
+                config.logger.info(f"成功生成视频文件: {self.cfg['targetdir_mp4']}, 大小: {output_file.stat().st_size} 字节")
+                
         except Exception as e:
             msg = f'最后一步字幕配音嵌入时出错:{e}' if config.defaulelang == 'zh' else f'Error in embedding the final step of the subtitle dubbing:{e}'
+            config.logger.error(f"视频合成出错: {str(e)}")
             self._signal(text=msg, type='error')
-            raise Exception(msg)
+            raise
+
         self.precent = 99
         os.chdir(config.ROOT_DIR)
         self._create_txt()
@@ -1191,6 +1386,52 @@ class TransCreate(BaseTask):
                     time.sleep(1)
 
     # 创建说明txt
+
+    def _merge_tts_segments(self):
+        """合并TTS分段音频文件"""
+        try:
+            config.logger.info("尝试合并TTS分段音频...")
+            
+            # 收集所有生成的音频文件
+            audio_files = []
+            for item in self.queue_tts:
+                if tools.vail_file(item['filename']):
+                    audio_files.append(item['filename'])
+            
+            if not audio_files:
+                config.logger.error("没有找到任何TTS生成的音频文件")
+                return False
+            
+            config.logger.info(f"找到 {len(audio_files)} 个音频片段")
+            
+            # 按时间戳排序音频文件
+            audio_files.sort(key=lambda x: Path(x).name)
+            
+            # 使用ffmpeg合并音频
+            concat_txt = self.cfg['cache_folder'] + '/tts_concat.txt'
+            with open(concat_txt, 'w', encoding='utf-8') as f:
+                for audio_file in audio_files:
+                    f.write(f"file '{Path(audio_file).as_posix()}'\n")
+            
+            # 修复：使用AAC编码而不是copy（因为mp3到m4a需要重新编码）
+            tools.runffmpeg([
+                '-y', '-f', 'concat', '-safe', '0', 
+                '-i', concat_txt, 
+                '-c:a', 'aac', '-b:a', '192k',  # 使用AAC编码
+                self.cfg['target_wav']
+            ])
+            
+            if tools.vail_file(self.cfg['target_wav']):
+                config.logger.info(f"成功合并音频文件: {self.cfg['target_wav']}")
+                return True
+            else:
+                config.logger.error("音频合并失败")
+                return False
+                
+        except Exception as e:
+            config.logger.error(f"合并TTS音频时出错: {e}")
+            return False
+
     def _create_txt(self) -> None:
         try:
             # Path(self.cfg['novoice_mp4']).unlink(missing_ok=True)
@@ -1209,10 +1450,6 @@ class TransCreate(BaseTask):
         vocal.wav = 原始视频中分离出的人声音频文件
         instrument.wav = 原始视频中分离出的背景音乐音频文件
 
-
-        如果觉得该项目对你有价值，并希望该项目能一直稳定持续维护，欢迎各位小额赞助，有了一定资金支持，我将能够持续投入更多时间和精力
-        捐助地址：https://github.com/jianchang512/pyvideotrans/issues/80
-
         ====
 
         Here are the descriptions of all possible files that might exist. Depending on the configuration options when executing, some files may not be generated.
@@ -1225,17 +1462,6 @@ class TransCreate(BaseTask):
         shuang.srt = Source language and target language subtitles srt 
         vocal.wav = The vocal audio file separated from the original video
         instrument.wav = The background music audio file separated from the original video
-
-
-        If you feel that this project is valuable to you and hope that it can be maintained consistently, we welcome small sponsorships. With some financial support, I will be able to continue to invest more time and energy
-        Donation address: https://ko-fi.com/jianchang512
-
-
-        ====
-
-        Github: https://github.com/jianchang512/pyvideotrans
-        Docs: https://pvt9.com
-
                         """)
         except:
             pass

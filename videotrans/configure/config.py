@@ -17,7 +17,6 @@ def _get_executable_path():
     if getattr(sys, 'frozen', False):
         # 如果程序是被"冻结"打包的，使用这个路径
         os.environ['TQDM_DISABLE'] = '1'
-        
         return Path(sys.executable).parent.as_posix()
     else:
         return Path(__file__).parent.parent.parent.as_posix()
@@ -26,7 +25,6 @@ SYS_TMP=Path(tempfile.gettempdir()).as_posix()
 
 # 程序根目录
 ROOT_DIR = _get_executable_path()
-
 
 _root_path = Path(ROOT_DIR)
 
@@ -63,31 +61,31 @@ MODELS_DOWNLOAD = {
         "large-v3-turbo": "https://openaipublic.azureedge.net/main/whisper/models/aff26ae408abcba5fbf8813c21e62b0941638c5f6eebfb145be0c9839262a19a/large-v3-turbo.pt",
     },
     "faster": {
-        "tiny": "https://github.com/jianchang512/stt/releases/download/0.0/faster-tiny.7z",
-        "tiny.en": "https://github.com/jianchang512/stt/releases/download/0.0/faster-tiny.en.7z",
-        "base": "https://github.com/jianchang512/stt/releases/download/0.0/faster-base.7z",
-        "base.en": "https://github.com/jianchang512/stt/releases/download/0.0/faster-base.en.7z",
+        "tiny": "https://huggingface.co/spaces/mortimerme/s4/resolve/main/faster-tiny.7z?download=true",
+        "tiny.en": "https://huggingface.co/spaces/mortimerme/s4/resolve/main/faster-tiny.en.7z?download=true",
+        "base": "https://huggingface.co/spaces/mortimerme/s4/resolve/main/faster-base.7z?download=true",
+        "base.en": "https://huggingface.co/spaces/mortimerme/s4/resolve/main/faster-base.en.7z?download=true",
 
-        "small": "https://github.com/jianchang512/stt/releases/download/0.0/faster-small.7z",
-        "small.en": "https://github.com/jianchang512/stt/releases/download/0.0/faster-small.en.7z",
+        "small": "https://huggingface.co/spaces/mortimerme/s4/resolve/main/faster-small.7z?download=true",
+        "small.en": "https://huggingface.co/spaces/mortimerme/s4/resolve/main/faster-small.en.7z?download=true",
 
-        "medium": "https://github.com/jianchang512/stt/releases/download/0.0/faster-medium.7z",
-        "medium.en": "https://github.com/jianchang512/stt/releases/download/0.0/faster-medium.en.7z",
+        "medium": "https://huggingface.co/spaces/mortimerme/s4/resolve/main/faster-medium.7z?download=true",
+        "medium.en": "https://huggingface.co/spaces/mortimerme/s4/resolve/main/faster-medium.en.7z?download=true",
 
         "large-v1": "https://huggingface.co/spaces/mortimerme/s4/resolve/main/faster-large-v1.7z?download=true",
 
-        "large-v2": "https://huggingface.co/spaces/mortimerme/s4/resolve/main/largev2-jieyao-dao-models.7z",
+        "large-v2": "https://huggingface.co/spaces/mortimerme/s4/resolve/main/largev2-jieyao-dao-models.7z?download=true",
 
         "large-v3": "https://huggingface.co/spaces/mortimerme/s4/resolve/main/faster-largev3.7z?download=true",
-        "large-v3-turbo": "https://github.com/jianchang512/stt/releases/download/0.0/faster-large-v3-turbo.7z",
+        "large-v3-turbo": "https://huggingface.co/spaces/mortimerme/s4/resolve/main/faster-large-v3-turbo.7z?download=true",
 
-        "distil-whisper-small.en": "https://github.com/jianchang512/stt/releases/download/0.0/distil-whisper-small.en.7z",
+        "distil-whisper-small.en": "https://huggingface.co/spaces/mortimerme/s4/resolve/main/distil-whisper-small.en.7z?download=true",
 
-        "distil-whisper-medium.en": "https://github.com/jianchang512/stt/releases/download/0.0/distil-whisper-medium.en.7z",
+        "distil-whisper-medium.en": "https://huggingface.co/spaces/mortimerme/s4/resolve/main/distil-whisper-medium.en.7z?download=true",
 
-        "distil-whisper-large-v2": "https://github.com/jianchang512/stt/releases/download/0.0/distil-whisper-large-v2.7z",
+        "distil-whisper-large-v2": "https://huggingface.co/spaces/mortimerme/s4/resolve/main/distil-whisper-large-v2.7z?download=true",
 
-        "distil-whisper-large-v3": "https://github.com/jianchang512/stt/releases/download/0.0/distil-whisper-large-v3.7z"
+        "distil-whisper-large-v3": "https://huggingface.co/spaces/mortimerme/s4/resolve/main/distil-whisper-large-v3.7z?download=true"
     }
 }
 
@@ -132,21 +130,15 @@ if sys.platform == 'win32':
 
 
 os.environ['QT_API'] = 'pyside6'
-os.environ['SOFT_NAME'] = 'pyvideotrans'
+os.environ['SOFT_NAME'] = '初版测试'
 os.environ['MODELSCOPE_CACHE'] = ROOT_DIR + "/models"
 os.environ['HF_HOME'] = ROOT_DIR + "/models"
 os.environ['HF_HUB_DISABLE_SYMLINKS_WARNING'] = 'true'
 
 
 # 语言
-env_lang = os.environ.get('PYVIDEOTRANS_LANG') # 新增：读取环境变量
-if env_lang: # 新增：如果环境变量存在，则使用它
-    defaulelang = env_lang
-else: # 原有逻辑
-    try:
-        defaulelang = locale.getdefaultlocale()[0][:2].lower()
-    except Exception:
-        defaulelang = "zh"
+# 强制设置为中文
+defaulelang = "zh"
 
 if defaulelang=='zh':
     os.environ['HF_ENDPOINT']='https://hf-mirror.com'
@@ -213,6 +205,8 @@ trans_queue = []
 dubb_queue = []
 # 音视频画面对齐
 align_queue = []
+# 音频AI自动对齐队列
+audio_align_queue = []
 # 合成队列
 assemb_queue = []
 
@@ -222,22 +216,37 @@ exec_mode="gui"
 
 # funasr模型
 FUNASR_MODEL=['paraformer-zh','SenseVoiceSmall']
-# 存储下载进度
-FUNASR_DOWNMSG=""
+
+# 新增：高质量影视识别专用模型
+ENHANCED_WHISPER_MODELS = [
+    "large-v3-turbo",      # 最新最快的大模型
+    "large-v3",            # 最高精度
+    "medium.en",           # 英文专用中等模型
+    "small.en",            # 英文专用小模型  
+    "distil-large-v3",     # 蒸馏版大模型，速度更快
+    "distil-medium.en",    # 蒸馏版英文中等模型
+    "whisper-jax-large-v3", # JAX优化版本（如果可用）
+]
+
+# 影视内容识别推荐配置
+MOVIE_OPTIMIZED_MODELS = {
+    "中文影视": ["large-v3", "medium", "paraformer-zh", "SenseVoiceSmall"],
+    "英文影视": ["large-v3-turbo", "distil-large-v3", "medium.en", "distil-medium.en"],
+    "多语言": ["large-v3", "large-v3-turbo", "medium"],
+    "快速处理": ["distil-large-v3", "distil-medium.en", "small", "tiny"]
+}
 
 DEEPGRAM_MODEL=[
-            "nova-3",
-            "whisper-large",
-            "whisper-medium",
-            "whisper-small",
-            "whisper-base",
-            "whisper-tiny",
-            "nova-2-general",
-            "enhanced-2-general",
-            "base-2-general",
-
-        ]
-
+    "nova-3",                # 最新模型，支持多语言
+    "nova-2-general",        # 通用识别
+    "enhanced-2-general",    # 增强版
+    "whisper-large",         # Whisper大模型
+    "whisper-medium",
+    "whisper-small", 
+    "whisper-base",
+    "whisper-tiny",
+    "base-2-general",        # 基础模型
+]
 
 # 支持的视频格式
 VIDEO_EXTS = ["mp4", "mkv", "mpeg", "avi", "mov","mts","webm","ogg","ts"]
@@ -261,7 +270,7 @@ line_roles={}
 
 # 设置默认高级参数值
 def parse_init():
-    _defaulthomedir = (Path.home() / 'Videos/pyvideotrans').as_posix()
+    _defaulthomedir = (Path.home() / 'Videos/初版测试').as_posix()
     try:
         Path(_defaulthomedir).mkdir(parents=True, exist_ok=True)
     except:
@@ -293,9 +302,13 @@ def parse_init():
         "azure_model": "gpt-4.1,gpt-4o,gpt-4o-mini,gpt-4,gpt-4.5-preview,o3-mini,o1,o1-mini",
         "localllm_model": "qwen:7b,moonshot-v1-8k,deepseek-chat",
         "zijiehuoshan_model": "",
-        "model_list": "tiny,tiny.en,base,base.en,small,small.en,medium,medium.en,large-v1,large-v2,large-v3,large-v3-turbo,distil-whisper-small.en,distil-whisper-medium.en,distil-whisper-large-v2,distil-whisper-large-v3",
+        "model_list": "tiny,tiny.en,base,base.en,small,small.en,medium,medium.en,large-v1,large-v2,large-v3,large-v3-turbo,distil-whisper-small.en,distil-whisper-medium.en,distil-whisper-large-v2,distil-whisper-large-v3,distil-large-v3,whisper-jax-large-v3",
         "audio_rate": 3,
-        "video_rate": 20,
+        "video_rate": 1.5,
+        "sync_strategy": "intelligent",
+        "sync_threshold": 0.5,
+        "video_quality_priority": True,
+        "audio_quality_priority": True,
         "video_goback":1,
         "remove_silence": False,
         "remove_srt_silence": False,
@@ -311,7 +324,7 @@ def parse_init():
 
         "overall_maxsecs":15,
 
-        "rephrase":False,
+        # "rephrase" parameter removed (LLM rephrase feature removed)
 
         "voice_silence": 200,
         "interval_split": 10,
@@ -378,7 +391,27 @@ def parse_init():
         "chattts_voice": "11,12,16,2222,4444,6653,7869,9999,5,13,14,1111,3333,4099,5099,5555,8888,6666,7777",
         "google_trans_newadd": "",
         "proxy":"",
-        "refine3":False
+        "refine3":False,
+        "auto_align": False,  # 新增AI自动对齐参数
+        
+        # 影视内容识别优化参数
+        "movie_mode": False,              # 影视模式开关
+        "preserve_timeline": True,        # 保护原始时间轴，防止重新断句
+        "enhanced_vad": True,             # 增强VAD算法
+        "background_music_filter": True,  # 背景音乐过滤
+        "dialogue_detection": True,       # 对话检测优化
+        "noise_reduction_level": 0.3,     # 噪音降低级别 (0-1)
+        "min_dialogue_gap": 500,          # 最小对话间隔(ms)
+        "max_dialogue_length": 30000,     # 最大对话长度(ms)
+        "smart_punctuation": True,        # 智能标点符号
+        "movie_genre": "general",         # 影视类型：general/action/drama/comedy/documentary
+        
+        # AI自动对齐优化参数
+        "min_duration_ratio": 0.833,     # 最小时长保护比例（83.3%，即60秒保持50秒）
+        "max_stretch_ratio": 1.3,        # 最大音频拉伸比例
+        "max_compression_ratio": 1.5,    # 最大音频压缩比例
+        "alignment_quality": "balanced", # 对齐质量：fast/balanced/high
+        "preserve_audio_quality": True   # 保持音频质量
         
     }
     if not os.path.exists(ROOT_DIR + "/videotrans/cfg.json"):        
@@ -428,9 +461,8 @@ Path(TEMP_HOME).mkdir(parents=True, exist_ok=True)
 
 copying=False
 
-# default language 如果 ini中设置了，则直接使用，否则自动判断
-# 首先检查环境变量，然后是 settings['lang']，最后是 locale
-env_lang_override = os.environ.get('PYVIDEOTRANS_LANG')
+# 检查是否有环境变量指定语言
+env_lang_override = os.environ.get('TEST_LANG')
 if env_lang_override:
     defaulelang = env_lang_override
 elif settings['lang']: # 保留从 settings 加载的逻辑，但环境变量优先
@@ -460,7 +492,18 @@ box_lang = _obj['toolbox_lang']
 proxy=settings.get('proxy','')
 #############################################
 # openai  faster-whisper 识别模型
-WHISPER_MODEL_LIST = re.split(r'[,，]', settings['model_list'])
+WHISPER_MODEL_LIST = [
+    "tiny",
+    "base", 
+    "small",
+    "medium",
+    "large-v3",
+    "large-v3-turbo",
+    "distil-whisper/distil-large-v2",
+    "distil-whisper/distil-medium.en",
+    "distil-whisper/distil-small.en",
+    "distil-whisper/distil-large-v3"
+]
 
 ChatTTS_voicelist = re.split(r'[,，]', str(settings['chattts_voice']))
 _chatgpt_model_list = [it.strip() for it in settings['chatgpt_model'].split(',') if it.strip()]
@@ -851,7 +894,7 @@ You are a transcription assistant who efficiently transcribes audio files into t
 
         "ttsapi_url": "",
         "ttsapi_voice_role": "",
-        "ttsapi_extra": "pyvideotrans",
+        "ttsapi_extra": "初版测试",
         "ttsapi_language_boost": "auto",
         "ttsapi_emotion": "happy",
 
@@ -865,7 +908,7 @@ You are a transcription assistant who efficiently transcribes audio files into t
         "gptsovits_url": "",
         "gptsovits_role": "",
         "gptsovits_isv2": True,
-        "gptsovits_extra": "pyvideotrans",
+        "gptsovits_extra": "初版测试",
 
         "cosyvoice_url": "",
         "cosyvoice_role": "",
@@ -952,3 +995,6 @@ if Path(ROOT_DIR+f'/videotrans/{gemini_recogn_txt}').exists():
 ELEVENLABS_CLONE=['zh','en','fr','de','hi','pt','es','ja','ko','ar','ru','id','it','tr','pl','sv','ms','uk','cs','tl']
 
 codec_cache={}
+
+# 添加精简模式标记
+is_lite_mode = False

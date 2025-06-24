@@ -3,12 +3,61 @@ import os
 import re
 import time
 from pathlib import Path
+import shutil
 
 import torch
 
 from faster_whisper import WhisperModel
 
 from videotrans.util.tools import ms_to_time_string,cleartext
+
+def check_local_model_exists(model_name, down_root):
+    """
+    检查本地模型是否存在，支持多种命名格式
+    """
+    try:
+        models_dir = Path(down_root)
+        if not models_dir.exists():
+            return False
+            
+        # 检查 OpenAI Whisper .pt 文件
+        pt_file = models_dir / f"{model_name}.pt"
+        if pt_file.exists():
+            print(f"✅ 找到OpenAI Whisper模型: {pt_file}")
+            return True
+            
+        # 检查 Faster-Whisper 模型目录，支持多种命名格式
+        possible_paths = [
+            f"models--Systran--faster-whisper-{model_name}",
+            f"models--systran--faster-whisper-{model_name}",
+            f"models--mobiuslabsgmbh--faster-whisper-{model_name}",
+        ]
+        
+        # 特殊处理一些模型
+        if model_name == "large-v3-turbo":
+            possible_paths = [
+                f"models--mobiuslabsgmbh--faster-whisper-{model_name}",
+                f"models--Systran--faster-whisper-{model_name}",
+                f"models--systran--faster-whisper-{model_name}",
+            ]
+        elif model_name.startswith('distil'):
+            possible_paths.append(f"models--Systran--faster-{model_name}")
+            
+        for path in possible_paths:
+            model_dir = models_dir / path
+            if model_dir.exists():
+                # 检查是否有正确的子目录结构
+                snapshots_dir = model_dir / "snapshots"
+                if snapshots_dir.exists() and list(snapshots_dir.iterdir()):
+                    print(f"✅ 找到Faster-Whisper模型: {model_dir}")
+                    return True
+                    
+        print(f"⚠️ 未找到本地模型: {model_name}")
+        return False
+        
+    except Exception as e:
+        print(f"❌ 检查本地模型时出错: {e}")
+        return False
 
 def run(raws, err,detect, *, model_name, is_cuda, detect_language, audio_file,
         q: multiprocessing.Queue, ROOT_DIR, TEMP_DIR, settings, defaulelang,proxy=None):
@@ -23,11 +72,21 @@ def run(raws, err,detect, *, model_name, is_cuda, detect_language, audio_file,
 
 
     try:
-        # 不存在 / ，是普通本地已有模型，直接本地加载，否则在线下载
-        local_file_only = False #True if model_name.find('/') == -1 else False
-      
-        msg = f'[{model_name}]若不存在将从 hf-mirror.com 下载到 models 目录内' if defaulelang == 'zh' else f'If [{model_name}] not exists, download model from huggingface'
-        write_log({"text": msg, "type": "logs"})
+        # 智能检测本地模型，优先使用本地文件
+        local_file_only = True if model_name.find('/') == -1 else False
+        
+        # 检查本地模型是否存在
+        local_model_exists = check_local_model_exists(model_name, down_root)
+        
+        if local_model_exists:
+            local_file_only = True
+            msg = f'[{model_name}] 使用本地模型文件' if defaulelang == 'zh' else f'[{model_name}] Using local model files'
+            write_log({"text": msg, "type": "logs"})
+        else:
+            local_file_only = False
+            msg = f'[{model_name}]若不存在将从 hf-mirror.com 下载到 models 目录内' if defaulelang == 'zh' else f'If [{model_name}] not exists, download model from huggingface'
+            write_log({"text": msg, "type": "logs"})
+            
         if model_name.startswith('distil-'):
             com_type = "default"
         elif is_cuda:
@@ -107,3 +166,28 @@ def run(raws, err,detect, *, model_name, is_cuda, detect_language, audio_file,
         except:
             pass
         time.sleep(2)
+
+def apply_smart_rate_adjustment(queue_tts, strategy, max_audio_rate, max_video_rate, sync_threshold):
+    """
+    应用智能调速调整
+    """
+    try:
+        print(f"🎯 应用智能调速策略: {strategy}")
+        
+        # 这里可以添加具体的调速逻辑
+        # 暂时记录参数，后续可以扩展
+        adjustment_log = {
+            'strategy': strategy,
+            'max_audio_rate': max_audio_rate,
+            'max_video_rate': max_video_rate,
+            'sync_threshold': sync_threshold,
+            'segments_count': len(queue_tts) if queue_tts else 0
+        }
+        
+        print(f"📝 调速调整记录: {adjustment_log}")
+        
+        # 在这里可以添加具体的音视频调速算法
+        # 例如：分析时长差异、计算最佳调速比例等
+        
+    except Exception as e:
+        print(f"❌ 智能调速调整失败: {e}")

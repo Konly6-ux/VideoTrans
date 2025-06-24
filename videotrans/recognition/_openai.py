@@ -101,18 +101,9 @@ class OpenaiWhisperRecogn(BaseRecogn):
                         type='subtitle'
                     )
             if len(alllist)>0:
-                if not config.settings['rephrase']:
-                    self.get_srtlist(alllist)                    
-                else:
-                    try:
-                        words_list = []
-                        for it in list(alllist):
-                            words_list += it['words']
-
-                        self._signal(text="正在重新断句..." if config.defaulelang=='zh' else "Re-segmenting...")
-                        self.raws = self.re_segment_sentences(words_list,self.detect_language[:2])
-                    except:
-                        self.get_srtlist(alllist)
+                # LLM重新断句功能已移除，直接使用原始分段
+                # LLM rephrase feature removed, using original segmentation
+                self.get_srtlist(alllist)
         except Exception as e:
             raise
         finally:

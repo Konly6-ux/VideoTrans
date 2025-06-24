@@ -1,3 +1,111 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# PyInstaller
+*.manifest
+*.spec
+
+# Installer logs
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+.hypothesis/
+.pytest_cache/
+
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Project specific
+tmp/
+logs/*.log
+models/*.pt
+models/models--*/
+*.tmp
+*.temp
+
+# Configuration
+params.json
+set.ini
+
+# API data
+apidata/
+voice_list.json
+azure_voice_list.json
+
+# Test files
+test.json
+testcuda.py
+
+# Build files
+*.exe
+*.msi
+
+# Cache directories
+.cache/
+__pycache__/
+*.pyc
+
+# Large model files
+*.bin
+*.safetensors
+*.onnx
+
+# Temporary processing files
+*.wav.tmp
+*.mp4.tmp
+*.srt.tmp
+
 *.log
 *.srt
 .git

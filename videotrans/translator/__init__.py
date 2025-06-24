@@ -440,7 +440,7 @@ LANG_CODE = {
 }
 
 
-# 根据界面显示的语言名称，比如“简体中文、English” 获取语言代码，比如 zh-cn en 等, 如果是cli，则直接是语言代码
+# 根据界面显示的语言名称，比如"简体中文、English" 获取语言代码，比如 zh-cn en 等, 如果是cli，则直接是语言代码
 def get_code(*, show_text=None):
     if not show_text or show_text in ['-']:
         return None
@@ -507,119 +507,83 @@ def is_allow_translate(*, translate_type=None, show_target=None, only_key=False,
     if translate_type == CHATGPT_INDEX and not config.params['chatgpt_key']:
         if return_str:
             return "Please configure the api and key information of the OpenAI ChatGPT channel first."
-        from videotrans.winform import chatgpt
-        chatgpt.openwin()
         return False
     if translate_type == GLM4FLASH_INDEX and not config.params['zhipu_key']:
         if return_str:
             return "请在菜单-GLM-4-flash/Qwen2.5-7b中填写智谱AI的api key"
-        from videotrans.winform import freeai
-        freeai.openwin()
         return False
     if translate_type == QWEN257B_INDEX and not config.params['guiji_key']:
         if return_str:
             return "请在菜单-GLM-4-flash/Qwen2.5-7b中填写硅基流动的api key"
-        from videotrans.winform import freeai
-        freeai.openwin()
         return False
     if translate_type == AI302_INDEX and not config.params['ai302_key']:
         if return_str:
             return "Please configure the api and key information of the 302.AI channel first."
-        from videotrans.winform import ai302
-        ai302.openwin()
         return False
     if translate_type == CLAUDE_INDEX and not config.params['claude_key']:
         if return_str:
             return "Please configure the api and key information of the Claude API channel first."
-        from videotrans.winform import claude
-        claude.openwin()
         return False
     if translate_type == TRANSAPI_INDEX and not config.params['trans_api_url']:
         if return_str:
             return "Please configure the api and key information of the Trans_API channel first."
-        from videotrans.winform import  transapi
-        transapi.openwin()
         return False
 
     if translate_type == LOCALLLM_INDEX and not config.params['localllm_api']:
         if return_str:
             return "Please configure the api and key information of the LocalLLM channel first."
-        from videotrans.winform import  localllm
-        localllm.openwin()
         return False
     if translate_type == ZIJIE_INDEX and (
             not config.params['zijiehuoshan_model'].strip() or not config.params['zijiehuoshan_key'].strip()):
         if return_str:
             return "Please configure the api and key information of the ZiJie channel first."
-        from videotrans.winform import zijiehuoshan
-        zijiehuoshan.openwin()
         return False
 
     if translate_type == GEMINI_INDEX and not config.params['gemini_key']:
         if return_str:
             return "Please configure the api and key information of the Gemini channel first."
-        from videotrans.winform import gemini
-        gemini.openwin()
         return False
     if translate_type == AZUREGPT_INDEX and (
             not config.params['azure_key'] or not config.params['azure_api']):
         if return_str:
             return "Please configure the api and key information of the Azure GPT channel first."
-        from videotrans.winform import azure
-        azure.openwin()
         return False
 
     if translate_type == BAIDU_INDEX and (
             not config.params["baidu_appid"] or not config.params["baidu_miyue"]):
         if return_str:
             return "Please configure the api and key information of the Baidu channel first."
-        from videotrans.winform import baidu
-        baidu.openwin()
         return False
     if translate_type == TENCENT_INDEX and (
             not config.params["tencent_SecretId"] or not config.params["tencent_SecretKey"]):
         if return_str:
             return "Please configure the appid and key information of the Tencent channel first."
-        from videotrans.winform import tencent
-        tencent.openwin()
         return False
     if translate_type == ALI_INDEX and (
             not config.params["ali_id"] or not config.params["ali_key"]):
         if return_str:
             return "Please configure the appid and key information of the Alibaba translate channel first."
-        from videotrans.winform import ali
-        ali.openwin()
         return False
     if translate_type == DEEPL_INDEX and not config.params["deepl_authkey"]:
         if return_str:
             return "Please configure the api and key information of the DeepL channel first."
-        from videotrans.winform import deepL
-        deepL.openwin()
         return False
     if translate_type == DEEPLX_INDEX and not config.params["deeplx_address"]:
         if return_str:
             return "Please configure the api and key information of the DeepLx channel first."
-        from videotrans.winform import deepLX
-        deepLX.openwin()
         return False
     if translate_type == LIBRE_INDEX and not config.params["libre_address"]:
         if return_str:
             return "Please configure the api and key information of the LibreTranslate channel first."
-        from videotrans.winform import libre
-        libre.openwin()
         return False
 
     if translate_type == TRANSAPI_INDEX and not config.params["trans_api_url"]:
         if return_str:
             return "Please configure the api and key information of the TransAPI channel first."
-        from videotrans.winform import transapi
-        transapi.openwin()
         return False
     if translate_type == OTT_INDEX and not config.params["ott_address"]:
         if return_str:
             return "Please configure the api and key information of the OTT channel first."
-        from videotrans.winform import  ott
-        ott.openwin()
         return False
     # 如果只需要判断是否填写了 api key 等信息，到此返回
     if only_key:
@@ -646,9 +610,12 @@ def is_allow_translate(*, translate_type=None, show_target=None, only_key=False,
         if target_list[index].lower() == 'no':
             if return_str:
                 return config.transobj['deepl_nosupport'] + f':{show_target}'
-            from PySide6.QtWidgets import QMessageBox
-            QMessageBox.critical(win, config.transobj['anerror'],
-                                 config.transobj['deepl_nosupport'] + f':{show_target}')
+            try:
+                from PySide6.QtWidgets import QMessageBox
+                QMessageBox.critical(win, config.transobj['anerror'],
+                                     config.transobj['deepl_nosupport'] + f':{show_target}')
+            except ImportError:
+                print("PySide6不可用，跳过弹窗")
             return False
     return True
 
@@ -656,8 +623,31 @@ def is_allow_translate(*, translate_type=None, show_target=None, only_key=False,
 # 获取用于进行语音识别的预设语言，比如语音是英文发音、中文发音
 # 根据 原语言进行判断,基本等同于google，但只保留_之前的部分
 def get_audio_code(*, show_source=None):
-    source_list = LANG_CODE[show_source] if show_source in LANG_CODE else LANG_CODE[config.rev_langlist[show_source]]
-    return source_list[0]
+    if not show_source:
+        return 'auto'
+    try:
+        # 修复中文语言代码问题
+        if show_source == '中文':
+            return 'zh'
+        elif show_source == 'Chinese' or show_source == 'Simplified Chinese':
+            return 'zh'
+        elif show_source == 'ch' or show_source == 'chi':  # 修复ch和chi错误代码
+            return 'zh'
+        elif show_source == 'zh-cn' or show_source == 'zh-CN':
+            return 'zh'
+        
+        if show_source in LANG_CODE:
+            source_list = LANG_CODE[show_source]
+        elif hasattr(config, 'rev_langlist') and config.rev_langlist and show_source in config.rev_langlist:
+            source_list = LANG_CODE[config.rev_langlist[show_source]]
+        else:
+            # 如果找不到对应的语言代码，返回默认值
+            print(f"⚠️ 未找到语言代码: {show_source}，使用默认值 zh")
+            return 'zh'  # 默认中文而不是auto
+        return source_list[1]  # 返回音频代码索引
+    except (KeyError, IndexError, TypeError) as e:
+        print(f"❌ 获取音频代码时出错: {e}，show_source: {show_source}，使用默认值 zh")
+        return 'zh'  # 默认中文而不是auto
 
 
 # 获取嵌入软字幕的3位字母语言代码，根据目标语言确定
@@ -677,12 +667,16 @@ def run(*, translate_type=None,
         source_code=None,
         target_code=None,
         uuid=None) -> Union[List, str, None]:
-    translate_type=int(translate_type)
+    # 添加类型检查和默认值
+    if translate_type is None:
+        translate_type = GOOGLE_INDEX
+    translate_type = int(translate_type)
+    
     # ai渠道下，target_language是语言名称
     # 其他渠道下是语言代码
     # source_code是原语言代码
-    target_language_name=target_code
-    if translate_type in [GEMINI_INDEX, AZUREGPT_INDEX,CHATGPT_INDEX,AI302_INDEX,LOCALLLM_INDEX,ZIJIE_INDEX,CLAUDE_INDEX]:
+    target_language_name = target_code
+    if translate_type in [GEMINI_INDEX, AZUREGPT_INDEX, CHATGPT_INDEX, AI302_INDEX, LOCALLLM_INDEX, ZIJIE_INDEX, CLAUDE_INDEX]:
         _, target_language_name = get_source_target_code(show_target=target_code, translate_type=translate_type)
     kwargs = {
         "text_list": text_list,

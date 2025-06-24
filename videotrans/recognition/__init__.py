@@ -22,6 +22,7 @@ GEMINI_SPEECH = 9
 Faster_Whisper_XXL = 10
 AI_302 = 11
 ElevenLabs = 12
+ENHANCED_MOVIE = 13
 
 RECOGN_NAME_LIST = [
     'faster-whisper(本地)' if config.defaulelang == 'zh' else 'Faster-whisper',
@@ -36,7 +37,8 @@ RECOGN_NAME_LIST = [
     "Gemini大模型识别" if config.defaulelang == 'zh' else "Gemini AI",
     "Faster-Whisper-XXL.exe",
     "302.AI",
-    "ElevenLabs.io"
+    "ElevenLabs.io",
+    "增强影视识别(本地)" if config.defaulelang == 'zh' else "Enhanced Movie Recognition"
 ]
 
 
@@ -70,31 +72,61 @@ def check_model_name(recogn_type=FASTER_WHISPER, name='',source_language_isLast=
     if recogn_type == OPENAI_WHISPER:
         if name.startswith('distil'):
             return 'distil 开头的模型只可用于 faster-whisper本地模式' if config.defaulelang=='zh' else 'distil-* only use when faster-whisper'
-        # 不存在，需下载
-        #if not Path(config.ROOT_DIR + f"/models/{name}.pt").exists():
-        #    return 'download'
-        return True
-    model_path=f'models--Systran--faster-whisper-{name}'
-    if name=='large-v3-turbo':
-        model_path = f'models--mobiuslabsgmbh--faster-whisper-{name}'
-    elif name.startswith('distil'):
-        model_path = f'models--Systran--faster-{name}'
-    
-    file=f'{config.ROOT_DIR}/models/{model_path}'
-    print(file)
-    if recogn_type==Faster_Whisper_XXL:
-        PATH_DIR=Path(config.settings.get('Faster_Whisper_XXL','')).parent.as_posix()+f'/.cache/hub/{model_path}'
-        print(PATH_DIR)
-        if Path(file).exists() or Path(PATH_DIR).exists():
-            if Path(file).exists() and not Path(PATH_DIR).exists():
-                import threading
-                threading.Thread(target=move_model_toxxl,args=(file,PATH_DIR)).start()
+        # 检查 .pt 文件是否存在
+        pt_file = Path(config.ROOT_DIR + f"/models/{name}.pt")
+        if pt_file.exists():
+            print(f"✅ 找到OpenAI Whisper模型: {pt_file}")
             return True
-        
+        else:
+            print(f"⚠️ OpenAI Whisper模型不存在: {pt_file}")
+            return 'download'
+
+    # Faster-Whisper模型检测，支持多种命名格式
+    possible_paths = [
+        f'models--Systran--faster-whisper-{name}',
+        f'models--systran--faster-whisper-{name}',
+        f'models--mobiuslabsgmbh--faster-whisper-{name}',
+    ]
     
-    #if not Path(file).exists():
-    #    return 'download'
-    return True
+    if name=='large-v3-turbo':
+        possible_paths = [
+            f'models--mobiuslabsgmbh--faster-whisper-{name}',
+            f'models--Systran--faster-whisper-{name}',
+            f'models--systran--faster-whisper-{name}',
+        ]
+    elif name.startswith('distil'):
+        possible_paths.append(f'models--Systran--faster-{name}')
+    
+    # 检查所有可能的路径
+    model_found = False
+    model_path = None
+    for path in possible_paths:
+        file_path = f'{config.ROOT_DIR}/models/{path}'
+        if Path(file_path).exists():
+            # 检查是否有正确的子目录结构
+            snapshots_dir = Path(file_path) / "snapshots"
+            if snapshots_dir.exists() and list(snapshots_dir.iterdir()):
+                model_found = True
+                model_path = file_path
+                print(f"✅ 找到Faster-Whisper模型: {file_path}")
+                break
+    
+    if recogn_type==Faster_Whisper_XXL:
+        if model_found:
+            PATH_DIR=Path(config.settings.get('Faster_Whisper_XXL','')).parent.as_posix()+f'/.cache/hub/{Path(model_path).name}'
+            print(PATH_DIR)
+            if not Path(PATH_DIR).exists():
+                import threading
+                threading.Thread(target=move_model_toxxl,args=(model_path,PATH_DIR)).start()
+            return True
+        else:
+            return 'download'
+    
+    if model_found:
+        return True
+    else:
+        print(f"⚠️ 未找到Faster-Whisper模型: {name}")
+        return 'download'
 
 
 
@@ -204,7 +236,7 @@ def run(*,
         from ._openairecognapi import OpenaiAPIRecogn
         return OpenaiAPIRecogn(**kwargs).run()
     if recogn_type==FUNASR_CN:
-        from videotrans.recognition._funasr import FunasrRecogn
+        from ._funasr import FunasrRecogn
         return FunasrRecogn(**kwargs).run()
     if recogn_type==Deepgram:
         from ._deepgram import DeepgramRecogn
@@ -219,6 +251,10 @@ def run(*,
     if recogn_type==ElevenLabs:
         from ._elevenlabs import ElevenLabsRecogn
         return ElevenLabsRecogn(**kwargs).run()
+    
+    if recogn_type==ENHANCED_MOVIE:
+        from ._enhanced import EnhancedMovieRecogn
+        return EnhancedMovieRecogn(**kwargs).run()
 
     if split_type == 'avg':
         from ._average import FasterAvg
@@ -226,3 +262,165 @@ def run(*,
 
     from ._overall import FasterAll
     return FasterAll(**kwargs).run()
+
+def run_recogn(*, recogn_type=0, split_type="all", uuid=None, model_name="large-v3", audio_file="", detect_language="auto", cache_folder="", is_cuda=None, subtitle_type=0, inst=None, target_code=None):
+    """
+    执行语音识别，带有Mac系统兼容性优化
+    """
+    import sys
+    import platform
+    
+    # Mac系统特殊处理
+    if platform.system() == 'Darwin':
+        print("🍎 检测到Mac系统，启用兼容性优化...")
+        
+        # 强制使用较小模型以避免兼容性问题
+        if model_name in ['large-v3', 'large-v2', 'large']:
+            print(f"⚠️ Mac系统建议使用较小模型，当前: {model_name}")
+            # 不强制更改，但给出警告
+            
+        # 设置Mac系统的特殊参数
+        import os
+        os.environ['PYTORCH_ENABLE_MPS_FALLBACK'] = '1'
+        os.environ['TOKENIZERS_PARALLELISM'] = 'false'
+        
+        # 检查是否安装了必要的依赖
+        try:
+            import soundfile
+            print("✅ soundfile 库已安装")
+        except ImportError:
+            print("⚠️ 建议安装 soundfile 库: pip install soundfile")
+            
+        try:
+            import librosa
+            print("✅ librosa 库已安装")
+        except ImportError:
+            print("⚠️ 建议安装 librosa 库: pip install librosa")
+
+    # 检查音频文件
+    if not os.path.exists(audio_file):
+        raise Exception(f"音频文件不存在: {audio_file}")
+    
+    # 检查音频文件大小
+    file_size = os.path.getsize(audio_file)
+    if file_size < 1024:  # 小于1KB
+        raise Exception(f"音频文件太小或损坏: {audio_file} ({file_size} bytes)")
+    
+    print(f"🎵 音频文件检查通过: {audio_file} ({file_size} bytes)")
+    
+    # 音频预处理 - Mac系统特殊处理
+    if platform.system() == 'Darwin':
+        processed_audio = preprocess_audio_for_mac(audio_file, cache_folder)
+        if processed_audio and processed_audio != audio_file:
+            audio_file = processed_audio
+            print(f"🔧 Mac系统音频预处理完成: {audio_file}")
+    
+    # 根据识别类型选择不同的识别器
+    try:
+        if recogn_type == FASTER_WHISPER:
+            print("🚀 使用 Faster Whisper 识别")
+            return FasterAll(
+                recogn_type=recogn_type,
+                split_type=split_type,
+                uuid=uuid,
+                model_name=model_name,
+                audio_file=audio_file,
+                detect_language=detect_language,
+                cache_folder=cache_folder,
+                is_cuda=is_cuda,
+                subtitle_type=subtitle_type,
+                inst=inst
+            ).run()
+        elif recogn_type == OPENAI_WHISPER:
+            print("🔊 使用 OpenAI Whisper 识别")
+            return OpenaiWhisperRecogn(
+                recogn_type=recogn_type,
+                split_type=split_type,
+                uuid=uuid,
+                model_name=model_name,
+                audio_file=audio_file,
+                detect_language=detect_language,
+                cache_folder=cache_folder,
+                is_cuda=is_cuda,
+                subtitle_type=subtitle_type,
+                inst=inst
+            ).run()
+        else:
+            # 默认使用 Faster Whisper
+            print("🔄 使用默认 Faster Whisper 识别")
+            return FasterAll(
+                recogn_type=recogn_type,
+                split_type=split_type,
+                uuid=uuid,
+                model_name=model_name,
+                audio_file=audio_file,
+                detect_language=detect_language,
+                cache_folder=cache_folder,
+                is_cuda=is_cuda,
+                subtitle_type=subtitle_type,
+                inst=inst
+            ).run()
+    except Exception as e:
+        print(f"❌ 识别失败: {e}")
+        
+        # Mac系统的回退策略
+        if platform.system() == 'Darwin':
+            print("🍎 Mac系统回退策略: 尝试使用tiny模型...")
+            try:
+                return FasterAll(
+                    recogn_type=FASTER_WHISPER,
+                    split_type=split_type,
+                    uuid=uuid,
+                    model_name="tiny",  # 强制使用tiny模型
+                    audio_file=audio_file,
+                    detect_language=detect_language,
+                    cache_folder=cache_folder,
+                    is_cuda=False,  # 禁用CUDA
+                    subtitle_type=subtitle_type,
+                    inst=inst
+                ).run()
+            except Exception as e2:
+                print(f"❌ 回退策略也失败: {e2}")
+                raise e2
+        else:
+            raise e
+
+def preprocess_audio_for_mac(audio_file, cache_folder):
+    """
+    Mac系统音频预处理
+    """
+    try:
+        import subprocess
+        import tempfile
+        from pathlib import Path
+        
+        # 创建临时处理文件
+        temp_audio = Path(cache_folder) / f"mac_processed_{Path(audio_file).name}"
+        
+        # 使用ffmpeg进行音频预处理，针对Mac系统优化
+        cmd = [
+            'ffmpeg', '-y', '-i', audio_file,
+            '-ar', '16000',  # 统一采样率
+            '-ac', '1',      # 单声道
+            '-c:a', 'pcm_s16le',  # 16位PCM编码
+            '-af', 'volume=2.0,highpass=f=80,lowpass=f=8000',  # 音频滤镜：增强音量，过滤噪音
+            str(temp_audio)
+        ]
+        
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+        
+        if result.returncode == 0 and temp_audio.exists():
+            file_size = temp_audio.stat().st_size
+            if file_size > 1024:  # 确保处理后的文件有效
+                print(f"✅ Mac音频预处理成功: {temp_audio} ({file_size} bytes)")
+                return str(temp_audio)
+            else:
+                print(f"⚠️ 预处理后文件太小: {file_size} bytes")
+        else:
+            print(f"⚠️ 音频预处理失败: {result.stderr}")
+            
+    except Exception as e:
+        print(f"⚠️ 音频预处理出错: {e}")
+    
+    # 预处理失败，返回原文件
+    return audio_file
