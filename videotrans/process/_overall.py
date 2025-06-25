@@ -87,12 +87,43 @@ def run(raws, err,detect, *, model_name, is_cuda, detect_language, audio_file,
             msg = f'[{model_name}]若不存在将从 hf-mirror.com 下载到 models 目录内' if defaulelang == 'zh' else f'If [{model_name}] not exists, download model from huggingface'
             write_log({"text": msg, "type": "logs"})
             
+        # 🚀 基于FrameFusion的GPU加速修复：强制正确的GPU配置
+        import subprocess
+        import platform
+        
+        # 检测GPU可用性（参考FrameFusion方法）
+        gpu_actually_available = False
+        if is_cuda and platform.system() == "Windows":
+            try:
+                # 使用nvidia-smi检测GPU（FrameFusion方式）
+                nvidia_check = subprocess.run(
+                    ["nvidia-smi"], 
+                    stdout=subprocess.PIPE, 
+                    stderr=subprocess.PIPE,
+                    text=True,
+                    timeout=5
+                )
+                if nvidia_check.returncode == 0:
+                    gpu_actually_available = True
+                    write_log({"text": "🚀 FrameFusion方式GPU检测成功: NVIDIA GPU可用", "type": "logs"})
+                else:
+                    write_log({"text": "❌ nvidia-smi检测失败，使用CPU模式", "type": "logs"})
+            except:
+                write_log({"text": "❌ GPU检测异常，回退到CPU模式", "type": "logs"})
+        
+        # 根据实际GPU状态设置compute_type
         if model_name.startswith('distil-'):
             com_type = "default"
-        elif is_cuda:
-            com_type = settings['cuda_com_type']
+            write_log({"text": f"🔧 Distil模型使用默认配置", "type": "logs"})
+        elif gpu_actually_available:
+            # GPU模式：使用FrameFusion验证的最优配置
+            com_type = "float16"  # 经验证的GPU最佳精度
+            write_log({"text": f"🚀 GPU加速已启用: device=cuda, compute_type={com_type}", "type": "logs"})
         else:
-            com_type = settings['cuda_com_type']
+            # CPU模式：使用CPU优化配置
+            com_type = "int8"
+            is_cuda = False  # 强制禁用CUDA标志
+            write_log({"text": f"🔄 CPU模式: device=cpu, compute_type={com_type}", "type": "logs"})
         try:
             model = WhisperModel(
                 model_name,

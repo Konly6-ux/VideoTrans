@@ -15,7 +15,7 @@ from PySide6.QtGui import QFont, QIcon, QDragEnterEvent, QDropEvent, QGuiApplica
 from PySide6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
     QLabel, QPushButton, QComboBox, QProgressBar, QTextEdit, QFileDialog,
-    QMessageBox, QGroupBox, QCheckBox, QFrame, QSplitter
+    QMessageBox, QGroupBox, QCheckBox, QFrame, QSplitter, QRadioButton, QButtonGroup
 )
 
 # 导入模型定义
@@ -326,6 +326,265 @@ class ModelManager:
             self.local_models = []
 
 
+class MultiTaskProcessingThread(QThread):
+    """多任务处理线程，支持单文件和批量处理"""
+    progress_updated = Signal(str)  # 状态文本
+    task_finished = Signal(str, bool, str)  # 任务名称, 是否成功, 结果消息
+    all_finished = Signal(bool, str)  # 所有任务完成, 是否成功, 总结消息
+    
+    def __init__(self, tasks: List[Dict], output_dir: str, settings: dict):
+        super().__init__()
+        self.tasks = tasks  # 任务列表
+        self.output_dir = output_dir
+        self.settings = settings
+        self.should_stop = False
+        self.current_processor = None
+        self.completed_tasks = 0
+        self.failed_tasks = 0
+    
+    def stop(self):
+        self.should_stop = True
+        try:
+            from videotrans.configure import config
+            config.exit_soft = True
+            if self.current_processor:
+                self.current_processor.hasend = True
+        except:
+            pass
+    
+    def run(self):
+        """处理所有任务"""
+        try:
+            from videotrans.configure import config
+            from videotrans.task.trans_create import TransCreate
+            from videotrans.task.job import start_thread
+            from videotrans.util import tools
+            from videotrans import recognition, translator, tts
+            import uuid
+            from pathlib import Path
+            
+            self.progress_updated.emit(f"🚀 开始处理 {len(self.tasks)} 个任务...")
+            
+            # 启动后台处理线程
+            try:
+                start_thread()
+                self.progress_updated.emit("✅ 后台处理线程已启动")
+            except Exception as e:
+                self.progress_updated.emit(f"⚠️ 后台线程启动警告: {str(e)}")
+            
+            total_tasks = len(self.tasks)
+            
+            for i, task in enumerate(self.tasks, 1):
+                if self.should_stop:
+                    self.progress_updated.emit("🛑 用户停止处理")
+                    break
+                
+                task_name = task['name']
+                video_path = task['video_path']
+                subtitle_path = task.get('subtitle_path')
+                
+                self.progress_updated.emit(f"📋 [{i}/{total_tasks}] 开始处理: {task_name}")
+                
+                try:
+                    # 创建任务专用输出目录
+                    task_output_path = Path(self.output_dir) / task_name
+                    task_output_path.mkdir(parents=True, exist_ok=True)
+                    
+                    # 重置处理状态
+                    config.exit_soft = False
+                    config.current_status = 'ing'
+                    
+                    # 创建处理配置
+                    cfg = self._create_task_config(video_path, subtitle_path, task_output_path)
+                    
+                    # 创建视频对象
+                    video_obj = self._create_video_object(video_path, task_output_path)
+                    
+                    # 创建处理实例
+                    self.current_processor = TransCreate(cfg, video_obj)
+                    
+                    # 添加到处理队列
+                    config.prepare_queue.append(self.current_processor)
+                    
+                    # 监控单个任务处理
+                    success = self._monitor_task_processing(task_name)
+                    
+                    if success:
+                        self.completed_tasks += 1
+                        result_msg = f"任务完成: {task_name}"
+                        self.task_finished.emit(task_name, True, result_msg)
+                        self.progress_updated.emit(f"✅ [{i}/{total_tasks}] {task_name} 处理完成")
+                    else:
+                        self.failed_tasks += 1
+                        result_msg = f"任务失败: {task_name}"
+                        self.task_finished.emit(task_name, False, result_msg)
+                        self.progress_updated.emit(f"❌ [{i}/{total_tasks}] {task_name} 处理失败")
+                        
+                except Exception as e:
+                    self.failed_tasks += 1
+                    error_msg = f"任务 {task_name} 异常: {str(e)}"
+                    self.task_finished.emit(task_name, False, error_msg)
+                    self.progress_updated.emit(f"❌ [{i}/{total_tasks}] {error_msg}")
+            
+            # 生成总结报告
+            if not self.should_stop:
+                total_processed = self.completed_tasks + self.failed_tasks
+                summary = f"批量处理完成！\n"
+                summary += f"总任务数: {total_tasks}\n"
+                summary += f"成功: {self.completed_tasks}\n"
+                summary += f"失败: {self.failed_tasks}\n"
+                summary += f"输出目录: {self.output_dir}"
+                
+                success = self.failed_tasks == 0
+                self.all_finished.emit(success, summary)
+            
+        except Exception as e:
+            import traceback
+            error_msg = f"批量处理失败: {str(e)}\n\n详细错误:\n{traceback.format_exc()}"
+            self.all_finished.emit(False, error_msg)
+    
+    def _monitor_task_processing(self, task_name: str) -> bool:
+        """监控单个任务处理"""
+        try:
+            from videotrans.configure import config
+            import time
+            
+            max_wait_time = 1800  # 每个任务最多等待30分钟
+            wait_time = 0
+            
+            while wait_time < max_wait_time:
+                if self.should_stop or config.exit_soft:
+                    return False
+                
+                if self.current_processor:
+                    current_status = getattr(self.current_processor, 'status_text', '处理中...')
+                    current_precent = getattr(self.current_processor, 'precent', 0)
+                    has_ended = getattr(self.current_processor, 'hasend', False)
+                    
+                    # 更新进度
+                    progress_text = f"[{task_name}] {current_status} ({current_precent}%)"
+                    self.progress_updated.emit(progress_text)
+                    
+                    if has_ended:
+                        return current_precent >= 100
+                
+                time.sleep(2)
+                wait_time += 2
+            
+            # 超时
+            self.progress_updated.emit(f"⏰ 任务 {task_name} 处理超时")
+            return False
+            
+        except Exception as e:
+            self.progress_updated.emit(f"❌ 监控任务 {task_name} 时出错: {str(e)}")
+            return False
+    
+    def _create_task_config(self, video_path: str, subtitle_path: str, output_path: Path) -> dict:
+        """为单个任务创建配置"""
+        # 语言映射
+        lang_map = {
+            "中文简": "zh-cn", "英语": "en", "日语": "ja", "韩语": "ko",
+            "法语": "fr", "德语": "de", "西班牙语": "es", "意大利语": "it",
+            "俄语": "ru", "葡萄牙语": "pt", "阿拉伯语": "ar", "自动检测": "auto"
+        }
+        
+        return {
+            'source_language': self.settings.get('source_language', '中文简'),
+            'target_language': self.settings.get('target_language', '英语'),
+            'source_language_code': lang_map.get(self.settings.get('source_language', '中文简'), 'zh-cn'),
+            'target_language_code': lang_map.get(self.settings.get('target_language', '英语'), 'en'),
+            'model_name': self.settings.get('recognition_submodel', 'tiny'),
+            'recogn_type': self._get_recognition_type(),
+            'translate_type': self._get_translation_type(),
+            'tts_type': self._get_tts_type(),
+            'voice_role': self.settings.get('voice_role', 'en-US-AriaNeural'),
+            'voice_rate': '+0%',
+            'pitch': '+0Hz',
+            'volume': '+0%',
+            'voice_autorate': True,
+            'video_autorate': True,
+            'auto_align': True,
+            'preserve_breath': self.settings.get('preserve_breath', True),
+            'target_dir': str(output_path),
+            'subtitle_file': subtitle_path,  # 传递字幕文件路径
+            'clear_cache': self.settings.get('clear_cache', True),
+            'only_video': self.settings.get('only_video', False),
+            'is_separate': False,
+            'back_audio': '',
+            'subtitle_type': 0,
+            'remove_noise': False,
+            'cuda': False,
+            'split_type': 0,
+            'append_video': False,
+            'copysrt_rawvideo': False,
+            'subtitles': '',
+            'app_mode': 'biaozhun'
+        }
+    
+    def _get_recognition_type(self):
+        from videotrans import recognition
+        model = self.settings.get('recognition_model', 'Faster-Whisper(本地)')
+        if "OpenAI-Whisper" in model:
+            return recognition.OPENAI_WHISPER
+        elif "FunASR" in model:
+            return recognition.FUNASR_CN
+        elif "Google" in model:
+            return recognition.GOOGLE_SPEECH
+        return recognition.FASTER_WHISPER
+    
+    def _get_translation_type(self):
+        from videotrans import translator
+        model = self.settings.get('translation_model', 'Google翻译(免费)')
+        if "微软" in model:
+            return translator.MICROSOFT_INDEX
+        elif "MyMemory" in model:
+            return translator.MyMemoryAPI_INDEX
+        elif "OTT" in model:
+            return translator.OTT_INDEX
+        elif "FreeGoogle" in model:
+            return translator.FREEGOOGLE_INDEX
+        elif "LibreTranslate" in model:
+            return translator.LIBRE_INDEX
+        elif "GLM-4" in model:
+            return translator.GLM4FLASH_INDEX
+        elif "Qwen" in model:
+            return translator.QWEN257B_INDEX
+        return translator.GOOGLE_INDEX
+    
+    def _get_tts_type(self):
+        from videotrans import tts
+        model = self.settings.get('tts_model', 'Edge-TTS(免费)')
+        if "CosyVoice" in model:
+            return tts.COSYVOICE_TTS
+        elif "ChatTTS" in model:
+            return tts.CHATTTS
+        elif "FishTTS" in model:
+            return tts.FISHTTS
+        elif "GPT-SoVITS" in model:
+            return tts.GPTSOVITS_TTS
+        elif "F5-TTS" in model:
+            return tts.F5_TTS
+        elif "Google TTS" in model:
+            return tts.GOOGLE_TTS
+        return tts.EDGE_TTS
+    
+    def _create_video_object(self, video_path: str, output_path: Path) -> dict:
+        """创建视频对象"""
+        video_path_obj = Path(video_path)
+        import hashlib
+        uuid_str = hashlib.md5(str(video_path_obj).encode()).hexdigest()[:10]
+        
+        return {
+            'name': str(video_path_obj),
+            'dirname': str(video_path_obj.parent),
+            'basename': video_path_obj.name,
+            'noextname': video_path_obj.stem,
+            'ext': video_path_obj.suffix[1:],
+            'target_dir': str(output_path),
+            'uuid': uuid_str
+        }
+
+
 class RealProcessingThread(QThread):
     """真实的处理线程，使用原始项目的队列系统"""
     progress_updated = Signal(str)  # 状态文本
@@ -545,9 +804,10 @@ class RealProcessingThread(QThread):
             'voice_rate': '+0%',
             'pitch': '+0Hz', 
             'volume': '+0%',
-            'voice_autorate': self.settings.get('auto_speed', True),
-            'video_autorate': self.settings.get('auto_speed', True),
-            'auto_align': self.settings.get('auto_align', True),
+            'voice_autorate': True,  # 智能调速总是启用
+            'video_autorate': True,  # 视频调速总是启用
+            'auto_align': True,  # AI对齐总是启用
+            'preserve_breath': self.settings.get('preserve_breath', True),  # 新的气口模式设置
             'target_dir': str(output_path),
             'clear_cache': self.settings.get('clear_cache', True),
             'only_video': self.settings.get('only_video', False),
@@ -589,26 +849,42 @@ class EnhancedMainWindow(QMainWindow):
         super().__init__()
         self.processing_thread: Optional[RealProcessingThread] = None
         self.current_video_path: Optional[str] = None
+        self.current_subtitle_path: Optional[str] = None
+        self.current_folder_path: Optional[str] = None
         self.current_output_dir: Optional[str] = None
+        self.batch_tasks: List[Dict] = []  # 批量处理任务列表
         self.model_manager = ModelManager()
         
         self.init_ui()
         
     def init_ui(self):
-        """初始化界面 - 简化版，去除重复功能"""
-        self.setWindowTitle("VideoTrans - 增强版视频翻译配音工具")
+        """初始化界面 - 美化版，自适应各种分辨率"""
+        self.setWindowTitle("VideoTrans - 智能视频翻译配音工具 v2.0")
         
-        # 动态设置窗口大小
+        # 智能自适应窗口大小
         screen = QGuiApplication.primaryScreen()
         screen_geometry = screen.geometry()
         screen_width = screen_geometry.width()
         screen_height = screen_geometry.height()
         
-        window_width = min(1200, int(screen_width * 0.75))
-        window_height = min(800, int(screen_height * 0.75))
+        # 根据屏幕分辨率智能调整窗口大小
+        if screen_width >= 1920:  # 高分辨率屏幕
+            window_width = min(1400, int(screen_width * 0.7))
+            window_height = min(900, int(screen_height * 0.8))
+        elif screen_width >= 1366:  # 标准分辨率
+            window_width = min(1200, int(screen_width * 0.8))
+            window_height = min(800, int(screen_height * 0.8))
+        else:  # 小屏幕
+            window_width = min(1000, int(screen_width * 0.9))
+            window_height = min(700, int(screen_height * 0.85))
         
-        self.setMinimumSize(800, 600)
+        # 设置最小尺寸确保界面不会太小
+        min_width = max(900, int(screen_width * 0.6))
+        min_height = max(650, int(screen_height * 0.6))
+        self.setMinimumSize(min_width, min_height)
         self.resize(window_width, window_height)
+        
+        # 居中显示
         self.move((screen_width - window_width) // 2, (screen_height - window_height) // 2)
         
         # 设置窗口图标
@@ -650,10 +926,11 @@ class EnhancedMainWindow(QMainWindow):
         panel = QWidget()
         panel.setStyleSheet("""
             QWidget {
-                background-color: #2b2b2b;
+                background: qlineargradient(x1: 0, y1: 0, x2: 1, y2: 1,
+                            stop: 0 #2b2b2b, stop: 0.5 #323232, stop: 1 #2b2b2b);
                 color: #ffffff;
-                border-radius: 8px;
-                padding: 10px;
+                border-radius: 12px;
+                padding: 12px;
             }
             QLabel {
                 color: #ffffff;
@@ -743,6 +1020,23 @@ class EnhancedMainWindow(QMainWindow):
                 background-color: #4CAF50;
                 border: 2px solid #4CAF50;
             }
+            QRadioButton {
+                color: #ffffff;
+                spacing: 8px;
+                font-size: 12px;
+                padding: 4px;
+            }
+            QRadioButton::indicator {
+                width: 18px;
+                height: 18px;
+                border: 2px solid #666666;
+                border-radius: 9px;
+                background-color: #3a3a3a;
+            }
+            QRadioButton::indicator:checked {
+                background-color: #4CAF50;
+                border: 2px solid #4CAF50;
+            }
             QGroupBox {
                 font-size: 16px;
                 font-weight: bold;
@@ -766,8 +1060,37 @@ class EnhancedMainWindow(QMainWindow):
         layout.setSpacing(15)
         
         # 1. 文件选择区域
-        file_group = QGroupBox("📁 文件选择")
+        file_group = QGroupBox("📁 智能文件选择")
         file_layout = QVBoxLayout(file_group)
+        
+        # 处理模式选择
+        mode_layout = QHBoxLayout()
+        mode_info = QLabel("🎯 选择处理模式:")
+        mode_info.setStyleSheet("color: #4CAF50; font-weight: bold; font-size: 14px; background-color: transparent;")
+        mode_layout.addWidget(mode_info)
+        
+        self.mode_group = QButtonGroup()
+        self.single_mode_radio = QRadioButton("单文件处理")
+        self.single_mode_radio.setChecked(True)
+        self.single_mode_radio.setToolTip("处理单个视频文件，可选择对应字幕文件")
+        self.single_mode_radio.toggled.connect(self.on_mode_changed)
+        
+        self.batch_mode_radio = QRadioButton("批量处理")
+        self.batch_mode_radio.setToolTip("批量处理文件夹中的视频和字幕文件（文件名需对应）")
+        self.batch_mode_radio.toggled.connect(self.on_mode_changed)
+        
+        self.mode_group.addButton(self.single_mode_radio)
+        self.mode_group.addButton(self.batch_mode_radio)
+        
+        mode_layout.addWidget(self.single_mode_radio)
+        mode_layout.addWidget(self.batch_mode_radio)
+        mode_layout.addStretch()
+        file_layout.addLayout(mode_layout)
+        
+        # 单文件模式布局
+        self.single_file_widget = QWidget()
+        single_layout = QVBoxLayout(self.single_file_widget)
+        single_layout.setContentsMargins(0, 0, 0, 0)
         
         # 视频文件选择
         video_layout = QHBoxLayout()
@@ -777,7 +1100,60 @@ class EnhancedMainWindow(QMainWindow):
         self.select_video_btn.clicked.connect(self.select_video)
         video_layout.addWidget(self.video_label, 3)
         video_layout.addWidget(self.select_video_btn, 1)
-        file_layout.addLayout(video_layout)
+        single_layout.addLayout(video_layout)
+        
+        # 字幕文件选择（可选）
+        subtitle_layout = QHBoxLayout()
+        self.subtitle_label = QLabel("📝 字幕文件: 可选择（用于精确分段处理）")
+        self.subtitle_label.setStyleSheet("color: #FFA726; font-size: 13px; background-color: transparent;")
+        self.select_subtitle_btn = QPushButton("选择字幕")
+        self.select_subtitle_btn.clicked.connect(self.select_subtitle)
+        self.clear_subtitle_btn = QPushButton("清除")
+        self.clear_subtitle_btn.clicked.connect(self.clear_subtitle)
+        subtitle_layout.addWidget(self.subtitle_label, 3)
+        subtitle_layout.addWidget(self.select_subtitle_btn)
+        subtitle_layout.addWidget(self.clear_subtitle_btn)
+        single_layout.addLayout(subtitle_layout)
+        
+        # 字幕说明
+        subtitle_info = QLabel("💡 提示: 提供字幕文件可实现按时间轴精确分段处理，获得更好的音画同步效果")
+        subtitle_info.setStyleSheet("color: #81C784; font-size: 11px; background-color: transparent; font-style: italic;")
+        subtitle_info.setWordWrap(True)
+        single_layout.addWidget(subtitle_info)
+        
+        file_layout.addWidget(self.single_file_widget)
+        
+        # 批量处理模式布局
+        self.batch_file_widget = QWidget()
+        batch_layout = QVBoxLayout(self.batch_file_widget)
+        batch_layout.setContentsMargins(0, 0, 0, 0)
+        
+        # 文件夹选择
+        folder_layout = QHBoxLayout()
+        self.folder_label = QLabel("📁 源文件夹: 未选择")
+        self.folder_label.setStyleSheet("color: #ffffff; font-size: 14px; background-color: transparent;")
+        self.select_folder_btn = QPushButton("选择文件夹")
+        self.select_folder_btn.clicked.connect(self.select_folder)
+        folder_layout.addWidget(self.folder_label, 3)
+        folder_layout.addWidget(self.select_folder_btn, 1)
+        batch_layout.addLayout(folder_layout)
+        
+        # 批量处理说明
+        batch_info = QLabel("📋 批量处理要求:\n"
+                           "• 文件夹内视频和字幕文件名必须相同（如：video1.mp4 + video1.srt）\n"
+                           "• 每个名称最多只能有2个文件（1个视频+1个字幕）\n"
+                           "• 支持格式：.mp4/.avi/.mov/.mkv + .srt/.ass/.vtt")
+        batch_info.setStyleSheet("color: #81C784; font-size: 11px; background-color: transparent; border-left: 3px solid #4CAF50; padding-left: 8px;")
+        batch_info.setWordWrap(True)
+        batch_layout.addWidget(batch_info)
+        
+        # 任务列表
+        self.task_list_label = QLabel("📊 检测到的任务: 0 个")
+        self.task_list_label.setStyleSheet("color: #FFA726; font-size: 12px; background-color: transparent; font-weight: bold;")
+        batch_layout.addWidget(self.task_list_label)
+        
+        self.batch_file_widget.setVisible(False)
+        file_layout.addWidget(self.batch_file_widget)
         
         # 输出目录选择
         output_layout = QHBoxLayout()
@@ -866,30 +1242,46 @@ class EnhancedMainWindow(QMainWindow):
         advanced_group = QGroupBox("⚙️ 高级设置")
         advanced_layout = QHBoxLayout(advanced_group)
         
-        # 保留气口
-        self.breathing_checkbox = QCheckBox("保留自然气口")
-        self.breathing_checkbox.setChecked(True)
-        advanced_layout.addWidget(self.breathing_checkbox)
+        # 气口模式选择 - 简化为两个选项
+        breath_group = QGroupBox("🫁 配音效果")
+        breath_layout = QVBoxLayout(breath_group)
         
-        # 智能调速
-        self.auto_speed_checkbox = QCheckBox("启用智能调速")
-        self.auto_speed_checkbox.setChecked(True)
-        advanced_layout.addWidget(self.auto_speed_checkbox)
+        self.breath_mode_group = QButtonGroup()
         
-        # AI自动对齐
-        self.auto_align_checkbox = QCheckBox("AI自动对齐")
-        self.auto_align_checkbox.setChecked(True)
-        advanced_layout.addWidget(self.auto_align_checkbox)
+        self.breath_with_radio = QRadioButton("有气口 - 保留自然停顿和呼吸声")
+        self.breath_with_radio.setChecked(True)  # 默认选择有气口
+        self.breath_with_radio.setToolTip("每段配音间保留0.1秒自然呼吸声，效果更自然")
+        breath_layout.addWidget(self.breath_with_radio)
+        self.breath_mode_group.addButton(self.breath_with_radio)
+        
+        self.breath_without_radio = QRadioButton("无气口 - 连续流畅配音")
+        self.breath_without_radio.setToolTip("配音段落间无停顿，适合快节奏内容")
+        breath_layout.addWidget(self.breath_without_radio)
+        self.breath_mode_group.addButton(self.breath_without_radio)
+        
+        advanced_layout.addWidget(breath_group)
+        
+        # 其他设置
+        other_settings_group = QGroupBox("📁 输出设置")
+        other_layout = QVBoxLayout(other_settings_group)
         
         # 仅保存视频
         self.only_video_checkbox = QCheckBox("仅保存视频文件")
         self.only_video_checkbox.setChecked(False)
-        advanced_layout.addWidget(self.only_video_checkbox)
+        other_layout.addWidget(self.only_video_checkbox)
         
         # 清理缓存
         self.clear_cache_checkbox = QCheckBox("清理缓存文件")
         self.clear_cache_checkbox.setChecked(True)
-        advanced_layout.addWidget(self.clear_cache_checkbox)
+        other_layout.addWidget(self.clear_cache_checkbox)
+        
+        advanced_layout.addWidget(other_settings_group)
+        
+        # 添加说明标签
+        info_label = QLabel("💡 智能调速和AI音画对齐已内置，无需手动配置")
+        info_label.setStyleSheet("color: #888888; font-size: 12px;")
+        info_label.setWordWrap(True)
+        advanced_layout.addWidget(info_label)
         
         layout.addWidget(advanced_group)
         
@@ -1037,19 +1429,15 @@ class EnhancedMainWindow(QMainWindow):
             voice_role = self.voice_combo.currentText() if hasattr(self, 'voice_combo') else "默认"
             
             # 获取高级设置
-            auto_speed = getattr(self, 'auto_speed_checkbox', None)
-            auto_align = getattr(self, 'auto_align_checkbox', None)
-            keep_breath = getattr(self, 'breathing_checkbox', None)
-            
-            auto_speed_text = "启用" if auto_speed and auto_speed.isChecked() else "禁用"
-            auto_align_text = "启用" if auto_align and auto_align.isChecked() else "禁用"
-            keep_breath_text = "启用" if keep_breath and keep_breath.isChecked() else "禁用"
+            breath_mode = "有气口" if self.breath_with_radio.isChecked() else "无气口"
+            only_video = self.only_video_checkbox.isChecked()
+            clear_cache = self.clear_cache_checkbox.isChecked()
             
             # 在日志中记录配置更新
             self.log(f"配置更新 - 识别: {recognition_model}({recognition_submodel})")
             self.log(f"配置更新 - 翻译: {source_lang_text}→{target_lang_text}({translation_model})")
             self.log(f"配置更新 - 配音: {tts_model}({voice_role})")
-            self.log(f"配置更新 - 智能调速:{auto_speed_text} | 对齐:{auto_align_text} | 气口:{keep_breath_text}")
+            self.log(f"配置更新 - 效果:{breath_mode} | 输出:{'仅视频' if only_video else '完整'} | 缓存:{'清理' if clear_cache else '保留'}")
                 
         except Exception as e:
             self.log(f"配置更新失败: {e}")
@@ -1135,62 +1523,105 @@ class EnhancedMainWindow(QMainWindow):
             self.progress_bar.setFormat(f"⚙️ 处理中... {progress_value}%")
 
     def processing_finished(self, success: bool, message: str):
-        """处理完成时的回调 - 增强版反馈"""
+        """处理完成回调 - 支持单文件和多任务"""
+        mode_text = "单文件处理" if self.single_mode_radio.isChecked() else "批量处理"
+        self.log(f"📊 {mode_text}完成: {'✅ 全部成功' if success else '❌ 存在失败'}")
+        
+        # 更新UI状态
         if success:
             self.progress_bar.setValue(100)
-            self.update_status("✅ 处理完成")
-            
-            # 分析处理结果，提供设置对比信息
-            result_info = self.analyze_processing_results(message)
-            self.log(f"🎉 处理成功完成！\n{result_info}")
-            
-            # 更新进度条提示
+            self.update_status(f"✅ {mode_text}完成")
             self.progress_bar.setFormat("✅ 完成! 点击打开输出文件夹")
-            
-            # 显示成功通知
-            QMessageBox.information(self, "处理完成", f"视频处理成功完成！\n\n{result_info}")
         else:
-            self.progress_bar.setValue(0)
-            self.update_status("❌ 处理失败")
-            self.log(f"❌ 处理失败: {message}")
-            
-            # 显示错误详情
-            QMessageBox.critical(self, "处理失败", f"处理过程中发生错误:\n\n{message}")
+            self.progress_bar.setValue(0) if not self.batch_mode_radio.isChecked() else self.progress_bar.setValue(50)
+            self.update_status(f"❌ {mode_text}{'失败' if not self.batch_mode_radio.isChecked() else '部分失败'}")
+            self.progress_bar.setFormat("处理完成(存在失败)")
+        
+        # 分析结果
+        analysis = self.analyze_processing_results(message)
+        self.log(analysis)
+        
+        # 显示结果对话框
+        title = f"{mode_text}完成"
+        if success:
+            QMessageBox.information(self, title, f"✅ {mode_text}成功完成！\n\n{analysis}")
+        else:
+            if self.batch_mode_radio.isChecked():
+                # 批量处理部分失败
+                QMessageBox.warning(self, title, f"⚠️ {mode_text}部分失败\n\n{analysis}")
+            else:
+                # 单文件处理失败
+                QMessageBox.critical(self, title, f"❌ {mode_text}失败\n\n{analysis}")
         
         self.reset_ui()
 
     def analyze_processing_results(self, message: str) -> str:
-        """分析处理结果，提供设置效果对比"""
+        """分析处理结果，提供设置效果对比 - 支持单文件和批量处理"""
         try:
-            # 提取输出文件信息
-            if "输出文件:" in message:
-                output_file = message.split("输出文件:")[-1].strip()
-                if os.path.exists(output_file):
-                    file_size = os.path.getsize(output_file) / (1024 * 1024)  # MB
-                    
-                    # 获取当前设置
-                    auto_speed = getattr(self, 'auto_speed_checkbox', None)
-                    auto_align = getattr(self, 'auto_align_checkbox', None)
-                    keep_breath = getattr(self, 'breathing_checkbox', None)
-                    
-                    auto_speed_enabled = auto_speed and auto_speed.isChecked()
-                    auto_align_enabled = auto_align and auto_align.isChecked()
-                    keep_breath_enabled = keep_breath and keep_breath.isChecked()
-                    
-                    result_analysis = f"""📊 处理结果分析:
+            # 获取当前设置
+            breath_with_enabled = self.breath_with_radio.isChecked()
+            only_video_enabled = self.only_video_checkbox.isChecked()
+            
+            if self.single_mode_radio.isChecked():
+                # 单文件处理结果分析
+                if "输出文件:" in message:
+                    output_file = message.split("输出文件:")[-1].strip()
+                    if os.path.exists(output_file):
+                        file_size = os.path.getsize(output_file) / (1024 * 1024)  # MB
+                        
+                        result_analysis = f"""📊 单文件处理结果:
 📁 输出文件: {Path(output_file).name}
 📦 文件大小: {file_size:.1f} MB
 ⚙️ 应用的设置效果:
-   🚀 智能调速: {'已应用 - 音视频同步优化' if auto_speed_enabled else '未应用 - 使用原始速度'}
-   📐 音频对齐: {'已应用 - 精确时间对齐' if auto_align_enabled else '未应用 - 基础对齐'}
-   🫁 保留气口: {'已应用 - 保持自然停顿' if keep_breath_enabled else '未应用 - 移除停顿'}"""
+   🫁 配音效果: {'有气口模式 - 保留自然停顿和呼吸声' if breath_with_enabled else '无气口模式 - 连续流畅配音'}
+   🚀 智能调速: 已应用 - 底层自动音视频同步优化
+   📐 AI对齐: 已应用 - 按字幕时间轴精确分段对齐
+   📁 输出格式: {'仅输出视频文件' if only_video_enabled else '输出完整文件(视频+字幕+音频)'}"""
+                        
+                        return result_analysis
+                        
+                return "📊 单文件处理完成，具体效果请查看输出文件"
+            
+            else:
+                # 批量处理结果分析
+                if "总任务数:" in message:
+                    lines = message.split('\n')
+                    total_tasks = 0
+                    completed_tasks = 0
+                    failed_tasks = 0
+                    
+                    for line in lines:
+                        if "总任务数:" in line:
+                            total_tasks = int(line.split(":")[1].strip())
+                        elif "成功:" in line:
+                            completed_tasks = int(line.split(":")[1].strip())
+                        elif "失败:" in line:
+                            failed_tasks = int(line.split(":")[1].strip())
+                    
+                    success_rate = (completed_tasks / total_tasks * 100) if total_tasks > 0 else 0
+                    
+                    result_analysis = f"""📊 批量处理结果统计:
+📋 总任务数: {total_tasks}
+✅ 成功任务: {completed_tasks}
+❌ 失败任务: {failed_tasks}
+📈 成功率: {success_rate:.1f}%
+⚙️ 应用的设置效果:
+   🫁 配音效果: {'有气口模式 - 保留自然停顿和呼吸声' if breath_with_enabled else '无气口模式 - 连续流畅配音'}
+   🚀 智能调速: 已应用 - 所有任务底层自动音视频同步优化
+   📐 AI对齐: 已应用 - 所有任务按字幕时间轴精确分段对齐
+   📁 输出格式: {'仅输出视频文件' if only_video_enabled else '输出完整文件(视频+字幕+音频)'}
+   📂 输出目录: {self.current_output_dir}"""
                     
                     return result_analysis
+                
+                return f"📊 批量处理完成，共处理 {len(self.batch_tasks)} 个任务"
                     
         except Exception as e:
             print(f"分析处理结果失败: {e}")
         
-        return "📊 处理完成，具体效果请查看输出文件"
+        # 通用结果
+        mode_text = "单文件" if self.single_mode_radio.isChecked() else "批量"
+        return f"📊 {mode_text}处理完成，具体效果请查看输出文件"
     
     def on_translation_model_changed(self):
         """翻译模型改变时的处理"""
@@ -1273,6 +1704,17 @@ class EnhancedMainWindow(QMainWindow):
             self.log(f"🌐 翻译模型: {translation_model} - {translation_info.get('description', '')}")
             self.log(f"🔊 配音模型: {tts_model} - {tts_info.get('description', '')}")
     
+    def on_mode_changed(self):
+        """处理模式切换"""
+        if self.single_mode_radio.isChecked():
+            self.single_file_widget.setVisible(True)
+            self.batch_file_widget.setVisible(False)
+            self.log("🔄 切换到单文件处理模式")
+        else:
+            self.single_file_widget.setVisible(False)
+            self.batch_file_widget.setVisible(True)
+            self.log("🔄 切换到批量处理模式")
+    
     def select_video(self):
         """选择视频文件"""
         file_path, _ = QFileDialog.getOpenFileName(
@@ -1288,6 +1730,123 @@ class EnhancedMainWindow(QMainWindow):
             self.log(f"选择视频: {os.path.basename(file_path)}")
             self.update_settings_summary()
     
+    def select_subtitle(self):
+        """选择字幕文件"""
+        file_path, _ = QFileDialog.getOpenFileName(
+            self,
+            "选择字幕文件（可选）",
+            "",
+            "字幕文件 (*.srt *.ass *.vtt);;所有文件 (*)"
+        )
+        
+        if file_path:
+            self.current_subtitle_path = file_path
+            filename = os.path.basename(file_path)
+            self.subtitle_label.setText(f"📝 字幕文件: {filename}")
+            self.log(f"选择字幕: {filename}")
+        
+    def clear_subtitle(self):
+        """清除字幕文件选择"""
+        self.current_subtitle_path = None
+        self.subtitle_label.setText("📝 字幕文件: 可选择（用于精确分段处理）")
+        self.log("清除字幕文件选择")
+    
+    def select_folder(self):
+        """选择文件夹进行批量处理"""
+        folder_path = QFileDialog.getExistingDirectory(
+            self, 
+            "选择包含视频和字幕文件的文件夹"
+        )
+        
+        if folder_path:
+            self.current_folder_path = folder_path
+            self.folder_label.setText(f"📁 源文件夹: {os.path.basename(folder_path)}")
+            self.log(f"选择文件夹: {folder_path}")
+            
+            # 扫描文件夹并生成任务列表
+            self.scan_folder_for_tasks(folder_path)
+    
+    def scan_folder_for_tasks(self, folder_path: str):
+        """扫描文件夹生成批量处理任务"""
+        try:
+            from pathlib import Path
+            
+            folder = Path(folder_path)
+            video_extensions = {'.mp4', '.avi', '.mov', '.mkv', '.flv', '.wmv'}
+            subtitle_extensions = {'.srt', '.ass', '.vtt'}
+            
+            # 收集所有文件
+            files_by_name = {}
+            for file_path in folder.iterdir():
+                if file_path.is_file():
+                    name = file_path.stem  # 不带扩展名的文件名
+                    ext = file_path.suffix.lower()
+                    
+                    if name not in files_by_name:
+                        files_by_name[name] = []
+                    files_by_name[name].append((file_path, ext))
+            
+            # 生成任务
+            self.batch_tasks = []
+            valid_tasks = 0
+            errors = []
+            
+            for name, files in files_by_name.items():
+                if len(files) > 2:
+                    errors.append(f"❌ {name}: 同名文件超过2个")
+                    continue
+                
+                video_file = None
+                subtitle_file = None
+                
+                for file_path, ext in files:
+                    if ext in video_extensions:
+                        if video_file is None:
+                            video_file = file_path
+                        else:
+                            errors.append(f"❌ {name}: 多个视频文件")
+                            break
+                    elif ext in subtitle_extensions:
+                        if subtitle_file is None:
+                            subtitle_file = file_path
+                        else:
+                            errors.append(f"❌ {name}: 多个字幕文件")
+                            break
+                else:
+                    # 只有视频文件才创建任务
+                    if video_file:
+                        task = {
+                            'name': name,
+                            'video_path': str(video_file),
+                            'subtitle_path': str(subtitle_file) if subtitle_file else None,
+                            'status': 'pending'
+                        }
+                        self.batch_tasks.append(task)
+                        valid_tasks += 1
+            
+            # 更新界面显示
+            self.task_list_label.setText(f"📊 检测到的任务: {valid_tasks} 个")
+            
+            # 显示扫描结果
+            if valid_tasks > 0:
+                self.log(f"✅ 扫描完成: 发现 {valid_tasks} 个有效任务")
+                for i, task in enumerate(self.batch_tasks[:5], 1):  # 显示前5个
+                    has_subtitle = "含字幕" if task['subtitle_path'] else "仅视频"
+                    self.log(f"  {i}. {task['name']} ({has_subtitle})")
+                if len(self.batch_tasks) > 5:
+                    self.log(f"  ... 还有 {len(self.batch_tasks) - 5} 个任务")
+            else:
+                self.log("⚠️ 未找到有效的视频文件")
+            
+            # 显示错误
+            for error in errors:
+                self.log(error)
+                
+        except Exception as e:
+            self.log(f"❌ 扫描文件夹失败: {e}")
+            self.batch_tasks = []
+            self.task_list_label.setText("📊 检测到的任务: 0 个")
+    
     def select_output_dir(self):
         """选择输出目录"""
         dir_path = QFileDialog.getExistingDirectory(self, "选择输出目录")
@@ -1299,28 +1858,54 @@ class EnhancedMainWindow(QMainWindow):
             self.update_settings_summary()
     
     def start_processing(self):
-        """开始处理"""
+        """开始处理 - 支持单文件和批量处理"""
         try:
             self.log("🔍 开始处理前的详细检查...")
             
-            # 检查必要条件
-            self.log(f"📁 当前视频路径: {self.current_video_path}")
-            self.log(f"📁 当前输出目录: {self.current_output_dir}")
-            
-            if not self.current_video_path:
-                self.log("❌ 错误: 未选择视频文件")
-                QMessageBox.warning(self, "警告", "请先选择视频文件！")
-                return
-            
+            # 检查输出目录
             if not self.current_output_dir:
                 self.log("❌ 错误: 未选择输出目录")
                 QMessageBox.warning(self, "警告", "请先选择输出目录！")
                 return
             
-            if not os.path.exists(self.current_video_path):
-                self.log(f"❌ 错误: 视频文件不存在 - {self.current_video_path}")
-                QMessageBox.critical(self, "错误", "视频文件不存在！")
-                return
+            # 根据模式检查不同的条件
+            if self.single_mode_radio.isChecked():
+                # 单文件模式检查
+                if not self.current_video_path:
+                    self.log("❌ 错误: 未选择视频文件")
+                    QMessageBox.warning(self, "警告", "请先选择视频文件！")
+                    return
+                
+                if not os.path.exists(self.current_video_path):
+                    self.log(f"❌ 错误: 视频文件不存在 - {self.current_video_path}")
+                    QMessageBox.critical(self, "错误", "视频文件不存在！")
+                    return
+                
+                # 检查字幕文件（如果选择了）
+                if self.current_subtitle_path and not os.path.exists(self.current_subtitle_path):
+                    self.log(f"⚠️ 警告: 字幕文件不存在，将忽略字幕文件")
+                    self.current_subtitle_path = None
+                
+                self.log(f"📁 单文件模式 - 视频: {self.current_video_path}")
+                if self.current_subtitle_path:
+                    self.log(f"📝 字幕文件: {self.current_subtitle_path}")
+            
+            else:
+                # 批量处理模式检查
+                if not self.current_folder_path:
+                    self.log("❌ 错误: 未选择源文件夹")
+                    QMessageBox.warning(self, "警告", "请先选择包含视频文件的文件夹！")
+                    return
+                
+                if not self.batch_tasks:
+                    self.log("❌ 错误: 未发现有效任务")
+                    QMessageBox.warning(self, "警告", "当前文件夹中没有发现有效的视频文件！")
+                    return
+                
+                self.log(f"📁 批量处理模式 - 文件夹: {self.current_folder_path}")
+                self.log(f"📊 待处理任务数: {len(self.batch_tasks)}")
+            
+            self.log(f"📂 输出目录: {self.current_output_dir}")
             
             # 检查源语言和目标语言
             source_lang = self.source_lang_combo.currentText()
@@ -1351,12 +1936,19 @@ class EnhancedMainWindow(QMainWindow):
             tts_model = self.tts_combo.currentText()
             voice_role = self.voice_combo.currentText()
             
+            # 获取新的气口模式设置
+            preserve_breath = self.breath_with_radio.isChecked()
+            only_video = self.only_video_checkbox.isChecked()
+            clear_cache = self.clear_cache_checkbox.isChecked()
+            
             self.log(f"🎙️ 识别模型: {recognition_model}")
             self.log(f"🎙️ 识别子模型显示: {recognition_submodel_display}")
             self.log(f"🎙️ 识别子模型实际: {recognition_submodel}")
             self.log(f"🌐 翻译模型: {translation_model}")
             self.log(f"🔊 配音模型: {tts_model}")
             self.log(f"🔊 配音角色: {voice_role}")
+            self.log(f"🫁 气口模式: {'有气口 - 自然停顿' if preserve_breath else '无气口 - 连续流畅'}")
+            self.log(f"📁 输出设置: {'仅视频' if only_video else '完整文件'}, 缓存{'清理' if clear_cache else '保留'}")
             
             settings = {
                 'source_language': source_lang,
@@ -1366,18 +1958,18 @@ class EnhancedMainWindow(QMainWindow):
                 'translation_model': translation_model,
                 'tts_model': tts_model,
                 'voice_role': voice_role,
-                'breathing_pause': self.breathing_checkbox.isChecked(),
-                'auto_speed': self.auto_speed_checkbox.isChecked(),
-                'auto_align': self.auto_align_checkbox.isChecked(),
-                'only_video': self.only_video_checkbox.isChecked(),
-                'clear_cache': self.clear_cache_checkbox.isChecked()
+                'preserve_breath': preserve_breath,  # 新的气口模式设置
+                'auto_speed': True,  # 智能调速默认启用
+                'auto_align': True,  # AI对齐默认启用
+                'only_video': only_video,
+                'clear_cache': clear_cache
             }
             
-            self.log(f"⚙️ 气口设置: {settings['breathing_pause']}")
-            self.log(f"⚙️ 智能调速: {settings['auto_speed']}")
-            self.log(f"⚙️ 自动对齐: {settings['auto_align']}")
-            self.log(f"⚙️ 仅保存视频: {settings['only_video']}")
-            self.log(f"⚙️ 清理缓存: {settings['clear_cache']}")
+            self.log(f"⚙️ 新配置 - 气口模式: {'有气口' if preserve_breath else '无气口'}")
+            self.log(f"⚙️ 智能调速: 已启用 (底层自动)")
+            self.log(f"⚙️ AI对齐: 已启用 (按字幕分段)")
+            self.log(f"⚙️ 仅保存视频: {only_video}")
+            self.log(f"⚙️ 清理缓存: {clear_cache}")
             
             # 检查模块导入
             self.log("🔍 检查模块导入...")
@@ -1413,15 +2005,30 @@ class EnhancedMainWindow(QMainWindow):
                 QMessageBox.critical(self, "错误", f"模型模块导入失败: {e}")
                 return
             
+            # 创建任务列表
+            tasks = []
+            if self.single_mode_radio.isChecked():
+                # 单文件任务
+                video_name = Path(self.current_video_path).stem
+                tasks = [{
+                    'name': video_name,
+                    'video_path': self.current_video_path,
+                    'subtitle_path': self.current_subtitle_path,
+                    'status': 'pending'
+                }]
+            else:
+                # 批量任务
+                tasks = self.batch_tasks.copy()
+            
             # 启动处理线程
-            self.log("🚀 创建处理线程...")
+            self.log("🚀 创建多任务处理线程...")
             try:
-                self.processing_thread = RealProcessingThread(
-                    self.current_video_path,
+                self.processing_thread = MultiTaskProcessingThread(
+                    tasks,
                     self.current_output_dir,
                     settings
                 )
-                self.log("✅ 处理线程创建成功")
+                self.log("✅ 多任务处理线程创建成功")
             except Exception as e:
                 self.log(f"❌ 处理线程创建失败: {e}")
                 QMessageBox.critical(self, "错误", f"处理线程创建失败: {e}")
@@ -1430,7 +2037,8 @@ class EnhancedMainWindow(QMainWindow):
             # 连接信号
             self.log("🔗 连接信号槽...")
             self.processing_thread.progress_updated.connect(self.update_status)
-            self.processing_thread.finished.connect(self.processing_finished)
+            self.processing_thread.task_finished.connect(self.on_task_finished)
+            self.processing_thread.all_finished.connect(self.processing_finished)
             
             # 更新UI状态
             self.log("🎨 更新UI状态...")
@@ -1438,7 +2046,8 @@ class EnhancedMainWindow(QMainWindow):
             self.stop_btn.setVisible(True)
             self.start_btn.setEnabled(False)
             
-            self.log("🎬 开始处理视频...")
+            mode_text = "单文件处理" if self.single_mode_radio.isChecked() else f"批量处理 ({len(tasks)} 个任务)"
+            self.log(f"🎬 开始{mode_text}...")
             self.log(f"📊 处理配置总结:")
             self.log(f"   源语言: {source_lang} → 目标语言: {target_lang}")
             self.log(f"   识别: {recognition_model} ({recognition_submodel})")
@@ -1446,7 +2055,7 @@ class EnhancedMainWindow(QMainWindow):
             self.log(f"   配音: {tts_model} ({voice_role})")
             
             # 启动线程
-            self.log("🚀 启动处理线程...")
+            self.log("🚀 启动多任务处理线程...")
             self.processing_thread.start()
             self.log("✅ 处理线程已启动")
             
@@ -1455,6 +2064,13 @@ class EnhancedMainWindow(QMainWindow):
             error_msg = f"开始处理时发生错误: {str(e)}\n\n详细错误:\n{traceback.format_exc()}"
             self.log(f"❌ {error_msg}")
             QMessageBox.critical(self, "处理错误", error_msg)
+    
+    def on_task_finished(self, task_name: str, success: bool, message: str):
+        """单个任务完成回调"""
+        if success:
+            self.log(f"✅ 任务完成: {task_name}")
+        else:
+            self.log(f"❌ 任务失败: {task_name} - {message}")
     
     def stop_processing(self):
         """停止处理"""

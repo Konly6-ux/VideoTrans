@@ -507,14 +507,26 @@ class TransCreate(BaseTask):
         if self.cfg['voice_autorate'] or self.cfg['video_autorate']:
             self.status_text = '声画变速对齐阶段' if config.defaulelang == 'zh' else 'Sound & video speed alignment stage'
         try:
-            shoud_video_rate = self.cfg['video_autorate'] and int(float(config.settings['video_rate'])) > 1
+            # 🔥 关键修复：同时修复视频调速判断条件的逻辑错误
+            # 原来：int(float(config.settings['video_rate'])) > 1  # 1.8 -> 1 -> False
+            # 修复：float(config.settings['video_rate']) > 1.0     # 1.8 -> True
+            shoud_video_rate = self.cfg['video_autorate'] and float(config.settings.get('video_rate', 1.0)) > 1.0
             # 如果时需要慢速或者需要末尾延长视频，需等待 novoice_mp4 分离完毕
             if shoud_video_rate or self.cfg['append_video']:
                 tools.is_novoice_mp4(self.cfg['novoice_mp4'], self.cfg['noextname'])
+            # 传递气口模式设置到config，供SpeedRate使用
+            preserve_breath = self.cfg.get('preserve_breath', True)
+            config.preserve_breath = preserve_breath
+            
+            config.logger.info(f"设置气口模式: {'有气口 - 保留自然停顿' if preserve_breath else '无气口 - 连续流畅'}")
+            
             rate_inst = SpeedRate(
                 queue_tts=self.queue_tts,
                 uuid=self.uuid,
-                shoud_audiorate=self.cfg['voice_autorate'] and int(float(config.settings['audio_rate'])) > 1,
+                # 🔥 关键修复：修复音频调速判断条件的逻辑错误
+                # 原来：int(float(config.settings['audio_rate'])) > 1  # 1.2 -> 1 -> False
+                # 修复：float(config.settings['audio_rate']) > 1.0     # 1.2 -> True  
+                shoud_audiorate=self.cfg['voice_autorate'] and float(config.settings.get('audio_rate', 1.0)) > 1.0,
                 # 视频是否需慢速，需要时对 novoice_mp4进行处理
                 shoud_videorate=shoud_video_rate,
                 novoice_mp4=self.cfg['novoice_mp4'],
@@ -830,6 +842,9 @@ class TransCreate(BaseTask):
             inst=self
         )
         
+        # 🔥 新增：配音完成后生成精确字幕文件
+        self._generate_accurate_subtitle_after_tts()
+        
         # 检查配音是否成功完成
         config.logger.info(f"TTS完成，检查目标音频文件: {self.cfg['target_wav']}")
         if not tools.vail_file(self.cfg['target_wav']):
@@ -1085,7 +1100,107 @@ class TransCreate(BaseTask):
                 duration=video_time - audio_length)
             m.export(self.cfg['target_wav'], format="mp4" if ext == 'm4a' else ext)
 
-    # 最终合成视频 source_mp4=原始mp4视频文件，noextname=无扩展名的视频文件名字
+        # 🔥 新增：配音完成后生成精确字幕文件
+    def _generate_accurate_subtitle_after_tts(self):
+        """配音完成后根据实际音频时长生成精确字幕"""
+        try:
+            if not self.queue_tts:
+                return
+            
+            config.logger.info("🎯 开始生成精确字幕文件...")
+            
+            # 获取气口模式设置
+            preserve_breath = self.cfg.get('preserve_breath', True)
+            video_name = self.cfg.get('noextname', 'output')
+            output_dir = self.cfg.get('target_dir', '')
+            
+            # 生成精确字幕
+            segments = []
+            cumulative_time = 0
+            
+            for i, item in enumerate(self.queue_tts):
+                audio_file = item.get('filename')
+                text = item.get('text', '').strip()
+                
+                if not audio_file or not text or not os.path.exists(audio_file):
+                    continue
+                
+                # 获取实际音频时长(毫秒)
+                try:
+                    from pydub import AudioSegment
+                    audio = AudioSegment.from_file(audio_file)
+                    audio_duration = len(audio)
+                except:
+                    audio_duration = 1000  # 默认1秒
+                
+                # 记录时间轴
+                start_ms = cumulative_time
+                end_ms = start_ms + audio_duration
+                
+                segments.append({
+                    'index': i + 1,
+                    'start_ms': start_ms,
+                    'end_ms': end_ms,
+                    'text': text
+                })
+                
+                cumulative_time = end_ms
+                
+                # 添加气口间隔
+                if i < len(self.queue_tts) - 1:
+                    if preserve_breath:
+                        # 有气口模式：根据长度动态调整
+                        if audio_duration < 1000:
+                            interval = 100
+                        elif audio_duration < 3000:
+                            interval = 150
+                        else:
+                            interval = 200
+                    else:
+                        # 无气口模式：极短间隔
+                        interval = 50
+                    cumulative_time += interval
+            
+            # 生成SRT格式精确字幕
+            srt_path = os.path.join(output_dir, f"{video_name}_accurate.srt")
+            with open(srt_path, 'w', encoding='utf-8') as f:
+                for seg in segments:
+                    start_time = self._ms_to_srt_time(seg['start_ms'])
+                    end_time = self._ms_to_srt_time(seg['end_ms'])
+                    
+                    f.write(f"{seg['index']}\n")
+                    f.write(f"{start_time} --> {end_time}\n")
+                    f.write(f"{seg['text']}\n\n")
+            
+            total_duration = cumulative_time / 1000.0
+            mode_text = "有气口" if preserve_breath else "无气口"
+            
+            config.logger.info(f"✅ 精确字幕文件已生成: {srt_path}")
+            config.logger.info(f"📊 模式: {mode_text}, 总时长: {total_duration:.2f}秒, 段落数: {len(segments)}")
+            
+            # 同时复制为主字幕文件（如果用户需要的话）
+            main_srt_path = os.path.join(output_dir, f"{video_name}.srt")
+            if os.path.exists(main_srt_path):
+                backup_path = os.path.join(output_dir, f"{video_name}_original.srt")
+                shutil.copy2(main_srt_path, backup_path)
+                config.logger.info(f"📝 原字幕已备份为: {backup_path}")
+            
+            # 将精确字幕设为主字幕
+            shutil.copy2(srt_path, main_srt_path)
+            config.logger.info(f"📝 精确字幕已设为主字幕: {main_srt_path}")
+            
+        except Exception as e:
+            config.logger.error(f"❌ 生成精确字幕失败: {e}")
+    
+    def _ms_to_srt_time(self, ms: int) -> str:
+        """毫秒转换为SRT时间格式"""
+        hours = ms // 3600000
+        minutes = (ms % 3600000) // 60000
+        seconds = (ms % 60000) // 1000
+        milliseconds = ms % 1000
+        return f"{hours:02d}:{minutes:02d}:{seconds:02d},{milliseconds:03d}"
+
+        # 最终合成视频 source_mp4=原始mp4视频文件，noextname=无扩展名的视频文件名字
     def _join_video_audio_srt(self) -> None:
         if self._exit():
             return
@@ -1388,48 +1503,117 @@ class TransCreate(BaseTask):
     # 创建说明txt
 
     def _merge_tts_segments(self):
-        """合并TTS分段音频文件"""
+        """合并TTS分段音频文件 - 修复气口处理后的音频合并"""
         try:
             config.logger.info("尝试合并TTS分段音频...")
             
-            # 收集所有生成的音频文件
+            # 🔥 关键修复：收集所有生成的音频文件，包括气口处理后的文件
             audio_files = []
             for item in self.queue_tts:
-                if tools.vail_file(item['filename']):
-                    audio_files.append(item['filename'])
+                # 优先使用气口处理后的文件，如果不存在则使用原文件
+                audio_file = item.get('filename')
+                
+                if tools.vail_file(audio_file):
+                    audio_files.append({
+                        'file': audio_file,
+                        'start_time': item.get('start_time', 0),
+                        'end_time': item.get('end_time', 1000),
+                        'processed': item.get('segment_processed', False)
+                    })
+                    config.logger.debug(f"找到音频文件: {audio_file} ({'处理后' if item.get('segment_processed') else '原始'})")
             
             if not audio_files:
                 config.logger.error("没有找到任何TTS生成的音频文件")
                 return False
             
-            config.logger.info(f"找到 {len(audio_files)} 个音频片段")
+            config.logger.info(f"找到 {len(audio_files)} 个音频片段，其中 {sum(1 for a in audio_files if a['processed'])} 个已气口处理")
             
-            # 按时间戳排序音频文件
-            audio_files.sort(key=lambda x: Path(x).name)
+            # 按开始时间排序音频文件
+            audio_files.sort(key=lambda x: x['start_time'])
+            
+            # 创建合并用的音频文件列表
+            file_list = [item['file'] for item in audio_files]
             
             # 使用ffmpeg合并音频
             concat_txt = self.cfg['cache_folder'] + '/tts_concat.txt'
             with open(concat_txt, 'w', encoding='utf-8') as f:
-                for audio_file in audio_files:
-                    f.write(f"file '{Path(audio_file).as_posix()}'\n")
+                for audio_file in file_list:
+                    # 确保路径正确处理
+                    file_path = Path(audio_file).as_posix()
+                    f.write(f"file '{file_path}'\n")
             
-            # 修复：使用AAC编码而不是copy（因为mp3到m4a需要重新编码）
-            tools.runffmpeg([
+            config.logger.info(f"创建音频合并列表: {concat_txt}")
+            
+            # 修复：使用AAC编码，确保输出格式正确
+            ffmpeg_cmd = [
                 '-y', '-f', 'concat', '-safe', '0', 
                 '-i', concat_txt, 
-                '-c:a', 'aac', '-b:a', '192k',  # 使用AAC编码
+                '-c:a', 'aac', '-b:a', '192k',  # 使用AAC编码，192k比特率
+                '-ar', '44100',  # 采样率
                 self.cfg['target_wav']
-            ])
+            ]
             
-            if tools.vail_file(self.cfg['target_wav']):
-                config.logger.info(f"成功合并音频文件: {self.cfg['target_wav']}")
-                return True
+            config.logger.info("开始合并音频文件...")
+            result = tools.runffmpeg(ffmpeg_cmd)
+            
+            if result and tools.vail_file(self.cfg['target_wav']):
+                # 验证合并后的音频文件
+                try:
+                    merged_duration = tools.get_audio_time(self.cfg['target_wav'])
+                    config.logger.info(f"成功合并音频文件: {self.cfg['target_wav']}")
+                    config.logger.info(f"合并后音频时长: {merged_duration:.2f}秒")
+                    
+                    # 清理临时文件
+                    try:
+                        os.remove(concat_txt)
+                        config.logger.debug("已清理临时合并列表文件")
+                    except:
+                        pass
+                    
+                    return True
+                except Exception as e:
+                    config.logger.warning(f"无法验证合并音频时长: {e}")
+                    return True  # 文件存在就认为成功
             else:
-                config.logger.error("音频合并失败")
-                return False
+                config.logger.error(f"音频合并失败，FFmpeg返回: {result}")
+                
+                # 尝试备用方案：使用pydub合并
+                config.logger.info("尝试使用pydub备用方案合并音频...")
+                return self._merge_with_pydub(file_list)
                 
         except Exception as e:
             config.logger.error(f"合并TTS音频时出错: {e}")
+            import traceback
+            config.logger.error(f"详细错误: {traceback.format_exc()}")
+            return False
+    
+    def _merge_with_pydub(self, file_list):
+        """使用pydub作为备用音频合并方案"""
+        try:
+            from pydub import AudioSegment
+            
+            config.logger.info("使用pydub进行音频合并...")
+            
+            combined = None
+            for i, audio_file in enumerate(file_list):
+                audio = AudioSegment.from_file(audio_file)
+                if combined is None:
+                    combined = audio
+                else:
+                    combined += audio
+                config.logger.debug(f"合并音频 {i+1}/{len(file_list)}: {os.path.basename(audio_file)}")
+            
+            if combined:
+                # 导出为m4a格式
+                combined.export(self.cfg['target_wav'], format='mp4', codec='aac', bitrate='192k')
+                config.logger.info(f"pydub合并成功: {self.cfg['target_wav']}")
+                return True
+            else:
+                config.logger.error("pydub合并失败：无音频内容")
+                return False
+                
+        except Exception as e:
+            config.logger.error(f"pydub合并失败: {e}")
             return False
 
     def _create_txt(self) -> None:

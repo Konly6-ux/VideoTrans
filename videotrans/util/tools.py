@@ -554,8 +554,22 @@ def runffmpeg(arg, *, noextname=None, uuid=None, force_cpu=False):
                 #linux intel amd
                 arg[i+1]='fast' if 'fast' in arg[i+1]  else 'slow'
             elif it=='-preset' and config.video_codec[-3:]=='enc':
-                # cuda
-                arg[i+1]='hp' if 'fast' in arg[i+1]  else 'hq'
+                # 🔥 CUDA编码优化：修复preset参数，使用更稳定的预设
+                if 'fast' in arg[i+1]:
+                    arg[i+1] = 'fast'        # 使用fast preset，更稳定
+                elif 'slow' in arg[i+1] or 'hq' in arg[i+1]:
+                    arg[i+1] = 'medium'      # 使用medium preset，兼容性更好
+                else:
+                    arg[i+1] = 'medium'      # 默认使用medium preset
+                    
+                # 🔥 添加CUDA编码稳定性参数
+                # 在preset之后插入额外的CUDA优化参数
+                preset_index = i + 1
+                # 插入GPU内存优化参数
+                arg.insert(preset_index + 1, '-gpu')
+                arg.insert(preset_index + 2, '0')  # 使用第一张GPU
+                arg.insert(preset_index + 3, '-rc:v')
+                arg.insert(preset_index + 4, 'vbr')  # 使用可变码率，更稳定
 
 
         # 第一个 -i 输入是mp4或txt连接文件，并且最终输出是mp4，并且已支持cuda编码，则尝试使用cuda解码
@@ -582,6 +596,32 @@ def runffmpeg(arg, *, noextname=None, uuid=None, force_cpu=False):
     cmd += arg
     if Path(cmd[-1]).is_file():
         cmd[-1] = Path(cmd[-1]).as_posix()
+        
+    # 🔥 CUDA编码优化：在命令构建完成后添加稳定性参数
+    if not force_cpu and config.video_codec and config.video_codec[-3:] == 'enc':
+        # 为h264_nvenc编码添加优化参数，提高稳定性
+        optimization_params = []
+        
+        # 检查是否已有这些参数，避免重复
+        if '-gpu' not in cmd:
+            optimization_params.extend(['-gpu', '0'])  # 指定使用第一张GPU
+        
+        if '-rc:v' not in cmd and '-rc' not in cmd:
+            optimization_params.extend(['-rc:v', 'vbr'])  # 使用可变码率
+            
+        if '-b:v' not in cmd and 'video_bitrate' in config.settings:
+            optimization_params.extend(['-b:v', config.settings['video_bitrate']])
+            
+        # 添加内存优化参数
+        if '-surfaces' not in cmd:
+            optimization_params.extend(['-surfaces', '8'])  # 限制表面数量，节省GPU内存
+            
+        # 将优化参数插入到输出文件之前
+        if optimization_params:
+            output_file = cmd[-1]
+            cmd = cmd[:-1] + optimization_params + [output_file]
+            config.logger.info(f"CUDA编码优化参数: {optimization_params}")
+    
     # 插入自定义 ffmpeg 参数
     if config.settings['ffmpeg_cmd']:
         for it in config.settings['ffmpeg_cmd'].split(' '):
@@ -1481,6 +1521,11 @@ def get_audio_time(audio_file):
     return float(out['format']['duration'])
 
 
+def get_audio_duration(audio_file):
+    """获取音频文件时长 - get_audio_time的别名，用于兼容性"""
+    return get_audio_time(audio_file)
+
+
 def kill_ffmpeg_processes():
     import platform
     import signal
@@ -2263,7 +2308,7 @@ def clean_srt(srt):
     srt = re.sub(r'([：:])\s*', ':', srt)
     # ,， 换成 ,
     srt = re.sub(r'([,，])\s*', ',', srt)
-    srt = re.sub(r'([`’\'\"])\s*', '', srt)
+    srt = re.sub(r'([`\'\"\"])\s*', '', srt)
 
     # 秒和毫秒间的.换成,
     srt = re.sub(r'(:\d+)\.\s*?(\d+)', r'\1,\2', srt)
