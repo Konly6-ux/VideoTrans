@@ -1,0 +1,31 @@
+
+🚨 未捕获异常详细信息 🚨
+========================================
+时间: 2025-07-13 18:09:25
+异常类型: ArgumentError
+异常值: argument --lang: conflicting option string: --lang
+进程ID: 59454
+Python版本: 3.11.9 (v3.11.9:de54cf5be3, Apr  2 2024, 07:12:50) [Clang 13.0.0 (clang-1300.0.29.30)]
+工作目录: /Users/mac/Desktop/test
+
+🔍 异常堆栈:
+
+异常详情:
+Traceback (most recent call last):
+  File "/Users/mac/Desktop/test/sp.py", line 1637, in <module>
+    parser.add_argument('--lang', type=str, help='Set the application language (e.g., en, zh)')
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/argparse.py", line 1473, in add_argument
+    return self._add_action(action)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/argparse.py", line 1855, in _add_action
+    self._optionals._add_action(action)
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/argparse.py", line 1675, in _add_action
+    action = super(_ArgumentGroup, self)._add_action(action)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/argparse.py", line 1487, in _add_action
+    self._check_conflict(action)
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/argparse.py", line 1624, in _check_conflict
+    conflict_handler(action, confl_optionals)
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/argparse.py", line 1633, in _handle_conflict_error
+    raise ArgumentError(action, message % conflict_string)
+argparse.ArgumentError: argument --lang: conflicting option string: --lang

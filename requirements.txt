@@ -18,11 +18,10 @@ openai-whisper
 Pillow
 pydub
 pygame
-PySide6
+PyQt5
 pytz
 PyYAML
 requests
-shiboken6
 soundfile
 SpeechRecognition
 tencentcloud-sdk-python-common

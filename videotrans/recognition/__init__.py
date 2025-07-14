@@ -3,6 +3,8 @@ from typing import Union, List, Dict
 
 from videotrans import translator
 from videotrans.configure import config
+from ._overall import FasterAll
+from ._openai import OpenaiWhisperRecogn
 # 判断各个语音识别模式是否支持所选语言
 # 支持返回True，不支持返回错误文字字符串
 
