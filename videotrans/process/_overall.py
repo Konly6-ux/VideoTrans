@@ -13,12 +13,40 @@ from videotrans.util.tools import ms_to_time_string,cleartext
 
 def check_local_model_exists(model_name, down_root):
     """
-    检查本地模型是否存在，支持多种命名格式
+    统一的本地模型检查 - 使用 UnifiedModelManager
     """
     try:
+        from unified_model_manager import UnifiedModelManager
+        manager = UnifiedModelManager()
+        result = manager.unified_check_model(model_name)
+        return result['exists']
+    except Exception as e:
+        print(f"⚠️ 统一模型检查失败，使用原始方法: {e}")
+        # 回退到原始逻辑
         models_dir = Path(down_root)
         if not models_dir.exists():
             return False
+            
+        # 检查 .pt 文件
+        pt_file = models_dir / f"{model_name}.pt"
+        if pt_file.exists():
+            return True
+            
+        # 检查 faster-whisper 目录
+        possible_paths = [
+            f"models--Systran--faster-whisper-{model_name}",
+            f"models--systran--faster-whisper-{model_name}",
+            f"models--mobiuslabsgmbh--faster-whisper-{model_name}",
+        ]
+        
+        for path in possible_paths:
+            model_dir = models_dir / path
+            if model_dir.exists():
+                snapshots_dir = model_dir / "snapshots"
+                if snapshots_dir.exists() and list(snapshots_dir.iterdir()):
+                    return True
+                    
+        return False
             
         # 检查 OpenAI Whisper .pt 文件
         pt_file = models_dir / f"{model_name}.pt"

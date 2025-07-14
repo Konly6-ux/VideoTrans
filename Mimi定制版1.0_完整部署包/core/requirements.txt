@@ -1,0 +1,58 @@
+faster-whisper
+ctranslate2
+aiohttp
+certifi
+deepl
+elevenlabs
+google-ai-generativelanguage
+google-generativeai
+gtts
+httpx
+huggingface-hub
+librosa
+multidict
+numpy==1.26
+onnxruntime
+openai
+openai-whisper
+Pillow
+pydub
+pygame
+PyQt5
+pytz
+PyYAML
+requests
+soundfile
+SpeechRecognition
+tencentcloud-sdk-python-common
+tencentcloud-sdk-python-tmt
+# PyTorch - CPU版本 (默认)
+torch==2.2.0+cpu; sys_platform == 'darwin'
+torchaudio==2.2.0+cpu; sys_platform == 'darwin'
+# PyTorch - 通用版本 (支持CUDA检测)
+torch==2.2.0; sys_platform != 'darwin'
+torchaudio==2.2.0; sys_platform != 'darwin'
+zhconv
+azure-cognitiveservices-speech
+pydantic
+pydantic_core
+elevenlabs
+plyer
+flask
+waitress
+edge-tts
+srt
+py7zr
+deepgram-sdk
+deepgram-captions
+funasr
+modelscope
+anthropic
+addict
+datasets==3.0
+simplejson
+gradio_client
+sortedcontainers
+alibabacloud_alimt20181012==1.1.0
+samplerate;sys_platform == 'win32'
+google-cloud-texttospeech>=2.14.0

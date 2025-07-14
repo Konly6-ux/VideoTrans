@@ -3,561 +3,35 @@
 
 
 
-import json
-import multiprocessing
-import sys, os
-import signal
-import faulthandler
-import traceback
-import platform
-
-# 🔥 Mac系统兼容性设置 - 必须在其他导入之前
-if platform.system() == 'Darwin':
-    print("🍎 Mac系统兼容性优化...")
-    
-    # 设置关键环境变量
-    os.environ['PYTORCH_ENABLE_MPS_FALLBACK'] = '1'
-    os.environ['TOKENIZERS_PARALLELISM'] = 'false'
-    os.environ['OMP_NUM_THREADS'] = '1'
-    os.environ['MKL_NUM_THREADS'] = '1'
-    
-    # 强制使用spawn方法
-    try:
-        multiprocessing.set_start_method('spawn', force=True)
-        print("✅ 多进程启动方法设置为spawn")
-    except RuntimeError as e:
-        print(f"⚠️ 多进程设置: {e}")
-
-# 启用faulthandler来捕获段错误
-faulthandler.enable()
-
-# 全局代理管理器 - 用于整个应用程序的代理配置
-GLOBAL_PROXY_CONFIG = None
-
-def set_global_proxy(proxy_config):
-    """设置全局代理配置"""
-    global GLOBAL_PROXY_CONFIG
-    GLOBAL_PROXY_CONFIG = proxy_config
-    print(f"🌐 设置全局代理: {proxy_config}")
-
-def get_global_proxy():
-    """获取全局代理配置"""
-    print(f"🌐 获取全局代理: {GLOBAL_PROXY_CONFIG}")
-    return GLOBAL_PROXY_CONFIG
-
-# 🔥 崩溃信息捕获器
-_crash_handler_active = False  # 防止递归调用
-
-def crash_handler(signum, frame):
-    """崩溃信号处理器 - 防止递归版本"""
-    global _crash_handler_active
-    
-    # 防止递归调用
-    if _crash_handler_active:
-        os._exit(1)
-    
-    _crash_handler_active = True
-    
-    # 使用最基本的方式输出，避免任何可能的崩溃
-    try:
-        sys.stderr.write(f"\n🚨 程序崩溃 - 信号 {signum}\n")
-        sys.stderr.write(f"时间: {time.strftime('%Y-%m-%d %H:%M:%S')}\n")
-        sys.stderr.write(f"进程ID: {os.getpid()}\n")
-        
-        # 尝试获取崩溃位置
-        if frame:
-            sys.stderr.write(f"崩溃位置: {frame.f_code.co_filename}:{frame.f_lineno}\n")
-            sys.stderr.write(f"函数名: {frame.f_code.co_name}\n")
-        
-        # 尝试保存基本信息到文件
-        try:
-            with open('crash_log.txt', 'a', encoding='utf-8') as f:
-                f.write(f"\n{'='*50}\n")
-                f.write(f"崩溃时间: {time.strftime('%Y-%m-%d %H:%M:%S')}\n")
-                f.write(f"信号: {signum}\n")
-                if frame:
-                    f.write(f"位置: {frame.f_code.co_filename}:{frame.f_lineno}\n")
-                    f.write(f"函数: {frame.f_code.co_name}\n")
-                f.write(f"{'='*50}\n")
-        except:
-            pass
-    except:
-        pass
-    
-    # 立即退出，避免进一步的问题
-    os._exit(1)
-
-# 异常钩子函数
-def exception_hook(exc_type, exc_value, exc_traceback):
-    """未捕获异常处理器"""
-    exception_info = f"""
-🚨 未捕获异常详细信息 🚨
-========================================
-时间: {time.strftime('%Y-%m-%d %H:%M:%S')}
-异常类型: {exc_type.__name__}
-异常值: {exc_value}
-进程ID: {os.getpid()}
-Python版本: {sys.version}
-工作目录: {os.getcwd()}
-
-🔍 异常堆栈:
-"""
-    print(exception_info)
-    traceback.print_exception(exc_type, exc_value, exc_traceback)
-    
-    # 保存异常日志
-    try:
-        with open('exception_log.txt', 'w', encoding='utf-8') as f:
-            f.write(exception_info)
-            f.write("\n异常详情:\n")
-            traceback.print_exception(exc_type, exc_value, exc_traceback, file=f)
-        print("💾 异常日志已保存到 exception_log.txt")
-    except:
-        pass
-
-# 注册信号处理器和异常钩子
-signal.signal(signal.SIGSEGV, crash_handler)  # 段错误
-signal.signal(signal.SIGABRT, crash_handler)  # 终止信号
-signal.signal(signal.SIGTERM, crash_handler)  # 终止信号
-signal.signal(signal.SIGINT, crash_handler)   # 中断信号
-sys.excepthook = exception_hook
-
-import time
-import threading
-import argparse # 导入参数解析库
-import subprocess
 import logging
-from datetime import datetime
+import time
 from pathlib import Path
-from typing import Optional, Dict, List
-
-# ===================== 兼容性占位定义 =====================
-class _StubRadio:
-    """用于替代已删除 UI 单选按钮的简单占位类，防止属性缺失"""
-    def __init__(self, checked: bool = False):
-        self._checked = checked
-    def isChecked(self) -> bool:
-        return self._checked
-    def setChecked(self, val: bool):
-        self._checked = val
-
-class _StubWidget:
-    """通用占位控件，用于替代缺失的UI组件"""
-    def __init__(self, text: str = ""):
-        self._text = text
-    def text(self) -> str:
-        return self._text
-    def setText(self, text: str):
-        self._text = text
-    def clear(self):
-        self._text = ""
-    def toPlainText(self) -> str:
-        return self._text
-    def setEnabled(self, enabled: bool):
-        pass
-    def setStyleSheet(self, style: str):
-        pass
-    def isChecked(self) -> bool:
-        return False
-    def currentText(self) -> str:
-        return ""
-    def setCurrentIndex(self, index: int):
-        pass
-
-# 🔧 调试配置系统
-DEBUG_MODE = os.environ.get('DEBUG_MODE', 'True').lower() == 'true'
-LOG_LEVEL = os.environ.get('LOG_LEVEL', 'DEBUG' if DEBUG_MODE else 'INFO')
-
-# 创建日志目录
-logs_dir = Path("logs")
-logs_dir.mkdir(exist_ok=True)
-
-# 配置详细的日志系统
-def setup_logging():
-    """设置详细的日志系统"""
-    # 创建根日志记录器
-    logger = logging.getLogger()
-    logger.setLevel(getattr(logging, LOG_LEVEL))
-    
-    # 清除现有处理器
-    for handler in logger.handlers[:]:
-        logger.removeHandler(handler)
-    
-    # 创建格式化器
-    formatter = logging.Formatter(
-        '%(asctime)s | %(levelname)8s | %(name)20s | %(funcName)15s:%(lineno)4d | %(message)s',
-        datefmt='%Y-%m-%d %H:%M:%S'
-    )
-    
-    # 控制台处理器
-    console_handler = logging.StreamHandler(sys.stdout)
-    console_handler.setLevel(logging.INFO)
-    console_handler.setFormatter(formatter)
-    logger.addHandler(console_handler)
-    
-    # 文件处理器 - 详细日志
-    file_handler = logging.FileHandler(
-        logs_dir / f"app_debug_{datetime.now().strftime('%Y%m%d_%H%M%S')}.log",
-        encoding='utf-8'
-    )
-    file_handler.setLevel(logging.DEBUG)
-    file_handler.setFormatter(formatter)
-    logger.addHandler(file_handler)
-    
-    # 错误文件处理器
-    error_handler = logging.FileHandler(
-        logs_dir / f"app_errors_{datetime.now().strftime('%Y%m%d_%H%M%S')}.log",
-        encoding='utf-8'
-    )
-    error_handler.setLevel(logging.ERROR)
-    error_handler.setFormatter(formatter)
-    logger.addHandler(error_handler)
-    
-    return logger
-
-# 初始化日志系统
-logger = setup_logging()
-
-# 🔍 调试装饰器
-def debug_function(func):
-    """函数调试装饰器"""
-    def wrapper(*args, **kwargs):
-        func_name = f"{func.__module__}.{func.__name__}"
-        logger.debug(f"🟢 进入函数: {func_name}")
-        logger.debug(f"   参数: args={len(args)}, kwargs={list(kwargs.keys())}")
-        
-        start_time = time.time()
-        try:
-            result = func(*args, **kwargs)
-            elapsed = time.time() - start_time
-            logger.debug(f"🟢 函数完成: {func_name} (耗时: {elapsed:.3f}s)")
-            return result
-        except Exception as e:
-            elapsed = time.time() - start_time
-            logger.error(f"🔴 函数异常: {func_name} (耗时: {elapsed:.3f}s)")
-            logger.error(f"   异常类型: {type(e).__name__}")
-            logger.error(f"   异常信息: {str(e)}")
-            logger.error(f"   异常堆栈: {traceback.format_exc()}")
-            raise
-    return wrapper
-
-# 🔍 系统状态监控
-def log_system_info():
-    """记录系统信息"""
-    logger.info("🖥️ 系统信息:")
-    logger.info(f"   Python版本: {sys.version}")
-    logger.info(f"   操作系统: {sys.platform}")
-    logger.info(f"   工作目录: {os.getcwd()}")
-    logger.info(f"   进程ID: {os.getpid()}")
-    logger.info(f"   CPU核心数: {os.cpu_count()}")
-    logger.info(f"   调试模式: {DEBUG_MODE}")
-    logger.info(f"   日志级别: {LOG_LEVEL}")
-
-# 记录系统信息
-log_system_info()
-
-# 音色克隆功能已移除
-
+from typing import Dict, List, Optional
+from PySide6.QtCore import QThread, Signal, Qt
+from PySide6.QtWidgets import QApplication, QMainWindow
 from PySide6 import QtWidgets
-from PySide6.QtCore import Qt, QTimer, QPoint, QSettings, QSize, QThread, Signal
-from PySide6.QtGui import QPixmap, QIcon, QGuiApplication, QFont, QDragEnterEvent, QDropEvent, QColor
-from PySide6.QtWidgets import (
-    QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
-    QLabel, QPushButton, QComboBox, QProgressBar, QTextEdit, QFileDialog,
-    QMessageBox, QGroupBox, QCheckBox, QFrame, QSplitter, QRadioButton, QButtonGroup,
-    QLineEdit, QScrollArea, QApplication, QDialog, QWizard, QWizardPage, QListWidget
-)
 
-from videotrans import VERSION
+# 全局调试模式
+DEBUG_MODE = True
 
-# 导入模型定义
-try:
-    from videotrans import recognition, translator, tts  # type: ignore
-    from videotrans.configure import config  # type: ignore
-except ImportError:
-    # 如果导入失败，使用简化的定义
-    class recognition:
-        FASTER_WHISPER = 0
-        OPENAI_WHISPER = 1
-        FUNASR_CN = 2
-        GOOGLE_SPEECH = 8
-        
-    class translator:
-        GOOGLE_INDEX = 0
-        MICROSOFT_INDEX = 1
-        MyMemoryAPI_INDEX = 2
-        OTT_INDEX = 6
-        FREEGOOGLE_INDEX = 14
-        LIBRE_INDEX = 16
-        GLM4FLASH_INDEX = 19
-        QWEN257B_INDEX = 20
-        
-    class tts:
-        EDGE_TTS = 0
-        GOOGLE_TTS = 1
-        SYSTEM_TTS = 2
-        COSYVOICE_TTS = 4
-        CHATTTS = 5
-        FISHTTS = 6
-        F5_TTS = 13
-        KOKORO_TTS = 14
-        SOVITS_TTS = 15
-        RVC_TTS = 16
-        GPTSOVITS_TTS = 17
-
-# 设置环境变量以优化多线程和避免冲突
-os.environ['KMP_DUPLICATE_LIB_OK'] = 'True'
-os.environ["PYTORCH_ENABLE_MPS_FALLBACK"] = "1"
-cpu_count = os.cpu_count() or 4  # 默认4核
-os.environ["OMP_NUM_THREADS"] = str(max(1, cpu_count // 2))  # 避免过度使用CPU
-
-# CUDA相关环境变量 (Windows优化)
-if sys.platform == 'win32':
-    os.environ["CUDA_LAUNCH_BLOCKING"] = "1"  # 同步CUDA操作，便于调试
-    os.environ["TORCH_USE_CUDA_DSA"] = "1"    # 启用CUDA设备端断言
-
-# 解析命令行参数
-parser = argparse.ArgumentParser()
-parser.add_argument('--lang', type=str, help='Set the application language (e.g., en, zh)')
-cli_args, unknown = parser.parse_known_args() # 使用 parse_known_args 以避免与 PySide6 参数冲突
-
-if cli_args.lang:
-    os.environ['TEST_LANG'] = cli_args.lang.lower()
-
-
-def detect_local_models():
-    """检测本地可用的模型并显示信息"""
-    try:
-        models_dir = Path("models")
-        local_models = []
-        model_info = []
-        
-        if not models_dir.exists():
-            print("⚠️ models目录不存在")
-            return [], []
-        
-        print("🔍 检测本地模型文件...")
-        
-        # 检查 OpenAI Whisper .pt 文件
-        pt_files = {
-            "tiny": "tiny.pt",
-            "base": "base.pt", 
-            "small": "small.pt",
-            "medium": "medium.pt",
-            "large-v3": "large-v3.pt"
-        }
-        
-        for model_name, pt_file in pt_files.items():
-            pt_path = models_dir / pt_file
-            if pt_path.exists():
-                size_mb = pt_path.stat().st_size / (1024*1024)
-                local_models.append(model_name)
-                model_info.append(f"   ✅ {model_name} (OpenAI格式, {size_mb:.1f} MB)")
-                print(f"✅ 检测到OpenAI Whisper模型: {model_name}")
-        
-        # 检查 Faster-Whisper 模型目录
-        faster_models = {
-            "tiny": ["models--systran--faster-whisper-tiny", 
-                    "models--Systran--faster-whisper-tiny",
-                    "models--mobiuslabsgmbh--faster-whisper-tiny"],
-            "base": ["models--Systran--faster-whisper-base",
-                    "models--systran--faster-whisper-base"], 
-            "small": ["models--Systran--faster-whisper-small",
-                     "models--systran--faster-whisper-small"],
-            "medium": ["models--Systran--faster-whisper-medium",
-                      "models--systran--faster-whisper-medium"],
-            "large-v3": ["models--Systran--faster-whisper-large-v3",
-                        "models--systran--faster-whisper-large-v3"],
-            "large-v3-turbo": ["models--mobiuslabsgmbh--faster-whisper-large-v3-turbo",
-                              "models--Systran--faster-whisper-large-v3-turbo"]
-        }
-        
-        for model_name, possible_dirs in faster_models.items():
-            for dir_name in possible_dirs:
-                model_dir = models_dir / dir_name
-                if model_dir.exists():
-                    snapshots_dir = model_dir / "snapshots"
-                    if snapshots_dir.exists() and list(snapshots_dir.iterdir()):
-                        if model_name not in local_models:
-                            local_models.append(model_name)
-                            model_info.append(f"   ✅ {model_name} (Faster-Whisper格式)")
-                            print(f"✅ 检测到Faster-Whisper模型: {model_name}")
-                        break
-        
-        if local_models:
-            print(f"\n📦 本地可用模型总数: {len(local_models)}")
-            for info in model_info:
-                print(info)
-            
-            # 推荐最优模型
-            if "large-v3-turbo" in local_models:
-                recommended = "large-v3-turbo"
-                print(f"🚀 推荐使用: {recommended} (速度最快的大模型)")
-            elif "large-v3" in local_models:
-                recommended = "large-v3" 
-                print(f"🎯 推荐使用: {recommended} (精度最高)")
-            elif "medium" in local_models:
-                recommended = "medium"
-                print(f"⚖️ 推荐使用: {recommended} (平衡选择)")
-            else:
-                recommended = local_models[0]
-                print(f"✅ 推荐使用: {recommended}")
-            
-            print(f"💡 建议在程序中选择 'Faster-Whisper(本地)' 识别方式以使用本地模型")
-        else:
-            print("⚠️ 没有检测到可用的本地模型")
-            
-        return local_models, model_info
-        
-    except Exception as e:
-        print(f"❌ 检测本地模型时出错: {e}")
-        return [], []
-
-
-def enhanced_local_model_check(model_name: str, models_dir: str = "models") -> dict:
-    """
-    增强的本地模型检测，返回详细的检测结果
-    """
-    result = {
-        'exists': False,
-        'path': None,
-        'type': None,
-        'size_mb': 0,
-        'local_files_only': False
-    }
-    
-    try:
-        models_path = Path(models_dir)
-        if not models_path.exists():
-            print(f"❌ 模型目录不存在: {models_dir}")
-            return result
-            
-        print(f"🔍 检查本地模型: {model_name}")
-        
-        # 1. 检查 OpenAI Whisper .pt 文件
-        pt_file = models_path / f"{model_name}.pt"
-        if pt_file.exists() and pt_file.stat().st_size > 1024:  # 至少1KB
-            size_mb = pt_file.stat().st_size / (1024 * 1024)
-            result.update({
-                'exists': True,
-                'path': str(pt_file),
-                'type': 'openai_whisper',
-                'size_mb': size_mb,
-                'local_files_only': True
-            })
-            print(f"✅ 找到OpenAI Whisper模型: {pt_file} ({size_mb:.1f} MB)")
-            return result
-        
-        # 2. 检查 Faster-Whisper 模型目录 - 支持更多命名格式
-        faster_whisper_patterns = [
-            f"models--Systran--faster-whisper-{model_name}",
-            f"models--systran--faster-whisper-{model_name}",  
-            f"models--mobiuslabsgmbh--faster-whisper-{model_name}",
-            f"models--openai--whisper-{model_name}",
-            f"faster-whisper-{model_name}",
-            f"whisper-{model_name}",
+def setup_logging():
+    """设置日志系统"""
+    logging.basicConfig(
+        level=logging.DEBUG if DEBUG_MODE else logging.INFO,
+        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+        handlers=[
+            logging.FileHandler('app.log', encoding='utf-8'),
+            logging.StreamHandler()
         ]
-        
-        # 特殊处理一些模型
-        if model_name == "large-v3-turbo":
-            faster_whisper_patterns.insert(0, f"models--mobiuslabsgmbh--faster-whisper-{model_name}")
-        elif model_name.startswith('distil'):
-            faster_whisper_patterns.append(f"models--Systran--faster-{model_name}")
-        
-        for pattern in faster_whisper_patterns:
-            model_dir = models_path / pattern
-            if model_dir.exists():
-                # 检查模型结构
-                snapshots_dir = model_dir / "snapshots"
-                if snapshots_dir.exists():
-                    # 获取最新的snapshot
-                    snapshots = list(snapshots_dir.iterdir())
-                    if snapshots:
-                        latest_snapshot = max(snapshots, key=lambda x: x.stat().st_mtime)
-                        # 检查是否有必要的模型文件
-                        model_files = ['config.json', 'tokenizer.json', 'model.bin']
-                        has_model_files = any((latest_snapshot / f).exists() for f in model_files)
-                        
-                        if has_model_files:
-                            total_size = sum(f.stat().st_size for f in latest_snapshot.rglob('*') if f.is_file())
-                            size_mb = total_size / (1024 * 1024)
-                            result.update({
-                                'exists': True,
-                                'path': str(model_dir),
-                                'type': 'faster_whisper',
-                                'size_mb': size_mb,
-                                'local_files_only': True
-                            })
-                            print(f"✅ 找到Faster-Whisper模型: {model_dir} ({size_mb:.1f} MB)")
-                            return result
-        
-        print(f"⚠️ 未找到本地模型: {model_name}")
-        return result
-        
-    except Exception as e:
-        print(f"❌ 检查本地模型时出错: {e}")
-        return result
+    )
+    return logging.getLogger(__name__)
 
-def force_local_model_usage():
-    """
-    强制启用本地模型优先模式，修改videotrans配置
-    """
-    try:
-        # 设置环境变量
-        os.environ['VIDEOTRANS_LOCAL_MODELS_ONLY'] = '1'
-        os.environ['HUGGINGFACE_HUB_OFFLINE'] = '1'
-        os.environ['HF_HUB_OFFLINE'] = '1'
-        
-        # 尝试修改videotrans配置
-        try:
-            from videotrans.configure import config
-            if hasattr(config, 'params'):
-                config.params['local_models_only'] = True
-                config.params['force_local_models'] = True
-            print("✅ 已设置videotrans使用本地模型")
-        except Exception as e:
-            print(f"⚠️ 设置videotrans配置失败: {e}")
-        
-        print("✅ 已强制启用本地模型优先模式")
-        return True
-        
-    except Exception as e:
-        print(f"❌ 强制本地模型失败: {e}")
-        return False
+# 检查是否存在必要的函数
+logger = setup_logging()
 
-def optimize_model_settings():
-    """优化模型设置，确保优先使用本地模型"""
-    try:
-        # 🔥 新增：强制启用本地模型优先模式
-        force_local_model_usage()
-        
-        # 设置环境变量强制使用本地模型
-        os.environ['VIDEOTRANS_USE_LOCAL_MODELS'] = '1'
-        
-        # 检测和显示本地模型
-        local_models, model_info = detect_local_models()
-        
-        if local_models:
-            print("\n🎯 本地模型优化设置:")
-            print("   - 已启用本地模型优先模式")
-            print("   - 程序将优先使用已下载的模型文件")
-            print("   - 建议使用 Faster-Whisper(本地) 识别方式")
-            
-            if "large-v3-turbo" in local_models:
-                print("   - 检测到 large-v3-turbo 模型，推荐使用（速度最快）")
-        
-        return True
-        
-    except Exception as e:
-        print(f"⚠️ 模型优化设置失败: {e}")
-        return False
-
-
-#当前软件开发项目，用于交易使用，故本项目文件夹中内所有文件均为交付信息。 串码：42068654891  该项目编码：42068654891 该项目在任何地方解释权归 42068654891 所有。
-
-
-
-
+def missing_function_placeholder():
+    """占位函数，用于替代缺失的函数"""
+    pass
 import json
 import multiprocessing
 import sys, os
@@ -565,6 +39,14 @@ import signal
 import faulthandler
 import traceback
 import platform
+import time
+import logging
+import argparse
+from datetime import datetime
+
+# 🔧 配置常量定义
+DEBUG_MODE = True  # 调试模式开关
+LOG_LEVEL = logging.DEBUG if DEBUG_MODE else logging.INFO
 
 # 🔥 Mac系统兼容性设置 - 必须在其他导入之前
 if platform.system() == 'Darwin':
@@ -583,192 +65,6 @@ if platform.system() == 'Darwin':
     except RuntimeError as e:
         print(f"⚠️ 多进程设置: {e}")
 
-# 启用faulthandler来捕获段错误
-faulthandler.enable()
-
-# 全局代理管理器 - 用于整个应用程序的代理配置
-GLOBAL_PROXY_CONFIG = None
-
-def set_global_proxy(proxy_config):
-    """设置全局代理配置"""
-    global GLOBAL_PROXY_CONFIG
-    GLOBAL_PROXY_CONFIG = proxy_config
-    print(f"🌐 设置全局代理: {proxy_config}")
-
-def get_global_proxy():
-    """获取全局代理配置"""
-    print(f"🌐 获取全局代理: {GLOBAL_PROXY_CONFIG}")
-    return GLOBAL_PROXY_CONFIG
-
-# 🔥 崩溃信息捕获器
-_crash_handler_active = False  # 防止递归调用
-
-def crash_handler(signum, frame):
-    """崩溃信号处理器 - 防止递归版本"""
-    global _crash_handler_active
-    
-    # 防止递归调用
-    if _crash_handler_active:
-        os._exit(1)
-    
-    _crash_handler_active = True
-    
-    # 使用最基本的方式输出，避免任何可能的崩溃
-    try:
-        sys.stderr.write(f"\n🚨 程序崩溃 - 信号 {signum}\n")
-        sys.stderr.write(f"时间: {time.strftime('%Y-%m-%d %H:%M:%S')}\n")
-        sys.stderr.write(f"进程ID: {os.getpid()}\n")
-        
-        # 尝试获取崩溃位置
-        if frame:
-            sys.stderr.write(f"崩溃位置: {frame.f_code.co_filename}:{frame.f_lineno}\n")
-            sys.stderr.write(f"函数名: {frame.f_code.co_name}\n")
-        
-        # 尝试保存基本信息到文件
-        try:
-            with open('crash_log.txt', 'a', encoding='utf-8') as f:
-                f.write(f"\n{'='*50}\n")
-                f.write(f"崩溃时间: {time.strftime('%Y-%m-%d %H:%M:%S')}\n")
-                f.write(f"信号: {signum}\n")
-                if frame:
-                    f.write(f"位置: {frame.f_code.co_filename}:{frame.f_lineno}\n")
-                    f.write(f"函数: {frame.f_code.co_name}\n")
-                f.write(f"{'='*50}\n")
-        except:
-            pass
-    except:
-        pass
-    
-    # 立即退出，避免进一步的问题
-    os._exit(1)
-
-# 异常钩子函数
-def exception_hook(exc_type, exc_value, exc_traceback):
-    """未捕获异常处理器"""
-    exception_info = f"""
-🚨 未捕获异常详细信息 🚨
-========================================
-时间: {time.strftime('%Y-%m-%d %H:%M:%S')}
-异常类型: {exc_type.__name__}
-异常值: {exc_value}
-进程ID: {os.getpid()}
-Python版本: {sys.version}
-工作目录: {os.getcwd()}
-
-🔍 异常堆栈:
-"""
-    print(exception_info)
-    traceback.print_exception(exc_type, exc_value, exc_traceback)
-    
-    # 保存异常日志
-    try:
-        with open('exception_log.txt', 'w', encoding='utf-8') as f:
-            f.write(exception_info)
-            f.write("\n异常详情:\n")
-            traceback.print_exception(exc_type, exc_value, exc_traceback, file=f)
-        print("💾 异常日志已保存到 exception_log.txt")
-    except:
-        pass
-
-# 注册信号处理器和异常钩子
-signal.signal(signal.SIGSEGV, crash_handler)  # 段错误
-signal.signal(signal.SIGABRT, crash_handler)  # 终止信号
-signal.signal(signal.SIGTERM, crash_handler)  # 终止信号
-signal.signal(signal.SIGINT, crash_handler)   # 中断信号
-sys.excepthook = exception_hook
-
-import time
-import threading
-import argparse # 导入参数解析库
-import subprocess
-import logging
-from datetime import datetime
-from pathlib import Path
-from typing import Optional, Dict, List
-
-# ===================== 兼容性占位定义 =====================
-class _StubRadio:
-    """用于替代已删除 UI 单选按钮的简单占位类，防止属性缺失"""
-    def __init__(self, checked: bool = False):
-        self._checked = checked
-    def isChecked(self) -> bool:
-        return self._checked
-    def setChecked(self, val: bool):
-        self._checked = val
-
-class _StubWidget:
-    """通用占位控件，用于替代缺失的UI组件"""
-    def __init__(self, text: str = ""):
-        self._text = text
-    def text(self) -> str:
-        return self._text
-    def setText(self, text: str):
-        self._text = text
-    def clear(self):
-        self._text = ""
-    def toPlainText(self) -> str:
-        return self._text
-    def setEnabled(self, enabled: bool):
-        pass
-    def setStyleSheet(self, style: str):
-        pass
-    def isChecked(self) -> bool:
-        return False
-    def currentText(self) -> str:
-        return ""
-    def setCurrentIndex(self, index: int):
-        pass
-
-# 🔧 调试配置系统
-DEBUG_MODE = os.environ.get('DEBUG_MODE', 'True').lower() == 'true'
-LOG_LEVEL = os.environ.get('LOG_LEVEL', 'DEBUG' if DEBUG_MODE else 'INFO')
-
-# 创建日志目录
-logs_dir = Path("logs")
-logs_dir.mkdir(exist_ok=True)
-
-# 配置详细的日志系统
-def setup_logging():
-    """设置详细的日志系统"""
-    # 创建根日志记录器
-    logger = logging.getLogger()
-    logger.setLevel(getattr(logging, LOG_LEVEL))
-    
-    # 清除现有处理器
-    for handler in logger.handlers[:]:
-        logger.removeHandler(handler)
-    
-    # 创建格式化器
-    formatter = logging.Formatter(
-        '%(asctime)s | %(levelname)8s | %(name)20s | %(funcName)15s:%(lineno)4d | %(message)s',
-        datefmt='%Y-%m-%d %H:%M:%S'
-    )
-    
-    # 控制台处理器
-    console_handler = logging.StreamHandler(sys.stdout)
-    console_handler.setLevel(logging.INFO)
-    console_handler.setFormatter(formatter)
-    logger.addHandler(console_handler)
-    
-    # 文件处理器 - 详细日志
-    file_handler = logging.FileHandler(
-        logs_dir / f"app_debug_{datetime.now().strftime('%Y%m%d_%H%M%S')}.log",
-        encoding='utf-8'
-    )
-    file_handler.setLevel(logging.DEBUG)
-    file_handler.setFormatter(formatter)
-    logger.addHandler(file_handler)
-    
-    # 错误文件处理器
-    error_handler = logging.FileHandler(
-        logs_dir / f"app_errors_{datetime.now().strftime('%Y%m%d_%H%M%S')}.log",
-        encoding='utf-8'
-    )
-    error_handler.setLevel(logging.ERROR)
-    error_handler.setFormatter(formatter)
-    logger.addHandler(error_handler)
-    
-    return logger
 
 # 初始化日志系统
 logger = setup_logging()
@@ -811,1358 +107,6 @@ def log_system_info():
 # 记录系统信息
 log_system_info()
 
-# 音色克隆功能已移除
-
-from PySide6 import QtWidgets
-from PySide6.QtCore import Qt, QTimer, QPoint, QSettings, QSize, QThread, Signal
-from PySide6.QtGui import QPixmap, QIcon, QGuiApplication, QFont, QDragEnterEvent, QDropEvent, QColor
-from PySide6.QtWidgets import (
-    QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
-    QLabel, QPushButton, QComboBox, QProgressBar, QTextEdit, QFileDialog,
-    QMessageBox, QGroupBox, QCheckBox, QFrame, QSplitter, QRadioButton, QButtonGroup,
-    QLineEdit, QScrollArea, QApplication, QDialog, QWizard, QWizardPage, QListWidget
-)
-
-from videotrans import VERSION
-
-# 导入模型定义
-try:
-    from videotrans import recognition, translator, tts  # type: ignore
-    from videotrans.configure import config  # type: ignore
-except ImportError:
-    # 如果导入失败，使用简化的定义
-    class recognition:
-        FASTER_WHISPER = 0
-        OPENAI_WHISPER = 1
-        FUNASR_CN = 2
-        GOOGLE_SPEECH = 8
-        
-    class translator:
-        GOOGLE_INDEX = 0
-        MICROSOFT_INDEX = 1
-        MyMemoryAPI_INDEX = 2
-        OTT_INDEX = 6
-        FREEGOOGLE_INDEX = 14
-        LIBRE_INDEX = 16
-        GLM4FLASH_INDEX = 19
-        QWEN257B_INDEX = 20
-        
-    class tts:
-        EDGE_TTS = 0
-        GOOGLE_TTS = 1
-        SYSTEM_TTS = 2
-        COSYVOICE_TTS = 4
-        CHATTTS = 5
-        FISHTTS = 6
-        F5_TTS = 13
-        KOKORO_TTS = 14
-        SOVITS_TTS = 15
-        RVC_TTS = 16
-        GPTSOVITS_TTS = 17
-
-# 设置环境变量以优化多线程和避免冲突
-os.environ['KMP_DUPLICATE_LIB_OK'] = 'True'
-os.environ["PYTORCH_ENABLE_MPS_FALLBACK"] = "1"
-cpu_count = os.cpu_count() or 4  # 默认4核
-os.environ["OMP_NUM_THREADS"] = str(max(1, cpu_count // 2))  # 避免过度使用CPU
-
-# CUDA相关环境变量 (Windows优化)
-if sys.platform == 'win32':
-    os.environ["CUDA_LAUNCH_BLOCKING"] = "1"  # 同步CUDA操作，便于调试
-    os.environ["TORCH_USE_CUDA_DSA"] = "1"    # 启用CUDA设备端断言
-
-# 解析命令行参数
-parser = argparse.ArgumentParser()
-parser.add_argument('--lang', type=str, help='Set the application language (e.g., en, zh)')
-cli_args, unknown = parser.parse_known_args() # 使用 parse_known_args 以避免与 PySide6 参数冲突
-
-if cli_args.lang:
-    os.environ['TEST_LANG'] = cli_args.lang.lower()
-
-
-def detect_local_models():
-    """检测本地可用的模型并显示信息"""
-    try:
-        models_dir = Path("models")
-        local_models = []
-        model_info = []
-        
-        if not models_dir.exists():
-            print("⚠️ models目录不存在")
-            return [], []
-        
-        print("🔍 检测本地模型文件...")
-        
-        # 检查 OpenAI Whisper .pt 文件
-        pt_files = {
-            "tiny": "tiny.pt",
-            "base": "base.pt", 
-            "small": "small.pt",
-            "medium": "medium.pt",
-            "large-v3": "large-v3.pt"
-        }
-        
-        for model_name, pt_file in pt_files.items():
-            pt_path = models_dir / pt_file
-            if pt_path.exists():
-                size_mb = pt_path.stat().st_size / (1024*1024)
-                local_models.append(model_name)
-                model_info.append(f"   ✅ {model_name} (OpenAI格式, {size_mb:.1f} MB)")
-                print(f"✅ 检测到OpenAI Whisper模型: {model_name}")
-        
-        # 检查 Faster-Whisper 模型目录
-        faster_models = {
-            "tiny": ["models--systran--faster-whisper-tiny", 
-                    "models--Systran--faster-whisper-tiny",
-                    "models--mobiuslabsgmbh--faster-whisper-tiny"],
-            "base": ["models--Systran--faster-whisper-base",
-                    "models--systran--faster-whisper-base"], 
-            "small": ["models--Systran--faster-whisper-small",
-                     "models--systran--faster-whisper-small"],
-            "medium": ["models--Systran--faster-whisper-medium",
-                      "models--systran--faster-whisper-medium"],
-            "large-v3": ["models--Systran--faster-whisper-large-v3",
-                        "models--systran--faster-whisper-large-v3"],
-            "large-v3-turbo": ["models--mobiuslabsgmbh--faster-whisper-large-v3-turbo",
-                              "models--Systran--faster-whisper-large-v3-turbo"]
-        }
-        
-        for model_name, possible_dirs in faster_models.items():
-            for dir_name in possible_dirs:
-                model_dir = models_dir / dir_name
-                if model_dir.exists():
-                    snapshots_dir = model_dir / "snapshots"
-                    if snapshots_dir.exists() and list(snapshots_dir.iterdir()):
-                        if model_name not in local_models:
-                            local_models.append(model_name)
-                            model_info.append(f"   ✅ {model_name} (Faster-Whisper格式)")
-                            print(f"✅ 检测到Faster-Whisper模型: {model_name}")
-                        break
-        
-        if local_models:
-            print(f"\n📦 本地可用模型总数: {len(local_models)}")
-            for info in model_info:
-                print(info)
-            
-            # 推荐最优模型
-            if "large-v3-turbo" in local_models:
-                recommended = "large-v3-turbo"
-                print(f"🚀 推荐使用: {recommended} (速度最快的大模型)")
-            elif "large-v3" in local_models:
-                recommended = "large-v3" 
-                print(f"🎯 推荐使用: {recommended} (精度最高)")
-            elif "medium" in local_models:
-                recommended = "medium"
-                print(f"⚖️ 推荐使用: {recommended} (平衡选择)")
-            else:
-                recommended = local_models[0]
-                print(f"✅ 推荐使用: {recommended}")
-            
-            print(f"💡 建议在程序中选择 'Faster-Whisper(本地)' 识别方式以使用本地模型")
-        else:
-            print("⚠️ 没有检测到可用的本地模型")
-            
-        return local_models, model_info
-        
-    except Exception as e:
-        print(f"❌ 检测本地模型时出错: {e}")
-        return [], []
-
-
-def enhanced_local_model_check(model_name: str, models_dir: str = "models") -> dict:
-    """
-    增强的本地模型检测，返回详细的检测结果
-    """
-    result = {
-        'exists': False,
-        'path': None,
-        'type': None,
-        'size_mb': 0,
-        'local_files_only': False
-    }
-    
-    try:
-        models_path = Path(models_dir)
-        if not models_path.exists():
-            print(f"❌ 模型目录不存在: {models_dir}")
-            return result
-            
-        print(f"🔍 检查本地模型: {model_name}")
-        
-        # 1. 检查 OpenAI Whisper .pt 文件
-        pt_file = models_path / f"{model_name}.pt"
-        if pt_file.exists() and pt_file.stat().st_size > 1024:  # 至少1KB
-            size_mb = pt_file.stat().st_size / (1024 * 1024)
-            result.update({
-                'exists': True,
-                'path': str(pt_file),
-                'type': 'openai_whisper',
-                'size_mb': size_mb,
-                'local_files_only': True
-            })
-            print(f"✅ 找到OpenAI Whisper模型: {pt_file} ({size_mb:.1f} MB)")
-            return result
-        
-        # 2. 检查 Faster-Whisper 模型目录 - 支持更多命名格式
-        faster_whisper_patterns = [
-            f"models--Systran--faster-whisper-{model_name}",
-            f"models--systran--faster-whisper-{model_name}",  
-            f"models--mobiuslabsgmbh--faster-whisper-{model_name}",
-            f"models--openai--whisper-{model_name}",
-            f"faster-whisper-{model_name}",
-            f"whisper-{model_name}",
-        ]
-        
-        # 特殊处理一些模型
-        if model_name == "large-v3-turbo":
-            faster_whisper_patterns.insert(0, f"models--mobiuslabsgmbh--faster-whisper-{model_name}")
-        elif model_name.startswith('distil'):
-            faster_whisper_patterns.append(f"models--Systran--faster-{model_name}")
-        
-        for pattern in faster_whisper_patterns:
-            model_dir = models_path / pattern
-            if model_dir.exists():
-                # 检查模型结构
-                snapshots_dir = model_dir / "snapshots"
-                if snapshots_dir.exists():
-                    # 获取最新的snapshot
-                    snapshots = list(snapshots_dir.iterdir())
-                    if snapshots:
-                        latest_snapshot = max(snapshots, key=lambda x: x.stat().st_mtime)
-                        # 检查是否有必要的模型文件
-                        model_files = ['config.json', 'tokenizer.json', 'model.bin']
-                        has_model_files = any((latest_snapshot / f).exists() for f in model_files)
-                        
-                        if has_model_files:
-                            total_size = sum(f.stat().st_size for f in latest_snapshot.rglob('*') if f.is_file())
-                            size_mb = total_size / (1024 * 1024)
-                            result.update({
-                                'exists': True,
-                                'path': str(model_dir),
-                                'type': 'faster_whisper',
-                                'size_mb': size_mb,
-                                'local_files_only': True
-                            })
-                            print(f"✅ 找到Faster-Whisper模型: {model_dir} ({size_mb:.1f} MB)")
-                            return result
-        
-        print(f"⚠️ 未找到本地模型: {model_name}")
-        return result
-        
-    except Exception as e:
-        print(f"❌ 检查本地模型时出错: {e}")
-        return result
-
-def force_local_model_usage():
-    """
-    强制启用本地模型优先模式，修改videotrans配置
-    """
-    try:
-        # 设置环境变量
-        os.environ['VIDEOTRANS_LOCAL_MODELS_ONLY'] = '1'
-        os.environ['HUGGINGFACE_HUB_OFFLINE'] = '1'
-        os.environ['HF_HUB_OFFLINE'] = '1'
-        
-        # 尝试修改videotrans配置
-        try:
-            from videotrans.configure import config
-            if hasattr(config, 'params'):
-                config.params['local_models_only'] = True
-                config.params['force_local_models'] = True
-            print("✅ 已设置videotrans使用本地模型")
-        except Exception as e:
-            print(f"⚠️ 设置videotrans配置失败: {e}")
-        
-        print("✅ 已强制启用本地模型优先模式")
-        return True
-        
-    except Exception as e:
-        print(f"❌ 强制本地模型失败: {e}")
-        return False
-
-def optimize_model_settings():
-    """优化模型设置，确保优先使用本地模型"""
-    try:
-        # 🔥 新增：强制启用本地模型优先模式
-        force_local_model_usage()
-        
-        # 设置环境变量强制使用本地模型
-        os.environ['VIDEOTRANS_USE_LOCAL_MODELS'] = '1'
-        
-        # 检测和显示本地模型
-        local_models, model_info = detect_local_models()
-        
-        if local_models:
-            print("\n🎯 本地模型优化设置:")
-            print("   - 已启用本地模型优先模式")
-            print("   - 程序将优先使用已下载的模型文件")
-            print("   - 建议使用 Faster-Whisper(本地) 识别方式")
-            
-            if "large-v3-turbo" in local_models:
-                print("   - 检测到 large-v3-turbo 模型，推荐使用（速度最快）")
-        
-        return True
-        
-    except Exception as e:
-        print(f"⚠️ 模型优化设置失败: {e}")
-        return False
-
-
-
-class PyTorchInstaller(QThread):
-    """PyTorch GPU版本安装线程"""
-    progress_updated = Signal(str)  # 进度信息
-    installation_finished = Signal(bool, str)  # 是否成功, 结果消息
-    
-    def __init__(self):
-        super().__init__()
-    
-    def run(self):
-        """执行安装"""
-        try:
-            import subprocess
-            import sys
-            
-            self.progress_updated.emit("📦 准备安装GPU版PyTorch...")
-            
-            # 检测CUDA版本，选择合适的PyTorch版本
-            cuda_version = self.detect_cuda_version()
-            
-            if cuda_version:
-                self.progress_updated.emit(f"🔍 检测到CUDA版本: {cuda_version}")
-                
-                # 根据CUDA版本选择PyTorch下载链接
-                if cuda_version.startswith("12"):
-                    torch_url = "https://download.pytorch.org/whl/cu121"
-                    self.progress_updated.emit("🎯 选择CUDA 12.x版本的PyTorch")
-                elif cuda_version.startswith("11"):
-                    torch_url = "https://download.pytorch.org/whl/cu118" 
-                    self.progress_updated.emit("🎯 选择CUDA 11.x版本的PyTorch")
-                else:
-                    torch_url = "https://download.pytorch.org/whl/cu118"  # 默认
-                    self.progress_updated.emit("🎯 使用默认CUDA 11.8版本的PyTorch")
-            else:
-                torch_url = "https://download.pytorch.org/whl/cu118"  # 默认
-                self.progress_updated.emit("⚠️ 无法检测CUDA版本，使用默认配置")
-            
-            self.progress_updated.emit("⏬ 开始下载和安装，请耐心等待...")
-            
-            # 添加国内镜像源选项
-            mirrors = [
-                ("官方源", torch_url),
-                ("清华源", "https://pypi.tuna.tsinghua.edu.cn/simple"),
-                ("阿里云源", "https://mirrors.aliyun.com/pypi/simple"),
-                ("豆瓣源", "https://pypi.douban.com/simple")
-            ]
-            
-            # 尝试不同的镜像源
-            for mirror_name, mirror_url in mirrors:
-                try:
-                    self.progress_updated.emit(f"🌐 尝试使用{mirror_name}...")
-                
-                    # 构建pip安装命令
-                    if mirror_name == "官方源":
-                        cmd = [
-                            sys.executable, "-m", "pip", "install", 
-                            "torch", "torchvision", "torchaudio", 
-                            "--index-url", mirror_url,
-                            "--upgrade", "--force-reinstall",
-                            "--no-cache-dir"  # 避免缓存问题
-                        ]
-                    else:
-                        # 使用国内镜像时，需要手动指定CUDA版本的torch
-                        if cuda_version and cuda_version.startswith("12"):
-                            torch_version = "torch==2.1.0+cu121"
-                        elif cuda_version and cuda_version.startswith("11"):
-                            torch_version = "torch==2.1.0+cu118"
-                        else:
-                            torch_version = "torch==2.1.0+cu118"
-                        
-                        cmd = [
-                            sys.executable, "-m", "pip", "install", 
-                            torch_version, "torchvision", "torchaudio", 
-                            "-i", mirror_url,
-                            "--trusted-host", mirror_url.split("//")[1].split("/")[0],
-                            "--upgrade", "--force-reinstall",
-                            "--no-cache-dir",
-                            "-f", torch_url  # 仍然指定torch的下载源
-                        ]
-                    
-                    # 执行安装
-                    process = subprocess.Popen(
-                        cmd,
-                        stdout=subprocess.PIPE,
-                        stderr=subprocess.PIPE,
-                        text=True,
-                        bufsize=1,
-                        universal_newlines=True
-                    )
-                    
-                    # 实时读取输出
-                    while True:
-                        if process.stdout is not None:
-                            output = process.stdout.readline()
-                            if output == '' and process.poll() is not None:
-                                break
-                            if output:
-                                line = output.strip()
-                                if line:
-                                    # 解析安装进度
-                                    if "Downloading" in line:
-                                        self.progress_updated.emit(f"⏬ {line}")
-                                    elif "Installing" in line:
-                                        self.progress_updated.emit(f"📦 {line}")
-                                    elif "Successfully installed" in line:
-                                        self.progress_updated.emit(f"✅ {line}")
-                        else:
-                            break
-                    
-                    # 检查安装结果
-                    return_code = process.poll()
-                    
-                    if return_code == 0:
-                        self.progress_updated.emit(f"✅ 使用{mirror_name}安装成功！")
-                        self.progress_updated.emit("🔍 验证安装结果...")
-                        
-                        # 验证安装是否成功
-                        try:
-                            # 重新导入torch以检查CUDA支持
-                            import importlib
-                            if 'torch' in sys.modules:
-                                del sys.modules['torch']
-                            import torch
-                            
-                            if torch.cuda.is_available():
-                                self.progress_updated.emit("✅ 验证成功：CUDA加速可用")
-                                self.installation_finished.emit(True, "GPU版PyTorch安装成功，CUDA加速已可用")
-                                return  # 成功，退出循环
-                            else:
-                                self.progress_updated.emit("⚠️ 安装完成，但CUDA不可用")
-                                self.installation_finished.emit(True, "安装完成，请重启程序以启用CUDA加速")
-                                return
-                                
-                        except Exception as e:
-                            self.progress_updated.emit(f"⚠️ 验证失败: {str(e)}")
-                            self.installation_finished.emit(True, f"安装完成，验证失败: {str(e)}")
-                            return
-                    else:
-                        # 这个镜像源失败，尝试下一个
-                        self.progress_updated.emit(f"❌ {mirror_name}安装失败，尝试下一个镜像源...")
-                        continue
-                        
-                except Exception as e:
-                    self.progress_updated.emit(f"❌ {mirror_name}出错: {str(e)}")
-                    continue
-            
-            # 所有镜像源都失败了
-            self.installation_finished.emit(False, "所有镜像源都失败了，请检查网络连接或手动安装")
-                
-        except Exception as e:
-            self.installation_finished.emit(False, f"安装过程异常: {str(e)}")
-    
-    def detect_cuda_version(self) -> str:
-        """检测CUDA版本"""
-        try:
-            import subprocess
-            
-            # 尝试运行nvcc --version
-            try:
-                result = subprocess.run(['nvcc', '--version'], 
-                                      capture_output=True, text=True, timeout=10)
-                if result.returncode == 0 and 'release' in result.stdout:
-                    # 解析版本号
-                    for line in result.stdout.split('\n'):
-                        if 'release' in line.lower():
-                            import re
-                            version_match = re.search(r'release (\d+\.\d+)', line)
-                            if version_match:
-                                return version_match.group(1)
-            except:
-                pass
-            
-            # 尝试运行nvidia-smi
-            try:
-                result = subprocess.run(['nvidia-smi'], 
-                                      capture_output=True, text=True, timeout=10)
-                if result.returncode == 0 and 'CUDA Version' in result.stdout:
-                    import re
-                    version_match = re.search(r'CUDA Version: (\d+\.\d+)', result.stdout)
-                    if version_match:
-                        return version_match.group(1)
-            except:
-                pass
-            
-            return ""
-            
-        except Exception:
-            return ""
-
-
-class PreviewGenerateThread(QThread):
-    """音色预览生成线程"""
-    progress_updated = Signal(str)
-    finished = Signal(bool, str, str)  # success, audio_file, message
-    
-    def __init__(self, tts_model, voice_name, preview_text, target_lang):
-        super().__init__()
-        self.tts_model = tts_model
-        self.voice_name = voice_name
-        self.preview_text = preview_text
-        self.target_lang = target_lang
-    
-    def run(self):
-        try:
-            self.progress_updated.emit("🔧 准备TTS引擎...")
-            
-            # 创建预览音频文件名
-            import tempfile
-            temp_dir = tempfile.gettempdir()
-            audio_file = os.path.join(temp_dir, f"preview_{self.voice_name}_{int(time.time())}.wav")
-            
-            # 根据不同的TTS模型生成音频
-            if "Edge-TTS" in self.tts_model:
-                self.progress_updated.emit("🎵 使用Edge-TTS生成音频...")
-                success = self.generate_edge_tts_preview(audio_file)
-            # GPT-SoVITS功能已移除
-            elif "系统" in self.tts_model or "System" in self.tts_model:
-                self.progress_updated.emit("🔊 使用系统TTS生成音频...")
-                success = self.generate_system_tts_preview(audio_file)
-            elif "SoVITS音色克隆" in self.tts_model:
-                self.progress_updated.emit("🎤 使用SoVITS音色克隆生成音频...")
-                success = self.generate_sovits_preview(audio_file)
-            elif "RVC音色克隆" in self.tts_model:
-                self.progress_updated.emit("🎤 使用RVC音色克隆生成音频...")
-                success = self.generate_rvc_preview(audio_file)
-            elif "GPT-SoVITS" in self.tts_model:
-                self.progress_updated.emit("🎤 使用GPT-SoVITS音色克隆生成音频...")
-                success = self.generate_gptsovits_preview(audio_file)
-            elif "Google" in self.tts_model:
-                self.progress_updated.emit("🌐 使用Google TTS生成音频...")
-                success = self.generate_google_tts_preview(audio_file)
-            else:
-                success = False
-                self.finished.emit(False, "", f"不支持的TTS模型: {self.tts_model}")
-                return
-            
-            if success and os.path.exists(audio_file):
-                self.finished.emit(True, audio_file, "预览音频生成成功")
-            else:
-                self.finished.emit(False, "", "预览音频生成失败")
-                
-        except Exception as e:
-            self.finished.emit(False, "", f"生成失败: {str(e)}")
-    
-    def generate_edge_tts_preview(self, audio_file):
-        """使用Edge-TTS生成预览"""
-        try:
-            import asyncio
-            import edge_tts
-            
-            # 异步生成音频
-            async def generate():
-                communicate = edge_tts.Communicate(self.preview_text, self.voice_name)
-                await communicate.save(audio_file)
-            
-            # 运行异步任务
-            loop = asyncio.new_event_loop()
-            asyncio.set_event_loop(loop)
-            try:
-                loop.run_until_complete(generate())
-                return True
-            finally:
-                loop.close()
-                
-        except Exception as e:
-            print(f"Edge-TTS预览生成失败: {e}")
-            return False
-    
-    # GPT-SoVITS功能已移除
-    
-    def generate_system_tts_preview(self, audio_file):
-        """使用系统TTS生成预览"""
-        try:
-            import pyttsx3  # type: ignore
-            
-            engine = pyttsx3.init()
-            
-            # 设置语音属性
-            voices = engine.getProperty('voices')
-            if voices:
-                # 根据目标语言选择语音
-                if "中文" in self.target_lang:
-                    for voice in voices:
-                        if 'zh' in voice.id.lower() or 'chinese' in voice.name.lower():
-                            engine.setProperty('voice', voice.id)
-                            break
-                else:
-                    for voice in voices:
-                        if 'en' in voice.id.lower() or 'english' in voice.name.lower():
-                            engine.setProperty('voice', voice.id)
-                            break
-            
-            # 设置语速和音量
-            engine.setProperty('rate', 200)
-            engine.setProperty('volume', 0.9)
-            
-            # 保存到文件
-            engine.save_to_file(self.preview_text, audio_file)
-            engine.runAndWait()
-            
-            return os.path.exists(audio_file)
-            
-        except Exception as e:
-            print(f"系统TTS预览生成失败: {e}")
-            return False
-    
-    def generate_google_tts_preview(self, audio_file):
-        """使用Google TTS生成预览"""
-        try:
-            from gtts import gTTS
-            
-            # 根据目标语言设置语言代码
-            lang_map = {
-                "中文简": "zh-cn",
-                "英语": "en",
-                "日语": "ja",
-                "韩语": "ko",
-                "法语": "fr",
-                "德语": "de",
-                "西班牙语": "es",
-                "意大利语": "it",
-                "俄语": "ru",
-                "葡萄牙语": "pt",
-                "阿拉伯语": "ar"
-            }
-            
-            lang_code = lang_map.get(self.target_lang, "en")
-            
-            # 生成音频
-            tts = gTTS(text=self.preview_text, lang=lang_code, slow=False)
-            tts.save(audio_file)
-            
-            return os.path.exists(audio_file)
-            
-        except Exception as e:
-            print(f"Google TTS预览生成失败: {e}")
-            return False
-    
-    def generate_sovits_preview(self, audio_file):
-        """使用SoVITS音色克隆生成预览"""
-        try:
-            from videotrans.tts._sovits import SoVITSTTS
-            
-            sovits = SoVITSTTS()
-            sovits.set_voice(self.voice_name)
-            
-            # 生成音频
-            result = sovits.tts(
-                text=self.preview_text,
-                voice=self.voice_name,
-                output_file=audio_file
-            )
-            
-            return result is not None and os.path.exists(audio_file)
-            
-        except Exception as e:
-            print(f"SoVITS预览生成失败: {e}")
-            return False
-    
-    def generate_rvc_preview(self, audio_file):
-        """使用RVC音色克隆生成预览"""
-        try:
-            from videotrans.tts._rvc import RVCTTS
-            
-            rvc = RVCTTS()
-            rvc.set_voice(self.voice_name)
-            
-            # 生成音频
-            result = rvc.tts(
-                text=self.preview_text,
-                voice=self.voice_name,
-                output_file=audio_file
-            )
-            
-            return result is not None and os.path.exists(audio_file)
-            
-        except Exception as e:
-            print(f"RVC预览生成失败: {e}")
-            return False
-    
-    def generate_gptsovits_preview(self, audio_file):
-        """使用GPT-SoVITS音色克隆生成预览"""
-        try:
-            from videotrans.tts._gptsovits import GPTSoVITSTTS
-            
-            gptsovits = GPTSoVITSTTS()
-            gptsovits.set_voice(self.voice_name)
-            
-            # 生成音频
-            result = gptsovits.tts(
-                text=self.preview_text,
-                voice=self.voice_name,
-                output_file=audio_file
-            )
-            
-            return result is not None and os.path.exists(audio_file)
-            
-        except Exception as e:
-            print(f"GPT-SoVITS预览生成失败: {e}")
-            return False
-
-
-class BatchImportThread(QThread):
-    """批量导入线程"""
-    progress_updated = Signal(str)
-    item_finished = Signal(int, bool, str, str)  # row_index, success, voice_name, message
-    all_finished = Signal(bool, str)  # success, message
-    
-    def __init__(self, import_items):
-        super().__init__()
-        self.import_items = import_items
-    
-    def run(self):
-        try:
-            total_items = len(self.import_items)
-            success_count = 0
-            
-            self.progress_updated.emit(f"开始批量导入 {total_items} 个音色...")
-            
-            for i, item in enumerate(self.import_items):
-                try:
-                    file_path = item['file_path']
-                    voice_name = item['voice_name']
-                    voice_text = item['voice_text']
-                    row_index = item['row_index']
-                    
-                    self.progress_updated.emit(f"正在导入 {voice_name} ({i+1}/{total_items})")
-                    
-                    # 创建音色配置
-                    voice_config = {
-                        'voice_name': voice_name,
-                        'audio_path': file_path,
-                        'prompt_text': voice_text,
-                        'created_time': time.strftime("%Y-%m-%d %H:%M:%S"),
-                        'file_size': os.path.getsize(file_path),
-                        'file_format': os.path.splitext(file_path)[1]
-                    }
-                    
-                    # 保存到配置文件
-                    if self.save_voice_config(voice_config):
-                        self.item_finished.emit(row_index, True, voice_name, "导入成功")
-                        success_count += 1
-                    else:
-                        self.item_finished.emit(row_index, False, voice_name, "保存失败")
-                    
-                    # 短暂延迟，避免过快处理
-                    self.msleep(100)
-                    
-                except Exception as e:
-                    self.item_finished.emit(row_index, False, voice_name, f"处理失败: {str(e)}")
-            
-            # 完成
-            if success_count > 0:
-                self.all_finished.emit(True, f"批量导入完成！成功导入 {success_count}/{total_items} 个音色")
-            else:
-                self.all_finished.emit(False, "批量导入失败，没有成功导入任何音色")
-                
-        except Exception as e:
-            self.all_finished.emit(False, f"批量导入异常: {str(e)}")
-    
-    def save_voice_config(self, voice_config):
-        """保存单个音色配置"""
-        try:
-            # 创建保存目录
-            clone_dir = Path("clone_voices")
-            clone_dir.mkdir(exist_ok=True)
-            
-            # 复制音频文件到指定目录
-            audio_path = voice_config['audio_path']
-            if audio_path and os.path.exists(audio_path):
-                audio_name = f"{voice_config['voice_name']}_{os.path.basename(audio_path)}"
-                target_path = clone_dir / audio_name
-                
-                import shutil
-                shutil.copy2(audio_path, target_path)
-                voice_config['audio_path'] = str(target_path)
-            
-            # 保存配置到JSON文件
-            config_file = Path("voice_clone_config.json")
-            existing_configs = {}
-            
-            if config_file.exists():
-                with open(config_file, 'r', encoding='utf-8') as f:
-                    existing_configs = json.load(f)
-            
-            # 添加新配置
-            existing_configs[voice_config['voice_name']] = voice_config
-            
-            # 写入文件
-            with open(config_file, 'w', encoding='utf-8') as f:
-                json.dump(existing_configs, f, ensure_ascii=False, indent=2)
-            
-            return True
-            
-        except Exception as e:
-            print(f"保存音色配置失败: {e}")
-            return False
-
-
-class MultiTaskProcessingThread(QThread):
-    """多任务处理线程，支持单文件和批量处理"""
-    progress_updated = Signal(str)  # 状态文本
-    task_finished = Signal(str, bool, str)  # 任务名称, 是否成功, 结果消息
-    all_finished = Signal(bool, str)  # 所有任务完成, 是否成功, 总结消息
-    
-    def __init__(self, tasks: List[Dict], output_dir: str, settings: dict):
-        super().__init__()
-        self.tasks = tasks  # 任务列表
-        self.output_dir = output_dir
-        self.settings = settings
-        self.should_stop = False
-        self.current_processor = None
-        self.completed_tasks = 0
-        self.failed_tasks = 0
-        # 为日志提供占位方法，防止其它函数调用 self.log 报错
-        self._thread_logger_prefix = f"[MTPT-{id(self)}]"
-    
-    # 简易日志函数
-    def log(self, msg: str):
-        try:
-            timestamp = time.strftime('%H:%M:%S')
-            print(f"{self._thread_logger_prefix} {timestamp} {msg}")
-        except Exception:
-            pass
-    
-    def stop(self):
-        """停止线程 - 增强版本"""
-        print("🛑 MultiTaskProcessingThread.stop() 被调用")
-        self.should_stop = True
-        
-        try:
-            # 设置全局停止标志
-            from videotrans.configure import config
-            config.exit_soft = True
-            
-            # 停止当前处理器
-            if self.current_processor:
-                print(f"🔧 停止当前处理器: {self.current_processor}")
-                self.current_processor.hasend = True
-                
-                # 如果有stop方法，调用它
-                if hasattr(self.current_processor, 'stop') and callable(getattr(self.current_processor, 'stop', None)):
-                    try:
-                        self.current_processor.stop()
-                    except Exception as e:
-                        self.log(f"⚠️ 停止处理器时出错: {e}")
-            
-            # 清空处理队列
-            if hasattr(config, 'prepare_queue'):
-                config.prepare_queue.clear()
-                print("🧹 已清空处理队列")
-            
-            # 发送停止信号
-            self.progress_updated.emit("🛑 用户请求停止处理...")
-            
-            print("✅ MultiTaskProcessingThread.stop() 完成")
-        except Exception as e:
-            print(f"⚠️ 停止线程时出错: {e}")
-        
-        # 请求线程终止
-        self.requestInterruption()
-    
-    def run(self):
-        """处理所有任务 - 增强调试版"""
-        try:
-            import time
-            import os
-            import sys
-            import traceback
-            
-            self.progress_updated.emit("🚀 MultiTaskProcessingThread.run() 开始执行...")
-            self.progress_updated.emit(f"🔍 线程信息:")
-            self.progress_updated.emit(f"   线程对象: {self}")
-            self.progress_updated.emit(f"   Python版本: {sys.version.split()[0]}")
-            self.progress_updated.emit(f"   工作目录: {os.getcwd()}")
-            self.progress_updated.emit(f"   PID: {os.getpid()}")
-            
-            self.progress_updated.emit(f"🎯 任务参数验证:")
-            self.progress_updated.emit(f"   任务数量: {len(self.tasks) if self.tasks else 0}")
-            self.progress_updated.emit(f"   输出目录: {self.output_dir}")
-            self.progress_updated.emit(f"   设置对象: {type(self.settings)}")
-            
-            if not self.tasks:
-                error_msg = "❌ 任务列表为空或None"
-                self.progress_updated.emit(error_msg)
-                self.all_finished.emit(False, error_msg)
-                return
-            
-            if not self.output_dir:
-                error_msg = "❌ 输出目录为空"
-                self.progress_updated.emit(error_msg)
-                self.all_finished.emit(False, error_msg)
-                return
-                
-            if not self.settings:
-                error_msg = "❌ 设置参数为空"
-                self.progress_updated.emit(error_msg)
-                self.all_finished.emit(False, error_msg)
-                return
-            
-            self.progress_updated.emit("🔍 开始模块导入检查...")
-            
-            # 逐个导入模块并检查
-            try:
-                self.progress_updated.emit("📦 正在导入videotrans.configure.config...")
-                from videotrans.configure import config
-                self.progress_updated.emit("✅ config模块导入成功")
-                self.progress_updated.emit(f"   config对象类型: {type(config)}")
-                
-            except ImportError as e:
-                error_msg = f"config模块导入失败: {str(e)}"
-                self.progress_updated.emit(f"❌ {error_msg}")
-                self.progress_updated.emit(f"🔍 详细错误: {traceback.format_exc()}")
-                self.all_finished.emit(False, error_msg)
-                return
-            except Exception as e:
-                error_msg = f"config模块导入异常: {str(e)}"
-                self.progress_updated.emit(f"❌ {error_msg}")
-                self.progress_updated.emit(f"🔍 详细错误: {traceback.format_exc()}")
-                self.all_finished.emit(False, error_msg)
-                return
-            
-            try:
-                from videotrans.task.trans_create import TransCreate
-                self.progress_updated.emit("✅ TransCreate模块导入成功")
-            except ImportError as e:
-                error_msg = f"TransCreate模块导入失败: {str(e)}"
-                self.progress_updated.emit(f"❌ {error_msg}")
-                self.all_finished.emit(False, error_msg)
-                return
-            
-            try:
-                from videotrans.task.job import start_thread
-                self.progress_updated.emit("✅ job模块导入成功")
-            except ImportError as e:
-                error_msg = f"job模块导入失败: {str(e)}"
-                self.progress_updated.emit(f"❌ {error_msg}")
-                self.all_finished.emit(False, error_msg)
-                return
-            
-            try:
-                from videotrans.util import tools
-                self.progress_updated.emit("✅ tools模块导入成功")
-            except ImportError as e:
-                error_msg = f"tools模块导入失败: {str(e)}"
-                self.progress_updated.emit(f"❌ {error_msg}")
-                self.all_finished.emit(False, error_msg)
-                return
-            
-            try:
-                from videotrans import recognition, translator, tts
-                self.progress_updated.emit("✅ 模型模块导入成功")
-            except ImportError as e:
-                error_msg = f"模型模块导入失败: {str(e)}"
-                self.progress_updated.emit(f"❌ {error_msg}")
-                self.all_finished.emit(False, error_msg)
-                return
-            
-            import uuid
-            from pathlib import Path
-            import os  # 添加os模块导入，用于文件存在性验证
-            
-            self.progress_updated.emit(f"🚀 开始处理 {len(self.tasks)} 个任务...")
-            
-            # 启动后台处理线程
-            try:
-                self.progress_updated.emit("🔧 正在启动后台处理线程...")
-                start_thread()
-                self.progress_updated.emit("✅ 后台处理线程已启动")
-            except Exception as e:
-                self.progress_updated.emit(f"⚠️ 后台线程启动警告: {str(e)}")
-                # 不要因为这个警告就停止处理，继续执行
-            
-            # 检查任务列表
-            if not self.tasks:
-                error_msg = "任务列表为空"
-                self.progress_updated.emit(f"❌ {error_msg}")
-                self.all_finished.emit(False, error_msg)
-                return
-            
-            total_tasks = len(self.tasks)
-            self.progress_updated.emit(f"📊 准备处理 {total_tasks} 个任务")
-            
-            for i, task in enumerate(self.tasks, 1):
-                if self.should_stop:
-                    self.progress_updated.emit("🛑 用户停止处理")
-                    break
-                
-                task_name = task.get('name', f'任务{i}')
-                video_path = task.get('video_path')
-                subtitle_path = task.get('subtitle_path')
-                
-                self.progress_updated.emit(f"📋 [{i}/{total_tasks}] 开始处理: {task_name}")
-                self.progress_updated.emit(f"📹 视频文件: {video_path}")
-                if subtitle_path:
-                    self.progress_updated.emit(f"📝 字幕文件: {subtitle_path}")
-                else:
-                    self.progress_updated.emit(f"📝 字幕文件: 无（将进行语音识别）")
-                
-                # 验证文件存在
-                if not video_path or not os.path.exists(video_path):
-                    error_msg = f"视频文件不存在: {video_path}"
-                    self.progress_updated.emit(f"❌ [{i}/{total_tasks}] {error_msg}")
-                    self.failed_tasks += 1
-                    self.task_finished.emit(task_name, False, error_msg)
-                    continue
-                
-                if subtitle_path and not os.path.exists(subtitle_path):
-                    self.progress_updated.emit(f"⚠️ [{i}/{total_tasks}] 字幕文件不存在，将忽略: {subtitle_path}")
-                    task['subtitle_path'] = None
-                    subtitle_path = None
-                
-                # 任务处理带cuBLAS错误重试
-                try:
-                    subtitle_path_str = subtitle_path if subtitle_path is not None else ""
-                    success = self._process_task_with_retry(task_name, video_path, subtitle_path_str, i, total_tasks)
-                    
-                    if success:
-                        self.completed_tasks += 1
-                        result_msg = f"任务完成: {task_name}"
-                        self.task_finished.emit(task_name, True, result_msg)
-                        self.progress_updated.emit(f"✅ [{i}/{total_tasks}] {task_name} 处理完成")
-                    else:
-                        self.failed_tasks += 1
-                        result_msg = f"任务失败: {task_name}"
-                        self.task_finished.emit(task_name, False, result_msg)
-                        self.progress_updated.emit(f"❌ [{i}/{total_tasks}] {task_name} 处理失败")
-                        
-                except Exception as e:
-                    self.failed_tasks += 1
-                    error_msg = f"任务异常: {task_name} - {str(e)}"
-                    self.progress_updated.emit(f"❌ [{i}/{total_tasks}] {error_msg}")
-                    self.task_finished.emit(task_name, False, error_msg)
-            
-            # 生成总结报告
-            if not self.should_stop:
-                total_processed = self.completed_tasks + self.failed_tasks
-                summary = f"批量处理完成！\n"
-                summary += f"总任务数: {total_tasks}\n"
-                summary += f"成功: {self.completed_tasks}\n"
-                summary += f"失败: {self.failed_tasks}\n"
-                summary += f"输出目录: {self.output_dir}"
-                
-                success = self.failed_tasks == 0
-                self.all_finished.emit(success, summary)
-            
-        except Exception as e:
-            import traceback
-            error_msg = f"批量处理失败: {str(e)}\n\n详细错误:\n{traceback.format_exc()}"
-            self.progress_updated.emit(f"❌ 严重错误: {error_msg}")
-            self.all_finished.emit(False, error_msg)
-    
-    def _process_task_with_retry(self, task_name: str, video_path: str, subtitle_path: str, task_index: int, total_tasks: int) -> bool:
-        """带重试机制的任务处理"""
-        try:
-            self.progress_updated.emit(f"🔧 [{task_index}/{total_tasks}] 开始处理任务: {task_name}")
-            
-            # 第一次尝试（使用原始设置）
-            self.progress_updated.emit(f"📝 [{task_index}/{total_tasks}] 使用原始设置进行处理...")
-            success = self._process_single_task(task_name, video_path, subtitle_path, task_index, total_tasks)
-            
-            if success:
-                self.progress_updated.emit(f"✅ [{task_index}/{total_tasks}] 原始设置处理成功")
-                return True
-            
-            # 检查是否是cuBLAS错误并启用了CUDA
-            use_cuda = self.settings.get('cuda_settings', {}).get('use_cuda', False)
-            if use_cuda:
-                self.progress_updated.emit(f"⚠️ [{task_index}/{total_tasks}] GPU处理失败，尝试CPU模式重试...")
-                
-                # 创建CPU模式的设置
-                cpu_settings = self.settings.copy()
-                cpu_settings['cuda_settings'] = {
-                    'use_cuda': False,
-                    'device': 'cpu',
-                    'compute_type': 'float32'
-                }
-                
-                # 暂时替换设置进行重试
-                original_settings = self.settings
-                self.settings = cpu_settings
-                
-                try:
-                    self.progress_updated.emit(f"🔄 [{task_index}/{total_tasks}] 使用CPU模式重试处理...")
-                    success = self._process_single_task(task_name, video_path, subtitle_path, task_index, total_tasks, retry=True)
-                    if success:
-                        self.progress_updated.emit(f"✅ [{task_index}/{total_tasks}] CPU模式重试成功: {task_name}")
-                        return True
-                    else:
-                        self.progress_updated.emit(f"❌ [{task_index}/{total_tasks}] CPU模式重试仍然失败: {task_name}")
-                finally:
-                    # 恢复原始设置
-                    self.settings = original_settings
-            else:
-                self.progress_updated.emit(f"❌ [{task_index}/{total_tasks}] 处理失败，未启用CUDA，无法尝试CPU重试")
-            
-            return False
-            
-        except Exception as e:
-            import traceback
-            error_msg = f"任务 {task_name} 处理异常: {str(e)}\n{traceback.format_exc()}"
-            self.progress_updated.emit(f"❌ [{task_index}/{total_tasks}] {error_msg}")
-            return False
-    
-    def _process_single_task(self, task_name: str, video_path: str, subtitle_path: str, task_index: int, total_tasks: int, retry: bool = False) -> bool:
-        """处理单个任务"""
-        try:
-            from videotrans.configure import config
-            from videotrans.task.trans_create import TransCreate
-            from pathlib import Path
-            
-            # 创建任务专用输出目录
-            task_output_path = Path(self.output_dir) / task_name
-            task_output_path.mkdir(parents=True, exist_ok=True)
-            
-            # 重置处理状态
-            config.exit_soft = False
-            config.current_status = 'ing'
-            
-            # 创建处理配置，传递正确的任务设置
-            cfg = self._create_task_config(video_path, subtitle_path, task_output_path, self.settings)
-            
-            # 将气口模式配置参数传递到VideoTrans的全局配置中
-            preserve_breath = cfg.get('preserve_breath', True)
-            setattr(config, 'preserve_breath', preserve_breath)  # 传递到全局配置
-            
-            # 🔥 关键修复：确保VideoTrans的全局设置包含正确的调速参数
-            if hasattr(config, 'settings'):
-                # 根据气口模式设置不同的调速参数
-                preserve_breath = cfg.get('preserve_breath', True)
-                audio_rate_param = cfg.get('audio_rate_param', 1.0)
-                video_rate_param = cfg.get('video_rate_param', 1.2)
-                
-                # 🔥 强制覆盖：确保气口模式差异真正生效
-                config.settings.update({
-                    'audio_rate': audio_rate_param,      # 使用气口模式指定的音频倍率
-                    'video_rate': video_rate_param,      # 使用气口模式指定的视频倍率
-                    'voice_silence': cfg.get('voice_silence', 200),
-                    'min_silence_duration_ms': cfg.get('min_silence_duration_ms', 250),
-                    'speech_pad_ms': cfg.get('speech_pad_ms', 200),
-                    'remove_silence': cfg.get('remove_silence', False),
-                    'preserve_breath': preserve_breath
-                })
-                
-                # 🔥 NEW: 强制重写全局配置，确保不被默认值覆盖
-                from videotrans.configure import config as global_config
-                
-                # 直接设置到全局配置对象，优先级最高
-                setattr(global_config, 'audio_rate', audio_rate_param)
-                setattr(global_config, 'video_rate', video_rate_param)
-                setattr(global_config, 'preserve_breath', preserve_breath)
-                
-                # 如果存在params字典，也更新它
-                if hasattr(global_config, 'params') and isinstance(global_config.params, dict):
-                    global_config.params.update({
-                        'audio_rate': audio_rate_param,
-                        'video_rate': video_rate_param,
-                        'preserve_breath': preserve_breath,
-                        'voice_silence': cfg.get('voice_silence', 200)
-                    })
-                
-                self.progress_updated.emit(f"⚙️ 气口模式配置已强制传递: {'有气口' if preserve_breath else '无气口'}")
-                self.progress_updated.emit(f"🎯 强制音画同步设置: 音频{audio_rate_param}x，视频{video_rate_param}x")
-                self.progress_updated.emit(f"🔧 配置优先级: 任务特定 > 全局默认")
-                
-                # 验证配置是否正确生效
-                actual_audio_rate = global_config.settings.get('audio_rate', 'N/A')
-                actual_video_rate = global_config.settings.get('video_rate', 'N/A') 
-                self.progress_updated.emit(f"✅ 验证配置生效: 音频{actual_audio_rate}x，视频{actual_video_rate}x")
-                
-                self.progress_updated.emit(f"🎯 音画同步设置: 音频倍率{config.settings['audio_rate']}x，视频倍率{config.settings['video_rate']}x")
-                
-                # 根据气口模式调整VAD参数（保持原有逻辑）
-                if preserve_breath:
-                    # 有气口模式：保留更多自然停顿
-                    config.settings.update({
-                        'threshold': 0.3,                    # 降低阈值，保留轻微呼吸声
-                        'min_speech_duration_ms': 800,       # 最小语音时长稍短
-                        'max_speech_duration_s': 20,         # 最大语音时长更长，保持完整性
-                        'min_silence_duration_ms': cfg.get('min_silence_duration_ms', 300),
-                        'speech_pad_ms': cfg.get('speech_pad_ms', 300),
-                        'vad': True
-                    })
-                    self.progress_updated.emit("🫁 VAD设置为有气口模式：保留呼吸声(阈值0.3)，自然停顿(300ms)")
-                else:
-                    # 无气口模式：去除停顿，紧凑连接
-                    config.settings.update({
-                        'threshold': 0.6,                    # 提高阈值，过滤轻微呼吸声
-                        'min_speech_duration_ms': 500,       # 最小语音时长更短
-                        'max_speech_duration_s': 15,         # 最大语音时长适中
-                        'min_silence_duration_ms': cfg.get('min_silence_duration_ms', 100),
-                        'speech_pad_ms': cfg.get('speech_pad_ms', 100),
-                        'vad': True
-                    })
-                    self.progress_updated.emit("🎵 VAD设置为无气口模式：过滤呼吸声(阈值0.6)，紧凑连接(100ms)")
-            else:
-                self.progress_updated.emit("⚠️ VideoTrans配置系统未就绪，音画同步可能受影响")
-            
-            # 创建视频对象
-            video_obj = self._create_video_object(video_path, task_output_path)
-            
-            # 创建处理实例
-            self.current_processor = TransCreate(cfg, video_obj)
-            
-            # 添加到处理队列
-            config.prepare_queue.append(self.current_processor)
-            
-            # 监控单个任务处理
-            success = self._monitor_task_processing(task_name)
-            
-            return success
-            
-        except Exception as e:
-            error_str = str(e)
-            # 检查是否是cuBLAS相关错误
-            if "cublas" in error_str.lower() and not retry:
-                self.progress_updated.emit(f"⚠️ 检测到cuBLAS错误: {task_name}")
-                return False  # 返回False触发重试
-            else:
-                self.progress_updated.emit(f"❌ 任务 {task_name} 异常: {error_str}")
-                return False
-    
-#当前软件开发项目，用于交易使用，故本项目文件夹中内所有文件均为交付信息。 串码：42068654891  该项目编码：42068654891 该项目在任何地方解释权归 42068654891 所有。
-
-
-
-
-import json
-import multiprocessing
-import sys, os
-import signal
-import faulthandler
-import traceback
-import platform
-
-# 🔥 Mac系统兼容性设置 - 必须在其他导入之前
-if platform.system() == 'Darwin':
-    print("🍎 Mac系统兼容性优化...")
-    
-    # 设置关键环境变量
-    os.environ['PYTORCH_ENABLE_MPS_FALLBACK'] = '1'
-    os.environ['TOKENIZERS_PARALLELISM'] = 'false'
-    os.environ['OMP_NUM_THREADS'] = '1'
-    os.environ['MKL_NUM_THREADS'] = '1'
-    
-    # 强制使用spawn方法
-    try:
-        multiprocessing.set_start_method('spawn', force=True)
-        print("✅ 多进程启动方法设置为spawn")
-    except RuntimeError as e:
-        print(f"⚠️ 多进程设置: {e}")
-
-# 启用faulthandler来捕获段错误
-faulthandler.enable()
-
-# 全局代理管理器 - 用于整个应用程序的代理配置
-GLOBAL_PROXY_CONFIG = None
-
-def set_global_proxy(proxy_config):
-    """设置全局代理配置"""
-    global GLOBAL_PROXY_CONFIG
-    GLOBAL_PROXY_CONFIG = proxy_config
-    print(f"🌐 设置全局代理: {proxy_config}")
-
-def get_global_proxy():
-    """获取全局代理配置"""
-    print(f"🌐 获取全局代理: {GLOBAL_PROXY_CONFIG}")
-    return GLOBAL_PROXY_CONFIG
-
-# 🔥 崩溃信息捕获器
-_crash_handler_active = False  # 防止递归调用
-
-def crash_handler(signum, frame):
-    """崩溃信号处理器 - 防止递归版本"""
-    global _crash_handler_active
-    
-    # 防止递归调用
-    if _crash_handler_active:
-        os._exit(1)
-    
-    _crash_handler_active = True
-    
-    # 使用最基本的方式输出，避免任何可能的崩溃
-    try:
-        sys.stderr.write(f"\n🚨 程序崩溃 - 信号 {signum}\n")
-        sys.stderr.write(f"时间: {time.strftime('%Y-%m-%d %H:%M:%S')}\n")
-        sys.stderr.write(f"进程ID: {os.getpid()}\n")
-        
-        # 尝试获取崩溃位置
-        if frame:
-            sys.stderr.write(f"崩溃位置: {frame.f_code.co_filename}:{frame.f_lineno}\n")
-            sys.stderr.write(f"函数名: {frame.f_code.co_name}\n")
-        
-        # 尝试保存基本信息到文件
-        try:
-            with open('crash_log.txt', 'a', encoding='utf-8') as f:
-                f.write(f"\n{'='*50}\n")
-                f.write(f"崩溃时间: {time.strftime('%Y-%m-%d %H:%M:%S')}\n")
-                f.write(f"信号: {signum}\n")
-                if frame:
-                    f.write(f"位置: {frame.f_code.co_filename}:{frame.f_lineno}\n")
-                    f.write(f"函数: {frame.f_code.co_name}\n")
-                f.write(f"{'='*50}\n")
-        except:
-            pass
-    except:
-        pass
-    
-    # 立即退出，避免进一步的问题
-    os._exit(1)
-
-# 异常钩子函数
-def exception_hook(exc_type, exc_value, exc_traceback):
-    """未捕获异常处理器"""
-    exception_info = f"""
-🚨 未捕获异常详细信息 🚨
-========================================
-时间: {time.strftime('%Y-%m-%d %H:%M:%S')}
-异常类型: {exc_type.__name__}
-异常值: {exc_value}
-进程ID: {os.getpid()}
-Python版本: {sys.version}
-工作目录: {os.getcwd()}
-
-🔍 异常堆栈:
-"""
-    print(exception_info)
-    traceback.print_exception(exc_type, exc_value, exc_traceback)
-    
-    # 保存异常日志
-    try:
-        with open('exception_log.txt', 'w', encoding='utf-8') as f:
-            f.write(exception_info)
-            f.write("\n异常详情:\n")
-            traceback.print_exception(exc_type, exc_value, exc_traceback, file=f)
-        print("💾 异常日志已保存到 exception_log.txt")
-    except:
-        pass
-
-# 注册信号处理器和异常钩子
-signal.signal(signal.SIGSEGV, crash_handler)  # 段错误
-signal.signal(signal.SIGABRT, crash_handler)  # 终止信号
-signal.signal(signal.SIGTERM, crash_handler)  # 终止信号
-signal.signal(signal.SIGINT, crash_handler)   # 中断信号
-sys.excepthook = exception_hook
-
-import time
-import threading
-import argparse # 导入参数解析库
-import subprocess
-import logging
-from datetime import datetime
-from pathlib import Path
-from typing import Optional, Dict, List
-
 # ===================== 兼容性占位定义 =====================
 class _StubRadio:
     """用于替代已删除 UI 单选按钮的简单占位类，防止属性缺失"""
@@ -2181,112 +125,6 @@ class _StubWidget:
         return self._text
     def setText(self, text: str):
         self._text = text
-    def clear(self):
-        self._text = ""
-    def toPlainText(self) -> str:
-        return self._text
-    def setEnabled(self, enabled: bool):
-        pass
-    def setStyleSheet(self, style: str):
-        pass
-    def isChecked(self) -> bool:
-        return False
-    def currentText(self) -> str:
-        return ""
-    def setCurrentIndex(self, index: int):
-        pass
-
-# 🔧 调试配置系统
-DEBUG_MODE = os.environ.get('DEBUG_MODE', 'True').lower() == 'true'
-LOG_LEVEL = os.environ.get('LOG_LEVEL', 'DEBUG' if DEBUG_MODE else 'INFO')
-
-# 创建日志目录
-logs_dir = Path("logs")
-logs_dir.mkdir(exist_ok=True)
-
-# 配置详细的日志系统
-def setup_logging():
-    """设置详细的日志系统"""
-    # 创建根日志记录器
-    logger = logging.getLogger()
-    logger.setLevel(getattr(logging, LOG_LEVEL))
-    
-    # 清除现有处理器
-    for handler in logger.handlers[:]:
-        logger.removeHandler(handler)
-    
-    # 创建格式化器
-    formatter = logging.Formatter(
-        '%(asctime)s | %(levelname)8s | %(name)20s | %(funcName)15s:%(lineno)4d | %(message)s',
-        datefmt='%Y-%m-%d %H:%M:%S'
-    )
-    
-    # 控制台处理器
-    console_handler = logging.StreamHandler(sys.stdout)
-    console_handler.setLevel(logging.INFO)
-    console_handler.setFormatter(formatter)
-    logger.addHandler(console_handler)
-    
-    # 文件处理器 - 详细日志
-    file_handler = logging.FileHandler(
-        logs_dir / f"app_debug_{datetime.now().strftime('%Y%m%d_%H%M%S')}.log",
-        encoding='utf-8'
-    )
-    file_handler.setLevel(logging.DEBUG)
-    file_handler.setFormatter(formatter)
-    logger.addHandler(file_handler)
-    
-    # 错误文件处理器
-    error_handler = logging.FileHandler(
-        logs_dir / f"app_errors_{datetime.now().strftime('%Y%m%d_%H%M%S')}.log",
-        encoding='utf-8'
-    )
-    error_handler.setLevel(logging.ERROR)
-    error_handler.setFormatter(formatter)
-    logger.addHandler(error_handler)
-    
-    return logger
-
-# 初始化日志系统
-logger = setup_logging()
-
-# 🔍 调试装饰器
-def debug_function(func):
-    """函数调试装饰器"""
-    def wrapper(*args, **kwargs):
-        func_name = f"{func.__module__}.{func.__name__}"
-        logger.debug(f"🟢 进入函数: {func_name}")
-        logger.debug(f"   参数: args={len(args)}, kwargs={list(kwargs.keys())}")
-        
-        start_time = time.time()
-        try:
-            result = func(*args, **kwargs)
-            elapsed = time.time() - start_time
-            logger.debug(f"🟢 函数完成: {func_name} (耗时: {elapsed:.3f}s)")
-            return result
-        except Exception as e:
-            elapsed = time.time() - start_time
-            logger.error(f"🔴 函数异常: {func_name} (耗时: {elapsed:.3f}s)")
-            logger.error(f"   异常类型: {type(e).__name__}")
-            logger.error(f"   异常信息: {str(e)}")
-            logger.error(f"   异常堆栈: {traceback.format_exc()}")
-            raise
-    return wrapper
-
-# 🔍 系统状态监控
-def log_system_info():
-    """记录系统信息"""
-    logger.info("🖥️ 系统信息:")
-    logger.info(f"   Python版本: {sys.version}")
-    logger.info(f"   操作系统: {sys.platform}")
-    logger.info(f"   工作目录: {os.getcwd()}")
-    logger.info(f"   进程ID: {os.getpid()}")
-    logger.info(f"   CPU核心数: {os.cpu_count()}")
-    logger.info(f"   调试模式: {DEBUG_MODE}")
-    logger.info(f"   日志级别: {LOG_LEVEL}")
-
-# 记录系统信息
-log_system_info()
 
 # 音色克隆功能已移除
 
@@ -2732,20 +570,68 @@ class ModelManager:
         }
     
     def get_edge_voices(self) -> Dict[str, List[str]]:
-        """获取Edge-TTS语音角色 - 使用稳定的默认列表"""
-        # 直接返回稳定的默认角色列表，避免初始化时的复杂依赖
+        """获取Edge-TTS语音角色 - 使用"语言-性别-姓名"格式展示"""
         return {
-            "中文": ["zh-CN-XiaoxiaoNeural", "zh-CN-YunxiNeural", "zh-CN-YunyangNeural", "zh-CN-YunjianNeural", "zh-CN-YunxiaNeural"],
-            "英语": ["en-US-AriaNeural", "en-US-GuyNeural", "en-US-JennyNeural", "en-GB-SoniaNeural", "en-AU-NatashaNeural"],
-            "日语": ["ja-JP-NanamiNeural", "ja-JP-KeitaNeural", "ja-JP-AoiNeural", "ja-JP-ShioriNeural"],
-            "韩语": ["ko-KR-SunHiNeural", "ko-KR-InJoonNeural", "ko-KR-BongJinNeural"],  
-            "法语": ["fr-FR-DeniseNeural", "fr-FR-HenriNeural", "fr-CA-SylvieNeural"],
-            "德语": ["de-DE-KatjaNeural", "de-DE-ConradNeural", "de-AT-IngridNeural"],
-            "西班牙语": ["es-ES-ElviraNeural", "es-ES-AlvaroNeural", "es-MX-DaliaNeural"],
-            "意大利语": ["it-IT-ElsaNeural", "it-IT-DiegoNeural", "it-IT-IsabellaNeural"],
-            "俄语": ["ru-RU-SvetlanaNeural", "ru-RU-DmitryNeural", "ru-RU-DariyaNeural"],
-            "葡萄牙语": ["pt-BR-FranciscaNeural", "pt-BR-AntonioNeural", "pt-PT-RaquelNeural"],
-            "阿拉伯语": ["ar-SA-ZariyahNeural", "ar-SA-HamedNeural", "ar-EG-SalmaNeural"]
+            "中文": [
+                "中文-女-晓晓(Xiaoxiao)", "中文-男-云希(Yunxi)", "中文-男-云扬(Yunyang)", 
+                "中文-男-云健(Yunjian)", "中文-女-云夏(Yunxia)", "中文-女-晓伊(Xiaoyi)",
+                "中文-女-晓悠(Xiaoyou)", "中文-男-云枫(Yunfeng)", "中文-女-晓辰(Xiaochen)",
+                "中文-男-云泽(Yunze)", "中文-女-晓墨(Xiaomo)", "中文-女-晓秋(Xiaoqiu)",
+                "中文-男-云野(Yunye)", "中文-女-晓睿(Xiaorui)", "中文-男-云翔(Yunxiang)"
+            ],
+            "英语": [
+                "英语-女-艾莉亚(Aria)", "英语-男-盖伊(Guy)", "英语-女-珍妮(Jenny)", 
+                "英语-女-索尼娅(Sonia)", "英语-女-娜塔莎(Natasha)", "英语-男-戴维斯(Davis)",
+                "英语-女-简(Jane)", "英语-男-杰森(Jason)", "英语-女-莎拉(Sarah)",
+                "英语-男-托尼(Tony)", "英语-女-爱玛(Emma)", "英语-男-瑞安(Ryan)",
+                "英语-女-艾米(Amy)", "英语-男-布兰登(Brandon)", "英语-女-蕾切尔(Rachel)"
+            ],
+            "日语": [
+                "日语-女-七海(Nanami)", "日语-男-圭太(Keita)", "日语-女-葵(Aoi)", 
+                "日语-女-诗织(Shiori)", "日语-男-大智(Daichi)", "日语-女-美雪(Mayuki)",
+                "日语-男-直树(Naoki)", "日语-女-千夏(Chinatsu)", "日语-男-和真(Kazuma)",
+                "日语-女-结衣(Yui)", "日语-男-修平(Shuhei)", "日语-女-爱咲(Asaki)"
+            ],
+            "韩语": [
+                "韩语-女-善希(SunHi)", "韩语-男-仁俊(InJoon)", "韩语-男-凤振(BongJin)",
+                "韓語-女-智媛(JiWon)", "韓語-男-基俊(GiJun)", "韓語-女-曉珉(HyoMin)",
+                "韓語-男-世俊(SeJun)", "韓語-女-恩卿(EunKyung)", "韓語-男-俊(Jun)"
+            ],
+            "法语": [
+                "法语-女-丹妮丝(Denise)", "法语-男-亨利(Henri)", "法语-女-西尔维(Sylvie)",
+                "法语-男-克劳德(Claude)", "法语-女-伊莎贝尔(Isabelle)", "法语-男-皮埃尔(Pierre)",
+                "法语-女-玛丽(Marie)", "法语-男-雅克(Jacques)", "法语-女-塞琳(Celine)"
+            ],
+            "德语": [
+                "德语-女-卡佳(Katja)", "德语-男-康拉德(Conrad)", "德语-女-英格丽德(Ingrid)",
+                "德语-男-托马斯(Thomas)", "德语-女-莫妮卡(Monika)", "德语-男-马库斯(Markus)",
+                "德语-女-萨拉(Sara)", "德语-男-弗兰克(Frank)", "德语-女-安雅(Anja)"
+            ],
+            "西班牙语": [
+                "西语-女-埃尔维拉(Elvira)", "西语-男-阿尔瓦罗(Alvaro)", "西语-女-达利亚(Dalia)",
+                "西语-男-迭戈(Diego)", "西语-女-帕拉(Pilar)", "西语-男-哈维尔(Javier)",
+                "西语-女-卢兹(Luz)", "西语-男-卡洛斯(Carlos)", "西语-女-玛利亚(Maria)"
+            ],
+            "意大利语": [
+                "意语-女-埃尔莎(Elsa)", "意语-男-迭戈(Diego)", "意语-女-伊莎贝拉(Isabella)",
+                "意语-男-朱塞佩(Giuseppe)", "意语-女-弗兰切斯卡(Francesca)", "意语-男-马可(Marco)",
+                "意语-女-朱莉亚(Giulia)", "意语-男-安德烈(Andrea)", "意语-女-基娅拉(Chiara)"
+            ],
+            "俄语": [
+                "俄语-女-斯维特兰娜(Svetlana)", "俄语-男-德米特里(Dmitry)", "俄语-女-达里亚(Dariya)",
+                "俄语-男-亚历山大(Alexander)", "俄语-女-叶卡捷琳娜(Ekaterina)", "俄语-男-伊万(Ivan)",
+                "俄语-女-安娜(Anna)", "俄语-男-米哈伊尔(Mikhail)", "俄语-女-奥尔加(Olga)"
+            ],
+            "葡萄牙语": [
+                "葡语-女-弗兰西斯卡(Francisca)", "葡语-男-安东尼奥(Antonio)", "葡语-女-拉奎尔(Raquel)",
+                "葡语-男-何塞(Jose)", "葡语-女-玛丽亚(Maria)", "葡语-男-卡洛斯(Carlos)",
+                "葡语-女-安娜(Ana)", "葡语-男-路易斯(Luis)", "葡语-女-伊莎贝尔(Isabel)"
+            ],
+            "阿拉伯语": [
+                "阿语-女-扎里亚(Zariyah)", "阿语-男-哈米德(Hamed)", "阿语-女-萨尔玛(Salma)",
+                "阿语-男-艾哈迈德(Ahmed)", "阿语-女-法蒂玛(Fatima)", "阿语-男-优素福(Yusuf)",
+                "阿语-女-艾莎(Aisha)", "阿语-男-奥马尔(Omar)", "阿语-女-马里亚姆(Mariam)"
+            ]
         }
     
     def get_sovits_voices(self) -> List[str]:
@@ -4124,6 +2010,17 @@ class MultiTaskProcessingThread(QThread):
             'recogn_type': self._get_recognition_type(),  # 识别类型
             'subtitle_type': 1 if has_subtitle_file else 0,  # 字幕类型（0=无字幕，1=外部字幕）
             
+            # 🔥 新增：解决模型识别失败的关键配置
+            'detect_language': source_language.lower() if source_language != '自动检测' else 'auto',
+            'cuda': False,  # 暂时关闭CUDA，避免GPU相关错误
+            'split_type': 0,  # 分割类型：0=整体识别，1=预先分割，2=均等分割
+            'app_mode': 'biaozhun',  # 应用模式：标准模式
+            'cache_folder': str(output_path / 'cache'),  # 缓存文件夹
+            'target_dir': str(output_path),  # 输出目录
+            'remove_noise': False,  # 是否降噪
+            'only_video': False,  # 是否只输出视频
+            'append_video': False,  # 是否附加视频
+            
             # 🔥 关键修复：根据气口模式动态设置音画同步策略
             'voice_autorate': voice_autorate,    # 根据气口模式决定是否调速音频
             'video_autorate': video_autorate,    # 根据气口模式决定是否调速视频
@@ -4469,7 +2366,7 @@ class EnhancedMainWindow(QMainWindow):
     
     def init_ui(self):
         """初始化界面 - 美化版，自适应各种分辨率"""
-        self.setWindowTitle("VideoTrans - 智能视频翻译配音工具 v2.0")
+        self.setWindowTitle("Mimi定制版1.0 - 智能视频翻译配音工具")
         
         # 智能自适应窗口大小
         screen = QGuiApplication.primaryScreen()
@@ -4715,9 +2612,78 @@ VideoTrans检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致GPU
         layout.setContentsMargins(15, 15, 15, 15)
         layout.setSpacing(10)
         
+        # 添加界面布局控制按钮
+        layout_control_layout = QHBoxLayout()
+        layout_info = QLabel("🎛️ 界面布局控制:")
+        layout_info.setStyleSheet("color: #4CAF50; font-weight: bold; font-size: 14px; background-color: transparent;")
+        layout_control_layout.addWidget(layout_info)
+        
+        self.toggle_file_btn = QPushButton("🔽 文件选择")
+        self.toggle_model_btn = QPushButton("🔽 模型配置")
+        self.toggle_video_btn = QPushButton("🔽 视频处理")
+        self.toggle_audio_btn = QPushButton("🔽 配音参数")
+        self.toggle_text_btn = QPushButton("🔽 文本配音")
+        
+        for btn in [self.toggle_file_btn, self.toggle_model_btn, self.toggle_video_btn, self.toggle_audio_btn, self.toggle_text_btn]:
+            btn.setMaximumWidth(100)
+            btn.setStyleSheet("""
+                QPushButton {
+                    background-color: #757575;
+                    font-size: 11px;
+                    padding: 5px 8px;
+                    margin: 2px;
+                }
+                QPushButton:hover {
+                    background-color: #616161;
+                }
+            """)
+            layout_control_layout.addWidget(btn)
+        
+        layout_control_layout.addStretch()
+        
+        # 添加全部折叠/展开按钮
+        self.collapse_all_btn = QPushButton("📂 全部折叠")
+        self.expand_all_btn = QPushButton("📁 全部展开")
+        
+        for btn in [self.collapse_all_btn, self.expand_all_btn]:
+            btn.setMaximumWidth(80)
+            btn.setStyleSheet("""
+                QPushButton {
+                    background-color: #2196F3;
+                    font-size: 11px;
+                    padding: 5px 8px;
+                    margin: 2px;
+                }
+                QPushButton:hover {
+                    background-color: #1976D2;
+                }
+            """)
+            layout_control_layout.addWidget(btn)
+        
+        layout.addLayout(layout_control_layout)
+        
+        # 连接折叠展开按钮事件
+        self.toggle_file_btn.clicked.connect(lambda: self.toggle_section('file'))
+        self.toggle_model_btn.clicked.connect(lambda: self.toggle_section('model'))
+        self.toggle_video_btn.clicked.connect(lambda: self.toggle_section('video'))
+        self.toggle_audio_btn.clicked.connect(lambda: self.toggle_section('audio'))
+        self.toggle_text_btn.clicked.connect(lambda: self.toggle_section('text'))
+        self.collapse_all_btn.clicked.connect(self.collapse_all_sections)
+        self.expand_all_btn.clicked.connect(self.expand_all_sections)
+        
+        # 初始化区块状态
+        self.section_states = {
+            'file': True,
+            'model': True,
+            'video': True,
+            'audio': True,
+            'text': True
+        }
+        
         # 1. 文件选择区域
         file_group = QGroupBox("📁 智能文件选择")
         file_layout = QVBoxLayout(file_group)
+        self.file_group = file_group  # 保存引用以便控制显示
         
         # 处理模式选择
         mode_layout = QHBoxLayout()
@@ -5014,6 +2980,7 @@ VideoTrans检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致GPU
         # 2. 模型配置区域 - 采用紧凑的卡片式布局
         model_group = QGroupBox("⚙️ 智能模型配置")
         model_main_layout = QVBoxLayout(model_group)
+        self.model_group = model_group  # 保存引用
         model_main_layout.setSpacing(10)
         model_main_layout.setContentsMargins(10, 15, 10, 10)
         
@@ -5250,6 +3217,7 @@ VideoTrans检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致GPU
         # 3. 视频处理功能区块
         video_processing_group = QGroupBox("🎬 视频处理功能")
         video_processing_layout = QVBoxLayout(video_processing_group)
+        self.video_processing_group = video_processing_group  # 保存引用
         
         # 创建两行布局
         processing_grid = QGridLayout()
@@ -5333,6 +3301,7 @@ VideoTrans检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致GPU
         # 4. 配音参数控制区块
         audio_params_group = QGroupBox("🎵 配音参数控制")
         audio_params_layout = QVBoxLayout(audio_params_group)
+        self.audio_params_group = audio_params_group  # 保存引用
         
         # 创建参数网格布局
         params_grid = QGridLayout()
@@ -5383,6 +3352,7 @@ VideoTrans检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致GPU
         # 5. 文本配音功能
         text_tts_group = QGroupBox("📝 文本配音功能")
         text_tts_layout = QVBoxLayout(text_tts_group)
+        self.text_tts_group = text_tts_group  # 保存引用
         
         # 功能按钮布局
         text_tts_button_layout = QHBoxLayout()
@@ -10340,6 +8310,98 @@ VideoTrans检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致GPU
         except Exception as e:
             print(f"❌ _log_impl异常: {e}, 消息: {log_message}")
     
+    # ==================== 界面布局控制功能 ====================
+    
+    def toggle_section(self, section_name: str):
+        """切换指定区块的显示/隐藏状态"""
+        try:
+            # 获取对应的组件和按钮
+            section_map = {
+                'file': (self.file_group, self.toggle_file_btn),
+                'model': (self.model_group, self.toggle_model_btn),
+                'video': (self.video_processing_group, self.toggle_video_btn),
+                'audio': (self.audio_params_group, self.toggle_audio_btn),
+                'text': (self.text_tts_group, self.toggle_text_btn)
+            }
+            
+            if section_name not in section_map:
+                return
+                
+            group_widget, button = section_map[section_name]
+            current_state = self.section_states[section_name]
+            new_state = not current_state
+            
+            # 更新状态
+            self.section_states[section_name] = new_state
+            
+            # 切换显示状态
+            if new_state:
+                group_widget.show()
+                button.setText(f"🔽 {self.get_section_name(section_name)}")
+                button.setStyleSheet("""
+                    QPushButton {
+                        background-color: #757575;
+                        font-size: 11px;
+                        padding: 5px 8px;
+                        margin: 2px;
+                    }
+                    QPushButton:hover {
+                        background-color: #616161;
+                    }
+                """)
+            else:
+                group_widget.hide()
+                button.setText(f"▶️ {self.get_section_name(section_name)}")
+                button.setStyleSheet("""
+                    QPushButton {
+                        background-color: #FF9800;
+                        font-size: 11px;
+                        padding: 5px 8px;
+                        margin: 2px;
+                    }
+                    QPushButton:hover {
+                        background-color: #F57C00;
+                    }
+                """)
+            
+            self.log(f"🎛️ {'展开' if new_state else '折叠'} {self.get_section_name(section_name)}区块")
+            
+        except Exception as e:
+            print(f"❌ toggle_section异常: {e}")
+    
+    def get_section_name(self, section_name: str) -> str:
+        """获取区块的中文名称"""
+        name_map = {
+            'file': '文件选择',
+            'model': '模型配置',
+            'video': '视频处理',
+            'audio': '配音参数',
+            'text': '文本配音'
+        }
+        return name_map.get(section_name, section_name)
+    
+    def collapse_all_sections(self):
+        """折叠所有区块"""
+        try:
+            for section_name in self.section_states.keys():
+                if self.section_states[section_name]:  # 只折叠当前展开的区块
+                    self.toggle_section(section_name)
+            self.log("📂 已折叠所有区块，界面更简洁")
+        except Exception as e:
+            print(f"❌ collapse_all_sections异常: {e}")
+    
+    def expand_all_sections(self):
+        """展开所有区块"""
+        try:
+            for section_name in self.section_states.keys():
+                if not self.section_states[section_name]:  # 只展开当前折叠的区块
+                    self.toggle_section(section_name)
+            self.log("📁 已展开所有区块，显示完整功能")
+        except Exception as e:
+            print(f"❌ expand_all_sections异常: {e}")
+    
+    # ==================== 原有功能 ====================
+    
     def switch_to_clone_mode(self):
         """切换到音色克隆模式"""
         try:
@@ -13680,7 +11742,7 @@ class StartWindow(QtWidgets.QWidget):
                 self.label.setPixmap(scaled_pixmap)
             else:
                 # 如果图片加载失败，显示文字
-                self.label.setText("VideoTrans")
+                self.label.setText("Mimi定制版1.0")
                 self.label.setAlignment(Qt.AlignmentFlag.AlignCenter)
                 self.label.setStyleSheet("""
                     QLabel {
@@ -13695,7 +11757,7 @@ class StartWindow(QtWidgets.QWidget):
         except Exception as e:
             print(f"Logo加载失败: {e}")
             # 创建渐变背景的文字标签
-            self.label.setText("VideoTrans")
+            self.label.setText("Mimi定制版1.0")
             self.label.setAlignment(Qt.AlignmentFlag.AlignCenter)
             self.label.setStyleSheet("""
                 QLabel {
@@ -13764,7 +11826,7 @@ class StartWindow(QtWidgets.QWidget):
         print(time.time())
         
         # 在启动前优化模型设置
-        print("\n🔧 VideoTrans 本地模型优化启动器")
+        print("\n🔧 Mimi定制版1.0 本地模型优化启动器")
         print("=" * 50)
         optimize_model_settings()
         print("=" * 50)
@@ -13903,73 +11965,76 @@ class StartWindow(QtWidgets.QWidget):
         return recognition.FASTER_WHISPER
 
 def check_and_install_dependencies():
-    """检查并自动安装缺失的依赖"""
-    print("🔍 检查程序依赖...")
+    """新版本自动依赖检查和安装 - 使用AutoDependencyHandler"""
+    import subprocess
+    print("🔍 开始新版自动依赖检查...")
     
-    missing_packages = []
-    
-    # 检查核心依赖
+    # 尝试导入依赖处理器
     try:
-        import faster_whisper
-    except ImportError:
-        missing_packages.append("faster-whisper")
-    
-    try:
-        import pyttsx3
-    except ImportError:
-        missing_packages.append("pyttsx3")
-    
-    try:
-        import gtts
-    except ImportError:
-        missing_packages.append("gtts")
-    
-    try:
-        import psutil
-    except ImportError:
-        missing_packages.append("psutil")
-    
-    try:
-        import gradio_client
-    except ImportError:
-        missing_packages.append("gradio_client")
-    
-    try:
-        import aiohttp
-    except ImportError:
-        missing_packages.append("aiohttp")
-    
-    try:
-        import aiofiles
-    except ImportError:
-        missing_packages.append("aiofiles")
-    
-    if missing_packages:
-        print(f"⚠️  发现 {len(missing_packages)} 个缺失的依赖包: {', '.join(missing_packages)}")
-        print("📦 开始自动安装...")
+        from auto_dependency_handler import AutoDependencyHandler, run_dependency_check
+        print("✅ 成功导入依赖处理器")
         
-                 # 使用清华源安装
-    for package in missing_packages:
-             print(f"正在安装 {package}...")
-             try:
-                 subprocess.run([
-                     sys.executable, "-m", "pip", "install", package,
-                     "-i", "https://pypi.tuna.tsinghua.edu.cn/simple",
-                     "--trusted-host", "pypi.tuna.tsinghua.edu.cn"
-                 ], check=True, capture_output=True, text=True, 
-                 encoding='utf-8', errors='ignore')
-                 print(f"✅ {package} 安装成功")
-             except subprocess.CalledProcessError as e:
-                 print(f"❌ {package} 安装失败，尝试使用官方源...")
-                 try:
-                     subprocess.run([sys.executable, "-m", "pip", "install", package], 
-                                  check=True, capture_output=True, text=True,
-                                  encoding='utf-8', errors='ignore')
-                     print(f"✅ {package} 安装成功")
-                 except:
-                     print(f"❌ {package} 安装失败，请手动安装: pip install {package}")
-    else:
-        print("✅ 所有依赖已满足")
+        # 创建GUI回调函数用于显示进度
+        def gui_callback(message):
+            print(f"📱 GUI: {message}")
+        
+        # 运行自动依赖检查
+        print("🚀 启动自动依赖检查和安装...")
+        results = run_dependency_check(gui_callback)
+        
+        # 显示结果
+        if results:
+            installed_count = len(results.get('installed', []))
+            failed_count = len(results.get('failed', []))
+            print(f"📊 依赖检查完成: 成功 {installed_count} 个，失败 {failed_count} 个")
+            
+            if failed_count > 0:
+                failed_packages = results.get('failed', [])
+                print(f"⚠️ 失败的包: {', '.join(failed_packages)}")
+                print("💡 提示: 可能需要手动安装这些包或检查网络连接")
+        else:
+            print("⚠️ 依赖检查返回空结果")
+            
+    except ImportError as e:
+        print(f"❌ 无法导入依赖处理器: {e}")
+        print("🔄 降级使用简单依赖检查...")
+        
+        # 降级方案：简单的依赖检查
+        missing_packages = []
+        critical_packages = ['requests', 'numpy', 'PySide6', 'pydub', 'soundfile', 'opencv-python']
+        
+        for package in critical_packages:
+            try:
+                if package == 'opencv-python':
+                    import cv2
+                elif package == 'PySide6':
+                    import PySide6.QtWidgets
+                else:
+                    __import__(package.replace('-', '_'))
+                print(f"✅ {package} 已安装")
+            except ImportError:
+                missing_packages.append(package)
+                print(f"❌ {package} 缺失")
+        
+        # 安装缺失的包
+        if missing_packages:
+            print(f"📦 安装 {len(missing_packages)} 个缺失的包...")
+            for package in missing_packages:
+                try:
+                    print(f"正在安装 {package}...")
+                    subprocess.run([
+                        sys.executable, "-m", "pip", "install", package,
+                        "--timeout", "60", "--retries", "3"
+                    ], check=True, capture_output=True, text=True)
+                    print(f"✅ {package} 安装成功")
+                except Exception as e:
+                    print(f"❌ {package} 安装失败: {e}")
+        else:
+            print("✅ 所有核心依赖已满足")
+    
+    except Exception as e:
+        print(f"❌ 依赖检查过程出现异常: {e}")
+        print("⚠️ 程序将继续启动，但可能遇到模块缺失错误")
 
 
 if __name__ == "__main__":

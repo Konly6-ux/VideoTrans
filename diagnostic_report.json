@@ -1,0 +1,51 @@
+{
+  "timestamp": "2025-07-14 20:31:36",
+  "duration": 3.245154619216919,
+  "overall_score": 92.47058823529412,
+  "results": {
+    "environment": {
+      "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+      "platform": "Windows-11-10.0.22631-SP0",
+      "architecture": [
+        "64bit",
+        "WindowsPE"
+      ],
+      "processor": "Intel64 Family 6 Model 165 Stepping 3, GenuineIntel",
+      "memory": "31GB total, 23GB available",
+      "current_dir": "D:\\Mini定制版源1.0\\VideoTrans",
+      "gpu_available": "CUDA不可用"
+    },
+    "dependencies": {
+      "completion_rate": 88.23529411764706,
+      "installed": 15,
+      "total": 17
+    },
+    "modules": {
+      "completion_rate": 90.0,
+      "working": 9,
+      "total": 10
+    },
+    "functionality": {},
+    "performance": {},
+    "deployment": {},
+    "errors": [
+      "dependencies: ❌ pillow (图像处理) - 未安装",
+      "dependencies: ❌ openai-whisper (语音识别) - 未安装",
+      "modules: ❌ videotrans.component (组件) - No module named 'videotrans.ui.article'"
+    ],
+    "warnings": [
+      "performance: ⚠️ GPU加速不可用 - CUDA不可用"
+    ],
+    "suggestions": []
+  },
+  "suggestions": [
+    "🎯 [MEDIUM] GPU加速: 配置GPU加速以提高语音识别和TTS性能",
+    "🎯 [MEDIUM] 部署优化: 创建一键部署包，包含所有依赖和模型文件",
+    "🎯 [LOW] GUI优化: 添加底部调试信息显示，改进界面布局"
+  ],
+  "reasons_85_percent": [
+    "GPU加速未配置或不可用，影响性能表现",
+    "部分依赖包未完全安装",
+    "部分核心模块存在问题"
+  ]
+}

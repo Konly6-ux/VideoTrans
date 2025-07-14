@@ -1,0 +1,128 @@
+/* 现代化主题样式表 - Modern Theme */
+
+/* 全局设置 */
+* {
+    font-family: "Microsoft YaHei UI", "SF Pro Display", "Segoe UI", sans-serif;
+    font-size: 14px;
+}
+
+/* 主窗口 */
+QMainWindow {
+    background: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1,
+                stop: 0 #f8f9fa, stop: 1 #e9ecef);
+    border: none;
+}
+
+/* 组框 */
+QGroupBox {
+    font-weight: 600;
+    font-size: 15px;
+    color: #495057;
+    border: 2px solid #dee2e6;
+    border-radius: 12px;
+    margin-top: 20px;
+    padding-top: 15px;
+    background: white;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    subcontrol-position: top left;
+    left: 15px;
+    top: -10px;
+    padding: 5px 15px;
+    background: qlineargradient(x1: 0, y1: 0, x2: 1, y2: 0,
+                stop: 0 #4c6ef5, stop: 1 #7c3aed);
+    color: white;
+    border-radius: 15px;
+    font-weight: bold;
+}
+
+/* 按钮 */
+QPushButton {
+    background: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1,
+                stop: 0 #4c6ef5, stop: 1 #364fc7);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 24px;
+    font-weight: 600;
+    font-size: 14px;
+    min-height: 20px;
+}
+
+QPushButton:hover {
+    background: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1,
+                stop: 0 #5c7cfa, stop: 1 #4263eb);
+}
+
+QPushButton:pressed {
+    background: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1,
+                stop: 0 #3b5bdb, stop: 1 #2c41b5);
+}
+
+/* 输入框 */
+QLineEdit, QTextEdit, QPlainTextEdit {
+    background: white;
+    border: 2px solid #e9ecef;
+    border-radius: 8px;
+    padding: 10px 15px;
+    font-size: 14px;
+    color: #495057;
+}
+
+QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus {
+    border-color: #4c6ef5;
+}
+
+/* 下拉框 */
+QComboBox {
+    background: white;
+    border: 2px solid #e9ecef;
+    border-radius: 8px;
+    padding: 10px 15px;
+    font-size: 14px;
+    color: #495057;
+    min-height: 20px;
+}
+
+QComboBox:focus {
+    border-color: #4c6ef5;
+}
+
+/* 复选框 */
+QCheckBox {
+    font-size: 14px;
+    color: #495057;
+    spacing: 8px;
+}
+
+QCheckBox::indicator {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    border: 2px solid #e9ecef;
+    background: white;
+}
+
+QCheckBox::indicator:checked {
+    background: #4c6ef5;
+    border-color: #4c6ef5;
+}
+
+/* 进度条 */
+QProgressBar {
+    border: none;
+    border-radius: 8px;
+    text-align: center;
+    font-weight: bold;
+    background: #e9ecef;
+    color: #495057;
+    height: 20px;
+}
+
+QProgressBar::chunk {
+    background: qlineargradient(x1: 0, y1: 0, x2: 1, y2: 0,
+                stop: 0 #4c6ef5, stop: 1 #7c3aed);
+    border-radius: 8px;
+}

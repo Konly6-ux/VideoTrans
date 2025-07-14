@@ -84,34 +84,41 @@ def check_model_name(recogn_type=FASTER_WHISPER, name='',source_language_isLast=
             return 'download'
 
     # Faster-Whisper模型检测，支持多种命名格式
-    possible_paths = [
-        f'models--Systran--faster-whisper-{name}',
-        f'models--systran--faster-whisper-{name}',
-        f'models--mobiuslabsgmbh--faster-whisper-{name}',
-    ]
-    
-    if name=='large-v3-turbo':
+    # 🔥 新增：首先检查是否有 .pt 文件（兼容OpenAI Whisper格式）
+    pt_file = Path(config.ROOT_DIR + f"/models/{name}.pt")
+    if pt_file.exists():
+        print(f"✅ 找到OpenAI Whisper格式模型（兼容Faster-Whisper）: {pt_file}")
+        model_found = True
+        model_path = str(pt_file)
+    else:
         possible_paths = [
-            f'models--mobiuslabsgmbh--faster-whisper-{name}',
             f'models--Systran--faster-whisper-{name}',
             f'models--systran--faster-whisper-{name}',
+            f'models--mobiuslabsgmbh--faster-whisper-{name}',
         ]
-    elif name.startswith('distil'):
-        possible_paths.append(f'models--Systran--faster-{name}')
-    
-    # 检查所有可能的路径
-    model_found = False
-    model_path = None
-    for path in possible_paths:
-        file_path = f'{config.ROOT_DIR}/models/{path}'
-        if Path(file_path).exists():
-            # 检查是否有正确的子目录结构
-            snapshots_dir = Path(file_path) / "snapshots"
-            if snapshots_dir.exists() and list(snapshots_dir.iterdir()):
-                model_found = True
-                model_path = file_path
-                print(f"✅ 找到Faster-Whisper模型: {file_path}")
-                break
+        
+        if name=='large-v3-turbo':
+            possible_paths = [
+                f'models--mobiuslabsgmbh--faster-whisper-{name}',
+                f'models--Systran--faster-whisper-{name}',
+                f'models--systran--faster-whisper-{name}',
+            ]
+        elif name.startswith('distil'):
+            possible_paths.append(f'models--Systran--faster-{name}')
+        
+        # 检查所有可能的路径
+        model_found = False
+        model_path = None
+        for path in possible_paths:
+            file_path = f'{config.ROOT_DIR}/models/{path}'
+            if Path(file_path).exists():
+                # 检查是否有正确的子目录结构
+                snapshots_dir = Path(file_path) / "snapshots"
+                if snapshots_dir.exists() and list(snapshots_dir.iterdir()):
+                    model_found = True
+                    model_path = file_path
+                    print(f"✅ 找到Faster-Whisper模型: {file_path}")
+                    break
     
     if recogn_type==Faster_Whisper_XXL:
         if model_found:

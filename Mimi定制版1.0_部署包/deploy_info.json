@@ -1,0 +1,20 @@
+{
+  "name": "Mimi定制版1.0",
+  "version": "1.0.0",
+  "build_time": "2025-07-14 20:09:31",
+  "platform": "Windows-11-10.0.22631-SP0",
+  "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+  "features": [
+    "视频处理功能",
+    "配音参数控制",
+    "文本配音功能",
+    "自动依赖管理",
+    "智能错误修复",
+    "一键部署安装"
+  ],
+  "auto_fixes": {
+    "dependency_handler": "auto_dependency_handler.py",
+    "quick_fix": "quick_fix.py",
+    "diagnostic": "diagnostic_tool.py"
+  }
+}

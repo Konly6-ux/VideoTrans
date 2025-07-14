@@ -1,0 +1,29 @@
+# Mimi定制版1.0 自动生成的依赖列表
+# 生成时间: 2025-07-14 20:33:19
+
+# core 分类
+Pillow>=10.0.0  # 图像处理核心
+requests>=2.31.0  # HTTP请求处理
+numpy>=1.24.0  # 数值计算基础
+
+# speech 分类
+openai-whisper>=20231117  # 语音识别引擎
+faster-whisper>=1.0.0  # 快速语音识别
+librosa>=0.10.0  # 音频分析处理
+soundfile>=0.12.0  # 音频文件操作
+pydub>=0.25.0  # 音频格式处理
+
+# tts 分类
+edge-tts>=6.1.0  # Edge语音合成
+gtts>=2.5.0  # Google语音合成
+azure-cognitiveservices-speech>=1.30.0  # Azure语音服务
+
+# translation 分类
+zhconv>=1.4.0  # 中文简繁转换
+langdetect>=1.0.9  # 语言自动检测
+
+# utils 分类
+torch>=2.0.0  # PyTorch深度学习框架
+torchaudio>=2.0.0  # 音频深度学习
+opencv-python>=4.8.0  # 视频图像处理
+

@@ -42,21 +42,21 @@ def get_cosyvoice_role():
         "clone": 'clone'
     }
     if config.defaulelang == 'zh':
-        rolelist['中文男'] = '中文男'
-        rolelist['中文女'] = '中文女'
-        rolelist['英文男'] = '英文男'
-        rolelist['英文女'] = '英文女'
-        rolelist['日语男'] = '日语男'
-        rolelist['韩语女'] = '韩语女'
-        rolelist['粤语女'] = '粤语女'
+        rolelist['中文-男-通用男声'] = '中文男'
+        rolelist['中文-女-通用女声'] = '中文女'
+        rolelist['英文-男-通用男声'] = '英文男'
+        rolelist['英文-女-通用女声'] = '英文女'
+        rolelist['日语-男-通用男声'] = '日语男'
+        rolelist['韩语-女-通用女声'] = '韩语女'
+        rolelist['粤语-女-通用女声'] = '粤语女'
     else:
-        rolelist['Chinese Male'] = '中文男'
-        rolelist['Chinese Female'] = '中文女'
-        rolelist['English Male'] = '英文男'
-        rolelist['English Female'] = '英文女'
-        rolelist['Japanese Male'] = '日语男'
-        rolelist['Korean Female'] = '韩语女'
-        rolelist['Cantonese Female'] = '粤语女'
+        rolelist['Chinese-Male-Generic'] = '中文男'
+        rolelist['Chinese-Female-Generic'] = '中文女'
+        rolelist['English-Male-Generic'] = '英文男'
+        rolelist['English-Female-Generic'] = '英文女'
+        rolelist['Japanese-Male-Generic'] = '日语男'
+        rolelist['Korean-Female-Generic'] = '韩语女'
+        rolelist['Cantonese-Female-Generic'] = '粤语女'
     if not config.params['cosyvoice_role'].strip():
         return rolelist
     for it in config.params['cosyvoice_role'].strip().split("\n"):
@@ -187,94 +187,94 @@ def get_302ai(role_name=None):
 # 字节火山语音合成角色
 def get_volcenginetts_rolelist(role_name=None, langcode="zh"):
     zh = {
-        "灿灿2.0": "BV700_V2_streaming",
-        "炀炀": "BV705_streaming",
-        "擎苍2.0": "BV701_V2_streaming",
-        "通用女声 2.0": "BV001_V2_streaming",
-        "灿灿": "BV700_streaming",
-        "超自然音色-梓梓2.0": "BV406_V2_streaming",
-        "超自然音色-梓梓": "BV406_streaming",
-        "超自然音色-燃燃2.0": "BV407_V2_streaming",
-        "超自然音色-燃燃": "BV407_streaming",
-        "通用女声": "BV001_streaming",
-        "通用男声": "BV002_streaming",
-        "擎苍": "BV701_streaming",
-        "阳光青年": "BV123_streaming",
-        "通用赘婿": "BV119_streaming",
-        "古风少御": "BV115_streaming",
-        "霸气青叔": "BV107_streaming",
-        "质朴青年": "BV100_streaming",
-        "温柔淑女": "BV104_streaming",
-        "开朗青年": "BV004_streaming",
-        "甜宠少御": "BV113_streaming",
-        "儒雅青年": "BV102_streaming",
-        "甜美小源": "BV405_streaming",
-        "亲切女声": "BV007_streaming",
-        "知性女声": "BV009_streaming",
-        "诚诚": "BV419_streaming",
-        "童童": "BV415_streaming",
-        "亲切男声": "BV008_streaming",
-        "译制片男声": "BV408_streaming",
-        "懒小羊": "BV426_streaming",
-        "清新文艺女声": "BV428_streaming",
-        "鸡汤女声": "BV403_streaming",
-        "智慧老者": "BV158_streaming",
-        "慈爱姥姥": "BV157_streaming",
-        "说唱小哥": "BR001_streaming",
-        "活力解说男": "BV410_streaming",
-        "影视解说小帅": "BV411_streaming",
-        "解说小帅多情感": "BV437_streaming",
-        "影视解说小美": "BV412_streaming",
-        "纨绔青年": "BV159_streaming",
-        "直播一姐": "BV418_streaming",
-        "反卷青年": "BV120_streaming",
-        "沉稳解说男": "BV142_streaming",
-        "潇洒青年": "BV143_streaming",
-        "阳光男声": "BV056_streaming",
-        "活泼女声": "BV005_streaming",
-        "小萝莉": "BV064_streaming",
-        "奶气萌娃": "BV051_streaming",
-        "动漫海绵": "BV063_streaming",
-        "动漫海星": "BV417_streaming",
-        "动漫小新": "BV050_streaming",
-        "天才童声": "BV061_streaming",
-        "促销男声": "BV401_streaming",
-        "促销女声": "BV402_streaming",
-        "磁性男声": "BV006_streaming",
-        "新闻女声": "BV011_streaming",
-        "新闻男声": "BV012_streaming",
-        "知性姐姐": "BV034_streaming",
-        "温柔小哥": "BV033_streaming",
+        "中文-女-灿灿2.0": "BV700_V2_streaming",
+        "中文-女-炀炀": "BV705_streaming", 
+        "中文-男-擎苍2.0": "BV701_V2_streaming",
+        "中文-女-通用女声2.0": "BV001_V2_streaming",
+        "中文-女-灿灿": "BV700_streaming",
+        "中文-女-梓梓2.0": "BV406_V2_streaming",
+        "中文-女-梓梓": "BV406_streaming",
+        "中文-女-燃燃2.0": "BV407_V2_streaming",
+        "中文-女-燃燃": "BV407_streaming",
+        "中文-女-通用女声": "BV001_streaming",
+        "中文-男-通用男声": "BV002_streaming",
+        "中文-男-擎苍": "BV701_streaming",
+        "中文-男-阳光青年": "BV123_streaming",
+        "中文-男-通用赘婿": "BV119_streaming",
+        "中文-女-古风少御": "BV115_streaming",
+        "中文-男-霸气青叔": "BV107_streaming",
+        "中文-男-质朴青年": "BV100_streaming",
+        "中文-女-温柔淑女": "BV104_streaming",
+        "中文-男-开朗青年": "BV004_streaming",
+        "中文-女-甜宠少御": "BV113_streaming",
+        "中文-男-儒雅青年": "BV102_streaming",
+        "中文-女-甜美小源": "BV405_streaming",
+        "中文-女-亲切女声": "BV007_streaming",
+        "中文-女-知性女声": "BV009_streaming",
+        "中文-男-诚诚": "BV419_streaming",
+        "中文-女-童童": "BV415_streaming",
+        "中文-男-亲切男声": "BV008_streaming",
+        "中文-男-译制片男声": "BV408_streaming",
+        "中文-女-懒小羊": "BV426_streaming",
+        "中文-女-清新文艺女声": "BV428_streaming",
+        "中文-女-鸡汤女声": "BV403_streaming",
+        "中文-男-智慧老者": "BV158_streaming",
+        "中文-女-慈爱姥姥": "BV157_streaming",
+        "中文-男-说唱小哥": "BR001_streaming",
+        "中文-男-活力解说男": "BV410_streaming",
+        "中文-男-影视解说小帅": "BV411_streaming",
+        "中文-男-解说小帅多情感": "BV437_streaming",
+        "中文-女-影视解说小美": "BV412_streaming",
+        "中文-男-纨绔青年": "BV159_streaming",
+        "中文-女-直播一姐": "BV418_streaming",
+        "中文-男-反卷青年": "BV120_streaming",
+        "中文-男-沉稳解说男": "BV142_streaming",
+        "中文-男-潇洒青年": "BV143_streaming",
+        "中文-男-阳光男声": "BV056_streaming",
+        "中文-女-活泼女声": "BV005_streaming",
+        "中文-女-小萝莉": "BV064_streaming",
+        "中文-中-奶气萌娃": "BV051_streaming",
+        "中文-男-动漫海绵": "BV063_streaming",
+        "中文-男-动漫海星": "BV417_streaming",
+        "中文-男-动漫小新": "BV050_streaming",
+        "中文-中-天才童声": "BV061_streaming",
+        "中文-男-促销男声": "BV401_streaming",
+        "中文-女-促销女声": "BV402_streaming",
+        "中文-男-磁性男声": "BV006_streaming",
+        "中文-女-新闻女声": "BV011_streaming",
+        "中文-男-新闻男声": "BV012_streaming",
+        "中文-女-知性姐姐": "BV034_streaming",
+        "中文-男-温柔小哥": "BV033_streaming",
 
-        "东北老铁": "BV021_streaming",
-        "东北丫头": "BV020_streaming",
-        "东北灿灿": "BV704_streaming",
+        "东北-男-东北老铁": "BV021_streaming",
+        "东北-女-东北丫头": "BV020_streaming",
+        "东北-女-东北灿灿": "BV704_streaming",
 
-        "西安佟掌柜": "BV210_streaming",
+        "陕西-男-西安佟掌柜": "BV210_streaming",
 
-        "上海阿姐": "BV217_streaming",
+        "上海-女-上海阿姐": "BV217_streaming",
 
-        "广西表哥": "BV213_streaming",
-        "广西灿灿": "BV704_streaming",
+        "广西-男-广西表哥": "BV213_streaming",
+        "广西-女-广西灿灿": "BV704_streaming",
 
-        "甜美台妹": "BV025_streaming",
-        "台普男声": "BV227_streaming",
-        "台湾灿灿": "BV704_streaming",
+        "台湾-女-甜美台妹": "BV025_streaming",
+        "台湾-男-台普男声": "BV227_streaming",
+        "台湾-女-台湾灿灿": "BV704_streaming",
 
-        "港剧男神": "BV026_streaming",
-        "广东女仔": "BV424_streaming",
-        "粤语灿灿": "BV704_streaming",
+        "香港-男-港剧男神": "BV026_streaming",
+        "广东-女-广东女仔": "BV424_streaming",
+        "粤语-女-粤语灿灿": "BV704_streaming",
 
-        "相声演员": "BV212_streaming",
+        "中文-男-相声演员": "BV212_streaming",
 
-        "重庆小伙": "BV019_streaming",
-        "四川甜妹儿": "BV221_streaming",
-        "重庆幺妹儿": "BV423_streaming",
-        "成都灿灿": "BV704_streaming",
+        "重庆-男-重庆小伙": "BV019_streaming",
+        "四川-女-四川甜妹儿": "BV221_streaming",
+        "重庆-女-重庆幺妹儿": "BV423_streaming",
+        "成都-女-成都灿灿": "BV704_streaming",
 
-        "郑州乡村企业家": "BV214_streaming",
-        "湖南妹坨": "BV226_streaming",
-        "长沙靓女": "BV216_streaming"
+        "河南-男-郑州乡村企业家": "BV214_streaming",
+        "湖南-女-湖南妹坨": "BV226_streaming",
+        "长沙-女-长沙靓女": "BV216_streaming"
     }
     en = {
         "慵懒女声-Ava": "BV511_streaming",
