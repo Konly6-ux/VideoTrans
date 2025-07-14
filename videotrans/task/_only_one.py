@@ -35,13 +35,41 @@ class Worker(QThread):
             for i, obj in enumerate(self.obj_list):
                 print(f"🔍 调试：开始处理第{i+1}个对象 = {obj}")
                 
-                # 安全地检查clear_cache
-                clear_cache = self.cfg.get('clear_cache', False)
+                # 修复缓存清理逻辑 - 默认应该清理缓存以避免不同视频使用相同结果
+                clear_cache = self.cfg.get('clear_cache', True)
                 print(f"🔍 调试：clear_cache = {clear_cache}")
                 
-                if clear_cache and Path(obj['target_dir']).is_dir():
-                    print(f"🔍 调试：清理目录 = {obj['target_dir']}")
-                    shutil.rmtree(obj['target_dir'], ignore_errors=True)
+                # 仅清理临时文件，不自动删除用户目录
+                print(f"🔍 调试：清理临时缓存，保留用户目录 = {obj['target_dir']}")
+                
+                # 仅清理可能影响识别的临时缓存
+                import tempfile
+                temp_cache_dirs = [
+                    f"{tempfile.gettempdir()}/videotrans",
+                    f"{tempfile.gettempdir()}/recogn_*"
+                ]
+                
+                for temp_pattern in temp_cache_dirs:
+                    import glob
+                    for temp_dir in glob.glob(temp_pattern):
+                        if Path(temp_dir).is_dir():
+                            print(f"🧹 清理临时目录: {temp_dir}")
+                            shutil.rmtree(temp_dir, ignore_errors=True)
+                
+                # 额外清理：删除可能存在的字幕文件缓存
+                try:
+                    import tempfile
+                    temp_dirs = [
+                        f"{tempfile.gettempdir()}/videotrans",
+                        f"{obj.get('dirname', '')}/cache",
+                        f"{obj['target_dir']}/cache"
+                    ]
+                    for temp_dir in temp_dirs:
+                        if Path(temp_dir).is_dir():
+                            print(f"🔍 调试：清理临时目录 = {temp_dir}")
+                            shutil.rmtree(temp_dir, ignore_errors=True)
+                except Exception as e:
+                    print(f"⚠️ 调试：清理临时目录时出错 = {e}")
                 
                 print(f"🔍 调试：创建目录 = {obj['target_dir']}")
                 Path(obj['target_dir']).mkdir(parents=True, exist_ok=True)

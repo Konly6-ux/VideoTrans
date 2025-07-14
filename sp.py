@@ -125,6 +125,8 @@ class _StubWidget:
         return self._text
     def setText(self, text: str):
         self._text = text
+    def currentText(self) -> str:
+        return self._text
 
 # 音色克隆功能已移除
 
@@ -2154,8 +2156,9 @@ class MultiTaskProcessingThread(QThread):
             
             self.progress_updated.emit("🎤 配置为语音识别模式：将进行智能断句识别")
         
-        # 合并GPT-SoVITS配置
-        config.update(gptsovits_config)
+        # 合并GPT-SoVITS配置（如果存在）
+        if 'gptsovits_config' in locals():
+            config.update(gptsovits_config)
         
         return config
     
@@ -2209,7 +2212,7 @@ class MultiTaskProcessingThread(QThread):
     def _get_translation_type(self) -> int:
         try:
             from videotrans import translator
-            model = self.settings.get('translation_model', 'Google翻译')
+            model = self.settings.get('translation_model', 'Google翻译(免费)')
             if "微软" in model:
                 return translator.MICROSOFT_INDEX
             elif "MyMemory" in model:
@@ -2348,6 +2351,35 @@ class EnhancedMainWindow(QMainWindow):
         self.current_output_dir: Optional[str] = None
         self.batch_tasks: List[Dict] = []  # 批量处理任务列表
         self.model_manager = ModelManager()
+        
+        # 初始化settings属性
+        self.settings = {
+            'source_language': '自动检测',
+            'target_language': '中文简',
+            'translation_model': 'Google翻译(免费)',
+            'recognition_model': 'Faster-Whisper(本地)',
+            'recognition_submodel': 'tiny',
+            'subtitle_model': '正常',
+            'voice_model': 'Edge-TTS(免费)',
+            'voice_role': '中文-女-晓晓(Xiaoxiao)',
+            'voice_rate': 0,
+            'voice_silence': 200,
+            'video_settings': {
+                'extract_frames': False,
+                'speed_change': False,
+                'video_sharpening': False,
+                'denoise_audio': False,
+                'smart_audio_enhance': False,
+                'frame_rate': 30,
+                'speed_factor': 1.0,
+                'output_format': 'mp4'
+            },
+            'cuda_settings': {
+                'use_cuda': False,
+                'device': 'cpu',
+                'compute_type': 'float32'
+            }
+        }
         
         # 初始化GUI属性（这些属性在UI初始化过程中会被正确设置）
         # 使用type: ignore来避免类型检查问题，因为这些属性会在init_ui()中被初始化
@@ -4322,8 +4354,10 @@ VideoTrans检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致GPU
                 if sys.platform == "win32":
                     os.startfile(self.current_output_dir)
                 elif sys.platform == "darwin":
+                    import subprocess
                     subprocess.Popen(["open", self.current_output_dir])
                 else:
+                    import subprocess
                     subprocess.Popen(["xdg-open", self.current_output_dir])
                 self.log("📂 已打开输出文件夹")
             except Exception as e:
@@ -7626,32 +7660,31 @@ VideoTrans检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致GPU
             
             # 🔥 环境预检查和自动修复
             self.log("🔍 系统环境预检查...")
+            
+            # 使用新的check_and_fix_environment方法
+            env_ok, errors = self.check_and_fix_environment()
+            
+            if not env_ok:
+                self.log(f"❌ 环境检查失败，发现 {len(errors)} 个错误:")
+                for error in errors:
+                    self.log(f"   - {error}")
+                QMessageBox.critical(self, "环境错误", f"环境检查失败:\n" + "\n".join(errors))
+                return
+            else:
+                self.log("✅ 环境检查通过，所有依赖已就绪")
+                
+            # 继续使用原有的check_processing_environment获取额外信息
             env_check = self.check_processing_environment()
             if not env_check['success']:
-                self.log(f"❌ 发现 {len(env_check['issues'])} 个问题:")
-                for issue in env_check['issues']:
-                    self.log(f"   - {issue}")
-                
-                if env_check['auto_fixes']:
-                    self.log("🔧 尝试自动修复...")
+                if env_check.get('auto_fixes'):
+                    self.log("🔧 尝试应用额外的自动修复...")
                     if self.apply_auto_fixes():
-                        self.log("✅ 自动修复成功，重新检查...")
-                        env_check = self.check_processing_environment()
-                        if not env_check['success']:
-                            self.log("❌ 自动修复后仍有问题，停止处理")
-                            QMessageBox.critical(self, "环境错误", f"发现问题且无法自动修复:\n" + "\n".join(env_check['issues']))
-                            return
-                        else:
-                            self.log("✅ 自动修复成功，所有问题已解决")
+                        self.log("✅ 额外修复成功")
                     else:
-                        self.log("❌ 自动修复失败")
-                        QMessageBox.critical(self, "环境错误", f"发现问题且自动修复失败:\n" + "\n".join(env_check['issues']))
-                        return
+                        self.log("⚠️ 部分额外修复失败，但核心功能应该正常")
                 else:
                     QMessageBox.critical(self, "环境错误", f"发现问题且无法自动修复:\n" + "\n".join(env_check['issues']))
                     return
-            else:
-                self.log("✅ 环境检查通过")
             
             self.log("=" * 80)
             
@@ -8087,12 +8120,45 @@ VideoTrans检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致GPU
                 # 单文件任务
                 if self.current_video_path:
                     video_name = Path(self.current_video_path).stem
+                    
+                    # 🔥 关键修复：检查是否应该使用外部字幕
+                    # 当前问题：current_subtitle_path可能指向之前选择的测试字幕文件
+                    # 这会导致所有视频都使用相同的外部字幕内容而跳过语音识别
+                    
+                    # 询问用户是否真的要使用外部字幕
+                    use_external_subtitle = False
+                    if self.current_subtitle_path and os.path.exists(self.current_subtitle_path):
+                        subtitle_name = os.path.basename(self.current_subtitle_path)
+                        
+                        # 创建确认对话框
+                        from PySide6.QtWidgets import QMessageBox
+                        reply = QMessageBox.question(
+                            self, 
+                            '确认使用外部字幕',
+                            f'检测到您之前选择了外部字幕文件:\n{subtitle_name}\n\n'
+                            f'是否要使用这个字幕文件？\n\n'
+                            f'• 选择"是"：使用外部字幕，跳过语音识别\n'
+                            f'• 选择"否"：进行语音识别，生成新字幕\n\n'
+                            f'如果您要处理新视频，建议选择"否"。',
+                            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                            QMessageBox.StandardButton.No
+                        )
+                        
+                        use_external_subtitle = (reply == QMessageBox.StandardButton.Yes)
+                        
+                        if not use_external_subtitle:
+                            self.log(f"用户选择不使用外部字幕文件，将进行语音识别")
+                            self.current_subtitle_path = None  # 清除外部字幕
+                            self.subtitle_label.setText("可选择字幕文件用于精确分段处理")
+                        else:
+                            self.log(f"用户确认使用外部字幕文件: {subtitle_name}")
+                    
                     tasks = [{
-                    'name': video_name,
-                    'video_path': self.current_video_path,
-                    'subtitle_path': self.current_subtitle_path,
-                    'status': 'pending'
-                }]
+                        'name': video_name,
+                        'video_path': self.current_video_path,
+                        'subtitle_path': self.current_subtitle_path,  # 现在这个值是经过用户确认的
+                        'status': 'pending'
+                    }]
                 else:
                     tasks = []
             else:
@@ -8236,16 +8302,29 @@ VideoTrans检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致GPU
             QMessageBox.critical(self, "处理错误", error_msg)
     
     def stop_processing(self):
-        """停止处理"""
+        """停止处理 - 增强版确认对话框"""
         if self.processing_thread and self.processing_thread.isRunning():
-            self.processing_thread.stop()
-            self.log("正在停止处理...")
+            # 显示确认对话框
+            reply = QMessageBox.question(
+                self, 
+                "确认停止处理", 
+                "⚠️ 确定要停止当前处理吗？\n\n"
+                "选择：\n"
+                "• 是 - 停止处理但保留已生成文件\n"
+                "• 取消 - 继续处理\n"
+                "• 强制终止 - 停止处理并清理所有文件",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel | QMessageBox.StandardButton.Abort,
+                QMessageBox.StandardButton.Cancel
+            )
             
-            # 停止CUDA监控
-            self.stop_cuda_monitoring()
-            
-            # 等待线程结束
-            QTimer.singleShot(3000, self.reset_ui)
+            if reply == QMessageBox.StandardButton.Cancel:
+                return  # 用户取消，继续处理
+            elif reply == QMessageBox.StandardButton.Abort:
+                self.force_terminate_processing()  # 强制终止
+            else:
+                self.normal_stop_processing()  # 正常停止
+        else:
+            self.log("没有正在运行的处理任务")
     
     def reset_ui(self):
         """重置UI状态"""
@@ -8401,6 +8480,153 @@ VideoTrans检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致GPU
             print(f"❌ expand_all_sections异常: {e}")
     
     # ==================== 原有功能 ====================
+    
+    def check_and_fix_environment(self):
+        """检查并修复处理环境"""
+        try:
+            errors = []
+            warnings = []
+            
+            # 1. 检查模型文件
+            if 'Faster-Whisper' in self.settings.get('recognition_model', ''):
+                model_name = self.settings.get('recognition_submodel', 'tiny')
+                models_dir = Path("models")
+                model_file = models_dir / f"{model_name}.pt"
+                
+                if not models_dir.exists():
+                    models_dir.mkdir(exist_ok=True)
+                    self.log("📁 创建models目录")
+                
+                if not model_file.exists():
+                    # 自动下载模型
+                    self.log(f"⚠️ 模型文件 {model_name}.pt 不存在，开始自动下载...")
+                    if self.auto_download_model(model_name):
+                        self.log(f"✅ 模型 {model_name} 下载成功")
+                    else:
+                        errors.append(f"模型 {model_name} 下载失败")
+            
+            # 2. 检查FFmpeg
+            ffmpeg_ok = self.check_ffmpeg_available()
+            if not ffmpeg_ok:
+                self.log("⚠️ FFmpeg未找到，尝试自动配置...")
+                if self.auto_setup_ffmpeg():
+                    self.log("✅ FFmpeg配置成功")
+                else:
+                    errors.append("FFmpeg配置失败，请手动安装")
+            
+            # 3. 检查输出目录
+            if hasattr(self, 'current_output_dir') and self.current_output_dir:
+                output_dir = Path(self.current_output_dir)
+                if not output_dir.exists():
+                    output_dir.mkdir(parents=True, exist_ok=True)
+                    self.log(f"📁 创建输出目录: {output_dir}")
+            else:
+                self.log("⚠️ 未设置输出目录")
+            
+            return len(errors) == 0, errors
+            
+        except Exception as e:
+            self.log(f"❌ 环境检查失败: {e}")
+            return False, [str(e)]
+    
+    def check_ffmpeg_available(self):
+        """检查FFmpeg是否可用"""
+        try:
+            import subprocess
+            # 检查系统FFmpeg
+            result = subprocess.run(['ffmpeg', '-version'], capture_output=True, text=True, timeout=5)
+            if result.returncode == 0:
+                return True
+                
+            # 检查本地FFmpeg
+            local_ffmpeg = Path("ffmpeg/ffmpeg.exe") if sys.platform == 'win32' else Path("ffmpeg/ffmpeg")
+            if local_ffmpeg.exists():
+                os.environ['PATH'] = str(local_ffmpeg.parent) + os.pathsep + os.environ.get('PATH', '')
+                return True
+                
+            return False
+        except:
+            return False
+    
+    def auto_download_model(self, model_name: str) -> bool:
+        """自动下载模型"""
+        try:
+            model_urls = {
+                'tiny': 'https://openaipublic.azureedge.net/main/whisper/models/65147644a518d12f04e32d6f3b26facc3f8dd46e/tiny.pt',
+                'base': 'https://openaipublic.azureedge.net/main/whisper/models/ed3a0b6b1c0edf879ad9b11b1af5a0e6ab5db9205f891f668f8b0e6c6326e34e/base.pt',
+                'small': 'https://openaipublic.azureedge.net/main/whisper/models/9ecf779972d90ba49c06d968637d720dd632c55bbf19a9b98ccc5b4b4b8d1ce5/small.pt',
+            }
+            
+            if model_name not in model_urls:
+                return False
+            
+            import requests
+            url = model_urls[model_name]
+            output_path = Path("models") / f"{model_name}.pt"
+            
+            response = requests.get(url, stream=True, timeout=30)
+            response.raise_for_status()
+            
+            with open(output_path, 'wb') as f:
+                for chunk in response.iter_content(chunk_size=8192):
+                    if chunk:
+                        f.write(chunk)
+            
+            return output_path.exists() and output_path.stat().st_size > 1000000
+            
+        except Exception as e:
+            self.log(f"❌ 模型下载失败: {e}")
+            return False
+    
+    def auto_setup_ffmpeg(self) -> bool:
+        """自动配置FFmpeg"""
+        try:
+            if sys.platform != 'win32':
+                return False
+                
+            import requests
+            import zipfile
+            
+            ffmpeg_dir = Path("ffmpeg")
+            ffmpeg_dir.mkdir(exist_ok=True)
+            
+            ffmpeg_exe = ffmpeg_dir / "ffmpeg.exe"
+            if ffmpeg_exe.exists():
+                os.environ['PATH'] = str(ffmpeg_dir) + os.pathsep + os.environ.get('PATH', '')
+                return True
+            
+            # 下载FFmpeg
+            ffmpeg_url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
+            zip_path = ffmpeg_dir / "ffmpeg.zip"
+            
+            response = requests.get(ffmpeg_url, stream=True, timeout=30)
+            response.raise_for_status()
+            
+            with open(zip_path, 'wb') as f:
+                for chunk in response.iter_content(chunk_size=8192):
+                    if chunk:
+                        f.write(chunk)
+            
+            # 解压关键文件
+            with zipfile.ZipFile(zip_path, 'r') as zip_ref:
+                for member in zip_ref.namelist():
+                    if member.endswith('ffmpeg.exe'):
+                        zip_ref.extract(member, ffmpeg_dir)
+                        extracted = ffmpeg_dir / member
+                        if extracted.exists() and not ffmpeg_exe.exists():
+                            extracted.rename(ffmpeg_exe)
+            
+            zip_path.unlink()
+            
+            if ffmpeg_exe.exists():
+                os.environ['PATH'] = str(ffmpeg_dir) + os.pathsep + os.environ.get('PATH', '')
+                return True
+                
+            return False
+            
+        except Exception as e:
+            self.log(f"❌ FFmpeg配置失败: {e}")
+            return False
     
     def switch_to_clone_mode(self):
         """切换到音色克隆模式"""

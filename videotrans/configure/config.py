@@ -315,11 +315,11 @@ def parse_init():
         "remove_white_ms": 0,
         "force_edit_srt": True,
         "vad": True,
-        "threshold":0.5,
-        "min_speech_duration_ms":1000,
+        "threshold":0.4,  # 降低阈值，从0.5改为0.4
+        "min_speech_duration_ms":300,  # 最小语音持续时间从1000ms改为300ms
         "max_speech_duration_s":15,
-        "min_silence_duration_ms":250,
-        "speech_pad_ms":200,
+        "min_silence_duration_ms":150,  # 最小静音持续时间从250ms改为150ms
+        "speech_pad_ms":100,  # 语音填充时间从200ms改为100ms
 
 
         "overall_maxsecs":15,

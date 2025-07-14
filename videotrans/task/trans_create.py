@@ -249,6 +249,17 @@ class TransCreate(BaseTask):
             self.cfg['target_wav_output'] = f"{self.cfg['target_dir']}/{self.cfg['target_language_code']}-dubbing.m4a"
             self.cfg['target_wav'] = f"{self.cfg['cache_folder']}/target-dubbing.m4a"
 
+        # 修复：强制删除所有相关字幕文件，确保重新处理
+        # 删除源字幕文件，确保重新语音识别
+        if Path(self.cfg['source_sub']).exists():
+            print(f'🗑️ [set_source_language] 删除已存在的源字幕文件: {self.cfg["source_sub"]}')
+            Path(self.cfg['source_sub']).unlink(missing_ok=True)
+        
+        # 删除目标字幕文件，确保重新翻译
+        if self.cfg.get('target_sub') and Path(self.cfg['target_sub']).exists():
+            print(f'🗑️ [set_source_language] 删除已存在的目标字幕文件: {self.cfg["target_sub"]}')
+            Path(self.cfg['target_sub']).unlink(missing_ok=True)
+        
         if is_del:
             self._unlink_size0(self.cfg['source_sub'])
             self._unlink_size0(self.cfg['target_sub'])
@@ -297,9 +308,19 @@ class TransCreate(BaseTask):
         self.status_text = '开始识别创建字幕' if config.defaulelang=='zh' else 'Start to create subtitles'
         self.precent += 3
         self._signal(text=config.transobj["kaishishibie"])
-        if tools.vail_file(self.cfg['source_sub']):
+        # 修复：强制重新进行语音识别，避免使用缓存的源字幕文件
+        # 检查是否有明确要求使用现有源字幕的标志
+        use_existing_source_sub = self.cfg.get('use_existing_source_sub', False)
+        
+        if use_existing_source_sub and tools.vail_file(self.cfg['source_sub']):
+            print(f'用户明确要求使用现有源字幕文件: {self.cfg["source_sub"]}')
             self._recogn_succeed()
             return
+        else:
+            # 强制删除已存在的源字幕文件，确保重新识别
+            if Path(self.cfg['source_sub']).exists():
+                print(f'🗑️ 删除已存在的源字幕文件，强制重新识别: {self.cfg["source_sub"]}')
+                Path(self.cfg['source_sub']).unlink(missing_ok=True)
         # 分离未完成，需等待
         if not tools.vail_file(self.cfg['source_wav']):
             error="分离音频失败，请检查日志或重试" if config.defaulelang=='zh' else "Failed to separate audio, please check the log or retry"
@@ -401,9 +422,12 @@ class TransCreate(BaseTask):
             return
         self.status_text = config.transobj['starttrans']
 
-        # 如果存在目标语言字幕，前台直接使用该字幕替换
-        if self._srt_vail(self.cfg['target_sub']):
-            print(f'已存在，不需要翻译==')
+        # 修复：强制重新翻译，避免不同视频使用相同的缓存结果
+        # 检查是否有明确要求使用现有字幕的标志
+        use_existing_subtitles = self.cfg.get('use_existing_subtitles', False)
+        
+        if use_existing_subtitles and self._srt_vail(self.cfg['target_sub']):
+            print(f'用户明确要求使用现有字幕文件==')
             # 判断已存在的字幕文件中是否存在有效字幕纪录
             # 通知前端替换字幕
             self._signal(
@@ -411,6 +435,11 @@ class TransCreate(BaseTask):
                 type='replace_subtitle'
             )
             return
+        else:
+            # 强制删除已存在的目标字幕文件，确保重新翻译
+            if Path(self.cfg['target_sub']).exists():
+                print(f'🗑️ 删除已存在的目标字幕文件，强制重新翻译: {self.cfg["target_sub"]}')
+                Path(self.cfg['target_sub']).unlink(missing_ok=True)
         try:
             # 开始翻译,从目标文件夹读取原始字幕
             rawsrt = tools.get_subtitle_from_srt(self.cfg['source_sub'], is_file=True)
@@ -425,7 +454,29 @@ class TransCreate(BaseTask):
             )
             #
 
-            self._save_srt_target(self._check_target_sub(rawsrt, target_srt), self.cfg['target_sub'])
+            # 修复：只在特定条件下使用字幕时间轴对齐
+            # 条件1：用户上传了外部字幕文件
+            # 条件2：没有设置任何调速参数
+            use_external_srt = self.cfg.get('use_external_srt', False)
+            has_speed_adjustment = (
+                self.cfg.get('voice_autorate', False) or 
+                self.cfg.get('video_autorate', False) or 
+                str(self.cfg.get('voice_rate', '+0%')).replace('%', '').replace('+', '') != '0'
+            )
+            
+            print(f"🔍 调试字幕对齐条件:")
+            print(f"   📄 使用外部字幕: {use_external_srt}")
+            print(f"   🏃 有调速设置: {has_speed_adjustment}")
+            print(f"   🎵 语音速度: {self.cfg.get('voice_rate', '+0%')}")
+            print(f"   🎬 音频调速: {self.cfg.get('voice_autorate', False)}")
+            print(f"   📺 视频调速: {self.cfg.get('video_autorate', False)}")
+            
+            if use_external_srt and not has_speed_adjustment:
+                print("✅ 满足条件：使用外部字幕时间轴对齐")
+                self._save_srt_target(self._check_target_sub(rawsrt, target_srt), self.cfg['target_sub'])
+            else:
+                print("🚫 不满足条件：直接使用翻译结果，不进行时间轴对齐")
+                self._save_srt_target(target_srt, self.cfg['target_sub'])
 
             # 仅提取，该名字删原
             if self.cfg['app_mode'] == 'tiqu':

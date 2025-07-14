@@ -98,7 +98,6 @@ def run(raws, err,detect, *, model_name, is_cuda, detect_language, audio_file,
         except:
             pass
 
-
     try:
         # 智能检测本地模型，优先使用本地文件
         local_file_only = True if model_name.find('/') == -1 else False
@@ -148,23 +147,27 @@ def run(raws, err,detect, *, model_name, is_cuda, detect_language, audio_file,
                 return
         write_log({"text": model_name+" Loaded", "type": "logs"})
         prompt = settings.get(f'initial_prompt_{detect_language}') if detect_language!='auto' else None
+        
+        # 优化VAD参数，降低过滤门槛以识别更多语音段
+        optimized_vad_params = dict(
+            threshold=max(0.3, float(settings['threshold']) - 0.1),  # 降低阈值
+            min_speech_duration_ms=max(300, int(settings['min_speech_duration_ms']) - 400),  # 最小持续时间改为300ms
+            max_speech_duration_s=float(settings['max_speech_duration_s']) if float(settings['max_speech_duration_s'])>0 else float('inf'),
+            min_silence_duration_ms=max(100, int(settings['min_silence_duration_ms']) - 100),  # 最小静音时间改为100ms
+            speech_pad_ms=max(100, int(settings['speech_pad_ms']) - 50)  # 减少填充时间
+        )
+        
         segments, info = model.transcribe(
             audio_file,
             beam_size=int(settings['beam_size']),
             best_of=int(settings['best_of']),
-            condition_on_previous_text=bool(settings['condition_on_previous_text']),
+            condition_on_previous_text=False,  # 强制禁用上下文依赖，防止默认文本污染
             temperature=0.0 if float(settings.get('temperature',0)) == 0.0 else [0.0, 0.2, 0.4, 0.6, 0.8, 1.0],
             vad_filter=bool(settings['vad']),
-            vad_parameters=dict(
-                threshold=float(settings['threshold']),
-                min_speech_duration_ms=int(settings['min_speech_duration_ms']),
-                max_speech_duration_s= float(settings['max_speech_duration_s']) if float(settings['max_speech_duration_s'])>0 else float('inf'),
-                min_silence_duration_ms=int(settings['min_silence_duration_ms']),
-                speech_pad_ms=int(settings['speech_pad_ms'])
-            ),
+            vad_parameters=optimized_vad_params,
             word_timestamps=True,
             language=detect_language[:2] if detect_language!='auto' else None,
-            initial_prompt=prompt if prompt else None
+            initial_prompt=None  # 强制清空初始提示，防止默认文本影响
         )
         if detect_language=='auto' and info.language!=detect['langcode']:
             detect['langcode']='zh-cn' if info.language[:2]=='zh' else info.language

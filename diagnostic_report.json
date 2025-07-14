@@ -1,23 +1,23 @@
 {
-  "timestamp": "2025-07-14 20:31:36",
-  "duration": 3.245154619216919,
-  "overall_score": 92.47058823529412,
+  "timestamp": "2025-07-14 22:13:59",
+  "duration": 30.624919176101685,
+  "overall_score": 90.70588235294117,
   "results": {
     "environment": {
-      "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
-      "platform": "Windows-11-10.0.22631-SP0",
+      "python_version": "3.11.9 (v3.11.9:de54cf5be3, Apr  2 2024, 07:12:50) [Clang 13.0.0 (clang-1300.0.29.30)]",
+      "platform": "macOS-26.0-x86_64-i386-64bit",
       "architecture": [
         "64bit",
-        "WindowsPE"
+        ""
       ],
-      "processor": "Intel64 Family 6 Model 165 Stepping 3, GenuineIntel",
-      "memory": "31GB total, 23GB available",
-      "current_dir": "D:\\Mini定制版源1.0\\VideoTrans",
+      "processor": "i386",
+      "memory": "16GB total, 6GB available",
+      "current_dir": "/Users/mac/Desktop/test",
       "gpu_available": "CUDA不可用"
     },
     "dependencies": {
-      "completion_rate": 88.23529411764706,
-      "installed": 15,
+      "completion_rate": 82.35294117647058,
+      "installed": 14,
       "total": 17
     },
     "modules": {
@@ -31,6 +31,7 @@
     "errors": [
       "dependencies: ❌ pillow (图像处理) - 未安装",
       "dependencies: ❌ openai-whisper (语音识别) - 未安装",
+      "dependencies: ❌ langdetect (语言检测) - 未安装",
       "modules: ❌ videotrans.component (组件) - No module named 'videotrans.ui.article'"
     ],
     "warnings": [
