@@ -7653,6 +7653,7 @@ VideoTrans检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致GPU
             import sys
             import json
             import inspect
+            from PySide6.QtWidgets import QMessageBox
             
             self.log("=" * 80)
             self.log("🚀 【开始处理】 - 增强版错误处理和自动修复系统")
