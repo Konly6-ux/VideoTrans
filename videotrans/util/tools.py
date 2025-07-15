@@ -1180,10 +1180,14 @@ def srt_str_to_listdict(srt_string):
             text = ('\n'.join(text_lines)).strip()
             text = re.sub(r'</?[a-zA-Z]+>', '', text.replace("\r", '').strip())
             text = re.sub(r'\n{2,}', '\n', text).strip()
+            # 更温和的文本清理，保留更多原始内容
             if text and text[0] in ['-','[']:
-                text=text[1:]
-            if text and len(text)>0 and text[-1] in ['-',']']:
-                text=text[:-1]
+                text = text[1:]
+            if text and len(text) > 0 and text[-1] in ['-',']']:
+                text = text[:-1]
+            # 确保文本不为空
+            if not text or len(text.strip()) < 1:
+                text = " "
             it = {
                 "line": len(srt_list) + 1,  # 字幕索引，转换为整数
                 "start_time": int(start_time),

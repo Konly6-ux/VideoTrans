@@ -1,0 +1,25 @@
+{
+  "timestamp": "2025-07-15T23:49:49.339529",
+  "tests": [
+    {
+      "name": "单文件处理测试",
+      "status": "FAIL",
+      "error": null
+    },
+    {
+      "name": "批量处理功能测试",
+      "status": "PASS",
+      "error": null
+    },
+    {
+      "name": "内容验证测试",
+      "status": "PASS",
+      "error": null
+    },
+    {
+      "name": "增强TTS处理器测试",
+      "status": "PASS",
+      "error": null
+    }
+  ]
+}

@@ -17,11 +17,17 @@ class FasterAll(BaseRecogn):
         super().__init__(*args, **kwargs)
         self.raws = []
         self.pidfile = ""
-        if self.detect_language[:2].lower() in ['zh', 'ja', 'ko']:
+        # 修复 detect_language 为 None 的问题
+        if self.detect_language and len(self.detect_language) >= 2:
+            if self.detect_language[:2].lower() in ['zh', 'ja', 'ko']:
+                self.flag.append(" ")
+                self.maxlen = int(config.settings['cjk_len'])
+            else:
+                self.maxlen = int(config.settings['other_len'])
+        else:
+            # 默认使用中文设置
             self.flag.append(" ")
             self.maxlen = int(config.settings['cjk_len'])
-        else:
-            self.maxlen = int(config.settings['other_len'])
         self.error = ''
 
     # 获取新进程的结果
@@ -49,8 +55,10 @@ class FasterAll(BaseRecogn):
         for i in list(raws):
             if len(i['words'])<1:
                 continue
+            # 修复 detect_language 为 None 的问题
+            detect_lang_prefix = self.detect_language[:2] if self.detect_language and len(self.detect_language) >= 2 else 'zh'
             tmp={
-                'text':zhconv.convert(i['text'], 'zh-hans') if jianfan and self.detect_language[:2]=='zh' else i['text'],
+                'text':zhconv.convert(i['text'], 'zh-hans') if jianfan and detect_lang_prefix=='zh' else i['text'],
                 'start_time':int(i['words'][0]['start']*1000),
                 'end_time':int(i['words'][-1]['end']*1000)
             }

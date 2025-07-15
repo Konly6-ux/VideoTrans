@@ -3,9 +3,13 @@ from pathlib import Path
 from typing import Union, List, Dict
 
 import torch,json
-import whisper
 import zhconv
 from pydub import AudioSegment
+import faulthandler
+faulthandler.enable()
+import subprocess
+import sys
+import os
 
 from videotrans.configure import config
 from videotrans.recognition._base import BaseRecogn
@@ -34,6 +38,8 @@ class OpenaiWhisperRecogn(BaseRecogn):
             tmp['time'] = f"{tmp['startraw']} --> {tmp['endraw']}"
             self.raws.append(tmp)    
     def _exec(self) -> Union[List[Dict], None]:
+        import traceback
+        import tempfile
         if self._exit():
             return
         if self.model_name.find('/')>-1:
@@ -51,11 +57,6 @@ class OpenaiWhisperRecogn(BaseRecogn):
         if self.inst and self.inst.status_text:
             self.inst.status_text=msg
         self._signal(text=f"{msg}" )
-        self.model = whisper.load_model(
-            self.model_name,
-            device="cuda" if self.is_cuda else "cpu",
-            download_root=config.ROOT_DIR + "/models"
-        )
         prompt = config.settings.get(f'initial_prompt_{self.detect_language}') if self.detect_language!='auto' else None
         try:
             last_detect=self.detect_language
@@ -68,18 +69,38 @@ class OpenaiWhisperRecogn(BaseRecogn):
                     end_time = start_time + inter
                 else:
                     end_time = len(normalized_sound)
-
                 chunk_filename = tmp_path + f"/c{i}_{start_time // 1000}_{end_time // 1000}.wav"
                 audio_chunk = normalized_sound[start_time:end_time]
                 audio_chunk.export(chunk_filename, format="wav")
-
-                result = self.model.transcribe(
-                    chunk_filename,
-                    language=self.detect_language[:2] if self.detect_language!='auto' else None,
-                    word_timestamps=True,
-                    initial_prompt=prompt if prompt else None,
-                    condition_on_previous_text=config.settings['condition_on_previous_text']
-                )
+                print(f"=== 调用worker识别: {chunk_filename} ===")
+                with tempfile.NamedTemporaryFile(suffix='.json', delete=False) as tf:
+                    output_json = tf.name
+                worker_cmd = [
+                    sys.executable, 'whisper_worker.py',
+                    '--audio', chunk_filename,
+                    '--model', self.model_name,
+                    '--device', 'cuda' if self.is_cuda else 'cpu',
+                    '--language', self.detect_language[:2] if self.detect_language!='auto' else '',
+                    '--output', output_json,
+                    '--word_timestamps',
+                ]
+                if prompt:
+                    worker_cmd += ['--prompt', prompt]
+                if config.settings.get('condition_on_previous_text', False):
+                    worker_cmd += ['--condition_on_previous_text']
+                try:
+                    result = subprocess.run(worker_cmd, capture_output=True, text=True, timeout=600)
+                    if result.returncode != 0:
+                        print(f"=== worker识别异常: {result.stderr}")
+                        raise RuntimeError(f"worker识别失败: {result.stderr}")
+                    with open(output_json, 'r', encoding='utf-8') as f:
+                        result_json = json.load(f)
+                    print(f"=== worker识别成功: {chunk_filename} ===")
+                finally:
+                    if os.path.exists(output_json):
+                        os.unlink(output_json)
+                # 兼容后续处理
+                result = result_json
                 if self.detect_language=='auto' and last_detect=='auto':
                     last_detect='zh-cn' if result['language'][:2]=='zh' else result['language']
                     self.detect_language=last_detect

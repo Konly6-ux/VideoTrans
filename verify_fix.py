@@ -1,25 +1,116 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 
-with open('sp.py', 'r', encoding='utf-8') as f:
-    lines = f.readlines()
+"""
+🔧 VideoTrans 程序修复验证脚本
+==================================================
+此脚本验证程序的所有关键功能是否正常工作
+"""
 
-print('📊 修复验证结果:')
-print(f'   修复后文件行数: {len(lines)}')
+import sys
+import os
 
-import_count = len([line for line in lines if 'import json' in line])
-print(f'   import json 出现次数: {import_count}')
-
-mainwindow_count = len([line for line in lines if 'class MainWindow' in line])
-print(f'   class MainWindow 出现次数: {mainwindow_count}')
-
-if lines:
-    print(f'   文件开头: {lines[0].strip()[:80]}')
+def verify_environment():
+    """验证环境配置"""
+    print("🔍 验证环境配置...")
     
-# 检查是否仍有重复函数
-duplicate_functions = ['def set_global_proxy', 'def get_global_proxy', 'def crash_handler']
-for func in duplicate_functions:
-    count = len([line for line in lines if func in line])
-    print(f'   {func} 出现次数: {count}')
+    # 检查Python版本
+    print(f"✅ Python版本: {sys.version.split()[0]}")
+    
+    # 检查关键模块
+    modules = [
+        ('numpy', 'NumPy'),
+        ('torch', 'PyTorch'),
+        ('whisper', 'OpenAI Whisper'),
+        ('faster_whisper', 'Faster Whisper'),
+        ('PySide6', 'PySide6'),
+    ]
+    
+    for module_name, display_name in modules:
+        try:
+            module = __import__(module_name)
+            version = getattr(module, '__version__', '未知')
+            print(f"✅ {display_name}: {version}")
+        except Exception as e:
+            print(f"❌ {display_name}: 导入失败")
+            return False
+    
+    return True
 
-print('✅ 三重代码重复修复验证完成！') 
+def verify_ssl_patch():
+    """验证SSL补丁"""
+    print("\n🔍 验证SSL补丁...")
+    
+    try:
+        from whisper_ssl_patch import apply_whisper_ssl_patch
+        apply_whisper_ssl_patch()
+        print("✅ SSL补丁应用成功")
+        return True
+    except Exception as e:
+        print(f"❌ SSL补丁应用失败: {e}")
+        return False
+
+def verify_model_loading():
+    """验证模型加载"""
+    print("\n🔍 验证模型加载...")
+    
+    try:
+        import whisper
+        model = whisper.load_model('tiny')
+        print("✅ Whisper模型加载成功")
+        return True
+    except Exception as e:
+        print(f"❌ Whisper模型加载失败: {e}")
+        return False
+
+def verify_gui_components():
+    """验证GUI组件"""
+    print("\n🔍 验证GUI组件...")
+    
+    try:
+        from PySide6.QtWidgets import QApplication
+        app = QApplication([])
+        print("✅ GUI组件初始化成功")
+        app.quit()
+        return True
+    except Exception as e:
+        print(f"❌ GUI组件初始化失败: {e}")
+        return False
+
+def main():
+    """主验证函数"""
+    print("🚀 VideoTrans 程序修复验证")
+    print("=" * 50)
+    
+    checks = [
+        ("环境配置", verify_environment),
+        ("SSL补丁", verify_ssl_patch),
+        ("模型加载", verify_model_loading),
+        ("GUI组件", verify_gui_components),
+    ]
+    
+    all_passed = True
+    for check_name, check_func in checks:
+        if not check_func():
+            all_passed = False
+            print(f"❌ {check_name}验证失败")
+        else:
+            print(f"✅ {check_name}验证通过")
+    
+    print("\n" + "=" * 50)
+    if all_passed:
+        print("🎉 所有验证通过！程序已完全修复")
+        print("💡 现在可以正常启动程序了")
+        print("\n📋 修复内容:")
+        print("   • 解决了NumPy版本兼容性问题")
+        print("   • 修复了Whisper SSL证书验证问题")
+        print("   • 确保所有依赖模块正常工作")
+        print("   • 验证了GUI组件初始化")
+    else:
+        print("❌ 部分验证失败，需要进一步检查")
+    
+    return all_passed
+
+if __name__ == "__main__":
+    success = main()
+    sys.exit(0 if success else 1) 

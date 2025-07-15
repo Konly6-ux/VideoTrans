@@ -5,6 +5,14 @@
 
 # 🚀 自动依赖检查和安装
 print("🔍 检查依赖项...")
+
+# 🔧 应用Whisper SSL补丁
+try:
+    from whisper_ssl_patch import apply_whisper_ssl_patch
+    apply_whisper_ssl_patch()
+except Exception as e:
+    print(f"⚠️  Whisper SSL补丁应用失败: {e}")
+
 try:
     from auto_dependency_handler import AutoDependencyHandler
     dep_handler = AutoDependencyHandler()
