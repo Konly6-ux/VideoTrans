@@ -3,6 +3,16 @@
 
 
 
+# 🚀 自动依赖检查和安装
+print("🔍 检查依赖项...")
+try:
+    from auto_dependency_handler import AutoDependencyHandler
+    dep_handler = AutoDependencyHandler()
+    if not dep_handler.handle_dependencies():
+        print("⚠️  部分依赖项安装失败，程序可能无法正常运行")
+except Exception as e:
+    print(f"⚠️  依赖检查失败: {e}")
+
 import logging
 import time
 from pathlib import Path
@@ -216,66 +226,93 @@ def detect_local_models():
             "base": "base.pt", 
             "small": "small.pt",
             "medium": "medium.pt",
-            "large-v3": "large-v3.pt"
+            "large-v3": "large-v3.pt",
+            "large-v3-turbo": "large-v3-turbo.pt"
         }
         
         for model_name, pt_file in pt_files.items():
             pt_path = models_dir / pt_file
-            if pt_path.exists():
+            if pt_path.exists() and pt_path.stat().st_size > 1024 * 100:  # 至少100KB
                 size_mb = pt_path.stat().st_size / (1024*1024)
                 local_models.append(model_name)
                 model_info.append(f"   ✅ {model_name} (OpenAI格式, {size_mb:.1f} MB)")
                 print(f"✅ 检测到OpenAI Whisper模型: {model_name}")
         
-        # 检查 Faster-Whisper 模型目录
+        # 检查 Faster-Whisper 模型目录 - 更全面的检测
         faster_models = {
             "tiny": ["models--systran--faster-whisper-tiny", 
                     "models--Systran--faster-whisper-tiny",
                     "models--mobiuslabsgmbh--faster-whisper-tiny"],
             "base": ["models--Systran--faster-whisper-base",
-                    "models--systran--faster-whisper-base"], 
+                    "models--systran--faster-whisper-base",
+                    "models--mobiuslabsgmbh--faster-whisper-base"], 
             "small": ["models--Systran--faster-whisper-small",
-                     "models--systran--faster-whisper-small"],
+                     "models--systran--faster-whisper-small",
+                     "models--mobiuslabsgmbh--faster-whisper-small"],
             "medium": ["models--Systran--faster-whisper-medium",
-                      "models--systran--faster-whisper-medium"],
+                      "models--systran--faster-whisper-medium",
+                      "models--mobiuslabsgmbh--faster-whisper-medium"],
             "large-v3": ["models--Systran--faster-whisper-large-v3",
-                        "models--systran--faster-whisper-large-v3"],
+                        "models--systran--faster-whisper-large-v3",
+                        "models--mobiuslabsgmbh--faster-whisper-large-v3"],
             "large-v3-turbo": ["models--mobiuslabsgmbh--faster-whisper-large-v3-turbo",
-                              "models--Systran--faster-whisper-large-v3-turbo"]
+                              "models--Systran--faster-whisper-large-v3-turbo",
+                              "models--systran--faster-whisper-large-v3-turbo"]
         }
         
+        # 检查多个可能的路径
+        search_paths = [
+            models_dir,  # 直接在models目录
+            models_dir / "large-v3-turbo",  # 在子目录中
+            models_dir / ".locks",  # 在.locks目录中
+        ]
+        
         for model_name, possible_dirs in faster_models.items():
-            for dir_name in possible_dirs:
-                model_dir = models_dir / dir_name
-                if model_dir.exists():
-                    snapshots_dir = model_dir / "snapshots"
-                    if snapshots_dir.exists() and list(snapshots_dir.iterdir()):
-                        if model_name not in local_models:
-                            local_models.append(model_name)
-                            model_info.append(f"   ✅ {model_name} (Faster-Whisper格式)")
-                            print(f"✅ 检测到Faster-Whisper模型: {model_name}")
-                        break
+            for search_path in search_paths:
+                if not search_path.exists():
+                    continue
+                
+                for dir_name in possible_dirs:
+                    model_dir = search_path / dir_name
+                    if model_dir.exists():
+                        snapshots_dir = model_dir / "snapshots"
+                        if snapshots_dir.exists():
+                            # 检查snapshots目录是否有内容
+                            snapshots = list(snapshots_dir.iterdir())
+                            if snapshots:
+                                # 检查最新的snapshot是否有必要的模型文件
+                                latest_snapshot = max(snapshots, key=lambda x: x.stat().st_mtime)
+                                required_files = ['config.json', 'tokenizer.json']
+                                has_required = all((latest_snapshot / f).exists() for f in required_files)
+                                
+                                if has_required:
+                                    if model_name not in local_models:
+                                        # 计算模型大小
+                                        total_size = sum(f.stat().st_size for f in latest_snapshot.rglob('*') if f.is_file())
+                                        size_mb = total_size / (1024 * 1024)
+                                        
+                                        local_models.append(model_name)
+                                        model_info.append(f"   ⚡ {model_name} (Faster-Whisper格式, {size_mb:.1f} MB)")
+                                        print(f"✅ 检测到Faster-Whisper模型: {model_name}")
+                                    break
+                else:
+                    continue
+                break
         
         if local_models:
-            print(f"\n📦 本地可用模型总数: {len(local_models)}")
+            print(f"📦 本地可用模型总数: {len(local_models)}")
             for info in model_info:
                 print(info)
             
-            # 推荐最优模型
+            # 推荐使用顺序
             if "large-v3-turbo" in local_models:
-                recommended = "large-v3-turbo"
-                print(f"🚀 推荐使用: {recommended} (速度最快的大模型)")
+                print("🎯 推荐使用: large-v3-turbo (精度高且速度快)")
             elif "large-v3" in local_models:
-                recommended = "large-v3" 
-                print(f"🎯 推荐使用: {recommended} (精度最高)")
-            elif "medium" in local_models:
-                recommended = "medium"
-                print(f"⚖️ 推荐使用: {recommended} (平衡选择)")
-            else:
-                recommended = local_models[0]
-                print(f"✅ 推荐使用: {recommended}")
+                print("🎯 推荐使用: large-v3 (精度最高)")
             
-            print(f"💡 建议在程序中选择 'Faster-Whisper(本地)' 识别方式以使用本地模型")
+            print("💡 建议在程序中选择对应的识别方式:")
+            print("   - OpenAI格式模型 → 选择 'OpenAI-Whisper(本地)'")
+            print("   - Faster-Whisper格式模型 → 选择 'Faster-Whisper(本地)'")
         else:
             print("⚠️ 没有检测到可用的本地模型")
             
@@ -1563,26 +1600,19 @@ class MultiTaskProcessingThread(QThread):
             # 创建处理配置，传递正确的任务设置
             cfg = self._create_task_config(video_path, subtitle_path, task_output_path, self.settings)
             
-            # 将气口模式配置参数传递到VideoTrans的全局配置中
-            preserve_breath = cfg.get('preserve_breath', True)
-            setattr(config, 'preserve_breath', preserve_breath)  # 传递到全局配置
-            
             # 🔥 关键修复：确保VideoTrans的全局设置包含正确的调速参数
             if hasattr(config, 'settings'):
-                # 根据气口模式设置不同的调速参数
-                preserve_breath = cfg.get('preserve_breath', True)
                 audio_rate_param = cfg.get('audio_rate_param', 1.0)
                 video_rate_param = cfg.get('video_rate_param', 1.2)
                 
-                # 🔥 强制覆盖：确保气口模式差异真正生效
+                # 🔥 强制覆盖：确保调速参数生效
                 config.settings.update({
-                    'audio_rate': audio_rate_param,      # 使用气口模式指定的音频倍率
-                    'video_rate': video_rate_param,      # 使用气口模式指定的视频倍率
+                    'audio_rate': audio_rate_param,      # 音频倍率
+                    'video_rate': video_rate_param,      # 视频倍率
                     'voice_silence': cfg.get('voice_silence', 200),
                     'min_silence_duration_ms': cfg.get('min_silence_duration_ms', 250),
                     'speech_pad_ms': cfg.get('speech_pad_ms', 200),
-                    'remove_silence': cfg.get('remove_silence', False),
-                    'preserve_breath': preserve_breath
+                    'remove_silence': cfg.get('remove_silence', False)
                 })
                 
                 # 🔥 NEW: 强制重写全局配置，确保不被默认值覆盖
@@ -1591,18 +1621,15 @@ class MultiTaskProcessingThread(QThread):
                 # 直接设置到全局配置对象，优先级最高
                 setattr(global_config, 'audio_rate', audio_rate_param)
                 setattr(global_config, 'video_rate', video_rate_param)
-                setattr(global_config, 'preserve_breath', preserve_breath)
                 
                 # 如果存在params字典，也更新它
                 if hasattr(global_config, 'params') and isinstance(global_config.params, dict):
                     global_config.params.update({
                         'audio_rate': audio_rate_param,
                         'video_rate': video_rate_param,
-                        'preserve_breath': preserve_breath,
                         'voice_silence': cfg.get('voice_silence', 200)
                     })
                 
-                self.progress_updated.emit(f"⚙️ 气口模式配置已强制传递: {'有气口' if preserve_breath else '无气口'}")
                 self.progress_updated.emit(f"🎯 强制音画同步设置: 音频{audio_rate_param}x，视频{video_rate_param}x")
                 self.progress_updated.emit(f"🔧 配置优先级: 任务特定 > 全局默认")
                 
@@ -1613,29 +1640,16 @@ class MultiTaskProcessingThread(QThread):
                 
                 self.progress_updated.emit(f"🎯 音画同步设置: 音频倍率{config.settings['audio_rate']}x，视频倍率{config.settings['video_rate']}x")
                 
-                # 根据气口模式调整VAD参数（保持原有逻辑）
-                if preserve_breath:
-                    # 有气口模式：保留更多自然停顿
-                    config.settings.update({
-                        'threshold': 0.3,                    # 降低阈值，保留轻微呼吸声
-                        'min_speech_duration_ms': 800,       # 最小语音时长稍短
-                        'max_speech_duration_s': 20,         # 最大语音时长更长，保持完整性
-                        'min_silence_duration_ms': cfg.get('min_silence_duration_ms', 300),
-                        'speech_pad_ms': cfg.get('speech_pad_ms', 300),
-                        'vad': True
-                    })
-                    self.progress_updated.emit("🫁 VAD设置为有气口模式：保留呼吸声(阈值0.3)，自然停顿(300ms)")
-                else:
-                    # 无气口模式：去除停顿，紧凑连接
-                    config.settings.update({
-                        'threshold': 0.6,                    # 提高阈值，过滤轻微呼吸声
-                        'min_speech_duration_ms': 500,       # 最小语音时长更短
-                        'max_speech_duration_s': 15,         # 最大语音时长适中
-                        'min_silence_duration_ms': cfg.get('min_silence_duration_ms', 100),
-                        'speech_pad_ms': cfg.get('speech_pad_ms', 100),
-                        'vad': True
-                    })
-                    self.progress_updated.emit("🎵 VAD设置为无气口模式：过滤呼吸声(阈值0.6)，紧凑连接(100ms)")
+                # 🔥 设置VAD参数，根据用户UI设置
+                config.settings.update({
+                    'threshold': 0.4,                    # 适中的阈值
+                    'min_speech_duration_ms': 700,       # 适中的最小语音时长
+                    'max_speech_duration_s': 18,         # 适中的最大语音时长
+                    'min_silence_duration_ms': cfg.get('min_silence_duration_ms', 250),
+                    'speech_pad_ms': cfg.get('speech_pad_ms', 200),
+                    'vad': True
+                })
+                self.progress_updated.emit("🎵 VAD参数设置完成：阈值0.4，根据用户UI设置调整")
             else:
                 self.progress_updated.emit("⚠️ VideoTrans配置系统未就绪，音画同步可能受影响")
             
@@ -1700,7 +1714,7 @@ class MultiTaskProcessingThread(QThread):
             return False
     
     def _create_task_config(self, video_path: str, subtitle_path: str, output_path: Path, task_settings: Optional[dict] = None) -> dict:
-        """为单个任务创建配置 - 智能处理字幕文件和语音识别，支持真正的气口模式"""
+        """为单个任务创建配置 - 智能处理字幕文件和语音识别"""
         # 如果没有传递task_settings，使用self.settings作为fallback
         if task_settings is None:
             task_settings = self.settings
@@ -1713,8 +1727,9 @@ class MultiTaskProcessingThread(QThread):
         }
         
         # 🎯 修复：使用传递的任务设置而不是self.settings
-        preserve_breath = task_settings.get('preserve_breath', True)
-        self.progress_updated.emit(f"🫁 气口模式设置: {'有气口 - 自然停顿' if preserve_breath else '无气口 - 连续流畅'}")
+        # 已删除preserve_breath相关代码
+        voice_interval_text = task_settings.get('voice_interval_text', '200毫秒')
+        self.progress_updated.emit(f"🎵 配音间隔设置: {voice_interval_text}")
         
         # 获取CUDA设置并验证
         cuda_settings = task_settings.get('cuda_settings', {})
@@ -1923,22 +1938,16 @@ class MultiTaskProcessingThread(QThread):
         # 解析配音间隔
         if '0毫秒' in voice_interval_text:
             voice_silence = 0
-            preserve_breath = False  # 0毫秒相当于无气口模式
         elif '100毫秒' in voice_interval_text:
             voice_silence = 100
-            preserve_breath = True
         elif '200毫秒' in voice_interval_text:
             voice_silence = 200
-            preserve_breath = True
         elif '300毫秒' in voice_interval_text:
             voice_silence = 300
-            preserve_breath = True
         elif '500毫秒' in voice_interval_text:
             voice_silence = 500
-            preserve_breath = True
         else:
             voice_silence = 200  # 默认值
-            preserve_breath = True
         
         # 解析配音速度
         if '0.8倍速' in voice_speed_text:
@@ -1954,39 +1963,21 @@ class MultiTaskProcessingThread(QThread):
         else:
             voice_rate = '+20%'  # 默认1.2倍速
         
-        self.progress_updated.emit(f"🎵 配音参数: 间隔={voice_silence}ms, 速度={voice_rate}, 气口模式={'开启' if preserve_breath else '关闭'}")
+        self.progress_updated.emit(f"🎵 配音参数: 间隔={voice_silence}ms, 速度={voice_rate}")
         
         # 根据用户设置的配音参数配置TTS
-        if preserve_breath:
-            # 有气口模式：使用用户设置的间隔
-            min_silence_duration_ms = voice_silence
-            speech_pad_ms = voice_silence
-            tts_style = 'calm'     # 使用更平缓的语音风格
-            remove_silence = False # 不移除静音，保留气口
-            self.progress_updated.emit(f"🫁 有气口模式：自然停顿({voice_silence}ms)，语速{voice_rate}")
-        else:
-            # 无气口模式：紧凑连接
-            min_silence_duration_ms = 50   # 最小静音时长，几乎无停顿
-            speech_pad_ms = 50     # 语音填充最少，紧凑连接
-            tts_style = 'energetic' # 使用更有活力的语音风格
-            remove_silence = True  # 移除多余静音，保持连续
-            self.progress_updated.emit(f"🎵 无气口模式：紧凑连接(50ms)，语速{voice_rate}")
+        min_silence_duration_ms = voice_silence
+        speech_pad_ms = voice_silence
+        tts_style = 'calm'     # 使用平缓的语音风格
+        remove_silence = False # 不移除静音，保留自然停顿
+        self.progress_updated.emit(f"🎵 TTS配置：间隔={voice_silence}ms，语速{voice_rate}")
         
-        # 🔥 关键修复：根据气口模式设置不同的音视频调速策略
-        if preserve_breath:
-            # 有气口模式：配音1.6倍速 + 轻微视频调整（大幅优化）
-            voice_autorate = True    # 启用音频调速
-            video_autorate = True    # 允许视频调整
-            audio_rate = 1.6         # 🔥 大幅优化：提高音频倍速至1.6倍（原1.3倍），显著缩短配音时长
-            video_rate = 1.25        # 🔥 优化：降低视频拉长上限至1.25倍（原1.5倍），减少过度拉长
-            self.progress_updated.emit("🫁 有气口模式：配音1.6倍速，视频轻微拉长，大幅优化时长")
-        else:
-            # 无气口模式：配音1.8倍速 + 极少视频调整
-            voice_autorate = True    # 启用音频调速
-            video_autorate = True    # 允许极少视频调整
-            audio_rate = 1.8         # 🔥 大幅优化：提高音频倍速至1.8倍（原1.4倍），极度紧凑
-            video_rate = 1.1         # 🔥 优化：降低视频拉长上限至1.1倍（原1.2倍），几乎保持原长度
-            self.progress_updated.emit("🎵 无气口模式：配音1.8倍速，几乎保持原视频长度")
+        # 设置音视频调速策略
+        voice_autorate = True    # 启用音频调速
+        video_autorate = True    # 允许视频调整
+        audio_rate = 1.5         # 音频倍速1.5倍
+        video_rate = 1.2         # 视频倍速1.2倍
+        self.progress_updated.emit("🎵 调速策略：音频1.5倍速，视频1.2倍速")
         
         # 基础配置
         config = {
@@ -1998,7 +1989,7 @@ class MultiTaskProcessingThread(QThread):
             'translate_type': self._get_translation_type(),
             'tts_type': self._get_tts_type(),
             'voice_role': voice_role,  # 使用智能匹配的语音角色
-            'voice_rate': voice_rate,  # 根据气口模式调整语速
+                            'voice_rate': voice_rate,  # 配音语速
             'pitch': '+0Hz',
             'volume': '+0%',
             
@@ -2023,17 +2014,16 @@ class MultiTaskProcessingThread(QThread):
             'only_video': False,  # 是否只输出视频
             'append_video': False,  # 是否附加视频
             
-            # 🔥 关键修复：根据气口模式动态设置音画同步策略
-            'voice_autorate': voice_autorate,    # 根据气口模式决定是否调速音频
-            'video_autorate': video_autorate,    # 根据气口模式决定是否调速视频
+            # 🔥 关键修复：动态设置音画同步策略
+            'voice_autorate': voice_autorate,    # 是否调速音频
+            'video_autorate': video_autorate,    # 是否调速视频
             'auto_align': True,                  # 启用AI自动对齐
             
             # 音视频调速参数
             'audio_rate_param': audio_rate,      # 音频调速倍率
             'video_rate_param': video_rate,      # 视频调速倍率
             
-            # 气口模式的核心参数传递到VideoTrans配置
-            'preserve_breath': preserve_breath,           # 传递气口模式设置
+            # 核心参数传递到VideoTrans配置
             'voice_silence': voice_silence,               # 语音间隔
             'min_silence_duration_ms': min_silence_duration_ms,  # 最小静音时长
             'speech_pad_ms': speech_pad_ms,               # 语音填充
@@ -2118,23 +2108,13 @@ class MultiTaskProcessingThread(QThread):
                 has_subtitle_file = False
         
         if not has_subtitle_file:
-            # 无字幕文件：语音识别模式，根据气口模式优化断句设置
-            if preserve_breath:
-                # 有气口模式：保留自然停顿，断句更自然
-                voice_silence_threshold = 0.8   # 静音阈值相对宽松
-                min_sentence_length = 2.0       # 最小句子长度稍长，避免过短断句
-                max_sentence_length = 20.0      # 最大句子长度稍长，保持完整性
-                sentence_split_threshold = 3.0  # 强制断句阈值更宽松
-                natural_pause_detection = True  # 启用自然停顿检测
-                self.progress_updated.emit("🫁 有气口识别模式：宽松断句(0.8s)，保持自然停顿，句长2-20秒")
-            else:
-                # 无气口模式：快速断句，更紧凑
-                voice_silence_threshold = 0.5   # 静音阈值更严格
-                min_sentence_length = 1.0       # 最小句子长度更短，快速断句
-                max_sentence_length = 12.0      # 最大句子长度更短，保持紧凑
-                sentence_split_threshold = 1.5  # 强制断句阈值更严格
-                natural_pause_detection = False # 关闭自然停顿检测，快速处理
-                self.progress_updated.emit("🎵 无气口识别模式：快速断句(0.5s)，紧凑连接，句长1-12秒")
+            # 无字幕文件：语音识别模式，使用均衡的断句设置
+            voice_silence_threshold = 0.6   # 适中的静音阈值
+            min_sentence_length = 1.5       # 适中的最小句子长度
+            max_sentence_length = 15.0      # 适中的最大句子长度
+            sentence_split_threshold = 2.0  # 适中的强制断句阈值
+            natural_pause_detection = True  # 启用自然停顿检测
+            self.progress_updated.emit("🎵 识别模式：均衡断句(0.6s)，句长1.5-15秒")
             
             config.update({
                 'subtitle_file': '',                 # 无字幕文件
@@ -2145,7 +2125,7 @@ class MultiTaskProcessingThread(QThread):
                 'source_mp4': video_path,            # 源视频文件
                 'use_external_srt': False,           # 不使用外部字幕
                 'skip_recognition': False,           # 进行语音识别
-                # 根据气口模式优化的断句设置
+                # 优化的断句设置
                 'voice_silence_threshold': voice_silence_threshold,
                 'min_sentence_length': min_sentence_length,
                 'max_sentence_length': max_sentence_length,
@@ -2341,7 +2321,7 @@ class EnhancedMainWindow(QMainWindow):
     
     def __init__(self):
         super().__init__()
-        # 在GUI初始化前创建占位"气口模式"按钮，避免后续访问时报错
+        # 在GUI初始化前创建占位按钮，避免后续访问时报错
         # 气口模式已移除，不再使用
         
         self.processing_thread: Optional[MultiTaskProcessingThread] = None
@@ -3375,7 +3355,7 @@ VideoTrans检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致GPU
         audio_params_layout.addLayout(params_grid)
         
         # 说明信息
-        params_info = QLabel("💡 配音参数将影响最终音频效果，建议根据内容类型调整。0毫秒间隔等同于无气口模式")
+        params_info = QLabel("💡 配音参数将影响最终音频效果，建议根据内容类型调整。0毫秒间隔为紧凑连接模式")
         params_info.setStyleSheet("color: #81C784; font-size: 11px; background-color: transparent; font-style: italic;")
         audio_params_layout.addWidget(params_info)
         
@@ -7721,7 +7701,7 @@ VideoTrans检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致GPU
             
             # 复选框状态调试
             self.log("☑️ 复选框状态:")
-            # 气口模式已移除，直接使用用户选择的间隔值
+            # 直接使用用户选择的间隔值
             self.log(f"   仅视频输出: {self.only_video_checkbox.isChecked()}")
             self.log(f"   清理缓存: {self.clear_cache_checkbox.isChecked()}")
             self.log(f"   CUDA加速: {self.cuda_checkbox.isChecked()}")
@@ -7846,12 +7826,8 @@ VideoTrans检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致GPU
                         self.log("🚫 用户取消处理，避免模型下载")
                         return
             
-            # 基于用户选择的配音间隔决定preserve_breath
+            # 获取用户选择的配音间隔
             voice_interval_text = self.voice_interval_combo.currentText()
-            if '0毫秒' in voice_interval_text:
-                preserve_breath = False  # 0毫秒间隔不保留气口
-            else:
-                preserve_breath = True   # 其他间隔都保留气口
             only_video = self.only_video_checkbox.isChecked()
             clear_cache = self.clear_cache_checkbox.isChecked()
             
@@ -7917,7 +7893,6 @@ VideoTrans检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致GPU
                         "检测到您选择了GPT-SoVITS模式，但没有音色配置文件。\n请先配置音色或切换到其他TTS模型。")
                     return
             
-            self.log(f"🫁 气口模式: {'有气口 - 自然停顿' if preserve_breath else '无气口 - 连续流畅'}")
             self.log(f"📁 输出设置: {'仅视频' if only_video else '完整文件'}, 缓存{'清理' if clear_cache else '保留'}")
             self.log(f"⚡ GPU加速: {'启用 - ' + cuda_settings['compute_type'] + '精度' if use_cuda else '禁用 - 使用CPU'}")
             
@@ -8030,7 +8005,6 @@ VideoTrans检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致GPU
                 'translation_model': translation_model,
                 'tts_model': tts_model,
                 'voice_role': final_voice_role,  # 🔥 使用修正后的角色名称
-                'preserve_breath': preserve_breath,  # 新的气口模式设置
                 'auto_speed': True,  # 智能调速默认启用
                 'auto_align': True,  # AI对齐默认启用
                 'only_video': only_video,
@@ -8038,7 +8012,42 @@ VideoTrans检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致GPU
                 'cuda_settings': cuda_settings  # 添加CUDA设置
             }
             
-            self.log(f"⚙️ 新配置 - 气口模式: {'有气口' if preserve_breath else '无气口'}")
+            # 🔥 关键修复：更新self.settings以确保环境检查使用正确的模型
+            self.settings.update(settings)
+            self.log(f"✅ 已更新内部设置，模型: {recognition_model} ({recognition_submodel})")
+            
+            # 🔥 优化的模型检查逻辑 - 在处理前确保模型存在
+            if "Faster-Whisper" in recognition_model or "OpenAI-Whisper" in recognition_model:
+                self.log("🔍 进行预处理模型检查...")
+                model_check_passed = self.comprehensive_model_check(recognition_submodel)
+                
+                if not model_check_passed:
+                    self.log(f"❌ 模型检查失败: {recognition_submodel}")
+                    reply = QMessageBox.question(
+                        self, 
+                        "模型检查失败", 
+                        f"模型 '{recognition_submodel}' 检查失败。\n\n"
+                        f"可能的原因：\n"
+                        f"• 模型文件不存在\n"
+                        f"• 模型文件损坏\n"
+                        f"• 网络连接问题\n\n"
+                        f"是否尝试重新下载模型？",
+                        QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+                    )
+                    if reply == QMessageBox.StandardButton.Yes:
+                        self.log(f"🔄 尝试重新下载模型: {recognition_submodel}")
+                        # 删除可能损坏的模型文件
+                        self.cleanup_broken_models(recognition_submodel)
+                        # 重新下载
+                        if not self.auto_download_model(recognition_submodel):
+                            QMessageBox.critical(self, "下载失败", 
+                                f"模型 '{recognition_submodel}' 下载失败。\n\n"
+                                f"请检查网络连接或手动下载模型。")
+                            return
+                    else:
+                        self.log("🚫 用户取消处理")
+                        return
+            
             self.log(f"⚙️ 智能调速: 已启用 (底层自动)")
             self.log(f"⚙️ AI对齐: 已启用 (按字幕分段)")
             self.log(f"⚙️ 仅保存视频: {only_video}")
@@ -8327,6 +8336,41 @@ VideoTrans检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致GPU
         else:
             self.log("没有正在运行的处理任务")
     
+    def normal_stop_processing(self):
+        """正常停止处理 - 保留已生成文件"""
+        if self.processing_thread and self.processing_thread.isRunning():
+            self.processing_thread.stop()
+            self.log("正在停止处理...")
+            
+            # 停止CUDA监控
+            self.stop_cuda_monitoring()
+            
+            # 等待线程结束
+            QTimer.singleShot(3000, self.reset_ui)
+    
+    def force_terminate_processing(self):
+        """强制终止处理 - 清理所有文件"""
+        if self.processing_thread and self.processing_thread.isRunning():
+            self.processing_thread.stop()
+            self.log("正在强制终止处理...")
+            
+            # 停止CUDA监控
+            self.stop_cuda_monitoring()
+            
+            # 清理临时文件
+            try:
+                import shutil
+                if hasattr(self, 'current_output_dir') and self.current_output_dir:
+                    cache_dir = os.path.join(self.current_output_dir, 'cache')
+                    if os.path.exists(cache_dir):
+                        shutil.rmtree(cache_dir)
+                        self.log("已清理临时文件")
+            except Exception as e:
+                self.log(f"清理临时文件失败: {e}")
+            
+            # 等待线程结束
+            QTimer.singleShot(3000, self.reset_ui)
+    
     def reset_ui(self):
         """重置UI状态"""
         self.start_btn.setVisible(True)
@@ -8488,19 +8532,49 @@ VideoTrans检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致GPU
             errors = []
             warnings = []
             
-            # 1. 检查模型文件
-            if 'Faster-Whisper' in self.settings.get('recognition_model', ''):
-                model_name = self.settings.get('recognition_submodel', 'tiny')
+            # 1. 检查模型文件 - 从界面实时获取选择的模型
+            recognition_model = self.recognition_combo.currentText() if hasattr(self, 'recognition_combo') else ''
+            if 'Faster-Whisper' in recognition_model:
+                # 从界面获取当前选择的模型
+                if hasattr(self, 'recognition_submodel_combo') and self.recognition_submodel_combo.currentText():
+                    model_display_name = self.recognition_submodel_combo.currentText()
+                    model_name = self.get_real_model_name(model_display_name)
+                    self.log(f"🎯 从界面获取模型: {model_display_name} -> {model_name}")
+                else:
+                    # 回退到默认模型
+                    model_name = 'large-v3-turbo'
+                    self.log(f"⚠️ 界面未选择模型，使用默认模型: {model_name}")
+                    
                 models_dir = Path("models")
-                model_file = models_dir / f"{model_name}.pt"
+                
+                # 检查Faster-Whisper模型（HuggingFace格式）
+                faster_whisper_patterns = [
+                    f"models--mobiuslabsgmbh--faster-whisper-{model_name}",
+                    f"models--Systran--faster-whisper-{model_name}",
+                    f"models--systran--faster-whisper-{model_name}"
+                ]
+                
+                model_found = False
+                for pattern in faster_whisper_patterns:
+                    if (models_dir / pattern).exists():
+                        self.log(f"✅ 发现Faster-Whisper模型: {pattern}")
+                        model_found = True
+                        break
+                
+                # 如果Faster-Whisper模型不存在，检查OpenAI Whisper .pt文件
+                if not model_found:
+                    model_file = models_dir / f"{model_name}.pt"
+                    if model_file.exists():
+                        self.log(f"✅ 发现OpenAI Whisper模型: {model_name}.pt")
+                        model_found = True
                 
                 if not models_dir.exists():
                     models_dir.mkdir(exist_ok=True)
                     self.log("📁 创建models目录")
                 
-                if not model_file.exists():
+                if not model_found:
                     # 自动下载模型
-                    self.log(f"⚠️ 模型文件 {model_name}.pt 不存在，开始自动下载...")
+                    self.log(f"⚠️ 模型文件 {model_name} 不存在，开始自动下载...")
                     if self.auto_download_model(model_name):
                         self.log(f"✅ 模型 {model_name} 下载成功")
                     else:
@@ -8550,34 +8624,237 @@ VideoTrans检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致GPU
             return False
     
     def auto_download_model(self, model_name: str) -> bool:
-        """自动下载模型"""
+        """自动下载模型 - 支持多种模型和代理"""
         try:
+            # 首先尝试使用whisper库自动下载
+            if self.try_whisper_auto_download(model_name):
+                return True
+            
+            # 如果whisper库下载失败，尝试使用huggingface_hub下载Faster-Whisper模型
+            if self.try_huggingface_download(model_name):
+                return True
+            
+            # 最后尝试直接下载OpenAI Whisper .pt文件
+            return self.try_direct_download(model_name)
+            
+        except Exception as e:
+            self.log(f"❌ 模型下载失败: {e}")
+            return False
+    
+    def get_system_proxy(self) -> dict:
+        """获取系统代理设置"""
+        try:
+            import os
+            import urllib.request
+            
+            # 获取系统代理
+            proxy_support = urllib.request.getproxies()
+            
+            # 转换为requests格式
+            proxies = {}
+            if 'http' in proxy_support:
+                proxies['http'] = proxy_support['http']
+            if 'https' in proxy_support:
+                proxies['https'] = proxy_support['https']
+            
+            if proxies:
+                self.log(f"🌐 检测到系统代理: {proxies}")
+                return proxies
+            else:
+                self.log("🌐 未检测到系统代理")
+                return {}
+                
+        except Exception as e:
+            self.log(f"⚠️ 获取系统代理失败: {e}")
+            return {}
+    
+    def try_whisper_auto_download(self, model_name: str) -> bool:
+        """尝试使用whisper库自动下载模型"""
+        try:
+            import whisper
+            self.log(f"🔄 尝试使用whisper库下载模型: {model_name}")
+            
+            # 使用whisper库自动下载模型
+            model = whisper.load_model(model_name, download_root="models")
+            
+            # 检查模型文件是否存在
+            model_file = Path("models") / f"{model_name}.pt"
+            if model_file.exists():
+                self.log(f"✅ whisper库下载成功: {model_name}")
+                return True
+                
+        except ImportError:
+            self.log("⚠️ whisper库未安装，跳过自动下载")
+        except Exception as e:
+            self.log(f"⚠️ whisper库下载失败: {e}")
+        
+        return False
+    
+    def try_huggingface_download(self, model_name: str) -> bool:
+        """尝试使用huggingface_hub下载Faster-Whisper模型"""
+        try:
+            from huggingface_hub import snapshot_download
+            
+            # 确定仓库名称
+            repo_mappings = {
+                'large-v3-turbo': 'Systran/faster-whisper-large-v3-turbo',
+                'large-v3': 'Systran/faster-whisper-large-v3',
+                'medium': 'Systran/faster-whisper-medium',
+                'small': 'Systran/faster-whisper-small',
+                'base': 'Systran/faster-whisper-base',
+                'tiny': 'Systran/faster-whisper-tiny'
+            }
+            
+            if model_name not in repo_mappings:
+                return False
+            
+            repo_id = repo_mappings[model_name]
+            self.log(f"🔄 尝试从HuggingFace下载模型: {repo_id}")
+            
+            # 获取系统代理
+            proxies = self.get_system_proxy()
+            
+            # 下载模型
+            download_path = snapshot_download(
+                repo_id=repo_id,
+                cache_dir="models",
+                local_files_only=False,
+                proxies=proxies if proxies else None
+            )
+            
+            if download_path:
+                self.log(f"✅ HuggingFace下载成功: {model_name}")
+                return True
+                
+        except ImportError:
+            self.log("⚠️ huggingface_hub库未安装，跳过HuggingFace下载")
+        except Exception as e:
+            self.log(f"⚠️ HuggingFace下载失败: {e}")
+        
+        return False
+    
+    def try_direct_download(self, model_name: str) -> bool:
+        """尝试直接下载OpenAI Whisper .pt文件"""
+        try:
+            import requests
+            
+            # 更新的模型下载链接
             model_urls = {
                 'tiny': 'https://openaipublic.azureedge.net/main/whisper/models/65147644a518d12f04e32d6f3b26facc3f8dd46e/tiny.pt',
                 'base': 'https://openaipublic.azureedge.net/main/whisper/models/ed3a0b6b1c0edf879ad9b11b1af5a0e6ab5db9205f891f668f8b0e6c6326e34e/base.pt',
                 'small': 'https://openaipublic.azureedge.net/main/whisper/models/9ecf779972d90ba49c06d968637d720dd632c55bbf19a9b98ccc5b4b4b8d1ce5/small.pt',
+                'medium': 'https://openaipublic.azureedge.net/main/whisper/models/345ae4da62f9b3d59415adc60127b97c714f32e89e936602e85993674d08dcb1/medium.pt',
+                'large-v3': 'https://openaipublic.azureedge.net/main/whisper/models/e5b1a55b89c1367dacf97e3e19bfd829a01529dbfdeefa8caeb59b3f1b81dadb/large-v3.pt'
             }
             
             if model_name not in model_urls:
+                self.log(f"⚠️ 不支持直接下载模型: {model_name}")
                 return False
             
-            import requests
+            self.log(f"🔄 尝试直接下载OpenAI Whisper模型: {model_name}")
+            
             url = model_urls[model_name]
             output_path = Path("models") / f"{model_name}.pt"
             
-            response = requests.get(url, stream=True, timeout=30)
+            # 获取系统代理
+            proxies = self.get_system_proxy()
+            
+            # 下载模型
+            response = requests.get(url, stream=True, timeout=60, proxies=proxies)
             response.raise_for_status()
+            
+            # 显示下载进度
+            total_size = int(response.headers.get('content-length', 0))
+            downloaded = 0
             
             with open(output_path, 'wb') as f:
                 for chunk in response.iter_content(chunk_size=8192):
                     if chunk:
                         f.write(chunk)
+                        downloaded += len(chunk)
+                        if total_size > 0:
+                            progress = (downloaded / total_size) * 100
+                            self.log(f"📥 下载进度: {progress:.1f}%")
             
-            return output_path.exists() and output_path.stat().st_size > 1000000
+            # 验证文件大小
+            if output_path.exists() and output_path.stat().st_size > 1000000:
+                self.log(f"✅ 直接下载成功: {model_name}")
+                return True
+            else:
+                self.log(f"❌ 下载的文件大小异常: {model_name}")
+                if output_path.exists():
+                    output_path.unlink()
+                return False
+                
+        except Exception as e:
+            self.log(f"❌ 直接下载失败: {e}")
+            return False
+    
+    def comprehensive_model_check(self, model_name: str) -> bool:
+        """综合模型检查 - 检查模型文件是否存在且完整"""
+        try:
+            models_dir = Path("models")
+            
+            # 检查Faster-Whisper模型（HuggingFace格式）
+            faster_whisper_patterns = [
+                f"models--mobiuslabsgmbh--faster-whisper-{model_name}",
+                f"models--Systran--faster-whisper-{model_name}",
+                f"models--systran--faster-whisper-{model_name}"
+            ]
+            
+            for pattern in faster_whisper_patterns:
+                model_path = models_dir / pattern
+                if model_path.exists() and model_path.is_dir():
+                    # 检查模型目录是否包含必要文件
+                    required_files = ['config.json', 'tokenizer.json']
+                    if all((model_path / file).exists() for file in required_files):
+                        self.log(f"✅ 发现完整的Faster-Whisper模型: {pattern}")
+                        return True
+            
+            # 检查OpenAI Whisper .pt文件
+            pt_file = models_dir / f"{model_name}.pt"
+            if pt_file.exists():
+                # 检查文件大小（至少1MB）
+                if pt_file.stat().st_size > 1000000:
+                    self.log(f"✅ 发现完整的OpenAI Whisper模型: {model_name}.pt")
+                    return True
+                else:
+                    self.log(f"⚠️ 模型文件过小，可能损坏: {model_name}.pt")
+            
+            self.log(f"❌ 未找到可用的模型: {model_name}")
+            return False
             
         except Exception as e:
-            self.log(f"❌ 模型下载失败: {e}")
+            self.log(f"❌ 模型检查异常: {e}")
             return False
+    
+    def cleanup_broken_models(self, model_name: str):
+        """清理损坏的模型文件"""
+        try:
+            models_dir = Path("models")
+            
+            # 删除可能损坏的.pt文件
+            pt_file = models_dir / f"{model_name}.pt"
+            if pt_file.exists():
+                pt_file.unlink()
+                self.log(f"🗑️ 删除损坏的模型文件: {model_name}.pt")
+            
+            # 删除可能损坏的Faster-Whisper模型目录
+            faster_whisper_patterns = [
+                f"models--mobiuslabsgmbh--faster-whisper-{model_name}",
+                f"models--Systran--faster-whisper-{model_name}",
+                f"models--systran--faster-whisper-{model_name}"
+            ]
+            
+            for pattern in faster_whisper_patterns:
+                model_path = models_dir / pattern
+                if model_path.exists():
+                    import shutil
+                    shutil.rmtree(model_path)
+                    self.log(f"🗑️ 删除损坏的模型目录: {pattern}")
+            
+        except Exception as e:
+            self.log(f"⚠️ 清理模型文件失败: {e}")
     
     def auto_setup_ffmpeg(self) -> bool:
         """自动配置FFmpeg"""
@@ -12147,7 +12424,7 @@ class StartWindow(QtWidgets.QWidget):
             print("🎯 新功能包含:")
             print("   • 智能自适应分辨率界面")
             print("   • 单文件/批量处理双模式")
-            print("   • 简化的气口模式选择")
+            print("   • 简化的音频参数选择")
             print("   • 字幕文件精确分段处理")
             print("   • 多任务并行处理")
             print("   • 智能环境问题自动修复")

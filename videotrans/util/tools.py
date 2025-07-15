@@ -1457,8 +1457,8 @@ def set_process(*, text="", type="logs", uuid=None, nologs=False):
 def send_notification(title, message):
     if config.exec_mode == 'api' or config.exit_soft:
         return
-    from plyer import notification
     try:
+        from plyer import notification
         notification.notify(
             title=title[:60],
             message=message[:120],
@@ -1467,7 +1467,9 @@ def send_notification(title, message):
             app_icon=config.ROOT_DIR + '/videotrans/styles/icon.ico',
             timeout=10  # Display duration in seconds
         )
-    except:
+    except Exception as e:
+        # 如果plyer模块不存在或通知失败，静默处理
+        print(f"⚠️ 通知发送失败: {e}")
         pass
 
 

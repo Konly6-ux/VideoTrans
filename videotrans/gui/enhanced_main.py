@@ -71,7 +71,7 @@ class ModelManager:
             },
             "OpenAI-Whisper(本地)": {
                 "type": recognition.OPENAI_WHISPER,
-                "models": ["tiny", "base", "small", "medium", "large-v3"],
+                "models": ["tiny", "base", "small", "medium", "large-v3", "large-v3-turbo"],
                 "free": True,
                 "local": True,
                 "description": "OpenAI原版Whisper模型，精度高"
@@ -283,41 +283,71 @@ class ModelManager:
                 "base": "base.pt", 
                 "small": "small.pt",
                 "medium": "medium.pt",
-                "large-v3": "large-v3.pt"
+                "large-v3": "large-v3.pt",
+                "large-v3-turbo": "large-v3-turbo.pt"
             }
             
             for model_name, pt_file in pt_files.items():
-                if (models_dir / pt_file).exists():
+                pt_path = models_dir / pt_file
+                if pt_path.exists() and pt_path.stat().st_size > 1024 * 100:  # 至少100KB
                     self.local_models.append(model_name)
                     print(f"✅ 检测到OpenAI Whisper模型: {model_name}")
             
-            # 检查 Faster-Whisper 模型目录
+            # 检查 Faster-Whisper 模型目录 - 更全面的检测
             faster_models = {
                 "tiny": ["models--systran--faster-whisper-tiny", 
                         "models--Systran--faster-whisper-tiny",
                         "models--mobiuslabsgmbh--faster-whisper-tiny"],
                 "base": ["models--Systran--faster-whisper-base",
-                        "models--systran--faster-whisper-base"], 
+                        "models--systran--faster-whisper-base",
+                        "models--mobiuslabsgmbh--faster-whisper-base"], 
                 "small": ["models--Systran--faster-whisper-small",
-                         "models--systran--faster-whisper-small"],
+                         "models--systran--faster-whisper-small",
+                         "models--mobiuslabsgmbh--faster-whisper-small"],
                 "medium": ["models--Systran--faster-whisper-medium",
-                          "models--systran--faster-whisper-medium"],
+                          "models--systran--faster-whisper-medium",
+                          "models--mobiuslabsgmbh--faster-whisper-medium"],
                 "large-v3": ["models--Systran--faster-whisper-large-v3",
-                            "models--systran--faster-whisper-large-v3"],
+                            "models--systran--faster-whisper-large-v3",
+                            "models--mobiuslabsgmbh--faster-whisper-large-v3"],
                 "large-v3-turbo": ["models--mobiuslabsgmbh--faster-whisper-large-v3-turbo",
-                                  "models--Systran--faster-whisper-large-v3-turbo"]
+                                  "models--Systran--faster-whisper-large-v3-turbo",
+                                  "models--systran--faster-whisper-large-v3-turbo"]
             }
             
+            # 检查多个可能的路径
+            search_paths = [
+                models_dir,  # 直接在models目录
+                models_dir / "large-v3-turbo",  # 在子目录中
+                models_dir / ".locks",  # 在.locks目录中
+            ]
+            
             for model_name, possible_dirs in faster_models.items():
-                for dir_name in possible_dirs:
-                    model_dir = models_dir / dir_name
-                    if model_dir.exists():
-                        snapshots_dir = model_dir / "snapshots"
-                        if snapshots_dir.exists() and list(snapshots_dir.iterdir()):
-                            if model_name not in self.local_models:
-                                self.local_models.append(model_name)
-                                print(f"✅ 检测到Faster-Whisper模型: {model_name}")
-                            break
+                for search_path in search_paths:
+                    if not search_path.exists():
+                        continue
+                    
+                    for dir_name in possible_dirs:
+                        model_dir = search_path / dir_name
+                        if model_dir.exists():
+                            snapshots_dir = model_dir / "snapshots"
+                            if snapshots_dir.exists():
+                                # 检查snapshots目录是否有内容
+                                snapshots = list(snapshots_dir.iterdir())
+                                if snapshots:
+                                    # 检查最新的snapshot是否有必要的模型文件
+                                    latest_snapshot = max(snapshots, key=lambda x: x.stat().st_mtime)
+                                    required_files = ['config.json', 'tokenizer.json']
+                                    has_required = all((latest_snapshot / f).exists() for f in required_files)
+                                    
+                                    if has_required:
+                                        if model_name not in self.local_models:
+                                            self.local_models.append(model_name)
+                                            print(f"✅ 检测到Faster-Whisper模型: {model_name}")
+                                        break
+                    else:
+                        continue
+                    break
             
             print(f"🎯 总共检测到 {len(self.local_models)} 个本地模型: {self.local_models}")
             
