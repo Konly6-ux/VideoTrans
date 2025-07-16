@@ -2,122 +2,218 @@
 # -*- coding: utf-8 -*-
 
 """
-自动依赖处理器 - 运行时检查和安装缺失的依赖项
+自动依赖处理器
+检查和安装必要的依赖包
 """
 
-import subprocess
-import sys
-import importlib
 import os
+import sys
+import subprocess
+import importlib
 from pathlib import Path
 
 class AutoDependencyHandler:
-    """自动依赖处理器"""
-    
     def __init__(self):
         self.required_packages = {
-            'plyer': 'plyer',
-            'faster_whisper': 'faster-whisper',
+            'whisper': 'openai-whisper',
             'torch': 'torch',
-            'PySide6': 'PySide6',
+            'numpy': 'numpy',
             'requests': 'requests',
-            'zhconv': 'zhconv',
-            'multiprocessing': None,  # 内置模块
-            'threading': None,  # 内置模块
-            'pathlib': None,  # 内置模块
-            'time': None,  # 内置模块
-            'os': None,  # 内置模块
-            're': None,  # 内置模块
-            'json': None,  # 内置模块
-            'traceback': None,  # 内置模块
-            'sys': None,  # 内置模块
-            'shutil': None,  # 内置模块
+            'urllib3': 'urllib3',
+            'pathlib': 'pathlib',
+            'json': 'json',
+            'logging': 'logging',
+            'time': 'time',
+            'argparse': 'argparse',
+            'traceback': 'traceback',
+            'platform': 'platform',
+            'multiprocessing': 'multiprocessing',
+            'signal': 'signal',
+            'faulthandler': 'faulthandler',
+            'datetime': 'datetime'
         }
         
-        self.missing_packages = []
-        self.installed_packages = []
+        self.optional_packages = {
+            'PySide6': 'PySide6',
+            'PIL': 'Pillow',
+            'cv2': 'opencv-python',
+            'soundfile': 'soundfile',
+            'librosa': 'librosa',
+            'edge_tts': 'edge-tts',
+            'azure': 'azure-cognitiveservices-speech',
+            'google': 'google-cloud-texttospeech',
+            'openai': 'openai',
+            'anthropic': 'anthropic',
+            'deepl': 'deepl',
+            'elevenlabs': 'elevenlabs',
+            'gtts': 'gtts',
+            'httpx': 'httpx',
+            'huggingface_hub': 'huggingface-hub',
+            'librosa': 'librosa',
+            'multidict': 'multidict',
+            'onnxruntime': 'onnxruntime',
+            'pydub': 'pydub',
+            'pygame': 'pygame',
+            'pytz': 'pytz',
+            'PyYAML': 'PyYAML',
+            'soundfile': 'soundfile',
+            'SpeechRecognition': 'SpeechRecognition',
+            'tencentcloud': 'tencentcloud-sdk-python-common',
+            'zhconv': 'zhconv',
+            'pydantic': 'pydantic',
+            'pydantic_core': 'pydantic_core',
+            'plyer': 'plyer',
+            'flask': 'flask',
+            'waitress': 'waitress',
+            'srt': 'srt',
+            'py7zr': 'py7zr',
+            'deepgram': 'deepgram-sdk',
+            'funasr': 'funasr',
+            'modelscope': 'modelscope',
+            'addict': 'addict',
+            'datasets': 'datasets',
+            'simplejson': 'simplejson',
+            'gradio_client': 'gradio_client',
+            'sortedcontainers': 'sortedcontainers',
+            'alibabacloud': 'alibabacloud_alimt20181012',
+            'samplerate': 'samplerate'
+        }
     
     def check_package(self, package_name):
-        """检查单个包是否已安装"""
+        """检查包是否已安装"""
         try:
             importlib.import_module(package_name)
             return True
         except ImportError:
             return False
     
-    def install_package(self, package_name):
-        """安装单个包"""
+    def install_package(self, package_name, pip_name=None):
+        """安装包"""
+        if pip_name is None:
+            pip_name = package_name
+        
         try:
-            print(f"📦 正在安装 {package_name}...")
+            print(f"📦 正在安装 {pip_name}...")
             subprocess.check_call([
-                sys.executable, '-m', 'pip', 'install', package_name, '--upgrade'
-            ])
-            print(f"✅ {package_name} 安装成功")
+                sys.executable, "-m", "pip", "install", pip_name
+            ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            print(f"✅ {pip_name} 安装成功")
             return True
         except subprocess.CalledProcessError as e:
-            print(f"❌ 安装 {package_name} 失败: {e}")
-            return False
-    
-    def check_all_dependencies(self):
-        """检查所有依赖项"""
-        print("🔍 检查依赖项...")
-        
-        for import_name, package_name in self.required_packages.items():
-            if package_name is None:  # 内置模块
-                continue
-                
-            if not self.check_package(import_name):
-                self.missing_packages.append(package_name)
-                print(f"⚠️  缺失: {package_name}")
-            else:
-                self.installed_packages.append(package_name)
-                print(f"✅ 已安装: {package_name}")
-        
-        return len(self.missing_packages) == 0
-    
-    def install_missing_dependencies(self):
-        """安装所有缺失的依赖项"""
-        if not self.missing_packages:
-            print("🎉 所有依赖项都已安装!")
-            return True
-        
-        print(f"📦 需要安装 {len(self.missing_packages)} 个缺失的依赖项...")
-        
-        success_count = 0
-        for package in self.missing_packages:
-            if self.install_package(package):
-                success_count += 1
-        
-        if success_count == len(self.missing_packages):
-            print("🎉 所有缺失的依赖项都已成功安装!")
-            return True
-        else:
-            print(f"⚠️  {success_count}/{len(self.missing_packages)} 个依赖项安装成功")
+            print(f"❌ {pip_name} 安装失败: {e}")
             return False
     
     def handle_dependencies(self):
-        """处理所有依赖项 - 检查并安装缺失的"""
-        print("🚀 自动依赖处理器启动...")
+        """处理依赖项"""
+        print("🔍 检查依赖项...")
         
-        # 检查依赖项
-        if self.check_all_dependencies():
-            print("✅ 所有依赖项检查通过")
-            return True
+        missing_required = []
+        missing_optional = []
         
-        # 安装缺失的依赖项
-        return self.install_missing_dependencies()
+        # 检查必需包
+        for package, pip_name in self.required_packages.items():
+            if not self.check_package(package):
+                missing_required.append((package, pip_name))
+                print(f"❌ 缺少必需包: {package}")
+            else:
+                print(f"✅ 必需包已安装: {package}")
+        
+        # 检查可选包
+        for package, pip_name in self.optional_packages.items():
+            if not self.check_package(package):
+                missing_optional.append((package, pip_name))
+                print(f"⚠️  缺少可选包: {package}")
+            else:
+                print(f"✅ 可选包已安装: {package}")
+        
+        # 安装缺失的必需包
+        if missing_required:
+            print(f"\n🔧 安装 {len(missing_required)} 个必需包...")
+            for package, pip_name in missing_required:
+                if not self.install_package(package, pip_name):
+                    print(f"❌ 无法安装必需包: {package}")
+                    return False
+        
+        # 安装缺失的可选包（可选）
+        if missing_optional:
+            print(f"\n🔧 安装 {len(missing_optional)} 个可选包...")
+            for package, pip_name in missing_optional:
+                self.install_package(package, pip_name)
+        
+        print("✅ 依赖项处理完成")
+        return True
+    
+    def check_system_requirements(self):
+        """检查系统要求"""
+        print("🔍 检查系统要求...")
+        
+        # 检查Python版本
+        python_version = sys.version_info
+        if python_version < (3, 8):
+            print(f"❌ Python版本过低: {python_version}")
+            print("   需要Python 3.8或更高版本")
+            return False
+        else:
+            print(f"✅ Python版本: {python_version}")
+        
+        # 检查操作系统
+        import platform
+        system = platform.system()
+        print(f"✅ 操作系统: {system}")
+        
+        # 检查磁盘空间
+        try:
+            import shutil
+            disk_usage = shutil.disk_usage('.')
+            free_gb = disk_usage.free / (1024**3)
+            if free_gb < 5:
+                print(f"⚠️  磁盘空间不足: {free_gb:.1f}GB")
+                print("   建议至少5GB可用空间")
+            else:
+                print(f"✅ 磁盘空间充足: {free_gb:.1f}GB")
+        except Exception as e:
+            print(f"⚠️  无法检查磁盘空间: {e}")
+        
+        return True
+    
+    def setup_environment(self):
+        """设置环境"""
+        print("🔧 设置环境...")
+        
+        # 创建必要的目录
+        directories = ['models', 'output', 'logs', 'tmp', 'cache']
+        for directory in directories:
+            Path(directory).mkdir(exist_ok=True)
+            print(f"✅ 创建目录: {directory}")
+        
+        # 设置环境变量
+        os.environ['PYTHONHTTPSVERIFY'] = '0'
+        os.environ['PYTHONWARNINGS'] = 'ignore'
+        
+        print("✅ 环境设置完成")
+        return True
 
 def main():
     """主函数"""
     handler = AutoDependencyHandler()
-    success = handler.handle_dependencies()
     
-    if success:
-        print("✅ 依赖项处理完成，程序可以正常运行")
-        return 0
-    else:
-        print("❌ 依赖项处理失败，程序可能无法正常运行")
-        return 1
+    # 检查系统要求
+    if not handler.check_system_requirements():
+        print("❌ 系统要求检查失败")
+        return False
+    
+    # 设置环境
+    if not handler.setup_environment():
+        print("❌ 环境设置失败")
+        return False
+    
+    # 处理依赖项
+    if not handler.handle_dependencies():
+        print("❌ 依赖项处理失败")
+        return False
+    
+    print("✅ 所有依赖项处理完成")
+    return True
 
 if __name__ == "__main__":
-    sys.exit(main()) 
+    main() 

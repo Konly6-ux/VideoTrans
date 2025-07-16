@@ -6,6 +6,31 @@
 # 🚀 自动依赖检查和安装
 print("🔍 检查依赖项...")
 
+# 🔧 应用SSL证书验证修复
+try:
+    from ssl_certificate_fix import apply_ssl_fixes
+    apply_ssl_fixes()
+    print("✅ SSL证书验证修复已应用")
+except Exception as e:
+    print(f"⚠️  SSL证书验证修复失败: {e}")
+
+# 🔧 应用Whisper SSL修复
+try:
+    from whisper_ssl_fix import setup_whisper_environment
+    setup_whisper_environment()
+    print("✅ Whisper SSL修复已应用")
+except Exception as e:
+    print(f"⚠️  Whisper SSL修复失败: {e}")
+
+# 🔧 应用跨平台兼容性修复
+try:
+    from cross_platform_fix import setup_environment, setup_ssl_for_platform
+    setup_environment()
+    setup_ssl_for_platform()
+    print("✅ 跨平台兼容性修复已应用")
+except Exception as e:
+    print(f"⚠️  跨平台兼容性修复失败: {e}")
+
 # 🔧 应用Whisper SSL补丁
 try:
     from whisper_ssl_patch import apply_whisper_ssl_patch
@@ -76,12 +101,57 @@ if platform.system() == 'Darwin':
     os.environ['OMP_NUM_THREADS'] = '1'
     os.environ['MKL_NUM_THREADS'] = '1'
     
-    # 强制使用spawn方法
-    try:
-        multiprocessing.set_start_method('spawn', force=True)
-        print("✅ 多进程启动方法设置为spawn")
-    except RuntimeError as e:
-        print(f"⚠️ 多进程设置: {e}")
+    # 自动系统识别和优化
+    def auto_system_optimization():
+        """自动识别系统并进行优化"""
+        import platform
+        system = platform.system()
+        
+        print(f"🔧 检测到系统: {system}")
+        
+        # 通用优化设置
+        os.environ['KMP_DUPLICATE_LIB_OK'] = 'True'
+        os.environ["PYTORCH_ENABLE_MPS_FALLBACK"] = "1"
+        os.environ['TOKENIZERS_PARALLELISM'] = 'false'
+        
+        # 多进程启动方法设置
+        try:
+            multiprocessing.set_start_method('spawn', force=True)
+            print("✅ 多进程启动方法设置为spawn")
+        except RuntimeError as e:
+            print(f"⚠️ 多进程设置: {e}")
+        
+        # 系统特定优化
+        if system == "Windows":
+            print("🪟 Windows系统优化...")
+            os.environ["CUDA_LAUNCH_BLOCKING"] = "1"  # 同步CUDA操作，便于调试
+            os.environ["TORCH_USE_CUDA_DSA"] = "1"    # 启用CUDA设备端断言
+            # Windows路径处理优化
+            import pathlib
+            for dir_name in ['tmp', 'models', 'output', 'logs']:
+                pathlib.Path(dir_name).mkdir(exist_ok=True)
+            print("✅ Windows系统优化完成")
+            
+        elif system == "Darwin":  # macOS
+            print("🍎 macOS系统优化...")
+            # macOS特定优化
+            os.environ["PYTORCH_ENABLE_MPS_FALLBACK"] = "1"
+            print("✅ macOS系统优化完成")
+            
+        elif system == "Linux":
+            print("🐧 Linux系统优化...")
+            # Linux特定优化
+            print("✅ Linux系统优化完成")
+        
+        # CPU线程优化
+        cpu_count = os.cpu_count() or 4
+        os.environ["OMP_NUM_THREADS"] = str(max(1, cpu_count // 2))
+        os.environ['MKL_NUM_THREADS'] = '1'
+        
+        print(f"✅ 系统自动优化完成 ({system})")
+    
+    # 执行自动系统优化
+    auto_system_optimization()
 
 
 # 初始化日志系统
@@ -1939,9 +2009,12 @@ class MultiTaskProcessingThread(QThread):
             self.progress_updated.emit(f"🌍 GPT-SoVITS跨语言配置: 目标语言={detected_target_lang}, 音色={voice_role}")
             self.progress_updated.emit("🛡️ 启用智能跨语言处理，支持中文音色配音英文")
         
-        # 🔥 修复：从GUI界面获取用户设置的配音参数
-        voice_interval_text = getattr(self.settings, 'voice_interval', '200毫秒(默认)')
-        voice_speed_text = getattr(self.settings, 'voice_speed', '1.2倍速(推荐默认)')
+        # 🔥 修复：从任务设置中获取用户设置的配音参数
+        voice_interval_text = task_settings.get('voice_interval_text', '200毫秒(默认)')
+        voice_speed_text = task_settings.get('voice_speed_text', '1.2倍速(推荐默认)')
+        
+        self.progress_updated.emit(f"🎵 配音间隔设置: {voice_interval_text}")
+        self.progress_updated.emit(f"🎵 配音速度设置: {voice_speed_text}")
         
         # 解析配音间隔
         if '0毫秒' in voice_interval_text:
@@ -1972,6 +2045,53 @@ class MultiTaskProcessingThread(QThread):
             voice_rate = '+20%'  # 默认1.2倍速
         
         self.progress_updated.emit(f"🎵 配音参数: 间隔={voice_silence}ms, 速度={voice_rate}")
+        
+        # 🔥 关键修复：处理视频参数
+        frame_extract = task_settings.get('frame_extract', '不抽帧')
+        video_speed = task_settings.get('video_speed', '1.0倍速(默认)')
+        video_sharpen = task_settings.get('video_sharpen', '不锐化')
+        
+        # 解析视频参数
+        if '每2帧抽1帧' in frame_extract:
+            frame_extract_rate = 2
+        elif '每3帧抽1帧' in frame_extract:
+            frame_extract_rate = 3
+        elif '每4帧抽1帧' in frame_extract:
+            frame_extract_rate = 4
+        elif '每5帧抽1帧' in frame_extract:
+            frame_extract_rate = 5
+        else:
+            frame_extract_rate = 1  # 不抽帧
+        
+        # 解析视频速度
+        if '0.5倍速' in video_speed:
+            video_speed_rate = 0.5
+        elif '0.75倍速' in video_speed:
+            video_speed_rate = 0.75
+        elif '1.0倍速' in video_speed:
+            video_speed_rate = 1.0
+        elif '1.25倍速' in video_speed:
+            video_speed_rate = 1.25
+        elif '1.5倍速' in video_speed:
+            video_speed_rate = 1.5
+        elif '2.0倍速' in video_speed:
+            video_speed_rate = 2.0
+        else:
+            video_speed_rate = 1.0
+        
+        # 解析锐化参数
+        if '轻度锐化' in video_sharpen:
+            sharpen_level = 'light'
+        elif '中度锐化' in video_sharpen:
+            sharpen_level = 'medium'
+        elif '重度锐化' in video_sharpen:
+            sharpen_level = 'heavy'
+        elif '超级锐化' in video_sharpen:
+            sharpen_level = 'extreme'
+        else:
+            sharpen_level = 'none'
+        
+        self.progress_updated.emit(f"🎬 视频参数: 抽帧={frame_extract_rate}, 变速={video_speed_rate}, 锐化={sharpen_level}")
         
         # 根据用户设置的配音参数配置TTS
         min_silence_duration_ms = voice_silence
@@ -2029,7 +2149,12 @@ class MultiTaskProcessingThread(QThread):
             
             # 音视频调速参数
             'audio_rate_param': audio_rate,      # 音频调速倍率
-            'video_rate_param': video_rate,      # 视频调速倍率
+            'video_rate_param': video_rate,
+            
+            # 🔥 关键修复：添加视频处理参数
+            'frame_extract_rate': frame_extract_rate,  # 抽帧率
+            'video_speed_rate': video_speed_rate,      # 视频速度倍率
+            'sharpen_level': sharpen_level,            # 锐化级别      # 视频调速倍率
             
             # 核心参数传递到VideoTrans配置
             'voice_silence': voice_silence,               # 语音间隔
@@ -7834,14 +7959,30 @@ VideoTrans检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致GPU
                         self.log("🚫 用户取消处理，避免模型下载")
                         return
             
-            # 获取用户选择的配音间隔
+            # 🔥 关键修复：收集所有GUI界面参数
+            self.log("🎛️ 收集GUI界面参数...")
+            
+            # 视频参数设置
+            frame_extract = self.frame_extract_combo.currentText()
+            video_speed = self.video_speed_combo.currentText()
+            video_sharpen = self.video_sharpen_combo.currentText()
+            
+            # 配音参数设置
             voice_interval_text = self.voice_interval_combo.currentText()
+            voice_speed_text = self.voice_speed_combo.currentText()
+            segment_interval_text = self.segment_interval_combo.currentText()
+            
+            # 其他设置
             only_video = self.only_video_checkbox.isChecked()
             clear_cache = self.clear_cache_checkbox.isChecked()
             
             # 获取CUDA优化设置
             cuda_settings = self.optimize_cuda_settings()
             use_cuda = cuda_settings['use_cuda']
+            
+            self.log(f"🎬 视频参数: 抽帧={frame_extract}, 变速={video_speed}, 锐化={video_sharpen}")
+            self.log(f"🎵 配音参数: 间隔={voice_interval_text}, 速度={voice_speed_text}, 分段={segment_interval_text}")
+            self.log(f"⚙️ 其他设置: 仅视频={only_video}, 清理缓存={clear_cache}, CUDA={use_cuda}")
             
             self.log(f"🎙️ 识别模型: {recognition_model}")
             self.log(f"🎙️ 识别子模型显示: {recognition_submodel_display}")
@@ -8013,6 +8154,15 @@ VideoTrans检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致GPU
                 'translation_model': translation_model,
                 'tts_model': tts_model,
                 'voice_role': final_voice_role,  # 🔥 使用修正后的角色名称
+                
+                # 🔥 关键修复：添加所有GUI参数
+                'voice_interval_text': voice_interval_text,
+                'voice_speed_text': voice_speed_text,
+                'segment_interval_text': segment_interval_text,
+                'frame_extract': frame_extract,
+                'video_speed': video_speed,
+                'video_sharpen': video_sharpen,
+                
                 'auto_speed': True,  # 智能调速默认启用
                 'auto_align': True,  # AI对齐默认启用
                 'only_video': only_video,
