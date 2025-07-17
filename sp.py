@@ -12490,7 +12490,8 @@ class StartWindow(QtWidgets.QWidget):
         # 在启动前优化模型设置
         print("\n🔧 Mimi定制版1.0 本地模型优化启动器")
         print("=" * 50)
-        optimize_model_settings()
+        # 使用QTimer.singleShot确保在主事件循环中执行
+        QTimer.singleShot(0, lambda: optimize_model_settings())
         print("=" * 50)
         
         # 加载样式
@@ -12500,6 +12501,10 @@ class StartWindow(QtWidgets.QWidget):
         except:
             pass
         
+        # 使用QTimer延迟执行其他初始化操作
+        QTimer.singleShot(100, self.initialize_application)
+
+    def initialize_application(self):
         # 初始化配置
         from videotrans.configure import config
         
@@ -12529,7 +12534,6 @@ class StartWindow(QtWidgets.QWidget):
             # 在启动GUI前进行环境检查
             print("🔧 进行环境预检查...")
             self.lab.setText("正在检查运行环境...")
-            QTimer.singleShot(100, lambda: None)
             
             # 快速检查关键组件（不弹窗，只记录）
             env_issues = []
@@ -12539,18 +12543,8 @@ class StartWindow(QtWidgets.QWidget):
             if sys.version_info < (3, 8):
                 env_issues.append("Python版本可能过低")
             
-            # 检查git（静默）
-            try:
-                import subprocess
-                subprocess.run(["git", "--version"], capture_output=True, check=True)
-            except:
-                env_issues.append("Git未安装")
-            
-            # 检查ffmpeg（静默）
-            try:
-                subprocess.run(["ffmpeg", "-version"], capture_output=True, check=True)
-            except:
-                env_issues.append("FFmpeg未安装")
+            # 检查git和ffmpeg（使用QProcess代替直接subprocess调用）
+            self.check_environment(env_issues)
             
             if env_issues:
                 print("⚠️ 检测到环境问题:")
@@ -12592,10 +12586,23 @@ class StartWindow(QtWidgets.QWidget):
             from PySide6.QtWidgets import QMessageBox
             msg = traceback.format_exc()
             print(f"❌ GUI启动失败: {msg}")
-            QtWidgets.QMessageBox.critical(startwin, "Error", f"界面启动失败:\n{str(e)}")
+            QtWidgets.QMessageBox.critical(self, "Error", f"界面启动失败:\n{str(e)}")
 
         print(time.time())
         QTimer.singleShot(500, lambda: self.close())
+        
+    def check_environment(self, env_issues):
+        # 使用QProcess检查git
+        git_process = QProcess()
+        git_process.start("git", ["--version"])
+        if not git_process.waitForFinished(3000) or git_process.exitCode() != 0:
+            env_issues.append("Git未安装")
+        
+        # 使用QProcess检查ffmpeg
+        ffmpeg_process = QProcess()
+        ffmpeg_process.start("ffmpeg", ["-version"])
+        if not ffmpeg_process.waitForFinished(3000) or ffmpeg_process.exitCode() != 0:
+            env_issues.append("FFmpeg未安装")
 
     def center(self):
         screen = QGuiApplication.primaryScreen()
