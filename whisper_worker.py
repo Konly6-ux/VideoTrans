@@ -43,6 +43,40 @@ def apply_ssl_fixes():
 # 在导入whisper之前应用SSL修复
 apply_ssl_fixes()
 
+# 🔧 设置ffmpeg路径
+def setup_ffmpeg_path():
+    """设置ffmpeg路径"""
+    import os
+    import subprocess
+    
+    # 检查ffmpeg是否在PATH中
+    try:
+        subprocess.run(['ffmpeg', '-version'], capture_output=True, check=True)
+        print("✅ ffmpeg已在PATH中", file=sys.stderr)
+        return True
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        pass
+    
+    # 尝试设置ffmpeg路径
+    possible_paths = [
+        "ffmpeg/ffmpeg.exe",
+        "ffmpeg/bin/ffmpeg.exe",
+        "ffmpeg-master-latest-win64-gpl/bin/ffmpeg.exe",
+        "ffmpeg-master-latest-win64-gpl/ffmpeg.exe",
+    ]
+    
+    for path in possible_paths:
+        if os.path.exists(path):
+            os.environ['PATH'] = os.path.dirname(os.path.abspath(path)) + os.pathsep + os.environ.get('PATH', '')
+            print(f"✅ 已设置ffmpeg路径: {os.path.abspath(path)}", file=sys.stderr)
+            return True
+    
+    print("⚠️ 未找到ffmpeg，可能影响音频处理", file=sys.stderr)
+    return False
+
+# 设置ffmpeg路径
+setup_ffmpeg_path()
+
 import whisper
 
 def load_whisper_model(model_name, device="cpu", download_root="models"):
@@ -74,28 +108,63 @@ def main():
     parser.add_argument('--condition_on_previous_text', action='store_true', help='上下文条件')
     args = parser.parse_args()
 
+    # 🔥 【紧急修复】- 立即开始处理
+    print(f"[worker] 🔥 紧急模式：立即开始处理", file=sys.stderr)
+    print(f"[worker] 音频文件: {args.audio}", file=sys.stderr)
+    print(f"[worker] 模型: {args.model}", file=sys.stderr)
+    print(f"[worker] 设备: {args.device}", file=sys.stderr)
+
     try:
         print(f"[worker] 加载模型: {args.model}", file=sys.stderr)
+        print(f"[worker] 使用设备: {args.device}", file=sys.stderr)
         
-        # 🔧 使用新的模型加载函数
+        # 🔥 【性能优化】- 使用新的模型加载函数
         model = load_whisper_model(args.model, device=args.device, download_root="models")
         
         print(f"[worker] 模型加载成功", file=sys.stderr)
+        
+        # 🔧 检查音频文件是否存在
+        if not os.path.exists(args.audio):
+            print(f"[worker] 错误: 音频文件不存在: {args.audio}", file=sys.stderr)
+            sys.exit(1)
+        
         print(f"[worker] 开始识别: {args.audio}", file=sys.stderr)
+        print(f"[worker] 文件大小: {os.path.getsize(args.audio)} bytes", file=sys.stderr)
         
-        result = model.transcribe(
-            args.audio,
-            language=args.language,
-            word_timestamps=args.word_timestamps,
-            initial_prompt=args.prompt,
-            condition_on_previous_text=args.condition_on_previous_text
-        )
+        # 🔥 【性能优化】- 添加进度输出
+        import time
+        start_time = time.time()
         
-        print(f"[worker] 识别完成", file=sys.stderr)
+        try:
+            # 🔥 【性能优化】- 设置更好的参数
+            transcribe_kwargs = {
+                'language': args.language,
+                'word_timestamps': args.word_timestamps,
+                'initial_prompt': args.prompt,
+                'condition_on_previous_text': args.condition_on_previous_text
+            }
+            
+            # 移除None值
+            transcribe_kwargs = {k: v for k, v in transcribe_kwargs.items() if v is not None}
+            
+            print(f"[worker] 开始transcribe调用...", file=sys.stderr)
+            result = model.transcribe(args.audio, **transcribe_kwargs)
+            
+            end_time = time.time()
+            print(f"[worker] 识别完成，耗时: {end_time - start_time:.2f}秒", file=sys.stderr)
+            
+        except Exception as e:
+            print(f"[worker] 识别异常: {e}", file=sys.stderr)
+            import traceback
+            traceback.print_exc()
+            sys.exit(2)
+        
+        print(f"[worker] 识别完成，结果片段数: {len(result.get('segments', []))}", file=sys.stderr)
         
         if args.output:
             with open(args.output, 'w', encoding='utf-8') as f:
                 json.dump(result, f, ensure_ascii=False, indent=2)
+            print(f"[worker] 结果已保存到: {args.output}", file=sys.stderr)
         else:
             print(json.dumps(result, ensure_ascii=False, indent=2))
             

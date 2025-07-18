@@ -7,6 +7,48 @@ import shutil
 
 import torch
 
+# 🔥 关键修复：设置ffmpeg路径
+def setup_ffmpeg_path():
+    """设置ffmpeg路径"""
+    try:
+        # 检查当前目录下的ffmpeg
+        current_dir = Path(__file__).parent.parent.parent
+        ffmpeg_path = current_dir / "ffmpeg" / "ffmpeg.exe"
+        ffprobe_path = current_dir / "ffmpeg" / "ffprobe.exe"
+        
+        if ffmpeg_path.exists() and ffprobe_path.exists():
+            # 将ffmpeg目录添加到PATH
+            ffmpeg_dir = str(current_dir / "ffmpeg")
+            if ffmpeg_dir not in os.environ.get('PATH', ''):
+                os.environ['PATH'] = ffmpeg_dir + os.pathsep + os.environ.get('PATH', '')
+                print(f"✅ 已设置ffmpeg路径: {ffmpeg_dir}")
+            return True
+        else:
+            print(f"⚠️ 未找到ffmpeg: {ffmpeg_path}")
+            return False
+    except Exception as e:
+        print(f"❌ 设置ffmpeg路径失败: {e}")
+        return False
+
+# 在模块加载时设置ffmpeg路径
+setup_ffmpeg_path()
+
+# 🔥 关键修复：禁用Numba调试输出，避免10分钟延迟
+import warnings
+warnings.filterwarnings('ignore', category=UserWarning)
+
+# 禁用Numba的调试输出
+import numba
+import logging
+
+# 设置Numba日志级别为错误级别，禁用调试输出
+logging.getLogger('numba').setLevel(logging.ERROR)
+
+# 设置环境变量禁用调试输出
+os.environ['NUMBA_DISABLE_JIT'] = '0'
+os.environ['NUMBA_DEBUG'] = '0'
+os.environ['NUMBA_LOGGING_LEVEL'] = '30'
+
 from faster_whisper import WhisperModel
 
 from videotrans.util.tools import ms_to_time_string,cleartext
@@ -49,25 +91,29 @@ def check_local_model_exists(model_name, down_root):
     # 2. 检查独立文件夹中的HuggingFace格式模型
     independent_folder = models_dir / model_name
     if independent_folder.exists():
-        # 检查是否包含HuggingFace格式的模型文件
-        config_file = independent_folder / "config.json"
-        if config_file.exists():
-            print(f"✅ 找到独立文件夹中的HuggingFace格式模型: {independent_folder}")
-            return {'exists': True, 'path': str(independent_folder), 'type': 'huggingface', 'verified': True}
-        
-        # 检查是否包含标准HuggingFace目录结构
-        for item in independent_folder.iterdir():
-            if item.is_dir() and item.name.startswith("models--"):
-                snapshots_dir = item / "snapshots"
-                if snapshots_dir.exists():
-                    # 检查snapshots目录中是否有完整的模型文件
-                    for snapshot_dir in snapshots_dir.iterdir():
-                        if snapshot_dir.is_dir():
-                            model_bin = snapshot_dir / "model.bin"
-                            config_json = snapshot_dir / "config.json"
-                            if model_bin.exists() and config_json.exists() and model_bin.stat().st_size > 1024*1024:  # 至少1MB
-                                print(f"✅ 找到独立文件夹中的完整HuggingFace模型: {item}")
-                                return {'exists': True, 'path': str(item), 'type': 'huggingface', 'verified': True}
+        # 检查是否是文件而不是目录
+        if independent_folder.is_file():
+            print(f"⚠️ {model_name} 是文件而不是目录，跳过目录检查")
+        else:
+            # 检查是否包含HuggingFace格式的模型文件
+            config_file = independent_folder / "config.json"
+            if config_file.exists():
+                print(f"✅ 找到独立文件夹中的HuggingFace格式模型: {independent_folder}")
+                return {'exists': True, 'path': str(independent_folder), 'type': 'huggingface', 'verified': True}
+            
+            # 检查是否包含标准HuggingFace目录结构
+            for item in independent_folder.iterdir():
+                if item.is_dir() and item.name.startswith("models--"):
+                    snapshots_dir = item / "snapshots"
+                    if snapshots_dir.exists():
+                        # 检查snapshots目录中是否有完整的模型文件
+                        for snapshot_dir in snapshots_dir.iterdir():
+                            if snapshot_dir.is_dir():
+                                model_bin = snapshot_dir / "model.bin"
+                                config_json = snapshot_dir / "config.json"
+                                if model_bin.exists() and config_json.exists() and model_bin.stat().st_size > 1024*1024:  # 至少1MB
+                                    print(f"✅ 找到独立文件夹中的完整HuggingFace模型: {item}")
+                                    return {'exists': True, 'path': str(item), 'type': 'huggingface', 'verified': True}
     
     # 3. 检查OpenAI格式的.pt文件（兼容性支持）
     openai_patterns = [
@@ -184,13 +230,186 @@ def run(raws, err,detect, *, model_name, is_cuda, detect_language, audio_file,
             # OpenAI格式模型 - Windows系统特殊处理
             import platform
             if platform.system() == "Windows":
-                print(f"💡 Windows系统：尝试使用OpenAI格式模型")
-                local_file_only = True
-                model_to_load = model_name
-                download_root = str(Path(local_model_info['path']).parent)
-                
-                msg = f'[{model_name}] Windows系统使用OpenAI格式模型: {local_model_info["path"]}' if defaulelang == 'zh' else f'[{model_name}] Windows system using OpenAI format model: {local_model_info["path"]}'
-                write_log({"text": msg, "type": "logs"})
+                print(f"💡 Windows系统：直接使用OpenAI Whisper")
+                # 直接使用OpenAI Whisper，跳过faster-whisper
+                try:
+                    import whisper
+                    download_root = str(Path(local_model_info['path']).parent)
+                    openai_model = whisper.load_model(model_name, download_root=download_root)
+                    
+                    # 创建简化的兼容包装器
+                    class SimpleWhisperWrapper:
+                        def __init__(self, model):
+                            self.model = model
+                            print(f"🔧 优化版包装器初始化完成")
+                        
+                        def transcribe(self, audio_file, **kwargs):
+                            print(f"🔧 优化版包装器开始处理...")
+                            
+                            # 只传递OpenAI Whisper支持的参数
+                            whisper_kwargs = {}
+                            supported_params = ['language', 'initial_prompt', 'word_timestamps', 'temperature']
+                            
+                            for param in supported_params:
+                                if param in kwargs:
+                                    whisper_kwargs[param] = kwargs[param]
+                            
+                            # 设置默认值
+                            if 'word_timestamps' not in whisper_kwargs:
+                                whisper_kwargs['word_timestamps'] = True
+                            if 'temperature' not in whisper_kwargs:
+                                whisper_kwargs['temperature'] = 0.0
+                            
+                            print(f"🔧 传递给Whisper的参数: {whisper_kwargs}")
+                            
+                            try:
+                                result = self.model.transcribe(audio_file, **whisper_kwargs)
+                                print(f"🔧 Whisper返回 {len(result['segments'])} 个片段")
+                                
+                                # 简化结果处理
+                                segments = []
+                                for segment in result['segments']:
+                                    print(f"🔧 处理原始segment: {segment}")
+                                    words = []
+                                    if 'words' in segment and segment['words']:
+                                        for word_info in segment['words']:
+                                            words.append({
+                                                'start': word_info.get('start', 0),
+                                                'end': word_info.get('end', 0),
+                                                'word': word_info.get('word', '')
+                                            })
+                                    
+                                    # 安全获取文本
+                                    segment_text = segment.get('text', '') if isinstance(segment, dict) else getattr(segment, 'text', '')
+                                    print(f"🔧 获取的文本: '{segment_text}'")
+                                    
+                                    processed_segment = {
+                                        'start': segment.get('start', 0) if isinstance(segment, dict) else getattr(segment, 'start', 0),
+                                        'end': segment.get('end', 0) if isinstance(segment, dict) else getattr(segment, 'end', 0),
+                                        'text': segment_text,
+                                        'words': words
+                                    }
+                                    print(f"🔧 处理后的segment: {processed_segment}")
+                                    segments.append(processed_segment)
+                                
+                                info = {
+                                    'language': result.get('language', 'unknown')
+                                }
+                                
+                                print(f"🔧 优化版包装器处理完成")
+                                return segments, info
+                                
+                            except Exception as e:
+                                print(f"❌ Whisper处理异常: {e}")
+                                raise
+                    
+                    model = SimpleWhisperWrapper(openai_model)
+                    print(f"✅ OpenAI Whisper包装器创建成功")
+                    
+                    msg = f'[{model_name}] Windows系统使用OpenAI Whisper: {local_model_info["path"]}' if defaulelang == 'zh' else f'[{model_name}] Windows system using OpenAI Whisper: {local_model_info["path"]}'
+                    write_log({"text": msg, "type": "logs"})
+                    
+                    # 跳过后续的faster-whisper加载
+                    write_log({"text": model_name+" Loaded", "type": "logs"})
+                    prompt = settings.get(f'initial_prompt_{detect_language}') if detect_language!='auto' else None
+                    
+                    write_log({"text": "🚀 开始语音识别处理...", "type": "logs"})
+                    
+                    segments, info = model.transcribe(
+                        audio_file,
+                        language=detect_language[:2] if detect_language!='auto' else None,
+                        initial_prompt=prompt
+                    )
+                    
+                    # 兼容info的不同格式（对象或字典）
+                    try:
+                        if hasattr(info, 'language'):
+                            info_language = info.language
+                        else:
+                            info_language = info.get('language', 'unknown')
+                    except:
+                        info_language = 'unknown'
+                        
+                    if detect_language=='auto' and info_language!=detect['langcode']:
+                        detect['langcode']='zh-cn' if info_language[:2]=='zh' else info_language
+                    
+                    nums=0
+                    print(f"🔍 开始处理 {len(segments)} 个片段")
+                    for segment in segments:
+                        nums+=1
+                        print(f"🔍 处理片段 {nums}")
+                        print(f"🔍 片段类型: {type(segment)}")
+                        print(f"🔍 片段内容: {segment}")
+                        
+                        if not Path(TEMP_DIR + f'/{os.getpid()}.lock').exists():
+                            return
+                        
+                        new_seg=[]
+                        # 兼容segment的不同格式（对象或字典）
+                        try:
+                            if hasattr(segment, 'words'):
+                                segment_words = segment.words
+                                segment_text = segment.text
+                            else:
+                                segment_words = segment.get('words', [])
+                                segment_text = segment.get('text', '')
+                        except Exception as e:
+                            print(f"🔍 获取segment属性时出错: {e}")
+                            segment_words = []
+                            segment_text = ''
+                            
+                        print(f"🔍 片段文本: '{segment_text}'")
+                        print(f"🔍 片段文本长度: {len(segment_text)}")
+                        print(f"🔍 片段单词数: {len(segment_words)}")
+                            
+                        if segment_words:
+                            for idx, word in enumerate(segment_words):
+                                # 兼容不同的word格式
+                                if hasattr(word, 'start') and hasattr(word, 'end') and hasattr(word, 'word'):
+                                    # 对象格式
+                                    new_seg.append({
+                                        "start": word.start,
+                                        "end": word.end,
+                                        "word": word.word
+                                    })
+                                elif isinstance(word, dict):
+                                    # 字典格式
+                                    new_seg.append({
+                                        "start": word.get('start', 0),
+                                        "end": word.get('end', 0),
+                                        "word": word.get('word', '')
+                                    })
+                                else:
+                                    # 其他格式，尝试安全访问
+                                    new_seg.append({
+                                        "start": getattr(word, 'start', 0),
+                                        "end": getattr(word, 'end', 0),
+                                        "word": getattr(word, 'word', '')
+                                    })
+                        
+                        # 确保文本不为空
+                        if not segment_text:
+                            print("⚠️ 片段文本为空，跳过")
+                            continue
+                            
+                        text=cleartext(segment_text,remove_start_end=False)
+                        print(f"🔍 清理后文本: '{text}'")
+                        print(f"🔍 清理后文本长度: {len(text)}")
+                        
+                        if text:
+                            raws.append({"words":new_seg,"text":text})
+                            q.put_nowait({"text": f'{text}\n', "type": "subtitle"})
+                            q.put_nowait({"text": f' {"字幕" if defaulelang == "zh" else "Subtitles"} {len(raws) + 1} ', "type": "logs"})
+                        else:
+                            print("⚠️ 清理后文本为空，跳过")
+                    
+                    print(f"✅ 语音识别完成，共处理 {len(raws)} 个片段")
+                    return
+                    
+                except Exception as e:
+                    print(f"❌ OpenAI Whisper加载失败: {e}")
+                    err['msg'] = f"OpenAI Whisper加载失败: {str(e)}"
+                    return
             else:
                 error_msg = f"模型 {model_name} 不兼容faster-whisper，请使用HuggingFace格式的模型" if defaulelang == 'zh' else f"Model {model_name} is not compatible with faster-whisper, please use HuggingFace format model"
                 err['msg'] = error_msg
@@ -203,12 +422,13 @@ def run(raws, err,detect, *, model_name, is_cuda, detect_language, audio_file,
             write_log({"text": error_msg, "type": "error"})
             return
             
+        # 安全获取计算类型设置
         if model_name.startswith('distil-'):
             com_type = "default"
         elif is_cuda:
-            com_type = settings['cuda_com_type']
+            com_type = settings.get('cuda_com_type', 'float16')
         else:
-            com_type = settings['cuda_com_type']
+            com_type = settings.get('cuda_com_type', 'int8')
             
         try:
             print(f"🔄 正在加载模型: {model_to_load}")
@@ -261,67 +481,13 @@ def run(raws, err,detect, *, model_name, is_cuda, detect_language, audio_file,
                         openai_model = whisper.load_model(model_to_load, download_root=download_root)
                         print(f"✅ 使用OpenAI Whisper加载模型成功: {model_name}")
                         
-                        # 创建一个兼容的模型包装器
-                        class OpenAIWhisperWrapper:
-                            def __init__(self, model):
-                                self.model = model
-                            
-                            def transcribe(self, audio_file, **kwargs):
-                                # 将faster-whisper参数转换为OpenAI whisper参数
-                                result = self.model.transcribe(
-                                    audio_file,
-                                    language=kwargs.get('language'),
-                                    initial_prompt=kwargs.get('initial_prompt'),
-                                    word_timestamps=kwargs.get('word_timestamps', True),
-                                    temperature=kwargs.get('temperature', 0.0)
-                                )
-                                
-                                # 转换为faster-whisper格式
-                                segments = []
-                                for segment in result['segments']:
-                                    # 处理words数据，确保格式正确
-                                    words = []
-                                    if 'words' in segment and segment['words']:
-                                        for word_info in segment['words']:
-                                            # 确保每个word都是字典格式
-                                            if isinstance(word_info, dict):
-                                                words.append({
-                                                    'start': word_info.get('start', 0),
-                                                    'end': word_info.get('end', 0),
-                                                    'word': word_info.get('word', '')
-                                                })
-                                            else:
-                                                # 如果是对象格式，转换为字典
-                                                words.append({
-                                                    'start': getattr(word_info, 'start', 0),
-                                                    'end': getattr(word_info, 'end', 0),
-                                                    'word': getattr(word_info, 'word', '')
-                                                })
-                                    
-                                    # 创建简单的segment对象
-                                    segment_obj = type('Segment', (), {
-                                        'start': segment['start'],
-                                        'end': segment['end'],
-                                        'text': segment['text'],
-                                        'words': words
-                                    })()
-                                    segments.append(segment_obj)
-                                
-                                # 创建简单的info对象
-                                class SimpleInfo:
-                                    def __init__(self, language):
-                                        self.language = language
-                                
-                                info = SimpleInfo(result.get('language', 'unknown'))
-                                
-                                return segments, info
-                        
-                        model = OpenAIWhisperWrapper(openai_model)
-                        print(f"✅ OpenAI Whisper包装器创建成功")
+                        # 使用OpenAI Whisper直接处理
+                        model = openai_model
+                        print(f"✅ 使用OpenAI Whisper直接处理")
                         
                     except Exception as e3:
                         print(f"❌ OpenAI Whisper备选方案也失败: {e3}")
-                        err['msg'] = f"CTranslate2版本兼容性问题，且备选方案也失败: {error_msg}"
+                        err['msg'] = f"模型加载失败: {str(e2)}"
                         return
             elif re.match(r'not support', error_msg, re.I):
                 print(f"⚠️ 计算类型不支持，使用默认设置重试")
@@ -342,65 +508,72 @@ def run(raws, err,detect, *, model_name, is_cuda, detect_language, audio_file,
         write_log({"text": model_name+" Loaded", "type": "logs"})
         prompt = settings.get(f'initial_prompt_{detect_language}') if detect_language!='auto' else None
         
-        # 🔥 根据用户UI设置优化VAD参数
-        voice_silence = settings.get('voice_silence', 200)
-        
-        # 使用用户设置的间隔和程序内定值，不再区分气口模式
-        optimized_vad_params = dict(
-            threshold=max(0.3, float(settings['threshold']) - 0.1),  # 降低阈值以识别更多语音
-            min_speech_duration_ms=max(300, int(settings['min_speech_duration_ms']) - 200),  # 适中的最小语音时长
+        # 使用默认VAD参数
+        vad_params = dict(
+            threshold=float(settings['threshold']),
+            min_speech_duration_ms=int(settings['min_speech_duration_ms']),
             max_speech_duration_s=float(settings['max_speech_duration_s']) if float(settings['max_speech_duration_s'])>0 else float('inf'),
-            min_silence_duration_ms=max(voice_silence, int(settings['min_silence_duration_ms'])),  # 使用用户设置的间隔
-            speech_pad_ms=max(voice_silence, int(settings['speech_pad_ms']))  # 使用用户设置的填充时间
+            min_silence_duration_ms=int(settings['min_silence_duration_ms']),
+            speech_pad_ms=int(settings['speech_pad_ms'])
         )
         
-        write_log({"text": f"🎵 VAD参数设置: 间隔={voice_silence}ms, 阈值={optimized_vad_params['threshold']}", "type": "logs"})
-        
-        # 🔥 添加性能优化和进度输出
         write_log({"text": "🚀 开始语音识别处理...", "type": "logs"})
         
         segments, info = model.transcribe(
             audio_file,
             beam_size=int(settings['beam_size']),
             best_of=int(settings['best_of']),
-            condition_on_previous_text=False,  # 强制禁用上下文依赖，防止默认文本污染
-            temperature=0.0 if float(settings.get('temperature',0)) == 0.0 else [0.0, 0.2, 0.4, 0.6, 0.8, 1.0],
+            condition_on_previous_text=False,
+            temperature=0.0,
             vad_filter=bool(settings['vad']),
-            vad_parameters=optimized_vad_params,
+            vad_parameters=vad_params,
             word_timestamps=True,
             language=detect_language[:2] if detect_language!='auto' else None,
-            initial_prompt=None  # 强制清空初始提示，防止默认文本影响
+            initial_prompt=prompt
         )
         
-        # 🔧 修复类型错误：安全处理segments长度
-        segments_list = list(segments) if hasattr(segments, '__iter__') else []
-        total_segments = len(segments_list)
-        write_log({"text": f"✅ 语音识别完成，共识别到 {total_segments} 个片段", "type": "logs"})
-        
-        if detect_language=='auto' and info.language!=detect['langcode']:
-            detect['langcode']='zh-cn' if info.language[:2]=='zh' else info.language
+        # 兼容info的不同格式（对象或字典）
+        try:
+            if hasattr(info, 'language'):
+                info_language = info.language
+            else:
+                info_language = info.get('language', 'unknown')
+        except:
+            info_language = 'unknown'
+            
+        if detect_language=='auto' and info_language!=detect['langcode']:
+            detect['langcode']='zh-cn' if info_language[:2]=='zh' else info_language
         
         nums=0
-        # 🔧 修复类型错误：将segments转换为列表
-        segments_list = list(segments)
-        total_segments = len(segments_list)
-        
-        for segment in segments_list:
+        for segment in segments:
             nums+=1
             if not Path(TEMP_DIR + f'/{os.getpid()}.lock').exists():
                 return
             
-            # 🔥 添加进度输出
-            if nums % max(1, total_segments // 10) == 0 or nums == total_segments:
-                progress = (nums / total_segments) * 100
-                write_log({"text": f"📊 处理进度: {progress:.1f}% ({nums}/{total_segments})", "type": "logs"})
-            
             new_seg=[]
-            if segment.words:
-                for idx, word in enumerate(segment.words):
-                    # 🔧 修复word属性访问问题
+            # 兼容segment的不同格式（对象或字典）
+            try:
+                if hasattr(segment, 'words'):
+                    segment_words = segment.words
+                    segment_text = segment.text
+                else:
+                    segment_words = segment.get('words', [])
+                    segment_text = segment.get('text', '')
+            except:
+                segment_words = []
+                segment_text = ''
+                
+            if segment_words:
+                for idx, word in enumerate(segment_words):
                     # 兼容不同的word格式
-                    if isinstance(word, dict):
+                    if hasattr(word, 'start') and hasattr(word, 'end') and hasattr(word, 'word'):
+                        # 对象格式
+                        new_seg.append({
+                            "start": word.start,
+                            "end": word.end,
+                            "word": word.word
+                        })
+                    elif isinstance(word, dict):
                         # 字典格式
                         new_seg.append({
                             "start": word.get('start', 0),
@@ -408,19 +581,17 @@ def run(raws, err,detect, *, model_name, is_cuda, detect_language, audio_file,
                             "word": word.get('word', '')
                         })
                     else:
-                        # 对象格式，使用getattr安全访问
+                        # 其他格式，尝试安全访问
                         new_seg.append({
                             "start": getattr(word, 'start', 0),
                             "end": getattr(word, 'end', 0),
                             "word": getattr(word, 'word', '')
                         })
-            text=cleartext(segment.text,remove_start_end=False)
+            text=cleartext(segment_text,remove_start_end=False)
             raws.append({"words":new_seg,"text":text})
 
             q.put_nowait({"text": f'{text}\n', "type": "subtitle"})
             q.put_nowait({"text": f' {"字幕" if defaulelang == "zh" else "Subtitles"} {len(raws) + 1} ', "type": "logs"})
-        
-        write_log({"text": f"✅ 所有片段处理完成，共处理 {len(raws)} 个结果", "type": "logs"})
     except (LookupError,ValueError,AttributeError,ArithmeticError) as e:
         err['msg']=f'{e}'
         if detect_language=='auto':

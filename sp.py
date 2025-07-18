@@ -1,3 +1,28 @@
+
+# 🔥 紧急处理启动修复 - 强制立即开始处理
+import os
+import time
+import threading
+
+def force_processing_start():
+    # 强制立即开始处理
+    print("🚨 紧急模式：强制立即开始处理")
+    # 设置环境变量，强制立即处理
+    os.environ['FORCE_IMMEDIATE_PROCESSING'] = '1'
+    os.environ['DISABLE_PROCESSING_DELAY'] = '1'
+    print("✅ 强制处理环境变量已设置")
+
+# 立即执行强制处理启动
+force_processing_start()
+
+
+# 🔥 紧急CUDA修复 - 强制启用CUDA
+import os
+os.environ['CUDA_VISIBLE_DEVICES'] = '0'  # 强制使用第一个GPU
+os.environ['CUDA_LAUNCH_BLOCKING'] = '1'  # 同步CUDA操作
+os.environ['TORCH_USE_CUDA_DSA'] = '1'    # 启用CUDA设备端断言
+print("🚨 紧急模式：强制启用CUDA环境变量")
+
 #当前软件开发项目，用于交易使用，故本项目文件夹中内所有文件均为交付信息。 串码：42068654891  该项目编码：42068654891 该项目在任何地方解释权归 42068654891 所有。
 
 
@@ -175,6 +200,26 @@ def auto_system_optimization():
 # 执行自动系统优化
 auto_system_optimization()
 
+# 🔥 关键修复：CUDA环境检测和配置
+def detect_and_configure_cuda():
+    """检测和配置CUDA环境"""
+    try:
+        from enhanced_cuda_detector import detect_cuda_environment
+        cuda_config = detect_cuda_environment()
+        
+        # 根据CUDA配置设置环境变量
+        if cuda_config.get('cuda_available', False):
+            print("✅ CUDA环境已配置，将使用GPU加速")
+            # 设置CUDA相关环境变量
+            os.environ['CUDA_VISIBLE_DEVICES'] = '0'
+        else:
+            print("⚠️ 未检测到CUDA环境，将使用CPU模式")
+            
+    except Exception as e:
+        print(f"⚠️ CUDA检测失败: {e}")
+
+# 检测CUDA环境
+detect_and_configure_cuda()
 
 # 初始化日志系统
 logger = setup_logging()
@@ -1696,6 +1741,12 @@ class MultiTaskProcessingThread(QThread):
             # 重置处理状态
             config.exit_soft = False
             config.current_status = 'ing'
+            config.box_recogn = 'ing'
+            config.box_trans = 'ing'
+            config.box_tts = 'ing'
+            
+            # 确保不会自动停止
+            self.should_stop = False
             
             # 创建处理配置，传递正确的任务设置
             cfg = self._create_task_config(video_path, subtitle_path, task_output_path, self.settings)
@@ -1787,7 +1838,12 @@ class MultiTaskProcessingThread(QThread):
             wait_time = 0
             
             while wait_time < max_wait_time:
-                if self.should_stop or config.exit_soft:
+                # 🔧 修复：只在真正需要停止时才停止
+                if self.should_stop:
+                    self.progress_updated.emit(f"🛑 用户请求停止任务: {task_name}")
+                    return False
+                if config.exit_soft:
+                    self.progress_updated.emit(f"🛑 系统请求停止任务: {task_name}")
                     return False
                 
                 if self.current_processor:
@@ -1831,14 +1887,30 @@ class MultiTaskProcessingThread(QThread):
         voice_interval_text = task_settings.get('voice_interval_text', '200毫秒')
         self.progress_updated.emit(f"🎵 配音间隔设置: {voice_interval_text}")
         
-        # 获取CUDA设置并验证
+        # 🔥 紧急修复：强制启用CUDA
         cuda_settings = task_settings.get('cuda_settings', {})
-        use_cuda = cuda_settings.get('use_cuda', False)
-        device = 'cpu'  # 默认使用CPU
-        compute_type = 'float32'  # 默认精度
+        use_cuda = True  # 强制启用CUDA
+        device = 'cuda'  # 强制使用CUDA
+        compute_type = 'float16'  # 使用float16精度
         
-        # 🔥 安全的CUDA fallback机制 - 修复潜在段错误
-        if use_cuda:
+        # 🔥 紧急修复：跳过CUDA验证，直接使用CUDA
+        self.progress_updated.emit("🚨 紧急模式：强制启用CUDA加速")
+        
+        # 检查CUDA是否可用
+        try:
+            import torch
+            if torch.cuda.is_available():
+                device = 'cuda'
+                compute_type = 'float16'
+                self.progress_updated.emit("⚡ CUDA可用，使用GPU加速")
+            else:
+                device = 'cpu'
+                compute_type = 'float32'
+                self.progress_updated.emit("⚠️ CUDA不可用，使用CPU")
+        except:
+            device = 'cpu'
+            compute_type = 'float32'
+            self.progress_updated.emit("⚠️ PyTorch不可用，使用CPU")
             try:
                 import torch
                 
@@ -2155,7 +2227,7 @@ class MultiTaskProcessingThread(QThread):
             
             # 🔥 新增：解决模型识别失败的关键配置
             'detect_language': source_language.lower() if source_language != '自动检测' else 'auto',
-            'cuda': False,  # 暂时关闭CUDA，避免GPU相关错误
+            'cuda': device == 'cuda',  # 根据设备类型启用CUDA
             'split_type': 0,  # 分割类型：0=整体识别，1=预先分割，2=均等分割
             'app_mode': 'biaozhun',  # 应用模式：标准模式
             'cache_folder': str(output_path / 'cache'),  # 缓存文件夹
@@ -12614,16 +12686,21 @@ class StartWindow(QtWidgets.QWidget):
         QTimer.singleShot(500, lambda: self.close())
         
     def check_environment(self, env_issues):
-        # 使用QProcess检查git
-        git_process = QProcess()
-        git_process.start("git", ["--version"])
-        if not git_process.waitForFinished(3000) or git_process.exitCode() != 0:
+        # 使用subprocess检查git
+        try:
+            import subprocess
+            result = subprocess.run(["git", "--version"], capture_output=True, timeout=3)
+            if result.returncode != 0:
+                env_issues.append("Git未安装")
+        except (FileNotFoundError, subprocess.TimeoutExpired):
             env_issues.append("Git未安装")
         
-        # 使用QProcess检查ffmpeg
-        ffmpeg_process = QProcess()
-        ffmpeg_process.start("ffmpeg", ["-version"])
-        if not ffmpeg_process.waitForFinished(3000) or ffmpeg_process.exitCode() != 0:
+        # 使用subprocess检查ffmpeg
+        try:
+            result = subprocess.run(["ffmpeg", "-version"], capture_output=True, timeout=3)
+            if result.returncode != 0:
+                env_issues.append("FFmpeg未安装")
+        except (FileNotFoundError, subprocess.TimeoutExpired):
             env_issues.append("FFmpeg未安装")
 
     def center(self):

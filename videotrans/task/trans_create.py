@@ -285,6 +285,11 @@ class TransCreate(BaseTask):
     def _recogn_succeed(self) -> None:
         # 仅提取字幕
         self.precent += 5
+        
+        # 🔥 【倒计时测试】- 后期要删除，做记号
+        print("🔥 【倒计时测试】识别完成！如果看到这个消息，说明识别在2分钟内正常完成")
+        self._signal(text="🔥 【倒计时测试】识别完成！如果看到这个消息，说明识别在2分钟内正常完成", type='info')
+        
         if self.cfg['app_mode'] == 'tiqu':
             dest_name=f"{self.cfg['target_dir']}/{self.cfg['noextname']}"
             if not self.shoud_trans:
@@ -308,6 +313,35 @@ class TransCreate(BaseTask):
         self.status_text = '开始识别创建字幕' if config.defaulelang=='zh' else 'Start to create subtitles'
         self.precent += 3
         self._signal(text=config.transobj["kaishishibie"])
+        
+        # 🔥 【倒计时测试】- 后期要删除，做记号
+        print("🔥 【倒计时测试】开始：2分钟倒计时启动")
+        self._signal(text="🔥 【倒计时测试】开始：2分钟倒计时启动", type='info')
+        
+        # 启动倒计时线程
+        import threading
+        import time
+        
+        def countdown_timer():
+            remaining_time = 120  # 2分钟 = 120秒
+            while remaining_time > 0:
+                if self._exit():
+                    print("🔥 【倒计时测试】被中断")
+                    return
+                time.sleep(1)
+                remaining_time -= 1
+                if remaining_time % 30 == 0:  # 每30秒输出一次
+                    print(f"🔥 【倒计时测试】剩余时间: {remaining_time}秒")
+                    self._signal(text=f"🔥 【倒计时测试】剩余时间: {remaining_time}秒", type='info')
+            
+            print("🔥 【倒计时测试】时间到！如果看到这个消息，说明识别过程超过了2分钟")
+            self._signal(text="🔥 【倒计时测试】时间到！如果看到这个消息，说明识别过程超过了2分钟", type='error')
+        
+        # 启动倒计时线程
+        countdown_thread = threading.Thread(target=countdown_timer, daemon=True)
+        countdown_thread.start()
+        print("🔥 【倒计时测试】线程已启动")
+        
         # 修复：强制重新进行语音识别，避免使用缓存的源字幕文件
         # 检查是否有明确要求使用现有源字幕的标志
         use_existing_source_sub = self.cfg.get('use_existing_source_sub', False)
