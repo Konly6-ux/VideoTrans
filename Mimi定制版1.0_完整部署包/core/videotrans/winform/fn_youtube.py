@@ -4,7 +4,7 @@ from pathlib import Path
 
 from PySide6 import QtWidgets
 
-from videotrans.configure import config
+from mimi_custom.configure import config
 
 
 # 下载
@@ -28,7 +28,7 @@ def openwin():
             return
         if proxy:
             config.proxy = proxy
-        from videotrans.task.download_youtube import Download
+        from mimi_custom.task.download_youtube import Download
         down = Download(proxy=proxy, url=url, out=outdir, parent=winobj, vid=vid, thread_num=thread_num)
         down.uito.connect(feed)
         down.start()
@@ -53,7 +53,7 @@ def openwin():
         dirname = QtWidgets.QFileDialog.getExistingDirectory(winobj, "Select Dir", outdir)
         winobj.outputdir.setText(Path(dirname).as_posix())
 
-    from videotrans.component import YoutubeForm
+    from mimi_custom.component import YoutubeForm
     winobj = config.child_forms.get('youw')
     if winobj is not None:
         winobj.show()

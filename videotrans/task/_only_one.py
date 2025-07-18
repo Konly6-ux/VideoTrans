@@ -45,7 +45,7 @@ class Worker(QThread):
                 # 仅清理可能影响识别的临时缓存
                 import tempfile
                 temp_cache_dirs = [
-                    f"{tempfile.gettempdir()}/videotrans",
+                    f"{tempfile.gettempdir()}/mimi_custom",
                     f"{tempfile.gettempdir()}/recogn_*"
                 ]
                 
@@ -60,7 +60,7 @@ class Worker(QThread):
                 try:
                     import tempfile
                     temp_dirs = [
-                        f"{tempfile.gettempdir()}/videotrans",
+                        f"{tempfile.gettempdir()}/mimi_custom",
                         f"{obj.get('dirname', '')}/cache",
                         f"{obj['target_dir']}/cache"
                     ]

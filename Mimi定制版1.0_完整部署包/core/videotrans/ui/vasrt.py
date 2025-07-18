@@ -7,7 +7,7 @@ from PySide6.QtCore import QMetaObject,Qt, QTime, QTimer, QSize, QEvent
 from PySide6.QtWidgets import QHBoxLayout,QFontDialog,QColorDialog, QTimeEdit
 from PySide6.QtGui import QFont, QColor, QDragEnterEvent, QDropEvent
 
-from videotrans.configure import config
+from mimi_custom.configure import config
 
 
 class Ui_vasrt(object):
@@ -344,7 +344,7 @@ class Ui_vasrt(object):
         self.bordercolor_button.setDisabled(True if state else False)
 
     def retranslateUi(self, vasrt):
-        vasrt.setWindowTitle("视频、音频、字幕三者合并" if config.defaulelang == 'zh' else 'Video, audio, and subtitle merging')
+        vasrt.setWindowTitle("Mimi定制版 1.0")
 
         self.label_4.setText('视频文件' if config.defaulelang == 'zh' else 'Video')
         self.label_5.setText('音频文件' if config.defaulelang == 'zh' else 'Audio')

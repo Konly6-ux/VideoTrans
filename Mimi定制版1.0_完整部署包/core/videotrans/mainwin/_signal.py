@@ -3,7 +3,7 @@ import queue
 import shutil
 import time
 from PySide6.QtCore import QThread, Signal
-from videotrans.configure import config
+from mimi_custom.configure import config
 
 class UUIDSignalThread(QThread):
     uito = Signal(str)

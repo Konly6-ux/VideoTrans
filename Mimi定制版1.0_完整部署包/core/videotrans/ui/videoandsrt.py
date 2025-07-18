@@ -5,7 +5,7 @@ from PySide6.QtCore import (QMetaObject, Qt)
 from PySide6.QtGui import (QCursor)
 from PySide6.QtWidgets import (QHBoxLayout, QLabel)
 
-from videotrans.configure import config
+from mimi_custom.configure import config
 
 
 class Ui_videoandsrt(object):
@@ -131,7 +131,7 @@ class Ui_videoandsrt(object):
         self.language.setDisabled(False if state else True)
 
     def retranslateUi(self, videoandsrt):
-        videoandsrt.setWindowTitle('批量视频与字幕合并' if config.defaulelang == 'zh' else 'video/subtitles merger')
+        videoandsrt.setWindowTitle("Mimi定制版 1.0")
 
         self.labeltips.setText(
             "将把所选文件夹内同名的视频和srt字幕进行合并，例如 1.mp4 和 1.srt" if config.defaulelang == 'zh' else 'Will merge video and srt subtitles with the same name in that folder, e.g. 1.mp4 and 1.srt')

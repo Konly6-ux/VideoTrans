@@ -19,12 +19,12 @@ logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
     handlers=[
-        logging.FileHandler(LOGS_DIR / 'videotrans.log'),
+        logging.FileHandler(LOGS_DIR / 'mimi_custom.log'),
         logging.StreamHandler()
     ]
 )
 
-logger = logging.getLogger('VideoTrans')
+logger = logging.getLogger('Mimi定制版')
 
 # 支持的模型列表
 WHISPER_MODEL_LIST = ['tiny', 'base', 'small', 'medium', 'large', 'large-v2', 'large-v3']

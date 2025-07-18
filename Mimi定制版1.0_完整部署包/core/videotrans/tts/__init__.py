@@ -1,4 +1,4 @@
-from videotrans.configure import config
+from mimi_custom.configure import config
 
 
 
@@ -134,91 +134,91 @@ def is_input_api(tts_type: int = None,return_str=False):
     if tts_type == OPENAI_TTS and not config.params["openaitts_key"]:
         if return_str:
             return "Please configure the api and key information of the OpenAI API channel first."
-        from videotrans.winform import openaitts as openaitts_win
+        from mimi_custom.winform import openaitts as openaitts_win
         openaitts_win.openwin()
         return False
     if tts_type == KOKORO_TTS and not config.params["kokoro_api"]:
         if return_str:
             return "Please configure the api  information of the kokoro tts channel first."
-        from videotrans.winform import kokoro
+        from mimi_custom.winform import kokoro
         kokoro.openwin()
         return False
     if tts_type == AI302_TTS and not config.params["ai302_key"]:
         if return_str:
             return "Please configure the api and key information of the 302.AI TTS channel first."
-        from videotrans.winform import ai302
+        from mimi_custom.winform import ai302
         ai302.openwin()
         return False
     if tts_type == CLONE_VOICE_TTS and not config.params["clone_api"]:
         if return_str:
             return "Please configure the api and key information of the Clone-Voice channel first."
-        from videotrans.winform import clone as clone_win
+        from mimi_custom.winform import clone as clone_win
         clone_win.openwin()
         return False
     if tts_type == ELEVENLABS_TTS and not config.params["elevenlabstts_key"]:
         if return_str:
             return "Please configure the api and key information of the Elevenlabs.io channel first."
-        from videotrans.winform import elevenlabs as elevenlabs_win
+        from mimi_custom.winform import elevenlabs as elevenlabs_win
         elevenlabs_win.openwin()
         return False
     if tts_type == TTS_API and not config.params['ttsapi_url']:
         if return_str:
             return "Please configure the api and key information of the TTS API channel first."
-        from videotrans.winform import ttsapi as ttsapi_win
+        from mimi_custom.winform import ttsapi as ttsapi_win
         ttsapi_win.openwin()
         return False
     if tts_type == GPTSOVITS_TTS and not config.params['gptsovits_url']:
         if return_str:
             return "Please configure the api and key information of the GPT-SoVITS channel first."
-        from videotrans.winform import gptsovits as gptsovits_win
+        from mimi_custom.winform import gptsovits as gptsovits_win
         gptsovits_win.openwin()
         return False
     if tts_type == COSYVOICE_TTS and not config.params['cosyvoice_url']:
         if return_str:
             return "Please configure the api and key information of the CosyVoice channel first."
-        from videotrans.winform import cosyvoice as cosyvoice_win
+        from mimi_custom.winform import cosyvoice as cosyvoice_win
         cosyvoice_win.openwin()
         return False
     if tts_type == FISHTTS and not config.params['fishtts_url']:
         if return_str:
             return "Please configure the api and key information of the FishTTS channel first."
-        from videotrans.winform import fishtts as fishtts_win
+        from mimi_custom.winform import fishtts as fishtts_win
         fishtts_win.openwin()
         return False
     if tts_type == CHATTTS and not config.params['chattts_api']:
         if return_str:
             return "Please configure the api and key information of the ChatTTS channel first."
-        from videotrans.winform import chattts as chattts_win
+        from mimi_custom.winform import chattts as chattts_win
         chattts_win.openwin()
         return False
     if tts_type == AZURE_TTS and (not config.params['azure_speech_key'] or not config.params['azure_speech_region']):
         if return_str:
             return "Please configure the api and key information of the Azure TTS channel first."
-        from videotrans.winform import  azuretts as azuretts_win
+        from mimi_custom.winform import  azuretts as azuretts_win
         azuretts_win.openwin()
         return False
     if tts_type == GEMINI_TTS and not config.params['gemini_key']:
         if return_str:
             return "Please configure the Gemini key information."
-        from videotrans.winform import  gemini as gemini_win
+        from mimi_custom.winform import  gemini as gemini_win
         gemini_win.openwin()
         return False
     if tts_type == VOLCENGINE_TTS and (not config.params['volcenginetts_appid'] or not config.params['volcenginetts_access'] or not config.params['volcenginetts_cluster']):
         if return_str:
             return "Please configure the api and key information of the VolcEngine TTS channel first."
-        from videotrans.winform import  volcenginetts as volcengine_win
+        from mimi_custom.winform import  volcenginetts as volcengine_win
         volcengine_win.openwin()
         return False
     if tts_type == F5_TTS and not config.params['f5tts_url']:
         if return_str:
             return "Please configure the api and key information of the VolcEngine F5-TTS channel first."
-        from videotrans.winform import  f5tts as f5tts_win
+        from mimi_custom.winform import  f5tts as f5tts_win
         f5tts_win.openwin()
         return False
     if tts_type == GOOGLECLOUD_TTS and not config.params.get('gcloud_credential_json'):
         if return_str:
             return "Please configure the Google Cloud credentials first."
-        from videotrans.winform import googlecloud as googlecloud_win
+        from mimi_custom.winform import googlecloud as googlecloud_win
         googlecloud_win.openwin()
         return False
     return True
@@ -240,53 +240,53 @@ def run(*, queue_tts=None, language=None, inst=None, uuid=None, play=False, is_t
         "is_test": is_test
     }
     if tts_type == AZURE_TTS:
-        from videotrans.tts._azuretts import AzureTTS
+        from mimi_custom.tts._azuretts import AzureTTS
         AzureTTS(**kwargs).run()
     elif tts_type == EDGE_TTS:
-        from videotrans.tts._edgetts import EdgeTTS
+        from mimi_custom.tts._edgetts import EdgeTTS
         EdgeTTS(**kwargs).run()
     elif tts_type == AI302_TTS:
-        from videotrans.tts._ai302tts import AI302
+        from mimi_custom.tts._ai302tts import AI302
         AI302(**kwargs).run()
     elif tts_type == COSYVOICE_TTS:
-        from videotrans.tts._cosyvoice import CosyVoice
+        from mimi_custom.tts._cosyvoice import CosyVoice
         CosyVoice(**kwargs).run()
     elif tts_type == CHATTTS:
-        from videotrans.tts._chattts import ChatTTS
+        from mimi_custom.tts._chattts import ChatTTS
         ChatTTS(**kwargs).run()
     elif tts_type == FISHTTS:
-        from videotrans.tts._fishtts import FishTTS
+        from mimi_custom.tts._fishtts import FishTTS
         FishTTS(**kwargs).run()
     elif tts_type == KOKORO_TTS:
-        from videotrans.tts._kokoro import KokoroTTS
+        from mimi_custom.tts._kokoro import KokoroTTS
         KokoroTTS(**kwargs).run()
     elif tts_type == GPTSOVITS_TTS:
-        from videotrans.tts._gptsovits import GPTSoVITS
+        from mimi_custom.tts._gptsovits import GPTSoVITS
         GPTSoVITS(**kwargs).run()
     elif tts_type == CLONE_VOICE_TTS:
-        from videotrans.tts._clone import CloneVoice
+        from mimi_custom.tts._clone import CloneVoice
         CloneVoice(**kwargs).run()
     elif tts_type == OPENAI_TTS:
-        from videotrans.tts._openaitts import OPENAITTS
+        from mimi_custom.tts._openaitts import OPENAITTS
         OPENAITTS(**kwargs).run()
     elif tts_type == ELEVENLABS_TTS:
-        from videotrans.tts._elevenlabs import ElevenLabsC
+        from mimi_custom.tts._elevenlabs import ElevenLabsC
         ElevenLabsC(**kwargs).run()
     elif tts_type == GOOGLE_TTS:
-        from videotrans.tts._gtts import GTTS
+        from mimi_custom.tts._gtts import GTTS
         GTTS(**kwargs).run()
     elif tts_type == TTS_API:
-        from videotrans.tts._ttsapi import TTSAPI
+        from mimi_custom.tts._ttsapi import TTSAPI
         TTSAPI(**kwargs).run()
     elif tts_type == VOLCENGINE_TTS:
-        from videotrans.tts._volcengine import VolcEngineTTS
+        from mimi_custom.tts._volcengine import VolcEngineTTS
         VolcEngineTTS(**kwargs).run()
     elif tts_type == F5_TTS:
-        from videotrans.tts._f5tts import F5TTS
+        from mimi_custom.tts._f5tts import F5TTS
         F5TTS(**kwargs).run()
     elif tts_type == GOOGLECLOUD_TTS:
-        from videotrans.tts._googlecloud import GoogleCloudTTS
+        from mimi_custom.tts._googlecloud import GoogleCloudTTS
         GoogleCloudTTS(**kwargs).run()
     elif tts_type == GEMINI_TTS:
-        from videotrans.tts._geminitts import GEMINITTS
+        from mimi_custom.tts._geminitts import GEMINITTS
         GEMINITTS(**kwargs).run()

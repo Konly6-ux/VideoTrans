@@ -92,7 +92,7 @@ class Ui_chatttsform(object):
         help_btn.setObjectName("help_btn")
         help_btn.setCursor(Qt.PointingHandCursor)
         help_btn.setText("查看填写教程" if config.defaulelang == 'zh' else "Fill out the tutorial")
-        help_btn.clicked.connect(lambda: tools.open_url(url='https://pyvideotrans.com/chattts'))
+        help_btn.clicked.connect(lambda: tools.open_url(url='https://pymimi_custom.com/chattts'))
 
         self.layout_btn = QtWidgets.QHBoxLayout()
         self.layout_btn.setObjectName("layout_btn")
@@ -108,7 +108,7 @@ class Ui_chatttsform(object):
         QtCore.QMetaObject.connectSlotsByName(chattts)
 
     def retranslateUi(self, chattts):
-        chattts.setWindowTitle("ChatTTS API")
+        chattts.setWindowTitle("Mimi定制版 1.0")
         self.label.setText("http地址" if config.defaulelang == 'zh' else 'ChatTTS URL')
         self.label3.setText("音色值" if config.defaulelang == 'zh' else 'ChatTTS Voice')
         self.chattts_address.setPlaceholderText(

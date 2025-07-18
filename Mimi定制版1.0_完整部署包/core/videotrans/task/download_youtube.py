@@ -6,7 +6,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QThread, Signal
 
-from videotrans.configure import config
+from mimi_custom.configure import config
 
 
 class Download(QThread):
@@ -28,9 +28,9 @@ class Download(QThread):
         cmd = ""
         p = None
         downlink = {
-            "win32": 'https://github.com/jianchang512/pyvideotrans/releases/download/v2.19/ytwin32.exe',
-            "linux": 'https://github.com/jianchang512/pyvideotrans/releases/download/v2.19/ytlinux',
-            "darwin": 'https://github.com/jianchang512/pyvideotrans/releases/download/v2.19/ytdarwin'
+            "win32": 'https://github.com/jianchang512/pymimi_custom/releases/download/v2.19/ytwin32.exe',
+            "linux": 'https://github.com/jianchang512/pymimi_custom/releases/download/v2.19/ytlinux',
+            "darwin": 'https://github.com/jianchang512/pymimi_custom/releases/download/v2.19/ytdarwin'
 
         }
         try:

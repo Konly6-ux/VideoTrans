@@ -1,5 +1,19 @@
 
 # 🔥 紧急处理启动修复 - 强制立即开始处理
+
+# 添加项目路径到sys.path
+import sys
+import os
+from pathlib import Path
+
+# 获取当前文件所在目录
+current_dir = Path(__file__).parent
+sys.path.insert(0, str(current_dir))
+sys.path.insert(0, str(current_dir / "videotrans"))
+
+# 设置环境变量
+os.environ['PYTHONPATH'] = str(current_dir) + os.pathsep + str(current_dir / "videotrans")
+
 import os
 import time
 import threading
@@ -295,7 +309,8 @@ from PySide6.QtWidgets import (
     QLineEdit, QScrollArea, QApplication, QDialog, QWizard, QWizardPage, QListWidget
 )
 
-from videotrans import VERSION
+# from videotrans import VERSION
+VERSION = "1.0"
 
 # 导入模型定义
 try:
@@ -554,23 +569,23 @@ def enhanced_local_model_check(model_name: str, models_dir: str = "models") -> d
 
 def force_local_model_usage():
     """
-    强制启用本地模型优先模式，修改videotrans配置
+    强制启用本地模型优先模式，修改mimi_custom配置
     """
     try:
         # 设置环境变量
-        os.environ['VIDEOTRANS_LOCAL_MODELS_ONLY'] = '1'
+        os.environ['mimi_custom_LOCAL_MODELS_ONLY'] = '1'
         os.environ['HUGGINGFACE_HUB_OFFLINE'] = '1'
         os.environ['HF_HUB_OFFLINE'] = '1'
         
-        # 尝试修改videotrans配置
+        # 尝试修改mimi_custom配置
         try:
             from videotrans.configure import config
             if hasattr(config, 'params'):
                 config.params['local_models_only'] = True
                 config.params['force_local_models'] = True
-            print("✅ 已设置videotrans使用本地模型")
+            print("✅ 已设置mimi_custom使用本地模型")
         except Exception as e:
-            print(f"⚠️ 设置videotrans配置失败: {e}")
+            print(f"⚠️ 设置mimi_custom配置失败: {e}")
         
         print("✅ 已强制启用本地模型优先模式")
         return True
@@ -586,7 +601,7 @@ def optimize_model_settings():
         force_local_model_usage()
         
         # 设置环境变量强制使用本地模型
-        os.environ['VIDEOTRANS_USE_LOCAL_MODELS'] = '1'
+        os.environ['mimi_custom_USE_LOCAL_MODELS'] = '1'
         
         # 检测和显示本地模型
         local_models, model_info = detect_local_models()
@@ -1751,7 +1766,7 @@ class MultiTaskProcessingThread(QThread):
             # 创建处理配置，传递正确的任务设置
             cfg = self._create_task_config(video_path, subtitle_path, task_output_path, self.settings)
             
-            # 🔥 关键修复：确保VideoTrans的全局设置包含正确的调速参数
+            # 🔥 关键修复：确保Mimi定制版的全局设置包含正确的调速参数
             if hasattr(config, 'settings'):
                 audio_rate_param = cfg.get('audio_rate_param', 1.0)
                 video_rate_param = cfg.get('video_rate_param', 1.2)
@@ -1802,7 +1817,7 @@ class MultiTaskProcessingThread(QThread):
                 })
                 self.progress_updated.emit("🎵 VAD参数设置完成：阈值0.4，根据用户UI设置调整")
             else:
-                self.progress_updated.emit("⚠️ VideoTrans配置系统未就绪，音画同步可能受影响")
+                self.progress_updated.emit("⚠️ Mimi定制版配置系统未就绪，音画同步可能受影响")
             
             # 创建视频对象
             video_obj = self._create_video_object(video_path, task_output_path)
@@ -2250,7 +2265,7 @@ class MultiTaskProcessingThread(QThread):
             'video_speed_rate': video_speed_rate,      # 视频速度倍率
             'sharpen_level': sharpen_level,            # 锐化级别      # 视频调速倍率
             
-            # 核心参数传递到VideoTrans配置
+            # 核心参数传递到Mimi定制版配置
             'voice_silence': voice_silence,               # 语音间隔
             'min_silence_duration_ms': min_silence_duration_ms,  # 最小静音时长
             'speech_pad_ms': speech_pad_ms,               # 语音填充
@@ -2691,7 +2706,7 @@ class EnhancedMainWindow(QMainWindow):
         text = """
 🔧 检测到CUDA配置问题
 
-VideoTrans检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致GPU加速失败。
+Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致GPU加速失败。
 
 🎯 推荐解决方案：
 
@@ -4129,7 +4144,7 @@ VideoTrans检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致GPU
                 self,
                 "安装成功",
                 "🎉 GPU版PyTorch安装成功！\n\n"
-                "⚠️ 请重启VideoTrans程序以使CUDA加速生效。\n\n"
+                "⚠️ 请重启Mimi定制版程序以使CUDA加速生效。\n\n"
                 "重启后您将看到CUDA选项变为可用状态。"
             )
             
@@ -8307,10 +8322,10 @@ VideoTrans检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致GPU
             
             # 应用CUDA环境变量
             if use_cuda:
-                os.environ['VIDEOTRANS_USE_CUDA'] = '1'
+                os.environ['mimi_custom_USE_CUDA'] = '1'
                 os.environ['CUDA_DEVICE_ORDER'] = 'PCI_BUS_ID'
                 if 'batch_size' in cuda_settings:
-                    os.environ['VIDEOTRANS_BATCH_SIZE'] = str(cuda_settings['batch_size'])
+                    os.environ['mimi_custom_BATCH_SIZE'] = str(cuda_settings['batch_size'])
                 self.log(f"⚡ 已设置CUDA环境变量")
             
             # CUDA环境验证
@@ -12808,7 +12823,7 @@ def check_and_install_dependencies():
 if __name__ == "__main__":
     # 🔍 程序启动调试信息
     print("=" * 80)
-    print("🚀 VideoTrans 智能音色克隆系统启动")
+    print("🚀 Mimi定制版 智能音色克隆系统启动")
     print("=" * 80)
     print(f"🕐 启动时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     print(f"🖥️  Python版本: {sys.version}")

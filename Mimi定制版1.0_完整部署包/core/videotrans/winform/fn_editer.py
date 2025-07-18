@@ -1,9 +1,9 @@
-from videotrans.configure import config
+from mimi_custom.configure import config
 
 
 # 字幕编辑
 def openwin():
-    from videotrans.component import SubtitleEditer
+    from mimi_custom.component import SubtitleEditer
     try:
         winobj = config.child_forms.get('subtitle_editer')
         if winobj is not None:

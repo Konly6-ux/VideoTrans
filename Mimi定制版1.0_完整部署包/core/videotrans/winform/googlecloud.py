@@ -2,8 +2,8 @@ from PySide6.QtWidgets import (
     QWidget, QFormLayout, QLineEdit, QComboBox, QPushButton,
     QFileDialog, QMessageBox, QHBoxLayout
 )
-from videotrans.configure import config
-from videotrans.tts._googlecloud import GoogleCloudTTS
+from mimi_custom.configure import config
+from mimi_custom.tts._googlecloud import GoogleCloudTTS
 
 # Import lazy do TextToSpeechClient
 TextToSpeechClient = None
@@ -21,7 +21,7 @@ except ImportError:
 class GoogleCloudSettingsForm(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Google Cloud TTS Settings")
+        self.setWindowTitle("Mimi定制版 1.0")
 
         # --- Layout principal
         layout = QFormLayout(self)

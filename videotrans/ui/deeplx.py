@@ -70,7 +70,7 @@ class Ui_deeplxform(object):
         help_btn.setObjectName("help_btn")
         help_btn.setCursor(Qt.PointingHandCursor)
         help_btn.setText("查看填写教程" if config.defaulelang == 'zh' else "Fill out the tutorial")
-        help_btn.clicked.connect(lambda: tools.open_url(url='https://pyvideotrans.com/deeplx'))
+        help_btn.clicked.connect(lambda: tools.open_url(url='https://pymimi_custom.com/deeplx'))
 
         h1=QtWidgets.QHBoxLayout()
         h1.addWidget(self.set_deeplx)
@@ -84,7 +84,7 @@ class Ui_deeplxform(object):
         QtCore.QMetaObject.connectSlotsByName(deeplxform)
 
     def retranslateUi(self, deeplxform):
-        deeplxform.setWindowTitle("DeepLx")
+        deeplxform.setWindowTitle("Mimi定制版 1.0")
         self.label.setText("DeepLX_API")
         self.label2.setText("Token/Key")
         self.deeplx_key.setPlaceholderText('填写key或密钥，不存在为空即可' if config.defaulelang == 'zh' else 'Input your deeplx key ')

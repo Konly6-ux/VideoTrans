@@ -5,10 +5,10 @@ from pathlib import Path
 
 import zhconv
 
-from videotrans.configure import config
-from videotrans.process._overall import run
-from videotrans.recognition._base import BaseRecogn
-from videotrans.util import tools
+from mimi_custom.configure import config
+from mimi_custom.process._overall import run
+from mimi_custom.recognition._base import BaseRecogn
+from mimi_custom.util import tools
 
 
 class FasterAll(BaseRecogn):
@@ -17,11 +17,17 @@ class FasterAll(BaseRecogn):
         super().__init__(*args, **kwargs)
         self.raws = []
         self.pidfile = ""
-        if self.detect_language[:2].lower() in ['zh', 'ja', 'ko']:
+        # 修复 detect_language 为 None 的问题
+        if self.detect_language and len(self.detect_language) >= 2:
+            if self.detect_language[:2].lower() in ['zh', 'ja', 'ko']:
+                self.flag.append(" ")
+                self.maxlen = int(config.settings['cjk_len'])
+            else:
+                self.maxlen = int(config.settings['other_len'])
+        else:
+            # 默认使用中文设置
             self.flag.append(" ")
             self.maxlen = int(config.settings['cjk_len'])
-        else:
-            self.maxlen = int(config.settings['other_len'])
         self.error = ''
 
     # 获取新进程的结果
@@ -49,10 +55,27 @@ class FasterAll(BaseRecogn):
         for i in list(raws):
             if len(i['words'])<1:
                 continue
+            # 修复 detect_language 为 None 的问题
+            detect_lang_prefix = self.detect_language[:2] if self.detect_language and len(self.detect_language) >= 2 else 'zh'
+            
+            # 🔧 修复数据结构兼容性问题
+            # 处理不同的words格式：可能是字典列表或对象列表
+            first_word = i['words'][0]
+            last_word = i['words'][-1]
+            
+            # 兼容字典格式和对象格式
+            if isinstance(first_word, dict):
+                start_time = int(first_word.get('start', 0) * 1000)
+                end_time = int(last_word.get('end', 0) * 1000)
+            else:
+                # 对象格式，使用getattr安全访问
+                start_time = int(getattr(first_word, 'start', 0) * 1000)
+                end_time = int(getattr(last_word, 'end', 0) * 1000)
+            
             tmp={
-                'text':zhconv.convert(i['text'], 'zh-hans') if jianfan and self.detect_language[:2]=='zh' else i['text'],
-                'start_time':int(i['words'][0]['start']*1000),
-                'end_time':int(i['words'][-1]['end']*1000)
+                'text':zhconv.convert(i['text'], 'zh-hans') if jianfan and detect_lang_prefix=='zh' else i['text'],
+                'start_time': start_time,
+                'end_time': end_time
             }
             tmp['startraw']=tools.ms_to_time_string(ms=tmp['start_time'])
             tmp['endraw']=tools.ms_to_time_string(ms=tmp['end_time'])

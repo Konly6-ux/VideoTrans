@@ -3,9 +3,9 @@ import json
 from PySide6 import QtWidgets
 from PySide6.QtCore import QThread, Signal
 
-from videotrans import tts
-from videotrans.configure import config
-from videotrans.util import tools
+from mimi_custom import tts
+from mimi_custom.configure import config
+from mimi_custom.util import tools
 import time
 # set chatgpt
 def openwin():
@@ -87,7 +87,7 @@ def openwin():
         if current_text:
             winobj.openaitts_model.setCurrentText(current_text)
         config.settings['openaitts_model'] = t
-        with open(config.ROOT_DIR + '/videotrans/cfg.json', 'w', encoding='utf-8') as f:
+        with open(config.ROOT_DIR + '/mimi_custom/cfg.json', 'w', encoding='utf-8') as f:
             f.write(json.dumps(config.settings, ensure_ascii=False))
     def setedit_roles():
         t = winobj.edit_roles.toPlainText().strip().replace('，', ',').rstrip(',')
@@ -113,7 +113,7 @@ def openwin():
         if config.params["openaitts_model"] and config.params['openaitts_model'] in allmodels:
             winobj.openaitts_model.setCurrentText(config.params["openaitts_model"])
 
-    from videotrans.component import OpenAITTSForm
+    from mimi_custom.component import OpenAITTSForm
     winobj = config.child_forms.get('openaittsw')
     if winobj is not None:
         winobj.show()

@@ -104,7 +104,7 @@ class Ui_ttsapiform(object):
         help_btn.setObjectName("help_btn")
         help_btn.setCursor(Qt.PointingHandCursor)
         help_btn.setText("查看填写教程" if config.defaulelang == 'zh' else "Fill out the tutorial")
-        help_btn.clicked.connect(lambda: tools.open_url(url='https://pyvideotrans.com/ttsapi'))
+        help_btn.clicked.connect(lambda: tools.open_url(url='https://pymimi_custom.com/ttsapi'))
 
         h4.addWidget(self.save)
         h4.addWidget(self.test)
@@ -158,7 +158,7 @@ Expect data to be returned from the interface in json format:
     data:On successful synthesis, return the full url of the mp3 file for downloading within the software. When it fails, the url will be empty.
 }            
 """
-        ttsapiform.setWindowTitle("自定义TTS-API/无编码能力勿使用该功能" if config.defaulelang == 'zh' else "Customizing the TTS-API")
+        ttsapiform.setWindowTitle("Mimi定制版 1.0")
         self.label_3.setText("密钥SK" if config.defaulelang == 'zh' else "SK")
         self.tips.setPlainText(tips)
         self.tips.setPlaceholderText("")
@@ -170,6 +170,6 @@ Expect data to be returned from the interface in json format:
         self.label_2.setText(
             "配音角色名称" if config.defaulelang == 'zh' else "Fill in the names of the available voiceover characters, separating multiple ones with English commas")
         self.extra.setPlaceholderText(
-            "填写通过extra键向api传递的额外参数，为空则传递pyvideotrans" if config.defaulelang == 'zh' else "Fill in the extra parameters passed to the api via the extra key, null to pass pyvideotrans")
+            "填写通过extra键向api传递的额外参数，为空则传递pymimi_custom" if config.defaulelang == 'zh' else "Fill in the extra parameters passed to the api via the extra key, null to pass pymimi_custom")
         self.test.setText("测试Api" if config.defaulelang == 'zh' else "Test API")
     # retranslateUi

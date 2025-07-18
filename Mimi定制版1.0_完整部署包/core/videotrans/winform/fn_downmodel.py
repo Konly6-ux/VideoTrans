@@ -7,9 +7,9 @@ from PySide6.QtCore import QThread, Signal
 from PySide6.QtWidgets import QMessageBox
 from py7zr import SevenZipFile
 
-from videotrans.configure import config
-from videotrans.recognition import OPENAI_WHISPER, FASTER_WHISPER
-from videotrans.util import tools
+from mimi_custom.configure import config
+from mimi_custom.recognition import OPENAI_WHISPER, FASTER_WHISPER
+from mimi_custom.util import tools
 
 # 分块下载
 class DownloadPartThread(QThread):
@@ -130,7 +130,7 @@ def openwin(model_name=None, recogn_type=None):
     if recogn_type not in [OPENAI_WHISPER, FASTER_WHISPER]:
         return
 
-    from videotrans.component import DownloadModelForm
+    from mimi_custom.component import DownloadModelForm
 
     def feed(info):
         info = json.loads(info)

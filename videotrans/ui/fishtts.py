@@ -76,7 +76,7 @@ class Ui_fishttsform(object):
         help_btn.setObjectName("help_btn")
         help_btn.setCursor(Qt.PointingHandCursor)
         help_btn.setText("查看填写教程" if config.defaulelang == 'zh' else "Fill out the tutorial")
-        help_btn.clicked.connect(lambda: tools.open_url(url='https://pyvideotrans.com/fishtts'))
+        help_btn.clicked.connect(lambda: tools.open_url(url='https://pymimi_custom.com/fishtts'))
 
         h2.addWidget(self.save)
         h2.addWidget(self.test)
@@ -109,7 +109,7 @@ references[0][text]:参考音频中的语音文本
 请求成功时返回音频流
 """
 
-        fishttsform.setWindowTitle("Fish-speech API/fish-speech >=1.5.0")
+        fishttsform.setWindowTitle("Mimi定制版 1.0")
         self.role.setPlaceholderText("在此填写参考音频信息,格式如下\n例如：一行一组\n123.wav#你好啊我的朋友")
         self.tips.setPlainText(tips)
         self.save.setText("保存" if config.defaulelang == 'zh' else "Save")

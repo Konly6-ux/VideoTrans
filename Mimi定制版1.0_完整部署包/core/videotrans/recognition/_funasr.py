@@ -7,9 +7,9 @@ from typing import Union, List, Dict
 
 from pydub import AudioSegment
 
-from videotrans.configure import config
-from videotrans.util import tools
-from videotrans.recognition._base import BaseRecogn
+from mimi_custom.configure import config
+from mimi_custom.util import tools
+from mimi_custom.recognition._base import BaseRecogn
 from funasr import AutoModel
 
 

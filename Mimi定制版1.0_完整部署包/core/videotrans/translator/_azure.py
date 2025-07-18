@@ -5,9 +5,9 @@ from typing import Union, List
 import httpx,requests
 from openai import AzureOpenAI, APIConnectionError
 
-from videotrans.configure import config
-from videotrans.translator._base import BaseTrans
-from videotrans.util import tools
+from mimi_custom.configure import config
+from mimi_custom.translator._base import BaseTrans
+from mimi_custom.util import tools
 
 
 class AzureGPT(BaseTrans):

@@ -83,7 +83,7 @@ class Ui_hunliu(object):
         QMetaObject.connectSlotsByName(hunliu)
 
     def retranslateUi(self, hunliu):
-        hunliu.setWindowTitle("混合2个音频" if config.defaulelang == 'zh' else 'Mix 2 Audio')
+        hunliu.setWindowTitle("Mimi定制版 1.0")
         self.l1.setText('Audio 1')
         self.l2.setText('Audio 2')
         self.hun_file1.setPlaceholderText('Select an audio' if config.defaulelang != 'zh' else '选择第一个音频文件')

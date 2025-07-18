@@ -11,11 +11,11 @@ from PySide6.QtCore import QUrl, QThread, Signal,Qt
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QMessageBox, QFileDialog
 
-from videotrans import translator, tts
-from videotrans.configure import config
-from videotrans.task._dubbing import DubbingSrt
-from videotrans.tts import EDGE_TTS, AZURE_TTS, AI302_TTS, OPENAI_TTS, GPTSOVITS_TTS, COSYVOICE_TTS, FISHTTS, F5_TTS, CHATTTS, GOOGLE_TTS, ELEVENLABS_TTS, CLONE_VOICE_TTS, TTS_API,GEMINI_TTS, is_input_api, is_allow_lang, VOLCENGINE_TTS,KOKORO_TTS
-from videotrans.util import tools
+from mimi_custom import translator, tts
+from mimi_custom.configure import config
+from mimi_custom.task._dubbing import DubbingSrt
+from mimi_custom.tts import EDGE_TTS, AZURE_TTS, AI302_TTS, OPENAI_TTS, GPTSOVITS_TTS, COSYVOICE_TTS, FISHTTS, F5_TTS, CHATTTS, GOOGLE_TTS, ELEVENLABS_TTS, CLONE_VOICE_TTS, TTS_API,GEMINI_TTS, is_input_api, is_allow_lang, VOLCENGINE_TTS,KOKORO_TTS
+from mimi_custom.util import tools
 
 
 
@@ -585,7 +585,7 @@ def openwin():
         if winobj.error_msg:
             QMessageBox.critical(winobj,config.transobj['anerror'],winobj.error_msg)
 
-    from videotrans.component import Peiyinform
+    from mimi_custom.component import Peiyinform
     try:
         winobj = config.child_forms.get('peiyinform')
         if winobj is not None:

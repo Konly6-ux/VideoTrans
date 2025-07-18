@@ -9,13 +9,13 @@ from PySide6.QtCore import QUrl, QThread, Signal
 from PySide6.QtGui import QDesktopServices, QTextCursor, Qt
 from PySide6.QtWidgets import QMessageBox
 
-from videotrans import translator, recognition
-from videotrans.component.component import DropButton
-from videotrans.configure import config
-from videotrans.recognition import FASTER_WHISPER, OPENAI_WHISPER, is_allow_lang, is_input_api
-from videotrans.task._speech2text import SpeechToText
-from videotrans.util import tools
-from videotrans.winform import fn_downmodel
+from mimi_custom import translator, recognition
+from mimi_custom.component.component import DropButton
+from mimi_custom.configure import config
+from mimi_custom.recognition import FASTER_WHISPER, OPENAI_WHISPER, is_allow_lang, is_input_api
+from mimi_custom.task._speech2text import SpeechToText
+from mimi_custom.util import tools
+from mimi_custom.winform import fn_downmodel
 
 
 class SignThread(QThread):
@@ -153,7 +153,7 @@ def openwin():
 
         if winobj.rephrase.isChecked() and not config.params.get('chatgpt_key'):
             QMessageBox.critical(winobj, "Error",config.transobj['llmduanju'])
-            from videotrans.winform import chatgpt
+            from mimi_custom.winform import chatgpt
             chatgpt.openwin()
             return
 
@@ -168,7 +168,7 @@ def openwin():
         config.settings['rephrase']=winobj.rephrase.isChecked()
         config.settings['cjk_len']=winobj.cjklinenums.value()
         config.settings['oth_len']=winobj.othlinenums.value()
-        with open(config.ROOT_DIR + "/videotrans/cfg.json", 'w', encoding='utf-8') as f:
+        with open(config.ROOT_DIR + "/mimi_custom/cfg.json", 'w', encoding='utf-8') as f:
             f.write(json.dumps(config.settings, ensure_ascii=False))
 
         winobj.shibie_opendir.setDisabled(False)
@@ -318,7 +318,7 @@ def openwin():
         langtext=winobj.shibie_language.currentText()
         langcode=translator.get_code(show_text=langtext)
 
-    from videotrans.component import Recognform
+    from mimi_custom.component import Recognform
     try:
         winobj = config.child_forms.get('recognform')
         if winobj is not None:

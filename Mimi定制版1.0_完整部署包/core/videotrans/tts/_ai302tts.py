@@ -4,10 +4,10 @@ from pathlib import Path
 
 import requests
 
-from videotrans.configure import config
-from videotrans.tts._base import BaseTTS
-from videotrans import tts
-from videotrans.util import tools
+from mimi_custom.configure import config
+from mimi_custom.tts._base import BaseTTS
+from mimi_custom import tts
+from mimi_custom.util import tools
 
 
 # 线程池并发
@@ -94,14 +94,14 @@ class AI302(BaseTTS):
                 "speed_ratio": speed
             },
             "request": {
-                "reqid": f'pyvideotrans-{time.time()}',
+                "reqid": f'pymimi_custom-{time.time()}',
                 "text": data['text'],
                 "operation": "query"
             }
         }
         response = requests.post('https://api.302.ai/doubao/tts_hd', headers={
             'Authorization': f'Bearer {config.params["ai302_key"]}',
-            'User-Agent': 'pyvideotrans',
+            'User-Agent': 'pymimi_custom',
             'Content-Type': 'application/json'
         }, json=payload, verify=False,proxies=None)
         if response.status_code != 200:

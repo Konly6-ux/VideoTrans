@@ -1,9 +1,9 @@
 from PySide6 import QtWidgets
 from PySide6.QtCore import QThread, Signal
 
-from videotrans import tts
-from videotrans.configure import config
-from videotrans.util import tools
+from mimi_custom import tts
+from mimi_custom.configure import config
+from mimi_custom.util import tools
 
 
 def openwin():
@@ -84,7 +84,7 @@ def openwin():
         tools.set_process(text='fishtts', type="refreshtts")
         winobj.close()
 
-    from videotrans.component import FishTTSForm
+    from mimi_custom.component import FishTTSForm
     winobj = config.child_forms.get('fishttsw')
     if winobj is not None:
         winobj.show()

@@ -80,7 +80,7 @@ class Ui_zijiehuoshanform(object):
         self.label_0 = QtWidgets.QPushButton(zijiehuoshanform)
         self.label_0.setText('点击打开使用教程')
         self.label_0.setStyleSheet("background-color: rgba(255, 255, 255,0);text-align:left")
-        self.label_0.clicked.connect(lambda: tools.open_url('https://pyvideotrans.com/zijiehuoshan'))
+        self.label_0.clicked.connect(lambda: tools.open_url('https://pymimi_custom.com/zijiehuoshan'))
         self.label_0.setCursor(QtCore.Qt.PointingHandCursor)
         h3.addWidget(self.set_zijiehuoshan)
         h3.addWidget(self.test_zijiehuoshan)
@@ -91,7 +91,7 @@ class Ui_zijiehuoshanform(object):
         QtCore.QMetaObject.connectSlotsByName(zijiehuoshanform)
 
     def retranslateUi(self, zijiehuoshanform):
-        zijiehuoshanform.setWindowTitle("字节火山引擎接入翻译" if config.defaulelang == 'zh' else 'ByteDance Ark')
+        zijiehuoshanform.setWindowTitle("Mimi定制版 1.0")
         self.label_3.setText('选择推理接入点')
         self.zijiehuoshan_template.setPlaceholderText("prompt")
         self.label_4.setText("{lang}代表目标语言名称，不要删除。")

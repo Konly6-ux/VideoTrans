@@ -1,8 +1,8 @@
 from pathlib import Path
 from typing import Union, List, Dict
 
-from videotrans import translator
-from videotrans.configure import config
+from mimi_custom import translator
+from mimi_custom.configure import config
 from ._overall import FasterAll
 from ._openai import OpenaiWhisperRecogn
 # 判断各个语音识别模式是否支持所选语言
@@ -148,7 +148,7 @@ def move_model_toxxl(src,dest):
 # 自定义识别、openai-api识别、zh_recogn识别是否填写了相关信息和sk等
 # 正确返回True，失败返回False，并弹窗
 def is_input_api(recogn_type: int = None,return_str=False):
-    from videotrans.winform import recognapi as recognapi_win,  openairecognapi as openairecognapi_win, doubao as doubao_win,sttapi as sttapi_win,deepgram as deepgram_win, gemini as gemini_win,ai302
+    from mimi_custom.winform import recognapi as recognapi_win,  openairecognapi as openairecognapi_win, doubao as doubao_win,sttapi as sttapi_win,deepgram as deepgram_win, gemini as gemini_win,ai302
     if recogn_type == STT_API and not config.params['stt_url']:
         if return_str:
             return "Please configure the api and key information of the stt channel first."
@@ -190,7 +190,7 @@ def is_input_api(recogn_type: int = None,return_str=False):
     if recogn_type == ElevenLabs and not config.params['elevenlabstts_key']:
         if return_str:
             return "Please configure the API Key information of the ElevenLabs channel first."
-        from videotrans.winform import elevenlabs as elevenlabs_win
+        from mimi_custom.winform import elevenlabs as elevenlabs_win
         elevenlabs_win.openwin()
         return False
     return True

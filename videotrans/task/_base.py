@@ -113,10 +113,27 @@ class BaseTask(BaseCon):
         if len(source_srt_list)==1 or len(target_srt_list)==1:
             target_srt_list[0]['line']=1
             return target_srt_list[:1]
+        
+        # 🔧 修复：确保按时间顺序排序
+        def sort_by_time(srt_list):
+            """按开始时间排序字幕列表"""
+            try:
+                return sorted(srt_list, key=lambda x: x.get('start_time', 0))
+            except:
+                return srt_list
+        
+        # 对源字幕和目标字幕都进行时间排序
+        source_srt_list = sort_by_time(source_srt_list)
+        target_srt_list = sort_by_time(target_srt_list)
+        
         source_len=len(source_srt_list)
         target_len=len(target_srt_list)
-        config.logger.info(f'{source_srt_list=}')
-        config.logger.info(f'{target_srt_list=}')
+        config.logger.info(f'排序后源字幕: {source_srt_list}')
+        config.logger.info(f'排序后目标字幕: {target_srt_list}')
+        
+        # 创建新的结果列表，保持时间顺序
+        result_list = []
+        
         for i,it in enumerate(source_srt_list):
             tmp=copy.deepcopy(it)
             if i>target_len-1:
@@ -143,12 +160,11 @@ class BaseTask(BaseCon):
                 print(f'#6 {i=}')
                 # 其他情况清空目标字幕文字
                 tmp['text']='  '
-            if i > len(target_srt_list)-1:
-                target_srt_list.append(tmp)
-            else:
-                target_srt_list[i]=tmp
-        config.logger.info(f'chulihou,{target_srt_list=}')
-        return target_srt_list
+            
+            result_list.append(tmp)
+        
+        config.logger.info(f'修复后字幕: {result_list}')
+        return result_list
 
     # 完整流程判断是否需退出，子功能需重写
     def _exit(self):

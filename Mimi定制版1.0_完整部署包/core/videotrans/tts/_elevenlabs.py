@@ -8,9 +8,9 @@ import httpx
 from elevenlabs import ElevenLabs,VoiceSettings
 
 
-from videotrans.configure import config
-from videotrans.tts._base import BaseTTS
-from videotrans.util import tools
+from mimi_custom.configure import config
+from mimi_custom.tts._base import BaseTTS
+from mimi_custom.util import tools
 
 
 # 单个线程执行，防止远端限制

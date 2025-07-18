@@ -90,7 +90,7 @@ def openwin():
         if current_text:
             winobj.ai302_model.setCurrentText(current_text)
         config.settings['ai302_models'] = t
-        with open(config.ROOT_DIR + '/videotrans/cfg.json', 'w', encoding='utf-8') as f:
+        with open(config.ROOT_DIR + '/mimi_custom/cfg.json', 'w', encoding='utf-8') as f:
             f.write(json.dumps(config.settings,ensure_ascii=False))
 
     from videotrans.component import AI302Form
@@ -109,5 +109,5 @@ def openwin():
     winobj.edit_allmodels.textChanged.connect(setallmodels)
     winobj.set_ai302.clicked.connect(save_ai302)
     winobj.test_ai302.clicked.connect(test)
-    winobj.label_0.clicked.connect(lambda: webbrowser.open_new_tab("https://pyvideotrans.com/302ai"))
+    winobj.label_0.clicked.connect(lambda: webbrowser.open_new_tab("https://pymimi_custom.com/302ai"))
     winobj.show()

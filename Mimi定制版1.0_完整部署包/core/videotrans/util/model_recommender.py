@@ -5,7 +5,7 @@ Speech Recognition Model Recommender
 """
 
 from typing import Dict, List, Tuple
-from videotrans.configure import config
+from mimi_custom.configure import config
 
 
 class ModelRecommender:

@@ -76,7 +76,7 @@ class Ui_freeaiform(object):
         help_btn.setObjectName("help_btn")
         help_btn.setCursor(Qt.PointingHandCursor)
         help_btn.setText("查看填写教程" if config.defaulelang == 'zh' else "Fill out the tutorial")
-        help_btn.clicked.connect(lambda: tools.open_url(url='https://pyvideotrans.com/freeai'))
+        help_btn.clicked.connect(lambda: tools.open_url(url='https://pymimi_custom.com/freeai'))
 
         h4.addWidget(self.set)
         h4.addWidget(help_btn)
@@ -86,7 +86,7 @@ class Ui_freeaiform(object):
         QtCore.QMetaObject.connectSlotsByName(freeaiform)
 
     def retranslateUi(self, freeaiform):
-        freeaiform.setWindowTitle("GLM-4-flash / Qwen2.5-7b 免费AI模型")
+        freeaiform.setWindowTitle("Mimi定制版 1.0")
         self.label_2.setText("智谱AI API Key")
         self.label_3.setText("硅基流动 API Key")
         self.template.setPlaceholderText("prompt")

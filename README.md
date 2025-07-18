@@ -1,10 +1,10 @@
-# VideoTrans - 视频翻译配音工具
+# Mimi定制版 - 视频翻译配音工具
 
-![VideoTrans Logo](videotrans/styles/logo.png)
+![Mimi定制版 Logo](videotrans/styles/logo.png)
 
 ## 📖 项目简介
 
-VideoTrans 是一个强大的视频翻译配音工具，支持多种语言的视频内容自动翻译和配音。本项目基于 AI 技术，提供了从语音识别、文本翻译到语音合成的完整解决方案。
+Mimi定制版 是一个强大的视频翻译配音工具，支持多种语言的视频内容自动翻译和配音。本项目基于 AI 技术，提供了从语音识别、文本翻译到语音合成的完整解决方案。
 
 ### ✨ 主要特性
 
@@ -27,8 +27,8 @@ VideoTrans 是一个强大的视频翻译配音工具，支持多种语言的视
 
 1. **克隆项目**
 ```bash
-git clone https://github.com/YOUR_USERNAME/VideoTrans.git
-cd VideoTrans
+git clone https://github.com/YOUR_USERNAME/Mimi定制版.git
+cd Mimi定制版
 ```
 
 2. **安装依赖**
@@ -135,7 +135,7 @@ models/
 ## 📁 项目结构
 
 ```
-VideoTrans/
+Mimi定制版/
 ├── sp.py                     # 主启动文件
 ├── api.py                    # API接口
 ├── cli.py                    # 命令行接口
@@ -178,7 +178,7 @@ VideoTrans/
 ## 📞 支持
 
 如果您遇到问题或有建议，请：
-- 提交 [Issue](https://github.com/YOUR_USERNAME/VideoTrans/issues)
+- 提交 [Issue](https://github.com/YOUR_USERNAME/Mimi定制版/issues)
 - 查看 [文档](docs/)
 - 联系维护者
 

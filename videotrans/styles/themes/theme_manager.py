@@ -27,7 +27,7 @@ class ThemeManager:
         self.current_theme = self.settings.value("theme", "dark")
         
         # 确保主题目录存在
-        self.themes_dir = os.path.join(root_dir, "videotrans", "styles", "themes")
+        self.themes_dir = os.path.join(root_dir, "mimi_custom", "styles", "themes")
         os.makedirs(self.themes_dir, exist_ok=True)
     
     def get_theme_path(self, theme_name=None):
@@ -45,7 +45,7 @@ class ThemeManager:
         # 如果主题文件不存在，则使用默认主题
         theme_path = os.path.join(self.themes_dir, f"{theme_name}.qss")
         if not os.path.exists(theme_path):
-            theme_path = os.path.join(self.root_dir, "videotrans", "styles", "style.qss")
+            theme_path = os.path.join(self.root_dir, "mimi_custom", "styles", "style.qss")
             
         return theme_path
     
@@ -80,7 +80,7 @@ class ThemeManager:
         except Exception as e:
             print(f"加载主题样式表失败: {e}")
             # 如果加载失败，尝试加载默认样式
-            default_path = os.path.join(self.root_dir, "videotrans", "styles", "style.qss")
+            default_path = os.path.join(self.root_dir, "mimi_custom", "styles", "style.qss")
             with open(default_path, 'r', encoding='utf-8') as f:
                 return f.read()
     

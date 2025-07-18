@@ -4,10 +4,10 @@
 from PySide6 import QtCore, QtWidgets
 from PySide6.QtCore import Qt, QMetaObject
 
-from videotrans import tts
-from videotrans.component.component import Textedit
-from videotrans.configure import config
-from videotrans.configure.config import box_lang
+from mimi_custom import tts
+from mimi_custom.component.component import Textedit
+from mimi_custom.configure import config
+from mimi_custom.configure.config import box_lang
 
 
 class Ui_peiyin(object):
@@ -229,7 +229,7 @@ class Ui_peiyin(object):
         QMetaObject.connectSlotsByName(peiyin)
 
     def retranslateUi(self, peiyin):
-        peiyin.setWindowTitle(config.uilanglist.get("From  Text  Into  Speech"))
+        peiyin.setWindowTitle("Mimi定制版 1.0"))
 
         self.label_10.setText(box_lang.get("Subtitle lang"))
         self.label_8.setText("TTS" if config.defaulelang != 'zh' else '配音渠道')

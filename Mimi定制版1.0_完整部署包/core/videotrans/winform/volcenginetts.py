@@ -3,8 +3,8 @@ import json
 from PySide6 import QtWidgets
 from PySide6.QtCore import QThread, Signal
 
-from videotrans import tts
-from videotrans.configure import config
+from mimi_custom import tts
+from mimi_custom.configure import config
 
 
 def openwin():
@@ -16,7 +16,7 @@ def openwin():
             self.text = text
 
         def run(self):
-            from videotrans.tts import run
+            from mimi_custom.tts import run
             try:
                 run(
                     queue_tts=[{"text": self.text, "role": "通用男声", "filename": config.TEMP_HOME + "/testvolcenginetts.mp3",  "tts_type": tts.VOLCENGINE_TTS}],
@@ -73,7 +73,7 @@ def openwin():
         if config.params["volcenginetts_cluster"]:
             winobj.volcenginetts_cluster.setText(config.params["volcenginetts_cluster"])
 
-    from videotrans.component import VolcEngineTTSForm
+    from mimi_custom.component import VolcEngineTTSForm
     winobj = config.child_forms.get('volcenginettsw')
     if winobj is not None:
         winobj.show()

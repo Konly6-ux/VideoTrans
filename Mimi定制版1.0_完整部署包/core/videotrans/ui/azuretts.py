@@ -4,8 +4,8 @@
 from PySide6 import QtCore, QtWidgets
 from PySide6.QtCore import Qt
 
-from videotrans.configure import config
-from videotrans.util import tools
+from mimi_custom.configure import config
+from mimi_custom.util import tools
 
 
 class Ui_azurettsform(object):
@@ -161,7 +161,7 @@ class Ui_azurettsform(object):
         help_btn.setObjectName("help_btn")
         help_btn.setCursor(Qt.PointingHandCursor)
         help_btn.setText("查看填写教程" if config.defaulelang == 'zh' else "Fill out the tutorial")
-        help_btn.clicked.connect(lambda: tools.open_url(url='https://pyvideotrans.com/azuretts'))
+        help_btn.clicked.connect(lambda: tools.open_url(url='https://pymimi_custom.com/azuretts'))
 
         hv = QtWidgets.QHBoxLayout()
         hv.addWidget(self.save)
@@ -176,7 +176,7 @@ class Ui_azurettsform(object):
         QtCore.QMetaObject.connectSlotsByName(azurettsform)
 
     def retranslateUi(self, azurettsform):
-        azurettsform.setWindowTitle("AzureTTS")
+        azurettsform.setWindowTitle("Mimi定制版 1.0")
         self.label.setText("自定义区域URL" if config.defaulelang == 'zh' else "Your SPEECH REGION")
         self.label22.setText("授权key" if config.defaulelang == 'zh' else "SPEECH_KEY")
         self.label222.setText("选择区域" if config.defaulelang == 'zh' else "REGION")

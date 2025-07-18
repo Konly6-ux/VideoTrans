@@ -8,9 +8,9 @@ from PySide6.QtCore import QThread, Signal, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QMessageBox, QFileDialog
 
-from videotrans.configure import config
+from mimi_custom.configure import config
 # 使用内置的 open 函数
-from videotrans.util import tools
+from mimi_custom.util import tools
 
 
 # 水印
@@ -172,7 +172,7 @@ def openwin():
     def opendir():
         QDesktopServices.openUrl(QUrl.fromLocalFile(RESULT_DIR))
 
-    from videotrans.component import Videoandaudioform
+    from mimi_custom.component import Videoandaudioform
     try:
         winobj = config.child_forms.get('vandaform')
         if winobj is not None:

@@ -3,7 +3,7 @@ from typing import Union, List
 
 
 
-from videotrans.configure import config
+from mimi_custom.configure import config
 
 
 
@@ -689,83 +689,83 @@ def run(*, translate_type=None,
     }
 
     if translate_type == GOOGLE_INDEX:
-        from videotrans.translator._google import Google
+        from mimi_custom.translator._google import Google
         return Google(**kwargs).run()
     if translate_type == MyMemoryAPI_INDEX:
-        from videotrans.translator._mymemory import MyMemory
+        from mimi_custom.translator._mymemory import MyMemory
         config.settings['trans_thread']=min(10,int(config.settings.get('trans_thread',5)))
         return MyMemory(**kwargs).run()
     if translate_type == FREEGOOGLE_INDEX:
-        from videotrans.translator._freegoogle import FreeGoogle
+        from mimi_custom.translator._freegoogle import FreeGoogle
         return FreeGoogle(**kwargs).run()
 
     if translate_type == MICROSOFT_INDEX:
-        from videotrans.translator._microsoft import Microsoft
+        from mimi_custom.translator._microsoft import Microsoft
         return Microsoft(**kwargs).run()
 
     if translate_type == TENCENT_INDEX:
-        from videotrans.translator._tencent import Tencent
+        from mimi_custom.translator._tencent import Tencent
         return Tencent(**kwargs).run()
 
     if translate_type == BAIDU_INDEX:
-        from videotrans.translator._baidu import Baidu
+        from mimi_custom.translator._baidu import Baidu
         return Baidu(**kwargs).run()
 
     if translate_type == OTT_INDEX:
-        from videotrans.translator._ott import OTT
+        from mimi_custom.translator._ott import OTT
         return OTT(**kwargs).run()
 
     if translate_type == TRANSAPI_INDEX:
-        from videotrans.translator._transapi import TransAPI
+        from mimi_custom.translator._transapi import TransAPI
         return TransAPI(**kwargs).run()
 
     if translate_type == DEEPL_INDEX:
-        from videotrans.translator._deepl import DeepL
+        from mimi_custom.translator._deepl import DeepL
         return DeepL(**kwargs).run()
 
     if translate_type == DEEPLX_INDEX:
-        from videotrans.translator._deeplx import DeepLX
+        from mimi_custom.translator._deeplx import DeepLX
         return DeepLX(**kwargs).run()
 
     if translate_type == AI302_INDEX:
-        from videotrans.translator._ai302 import AI302
+        from mimi_custom.translator._ai302 import AI302
         return AI302(**kwargs).run()
 
     if translate_type == LOCALLLM_INDEX:
-        from videotrans.translator._localllm import LocalLLM
+        from mimi_custom.translator._localllm import LocalLLM
         return LocalLLM(**kwargs).run()
 
     if translate_type == ZIJIE_INDEX:
-        from videotrans.translator._huoshan import HuoShan
+        from mimi_custom.translator._huoshan import HuoShan
         return HuoShan(**kwargs).run()
 
     if translate_type == CHATGPT_INDEX:
-        from videotrans.translator._chatgpt import ChatGPT
+        from mimi_custom.translator._chatgpt import ChatGPT
         return ChatGPT(**kwargs).run()
     if translate_type == GLM4FLASH_INDEX:
-        from videotrans.translator._freeai import FreeAIGLM
+        from mimi_custom.translator._freeai import FreeAIGLM
         return FreeAIGLM(**kwargs).run()
 
     if translate_type == QWEN257B_INDEX:
-        from videotrans.translator._freeai import FreeAIQWEN
+        from mimi_custom.translator._freeai import FreeAIQWEN
         return FreeAIQWEN(**kwargs).run()
 
 
     if translate_type == AZUREGPT_INDEX:
-        from videotrans.translator._azure import AzureGPT
+        from mimi_custom.translator._azure import AzureGPT
         return AzureGPT(**kwargs).run()
 
     if translate_type == GEMINI_INDEX:
-        from videotrans.translator._gemini import Gemini
+        from mimi_custom.translator._gemini import Gemini
         return Gemini(**kwargs).run()
     if translate_type == CLAUDE_INDEX:
-        from videotrans.translator._claude import Claude
+        from mimi_custom.translator._claude import Claude
         return Claude(**kwargs).run()
     if translate_type == LIBRE_INDEX:
-        from videotrans.translator._libre import Libre
+        from mimi_custom.translator._libre import Libre
         return Libre(**kwargs).run()
     if translate_type == ALI_INDEX:
-        from videotrans.translator._ali import Ali
+        from mimi_custom.translator._ali import Ali
         return Ali(**kwargs).run()
 
     raise Exception('No translation channel')

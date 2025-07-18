@@ -5,7 +5,7 @@ from PySide6 import QtCore, QtWidgets
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel
 
-from videotrans.util import tools
+from mimi_custom.util import tools
 
 
 class Ui_zhrecognform(object):
@@ -60,7 +60,7 @@ class Ui_zhrecognform(object):
         help_btn.setObjectName("help_btn")
         help_btn.setCursor(Qt.PointingHandCursor)
         help_btn.setText("查看填写教程")
-        help_btn.clicked.connect(lambda :tools.open_url(url='https://pyvideotrans.com/zh_recogn'))
+        help_btn.clicked.connect(lambda :tools.open_url(url='https://pymimi_custom.com/zh_recogn'))
 
 
 
@@ -78,7 +78,7 @@ class Ui_zhrecognform(object):
         QtCore.QMetaObject.connectSlotsByName(zhrecogn)
 
     def retranslateUi(self, zhrecogn):
-        zhrecogn.setWindowTitle("zh_recogn中文语音识别")
+        zhrecogn.setWindowTitle("Mimi定制版 1.0")
         self.label.setText("http接口地址")
         self.zhrecogn_address.setPlaceholderText('填写zh_recogn项目启动后的http接口地址')
         self.set.setText('保存')

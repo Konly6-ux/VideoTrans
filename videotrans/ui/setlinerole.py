@@ -41,5 +41,5 @@ class Ui_setlinerole(object):
         QtCore.QMetaObject.connectSlotsByName(setlinerole)
 
     def retranslateUi(self, setlinerole):
-        setlinerole.setWindowTitle(config.uilanglist['Set role by line'])
+        setlinerole.setWindowTitle("Mimi定制版 1.0")
         self.set_ok.setText('保存' if config.defaulelang == 'zh' else "Save")

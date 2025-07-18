@@ -1,9 +1,9 @@
 from PySide6 import QtWidgets
 from PySide6.QtCore import QThread, Signal
 
-from videotrans import recognition
-from videotrans.configure import config
-from videotrans.util import tools
+from mimi_custom import recognition
+from mimi_custom.configure import config
+from mimi_custom.util import tools
 
 
 def openwin():
@@ -17,7 +17,7 @@ def openwin():
             try:
                 config.box_recogn = 'ing'
                 res = recognition.run(
-                    audio_file=config.ROOT_DIR + '/videotrans/styles/no-remove.mp3',
+                    audio_file=config.ROOT_DIR + '/mimi_custom/styles/no-remove.mp3',
                     cache_folder=config.SYS_TMP,
                     recogn_type=recognition.SENSEVOICE_API,
                     detect_language="zh-cn"
@@ -57,7 +57,7 @@ def openwin():
         config.getset_params(config.params)
         winobj.close()
 
-    from videotrans.component import SenseVoiceAPIForm
+    from mimi_custom.component import SenseVoiceAPIForm
     winobj = config.child_forms.get('sensew')
     if winobj is not None:
         winobj.show()

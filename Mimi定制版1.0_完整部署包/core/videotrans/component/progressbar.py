@@ -4,7 +4,7 @@ from PySide6.QtCore import QUrl, Qt
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QLabel, QProgressBar, QHBoxLayout, QMessageBox
 
-from videotrans.configure import config
+from mimi_custom.configure import config
 
 
 class ClickableProgressBar(QLabel):

@@ -3,8 +3,8 @@ from PySide6.QtGui import QIcon, Qt
 from PySide6.QtWidgets import (
     QDialog, QLabel, QLineEdit, QVBoxLayout, QHBoxLayout, QPushButton
 )
-from videotrans.configure import config
-from videotrans.util import tools
+from mimi_custom.configure import config
+from mimi_custom.util import tools
 
 
 class SetThreadTransDubb(QDialog):
@@ -19,7 +19,7 @@ class SetThreadTransDubb(QDialog):
 
         
 
-        self.setWindowIcon(QIcon(f"{config.ROOT_DIR}/videotrans/styles/icon.ico"))
+        self.setWindowIcon(QIcon(f"{config.ROOT_DIR}/mimi_custom/styles/icon.ico"))
         
         # 布局
         layout = QVBoxLayout()
@@ -92,7 +92,7 @@ class SetThreadTransDubb(QDialog):
             help_btn.setObjectName("help_btn")
             help_btn.setCursor(Qt.PointingHandCursor)
             help_btn.setText("查看如何选择翻译渠道教程" if config.defaulelang == 'zh' else "Help document")
-            help_btn.clicked.connect(lambda: tools.open_url(url='https://pyvideotrans.com/selecttranslate'))
+            help_btn.clicked.connect(lambda: tools.open_url(url='https://pymimi_custom.com/selecttranslate'))
             layout.addWidget(help_btn)
 
         self.setLayout(layout)

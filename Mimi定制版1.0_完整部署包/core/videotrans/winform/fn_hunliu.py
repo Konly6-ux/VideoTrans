@@ -7,8 +7,8 @@ from PySide6.QtCore import QThread, Signal, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QMessageBox, QFileDialog
 
-from videotrans.configure import config
-from videotrans.util import tools
+from mimi_custom.configure import config
+from mimi_custom.util import tools
 
 
 def openwin():
@@ -96,7 +96,7 @@ def openwin():
     def opendir():
         QDesktopServices.openUrl(QUrl.fromLocalFile(RESULT_DIR))
 
-    from videotrans.component import HunliuForm
+    from mimi_custom.component import HunliuForm
     try:
         winobj = config.child_forms.get('hunliuform')
         if winobj is not None:

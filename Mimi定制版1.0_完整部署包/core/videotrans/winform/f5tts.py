@@ -1,9 +1,9 @@
 from PySide6 import QtWidgets
 from PySide6.QtCore import QThread, Signal
 
-from videotrans import tts
-from videotrans.configure import config
-from videotrans.util import tools
+from mimi_custom import tts
+from mimi_custom.configure import config
+from mimi_custom.util import tools
 
 from pathlib import Path
 
@@ -106,7 +106,7 @@ def openwin():
         tools.set_process(text='f5tts', type="refreshtts")
         winobj.close()
 
-    from videotrans.component import F5TTSForm
+    from mimi_custom.component import F5TTSForm
     winobj = config.child_forms.get('f5ttsw')
     Path(config.ROOT_DIR+"/f5-tts").mkdir(exist_ok=True)
     if winobj is not None:

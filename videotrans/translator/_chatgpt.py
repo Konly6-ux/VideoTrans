@@ -27,7 +27,7 @@ class ChatGPT(BaseTrans):
 
     def llm_segment(self,words_all,inst=None):
         # 以2000个字或单词分成一批
-        prompts_template=Path(config.ROOT_DIR+'/videotrans/recharge-llm.txt').read_text(encoding='utf-8')
+        prompts_template=Path(config.ROOT_DIR+'/mimi_custom/recharge-llm.txt').read_text(encoding='utf-8')
         chunk_size=int(config.settings.get('llm_chunk_size',2000))
         
         

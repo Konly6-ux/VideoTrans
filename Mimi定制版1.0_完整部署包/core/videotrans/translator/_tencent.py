@@ -7,8 +7,8 @@ from tencentcloud.common.profile.client_profile import ClientProfile
 from tencentcloud.common.profile.http_profile import HttpProfile
 from tencentcloud.tmt.v20180321 import tmt_client, models
 
-from videotrans.configure import config
-from videotrans.translator._base import BaseTrans
+from mimi_custom.configure import config
+from mimi_custom.translator._base import BaseTrans
 
 
 class Tencent(BaseTrans):

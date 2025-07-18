@@ -1,3 +1,24 @@
+# 🔥 Windows系统性能优化
+import os
+import warnings
+
+# 设置环境变量优化
+os.environ['PYTHONOPTIMIZE'] = '1'
+os.environ['PYTHONUNBUFFERED'] = '1'
+os.environ['OMP_NUM_THREADS'] = str(os.cpu_count() or 4)
+os.environ['MKL_NUM_THREADS'] = str(os.cpu_count() or 4)
+
+# 禁用警告
+warnings.filterwarnings('ignore', category=UserWarning)
+warnings.filterwarnings('ignore', category=FutureWarning)
+
+# 禁用Numba调试输出
+import logging
+logging.getLogger('numba').setLevel(logging.ERROR)
+os.environ['NUMBA_DISABLE_JIT'] = '0'
+os.environ['NUMBA_DEBUG'] = '0'
+os.environ['NUMBA_LOGGING_LEVEL'] = '30'
+
 import multiprocessing
 import os
 import re

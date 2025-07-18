@@ -23,7 +23,7 @@ def openwin():
             try:
                 config.box_recogn = 'ing'
                 res = recognition.run(
-                    audio_file=config.ROOT_DIR + '/videotrans/styles/no-remove.mp3',
+                    audio_file=config.ROOT_DIR + '/mimi_custom/styles/no-remove.mp3',
                     cache_folder=config.SYS_TMP,
                     recogn_type=recognition.OPENAI_API,
                     detect_language="zh-cn"
@@ -90,7 +90,7 @@ def openwin():
         if current_text:
             winobj.openairecognapi_model.setCurrentText(current_text)
         config.settings['openairecognapi_model'] = t
-        with open(config.ROOT_DIR + '/videotrans/cfg.json', 'w', encoding='utf-8') as f:
+        with open(config.ROOT_DIR + '/mimi_custom/cfg.json', 'w', encoding='utf-8') as f:
             f.write(json.dumps(config.settings, ensure_ascii=False))
 
     def update_ui():

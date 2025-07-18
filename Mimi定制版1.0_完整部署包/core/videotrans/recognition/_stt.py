@@ -4,9 +4,9 @@ from typing import Union, List, Dict
 
 import requests
 
-from videotrans.configure import config
-from videotrans.util import tools
-from videotrans.recognition._base import BaseRecogn
+from mimi_custom.configure import config
+from mimi_custom.util import tools
+from mimi_custom.recognition._base import BaseRecogn
 
 """
             请求发送：以二进制形式发送键名为 audio 的wav格式音频数据，采样率为16k、通道为1

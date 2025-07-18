@@ -10,7 +10,6 @@ import os
 import sys
 import subprocess
 import importlib
-import platform
 from pathlib import Path
 
 class AutoDependencyHandler:
@@ -82,11 +81,6 @@ class AutoDependencyHandler:
     
     def check_package(self, package_name):
         """检查包是否已安装"""
-        # Windows系统特殊处理funasr
-        if package_name == 'funasr' and platform.system() == "Windows":
-            print(f"⚠️ Windows系统跳过funasr检查")
-            return True  # 假装已安装，避免安装失败导致程序崩溃
-        
         try:
             importlib.import_module(package_name)
             return True

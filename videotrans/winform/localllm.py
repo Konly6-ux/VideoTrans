@@ -101,7 +101,7 @@ def openwin():
         if current_text:
             winobj.localllm_model.setCurrentText(current_text)
         config.settings['localllm_model'] = t
-        with  open(config.ROOT_DIR + '/videotrans/cfg.json', 'w', encoding='utf-8') as f:
+        with  open(config.ROOT_DIR + '/mimi_custom/cfg.json', 'w', encoding='utf-8') as f:
             f.write(json.dumps(config.settings, ensure_ascii=False))
 
     def update_ui():

@@ -4,8 +4,8 @@ from PySide6 import QtWidgets
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QMessageBox, QLineEdit,QPlainTextEdit, QPushButton, QCheckBox, QComboBox
 
-from videotrans.configure import config
-from videotrans.util import tools
+from mimi_custom.configure import config
+from mimi_custom.util import tools
 
 
 # 高级设置
@@ -54,7 +54,7 @@ def openwin():
 
         line_edit_dict['homedir']=winobj.homedir_btn.text()
         try:
-            with  open(config.ROOT_DIR + "/videotrans/cfg.json", 'w', encoding='utf-8') as f:
+            with  open(config.ROOT_DIR + "/mimi_custom/cfg.json", 'w', encoding='utf-8') as f:
                 f.write(json.dumps(line_edit_dict, ensure_ascii=False))
         except Exception as e:
             return QtWidgets.QMessageBox.critical(winobj, config.transobj['anerror'], str(e))
@@ -70,7 +70,7 @@ def openwin():
         QMessageBox.information(winobj, f'Help {winobj.titles[name]}', winobj.alertnotice[name])
     def create():
         nonlocal winobj
-        from videotrans.component import SetINIForm
+        from mimi_custom.component import SetINIForm
         
         
         winobj = SetINIForm()

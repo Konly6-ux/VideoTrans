@@ -1,6 +1,6 @@
 import os
 
-from videotrans.util import tools
+from mimi_custom.util import tools
 
 
 class BaseCon:

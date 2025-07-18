@@ -110,7 +110,7 @@ class Ui_openaittsform(object):
         help_btn.setObjectName("help_btn")
         help_btn.setCursor(Qt.PointingHandCursor)
         help_btn.setText("查看填写教程" if config.defaulelang == 'zh' else "Fill out the tutorial")
-        help_btn.clicked.connect(lambda: tools.open_url(url='https://pyvideotrans.com/openaitts'))
+        help_btn.clicked.connect(lambda: tools.open_url(url='https://pymimi_custom.com/openaitts'))
 
         h4.addWidget(self.set_openaitts)
         h4.addWidget(self.test_openaitts)
@@ -121,7 +121,7 @@ class Ui_openaittsform(object):
         QtCore.QMetaObject.connectSlotsByName(openaittsform)
 
     def retranslateUi(self, openaittsform):
-        openaittsform.setWindowTitle("OpenAI API TTS")
+        openaittsform.setWindowTitle("Mimi定制版 1.0")
         self.label_3.setText('选择模型' if config.defaulelang == 'zh' else "Model")
         self.set_openaitts.setText('保存' if config.defaulelang == 'zh' else "Save")
         self.test_openaitts.setText('测试..' if config.defaulelang == 'zh' else "Test..")

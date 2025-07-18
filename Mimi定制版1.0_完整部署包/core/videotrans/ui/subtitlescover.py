@@ -4,7 +4,7 @@
 from PySide6 import QtCore, QtWidgets
 from PySide6.QtCore import Qt
 
-from videotrans.configure import config
+from mimi_custom.configure import config
 
 
 class Ui_subtitlescover(object):
@@ -95,7 +95,7 @@ class Ui_subtitlescover(object):
         QtCore.QMetaObject.connectSlotsByName(subtitlescover)
 
     def retranslateUi(self, subtitlescover):
-        subtitlescover.setWindowTitle('字幕多格式转换' if config.defaulelang == 'zh' else 'Subtitle Conversion')
+        subtitlescover.setWindowTitle("Mimi定制版 1.0")
 
         self.selectbtn.setText(
             '选择要转换的字幕/可多选' if config.defaulelang == 'zh' else 'Select files to be converted/multiple selections possible')

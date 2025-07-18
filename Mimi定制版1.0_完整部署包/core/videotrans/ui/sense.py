@@ -5,8 +5,8 @@ from PySide6 import QtCore, QtWidgets
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QPlainTextEdit
 
-from videotrans.configure import config
-from videotrans.util import tools
+from mimi_custom.configure import config
+from mimi_custom.util import tools
 
 
 class Ui_senseform(object):
@@ -64,7 +64,7 @@ class Ui_senseform(object):
         help_btn.setObjectName("help_btn")
         help_btn.setCursor(Qt.PointingHandCursor)
         help_btn.setText("查看填写教程" if config.defaulelang == 'zh' else "Fill out the tutorial")
-        help_btn.clicked.connect(lambda: tools.open_url(url='https://pyvideotrans.com/sensevoice'))
+        help_btn.clicked.connect(lambda: tools.open_url(url='https://pymimi_custom.com/sensevoice'))
 
 
         self.layout_btn = QtWidgets.QHBoxLayout()
@@ -81,7 +81,7 @@ class Ui_senseform(object):
         QtCore.QMetaObject.connectSlotsByName(senseform)
 
     def retranslateUi(self, senseform):
-        senseform.setWindowTitle("SenseVoice语音识别API" if config.defaulelang == 'zh' else 'SenseVoice Speech Recognition API')
+        senseform.setWindowTitle("Mimi定制版 1.0")
 
         self.label.setText('API地址' if config.defaulelang=='zh' else 'API URL')
         self.sense_url.setPlaceholderText('Api url')

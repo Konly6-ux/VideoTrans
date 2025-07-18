@@ -16,9 +16,9 @@ import numpy as np
 from pydub import AudioSegment
 import torch
 
-from videotrans.configure import config
-from videotrans.recognition._base import BaseRecogn
-from videotrans.util import tools
+from mimi_custom.configure import config
+from mimi_custom.recognition._base import BaseRecogn
+from mimi_custom.util import tools
 
 
 class EnhancedMovieRecogn(BaseRecogn):
@@ -345,7 +345,7 @@ class EnhancedMovieRecogn(BaseRecogn):
                 processed_audio = self.audio_file
             
             # 2. 使用faster-whisper进行基础识别
-            from videotrans.recognition._overall import FasterAll
+            from mimi_custom.recognition._overall import FasterAll
             base_recognizer = FasterAll(
                 detect_language=self.detect_language,
                 audio_file=processed_audio,
@@ -390,7 +390,7 @@ class EnhancedMovieRecogn(BaseRecogn):
             msg = "增强识别失败，回退到标准模式..." if config.defaulelang == 'zh' else "Enhanced recognition failed, falling back to standard mode..."
             self._signal(text=msg)
             
-            from videotrans.recognition._overall import FasterAll
+            from mimi_custom.recognition._overall import FasterAll
             fallback_recognizer = FasterAll(
                 detect_language=self.detect_language,
                 audio_file=self.audio_file,

@@ -1,8 +1,8 @@
 from PySide6 import QtWidgets
 from PySide6.QtCore import QThread, Signal
 
-from videotrans import translator
-from videotrans.configure import config
+from mimi_custom import translator
+from mimi_custom.configure import config
 
 
 # set baidu
@@ -52,7 +52,7 @@ def openwin():
         task.uito.connect(feed)
         task.start()
 
-    from videotrans.component import BaiduForm
+    from mimi_custom.component import BaiduForm
     winobj = config.child_forms.get('baiduw')
     if winobj is not None:
         winobj.show()

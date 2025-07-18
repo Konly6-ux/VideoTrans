@@ -2,11 +2,11 @@ import copy
 from pathlib import Path
 from typing import Dict
 import datetime
-from videotrans.configure import config
+from mimi_custom.configure import config
 
-from videotrans.task._base import BaseTask
-from videotrans.translator import run
-from videotrans.util import tools
+from mimi_custom.task._base import BaseTask
+from mimi_custom.translator import run
+from mimi_custom.util import tools
 import shutil
 """
 仅字幕翻译

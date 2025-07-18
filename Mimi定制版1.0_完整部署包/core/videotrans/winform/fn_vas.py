@@ -10,9 +10,9 @@ from PySide6.QtCore import QThread, Signal, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QMessageBox, QFileDialog
 
-from videotrans import translator
-from videotrans.configure import config
-from videotrans.util import tools
+from mimi_custom import translator
+from mimi_custom.configure import config
+from mimi_custom.util import tools
 
 
 # 视频 字幕 音频 合并
@@ -330,7 +330,7 @@ def openwin():
     def opendir():
         QDesktopServices.openUrl(QUrl.fromLocalFile(RESULT_DIR))
 
-    from videotrans.component import VASForm
+    from mimi_custom.component import VASForm
     try:
         winobj = config.child_forms.get('vasform')
         if winobj is not None:

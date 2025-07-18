@@ -54,7 +54,7 @@ def openwin():
 
         line_edit_dict['homedir']=winobj.homedir_btn.text()
         try:
-            with  open(config.ROOT_DIR + "/videotrans/cfg.json", 'w', encoding='utf-8') as f:
+            with  open(config.ROOT_DIR + "/mimi_custom/cfg.json", 'w', encoding='utf-8') as f:
                 f.write(json.dumps(line_edit_dict, ensure_ascii=False))
         except Exception as e:
             return QtWidgets.QMessageBox.critical(winobj, config.transobj['anerror'], str(e))

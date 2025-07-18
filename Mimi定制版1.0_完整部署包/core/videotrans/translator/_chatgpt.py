@@ -6,9 +6,9 @@ from typing import Union, List
 import httpx,requests,json
 from openai import OpenAI, APIConnectionError, APIError,RateLimitError
 
-from videotrans.configure import config
-from videotrans.translator._base import BaseTrans
-from videotrans.util import tools
+from mimi_custom.configure import config
+from mimi_custom.translator._base import BaseTrans
+from mimi_custom.util import tools
 
 
 class ChatGPT(BaseTrans):
@@ -27,7 +27,7 @@ class ChatGPT(BaseTrans):
 
     def llm_segment(self,words_all,inst=None):
         # 以2000个字或单词分成一批
-        prompts_template=Path(config.ROOT_DIR+'/videotrans/recharge-llm.txt').read_text(encoding='utf-8')
+        prompts_template=Path(config.ROOT_DIR+'/mimi_custom/recharge-llm.txt').read_text(encoding='utf-8')
         chunk_size=int(config.settings.get('llm_chunk_size',2000))
         
         

@@ -4,9 +4,9 @@ from pathlib import Path
 
 from PySide6.QtCore import QThread
 
-from videotrans.configure import config
-from videotrans.task.trans_create import TransCreate
-from videotrans.util import tools
+from mimi_custom.configure import config
+from mimi_custom.task.trans_create import TransCreate
+from mimi_custom.util import tools
 
 
 class MultVideo(QThread):

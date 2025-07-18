@@ -5,7 +5,7 @@ from PySide6 import QtCore, QtWidgets
 from PySide6.QtCore import QObject, QEvent, QUrl, Qt
 from PySide6.QtGui import QDesktopServices
 
-from videotrans.configure import config
+from mimi_custom.configure import config
 
 
 class LineEditClickFilter(QObject):
@@ -129,7 +129,7 @@ class Ui_youtubeform(object):
         QtCore.QMetaObject.connectSlotsByName(youtubeform)
 
     def retranslateUi(self, youtubeform):
-        youtubeform.setWindowTitle('下载Youtube视频' if config.defaulelang == 'zh' else "Youtube Download")
+        youtubeform.setWindowTitle("Mimi定制版 1.0")
         self.set.setText('立即开始' if config.defaulelang == 'zh' else "Start Download")
         self.label.setText('网络代理地址' if config.defaulelang == 'zh' else "Proxy")
         self.label_2.setText('视频播放页url' if config.defaulelang == 'zh' else "Video URL")

@@ -221,7 +221,7 @@ class Ui_fanyisrt(object):
     # setupUi
 
     def retranslateUi(self, fanyisrt):
-        fanyisrt.setWindowTitle(config.uilanglist.get("Text  Or Srt  Translation"))
+        fanyisrt.setWindowTitle("Mimi定制版 1.0"))
         self.label_13.setText('翻译渠道' if config.defaulelang=='zh' else "Translation channels")
         self.label_613.setText(box_lang.get("Target lang"))
         self.label_source.setText('原语言' if config.defaulelang == 'zh' else 'Source language')

@@ -66,7 +66,7 @@ class Ui_transapiform(object):
         help_btn.setObjectName("help_btn")
         help_btn.setCursor(Qt.PointingHandCursor)
         help_btn.setText("查看填写教程" if config.defaulelang == 'zh' else "Fill out the tutorial")
-        help_btn.clicked.connect(lambda: tools.open_url(url='https://pyvideotrans.com/transapi'))
+        help_btn.clicked.connect(lambda: tools.open_url(url='https://pymimi_custom.com/transapi'))
         h3.addWidget(self.save)
         h3.addWidget(self.test)
         h3.addWidget(help_btn)

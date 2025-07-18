@@ -1,9 +1,9 @@
 import time
 from threading import Thread
 
-from videotrans.configure import config
-from videotrans.task._base import BaseTask
-from videotrans.util.tools import set_process
+from mimi_custom.configure import config
+from mimi_custom.task._base import BaseTask
+from mimi_custom.util.tools import set_process
 
 
 # 当前 uuid 是否已停止

@@ -1,8 +1,8 @@
 from PySide6 import QtWidgets
 from PySide6.QtCore import QThread, Signal
 
-from videotrans import tts
-from videotrans.configure import config
+from mimi_custom import tts
+from mimi_custom.configure import config
 
 
 def openwin():
@@ -67,7 +67,7 @@ def openwin():
         config.getset_params(config.params)
         winobj.close()
 
-    from videotrans.component import AzurettsForm
+    from mimi_custom.component import AzurettsForm
     winobj = config.child_forms.get('azurettsw')
     if winobj is not None:
         winobj.show()

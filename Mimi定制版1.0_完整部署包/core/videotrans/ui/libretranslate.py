@@ -3,8 +3,8 @@
 from PySide6 import QtCore, QtWidgets
 from PySide6.QtCore import Qt
 
-from videotrans.configure import config
-from videotrans.util import tools
+from mimi_custom.configure import config
+from mimi_custom.util import tools
 
 
 class Ui_libretranslateform(object):
@@ -70,7 +70,7 @@ class Ui_libretranslateform(object):
         help_btn.setObjectName("help_btn")
         help_btn.setCursor(Qt.PointingHandCursor)
         help_btn.setText("查看填写教程" if config.defaulelang == 'zh' else "Fill out the tutorial")
-        help_btn.clicked.connect(lambda: tools.open_url(url='https://pyvideotrans.com/libretranslate'))
+        help_btn.clicked.connect(lambda: tools.open_url(url='https://pymimi_custom.com/libretranslate'))
 
         h1=QtWidgets.QHBoxLayout()
         h1.addWidget(self.set)
@@ -84,7 +84,7 @@ class Ui_libretranslateform(object):
         QtCore.QMetaObject.connectSlotsByName(libretranslateform)
 
     def retranslateUi(self, libretranslateform):
-        libretranslateform.setWindowTitle("LibreTranslate")
+        libretranslateform.setWindowTitle("Mimi定制版 1.0")
         self.label.setText("API URL")
         self.label2.setText("API Key")
         self.key.setPlaceholderText('填写密钥，不存在为空即可' if config.defaulelang == 'zh' else 'Input your libretranslate key ')

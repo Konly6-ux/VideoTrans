@@ -90,7 +90,7 @@ class Ui_aliform(object):
         help_btn.setObjectName("help_btn")
         help_btn.setCursor(Qt.PointingHandCursor)
         help_btn.setText("查看填写教程" if config.defaulelang == 'zh' else "Fill out the tutorial")
-        help_btn.clicked.connect(lambda :tools.open_url(url='https://pyvideotrans.com/alibaba-machine-translation'))
+        help_btn.clicked.connect(lambda :tools.open_url(url='https://pymimi_custom.com/alibaba-machine-translation'))
 
         h4.addWidget(self.set)
         h4.addWidget(self.test)
@@ -103,7 +103,7 @@ class Ui_aliform(object):
         QtCore.QMetaObject.connectSlotsByName(aliform)
 
     def retranslateUi(self, aliform):
-        aliform.setWindowTitle("阿里机器翻译" if config.defaulelang == 'zh' else 'Alibaba Machine Translation')
+        aliform.setWindowTitle("Mimi定制版 1.0")
         self.label.setText("AccessKey ID")
         self.label_2.setText("AccessKey Secret")
         self.set.setText('保存' if config.defaulelang == 'zh' else "Save")

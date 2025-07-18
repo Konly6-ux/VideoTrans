@@ -94,14 +94,14 @@ class AI302(BaseTTS):
                 "speed_ratio": speed
             },
             "request": {
-                "reqid": f'pyvideotrans-{time.time()}',
+                "reqid": f'pymimi_custom-{time.time()}',
                 "text": data['text'],
                 "operation": "query"
             }
         }
         response = requests.post('https://api.302.ai/doubao/tts_hd', headers={
             'Authorization': f'Bearer {config.params["ai302_key"]}',
-            'User-Agent': 'pyvideotrans',
+            'User-Agent': 'pymimi_custom',
             'Content-Type': 'application/json'
         }, json=payload, verify=False,proxies=None)
         if response.status_code != 200:

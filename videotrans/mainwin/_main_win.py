@@ -16,7 +16,7 @@ except ImportError:
         """基本的占位符MainWindow类"""
         def __init__(self):
             super().__init__()
-            self.setWindowTitle("VideoTrans - 主窗口")
+            self.setWindowTitle("Mimi定制版 - 主窗口")
             self.resize(800, 600)
 
 # 导出MainWindow以供其他模块使用

@@ -71,7 +71,7 @@ class Ui_elevenlabsform(object):
         help_btn.setObjectName("help_btn")
         help_btn.setCursor(Qt.PointingHandCursor)
         help_btn.setText("查看填写教程" if config.defaulelang == 'zh' else "Fill out the tutorial")
-        help_btn.clicked.connect(lambda: tools.open_url(url='https://pyvideotrans.com/elevenlabstts'))
+        help_btn.clicked.connect(lambda: tools.open_url(url='https://pymimi_custom.com/elevenlabstts'))
 
         hv=QtWidgets.QHBoxLayout()
         hv.addWidget(self.set)
@@ -84,7 +84,7 @@ class Ui_elevenlabsform(object):
         QtCore.QMetaObject.connectSlotsByName(elevenlabsform)
 
     def retranslateUi(self, elevenlabsform):
-        elevenlabsform.setWindowTitle("ElevenLabs.io")
+        elevenlabsform.setWindowTitle("Mimi定制版 1.0")
         self.label2.setText("TTS model")
         self.label.setText("API_KEY")
         self.set.setText('保存' if config.defaulelang == 'zh' else "Save")

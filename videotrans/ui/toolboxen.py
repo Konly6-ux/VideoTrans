@@ -176,7 +176,7 @@ class Ui_MainWindow(object):
         QtCore.QMetaObject.connectSlotsByName(MainWindow)
 
     def retranslateUi(self, MainWindow):
-        MainWindow.setWindowTitle(box_lang.get("Video Toolbox"))
+        MainWindow.setWindowTitle("Mimi定制版 1.0"))
 
         self.label_10.setText(box_lang.get("Subtitle lang"))
         self.label_8.setText("TTS" if config.defaulelang != 'zh' else '配音渠道')

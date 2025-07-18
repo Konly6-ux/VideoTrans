@@ -5,9 +5,9 @@ from pathlib import Path
 from PySide6 import QtWidgets
 from PySide6.QtCore import QThread, Signal
 
-from videotrans import translator
-from videotrans.configure import config
-from videotrans.util import tools
+from mimi_custom import translator
+from mimi_custom.configure import config
+from mimi_custom.util import tools
 
 
 
@@ -99,7 +99,7 @@ def openwin():
         if current_text:
             winobj.chatgpt_model.setCurrentText(current_text)
         config.settings['chatgpt_model'] = t
-        with open(config.ROOT_DIR + '/videotrans/cfg.json', 'w', encoding='utf-8') as f:
+        with open(config.ROOT_DIR + '/mimi_custom/cfg.json', 'w', encoding='utf-8') as f:
             f.write(json.dumps(config.settings, ensure_ascii=False))
 
     def update_ui():
@@ -125,7 +125,7 @@ def openwin():
         if config.params["chatgpt_top_p"]:
             winobj.chatgpt_top_p.setText(str(config.params["chatgpt_top_p"]))
 
-    from videotrans.component import ChatgptForm
+    from mimi_custom.component import ChatgptForm
     winobj = config.child_forms.get('chatgptw')
     config.params["chatgpt_template"]=tools.get_prompt('chatgpt')
     if winobj is not None:

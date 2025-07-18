@@ -1,5 +1,5 @@
 """
-增强版VideoTrans主窗口
+增强版Mimi定制版主窗口
 包含三个核心模型选择：识别模型、翻译模型、配音模型
 实现模型间的联动逻辑
 """
@@ -20,8 +20,8 @@ from PySide6.QtWidgets import (
 
 # 导入模型定义
 try:
-    from videotrans import recognition, translator, tts
-    from videotrans.configure import config
+    from mimi_custom import recognition, translator, tts
+    from mimi_custom.configure import config
 except ImportError:
     # 如果导入失败，使用简化的定义
     class recognition:
@@ -71,7 +71,7 @@ class ModelManager:
             },
             "OpenAI-Whisper(本地)": {
                 "type": recognition.OPENAI_WHISPER,
-                "models": ["tiny", "base", "small", "medium", "large-v3"],
+                "models": ["tiny", "base", "small", "medium", "large-v3", "large-v3-turbo"],
                 "free": True,
                 "local": True,
                 "description": "OpenAI原版Whisper模型，精度高"
@@ -200,7 +200,7 @@ class ModelManager:
     def get_edge_voices(self) -> Dict[str, List[str]]:
         """获取Edge-TTS语音角色 - 使用真实的角色列表"""
         try:
-            from videotrans.util import tools
+            from mimi_custom.util import tools
             # 尝试获取真实的Edge-TTS角色列表
             edge_roles = tools.get_edge_rolelist()
             if edge_roles and len(edge_roles) > 0:
@@ -283,41 +283,71 @@ class ModelManager:
                 "base": "base.pt", 
                 "small": "small.pt",
                 "medium": "medium.pt",
-                "large-v3": "large-v3.pt"
+                "large-v3": "large-v3.pt",
+                "large-v3-turbo": "large-v3-turbo.pt"
             }
             
             for model_name, pt_file in pt_files.items():
-                if (models_dir / pt_file).exists():
+                pt_path = models_dir / pt_file
+                if pt_path.exists() and pt_path.stat().st_size > 1024 * 100:  # 至少100KB
                     self.local_models.append(model_name)
                     print(f"✅ 检测到OpenAI Whisper模型: {model_name}")
             
-            # 检查 Faster-Whisper 模型目录
+            # 检查 Faster-Whisper 模型目录 - 更全面的检测
             faster_models = {
                 "tiny": ["models--systran--faster-whisper-tiny", 
                         "models--Systran--faster-whisper-tiny",
                         "models--mobiuslabsgmbh--faster-whisper-tiny"],
                 "base": ["models--Systran--faster-whisper-base",
-                        "models--systran--faster-whisper-base"], 
+                        "models--systran--faster-whisper-base",
+                        "models--mobiuslabsgmbh--faster-whisper-base"], 
                 "small": ["models--Systran--faster-whisper-small",
-                         "models--systran--faster-whisper-small"],
+                         "models--systran--faster-whisper-small",
+                         "models--mobiuslabsgmbh--faster-whisper-small"],
                 "medium": ["models--Systran--faster-whisper-medium",
-                          "models--systran--faster-whisper-medium"],
+                          "models--systran--faster-whisper-medium",
+                          "models--mobiuslabsgmbh--faster-whisper-medium"],
                 "large-v3": ["models--Systran--faster-whisper-large-v3",
-                            "models--systran--faster-whisper-large-v3"],
+                            "models--systran--faster-whisper-large-v3",
+                            "models--mobiuslabsgmbh--faster-whisper-large-v3"],
                 "large-v3-turbo": ["models--mobiuslabsgmbh--faster-whisper-large-v3-turbo",
-                                  "models--Systran--faster-whisper-large-v3-turbo"]
+                                  "models--Systran--faster-whisper-large-v3-turbo",
+                                  "models--systran--faster-whisper-large-v3-turbo"]
             }
             
+            # 检查多个可能的路径
+            search_paths = [
+                models_dir,  # 直接在models目录
+                models_dir / "large-v3-turbo",  # 在子目录中
+                models_dir / ".locks",  # 在.locks目录中
+            ]
+            
             for model_name, possible_dirs in faster_models.items():
-                for dir_name in possible_dirs:
-                    model_dir = models_dir / dir_name
-                    if model_dir.exists():
-                        snapshots_dir = model_dir / "snapshots"
-                        if snapshots_dir.exists() and list(snapshots_dir.iterdir()):
-                            if model_name not in self.local_models:
-                                self.local_models.append(model_name)
-                                print(f"✅ 检测到Faster-Whisper模型: {model_name}")
-                            break
+                for search_path in search_paths:
+                    if not search_path.exists():
+                        continue
+                    
+                    for dir_name in possible_dirs:
+                        model_dir = search_path / dir_name
+                        if model_dir.exists():
+                            snapshots_dir = model_dir / "snapshots"
+                            if snapshots_dir.exists():
+                                # 检查snapshots目录是否有内容
+                                snapshots = list(snapshots_dir.iterdir())
+                                if snapshots:
+                                    # 检查最新的snapshot是否有必要的模型文件
+                                    latest_snapshot = max(snapshots, key=lambda x: x.stat().st_mtime)
+                                    required_files = ['config.json', 'tokenizer.json']
+                                    has_required = all((latest_snapshot / f).exists() for f in required_files)
+                                    
+                                    if has_required:
+                                        if model_name not in self.local_models:
+                                            self.local_models.append(model_name)
+                                            print(f"✅ 检测到Faster-Whisper模型: {model_name}")
+                                        break
+                    else:
+                        continue
+                    break
             
             print(f"🎯 总共检测到 {len(self.local_models)} 个本地模型: {self.local_models}")
             
@@ -342,7 +372,7 @@ class RealProcessingThread(QThread):
     def stop(self):
         self.should_stop = True
         try:
-            from videotrans.configure import config
+            from mimi_custom.configure import config
             config.exit_soft = True
             if self.processor:
                 self.processor.hasend = True
@@ -354,11 +384,11 @@ class RealProcessingThread(QThread):
         try:
             # 导入必要的模块
             try:
-                from videotrans.configure import config
-                from videotrans.task.trans_create import TransCreate
-                from videotrans.task.job import start_thread
-                from videotrans.util import tools
-                from videotrans import recognition, translator, tts
+                from mimi_custom.configure import config
+                from mimi_custom.task.trans_create import TransCreate
+                from mimi_custom.task.job import start_thread
+                from mimi_custom.util import tools
+                from mimi_custom import recognition, translator, tts
             except ImportError as e:
                 self.finished.emit(False, f"导入模块失败: {str(e)}")
                 return
@@ -416,7 +446,7 @@ class RealProcessingThread(QThread):
     def _monitor_processing(self):
         """监控处理进度"""
         try:
-            from videotrans.configure import config
+            from mimi_custom.configure import config
             
             # 等待处理完成
             max_wait_time = 3600  # 最大等待1小时
@@ -596,7 +626,7 @@ class EnhancedMainWindow(QMainWindow):
         
     def init_ui(self):
         """初始化界面 - 简化版，去除重复功能"""
-        self.setWindowTitle("VideoTrans - 增强版视频翻译配音工具")
+        self.setWindowTitle("Mimi定制版 - 增强版视频翻译配音工具")
         
         # 动态设置窗口大小
         screen = QGuiApplication.primaryScreen()
@@ -613,11 +643,11 @@ class EnhancedMainWindow(QMainWindow):
         
         # 设置窗口图标
         try:
-            icon_ico = QIcon("./videotrans/styles/icon.ico")
+            icon_ico = QIcon("./mimi_custom/styles/icon.ico")
             if not icon_ico.isNull():
                 self.setWindowIcon(icon_ico)
             else:
-                icon_png = QIcon("./videotrans/styles/icon.png")
+                icon_png = QIcon("./mimi_custom/styles/icon.png")
                 if not icon_png.isNull():
                     self.setWindowIcon(icon_png)
         except Exception as e:
@@ -909,7 +939,7 @@ class EnhancedMainWindow(QMainWindow):
         # 处理日志 - 统一显示所有信息
         self.log_text = QTextEdit()
         self.log_text.setMaximumHeight(300)  # 增加高度，因为这是唯一的信息显示区域
-        self.log_text.setPlainText("🎯 VideoTrans 增强版处理系统\n📝 等待开始处理...")
+        self.log_text.setPlainText("🎯 Mimi定制版 增强版处理系统\n📝 等待开始处理...")
         progress_layout.addWidget(self.log_text)
         
         layout.addWidget(progress_group)
@@ -1382,7 +1412,7 @@ class EnhancedMainWindow(QMainWindow):
             # 检查模块导入
             self.log("🔍 检查模块导入...")
             try:
-                from videotrans.configure import config
+                from mimi_custom.configure import config
                 self.log("✅ config模块导入成功")
             except ImportError as e:
                 self.log(f"❌ config模块导入失败: {e}")
@@ -1390,7 +1420,7 @@ class EnhancedMainWindow(QMainWindow):
                 return
             
             try:
-                from videotrans.task.trans_create import TransCreate
+                from mimi_custom.task.trans_create import TransCreate
                 self.log("✅ TransCreate模块导入成功")
             except ImportError as e:
                 self.log(f"❌ TransCreate模块导入失败: {e}")
@@ -1398,7 +1428,7 @@ class EnhancedMainWindow(QMainWindow):
                 return
             
             try:
-                from videotrans.util import tools
+                from mimi_custom.util import tools
                 self.log("✅ tools模块导入成功")
             except ImportError as e:
                 self.log(f"❌ tools模块导入失败: {e}")
@@ -1406,7 +1436,7 @@ class EnhancedMainWindow(QMainWindow):
                 return
             
             try:
-                from videotrans import recognition, translator, tts
+                from mimi_custom import recognition, translator, tts
                 self.log("✅ 模型模块导入成功")
             except ImportError as e:
                 self.log(f"❌ 模型模块导入失败: {e}")
@@ -1654,13 +1684,13 @@ def test_windows_compatibility():
         
         # 测试图片加载
         from PySide6.QtGui import QPixmap
-        logo_pixmap = QPixmap("./videotrans/styles/logo.png")
+        logo_pixmap = QPixmap("./mimi_custom/styles/logo.png")
         if not logo_pixmap.isNull():
             print(f"🖼️ Logo加载成功: {logo_pixmap.width()}x{logo_pixmap.height()}")
         else:
             print("❌ Logo加载失败")
             
-        icon_pixmap = QPixmap("./videotrans/styles/icon.ico")
+        icon_pixmap = QPixmap("./mimi_custom/styles/icon.ico")
         if not icon_pixmap.isNull():
             print(f"🎯 Icon加载成功: {icon_pixmap.width()}x{icon_pixmap.height()}")
         else:

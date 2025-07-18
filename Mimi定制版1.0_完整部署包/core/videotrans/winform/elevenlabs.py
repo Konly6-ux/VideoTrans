@@ -4,9 +4,9 @@ from PySide6 import QtWidgets
 from PySide6.QtCore import QThread, Signal
 
 
-from videotrans.configure import config
-from videotrans.util import tools
-from videotrans import tts
+from mimi_custom.configure import config
+from mimi_custom.util import tools
+from mimi_custom import tts
 
 
 def openwin():
@@ -59,7 +59,7 @@ def openwin():
             QMessageBox.critical(winobj, "Error", str(e))
 
 
-    from videotrans.component import ElevenlabsForm
+    from mimi_custom.component import ElevenlabsForm
     winobj = config.child_forms.get('elevenlabsw')
     if winobj is not None:
         winobj.show()

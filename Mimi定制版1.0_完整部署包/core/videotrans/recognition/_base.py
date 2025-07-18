@@ -8,10 +8,10 @@ from typing import List, Dict, Union
 import torch
 import zhconv
 
-from videotrans.configure import config
-from videotrans.configure._base import BaseCon
+from mimi_custom.configure import config
+from mimi_custom.configure._base import BaseCon
 
-from videotrans.util import tools
+from mimi_custom.util import tools
 
 
 class BaseRecogn(BaseCon):
@@ -54,11 +54,17 @@ class BaseRecogn(BaseCon):
         self.join_word_flag = " "
         
         self.jianfan=False
-        if self.detect_language[:2].lower() in ['zh', 'ja', 'ko']:
-            self.maxlen = int(float(config.settings.get('cjk_len',20)))
-            self.jianfan = True if self.detect_language[:2] == 'zh' and config.settings['zh_hant_s'] else False
+        # 修复 detect_language 为 None 的问题
+        if self.detect_language and len(self.detect_language) >= 2:
+            if self.detect_language[:2].lower() in ['zh', 'ja', 'ko']:
+                self.maxlen = int(float(config.settings.get('cjk_len',20)))
+                self.jianfan = True if self.detect_language[:2] == 'zh' and config.settings['zh_hant_s'] else False
+            else:
+                self.maxlen = int(float(config.settings.get('other_len',60)))
         else:
-            self.maxlen = int(float(config.settings.get('other_len',60)))
+            # 默认使用中文设置
+            self.maxlen = int(float(config.settings.get('cjk_len',20)))
+            self.jianfan = True if config.settings['zh_hant_s'] else False
         
         if not tools.vail_file(self.audio_file):
             raise Exception(f'[error]not exists {self.audio_file}')
@@ -67,9 +73,11 @@ class BaseRecogn(BaseCon):
     def run(self) -> Union[List[Dict], None]:
         self._signal(text="")
         try:
-            if self.detect_language[:2].lower() in ['zh', 'ja', 'ko']:
-                self.flag.append(" ")
-                self.join_word_flag = ""
+            # 修复 detect_language 为 None 的问题
+            if self.detect_language and len(self.detect_language) >= 2:
+                if self.detect_language[:2].lower() in ['zh', 'ja', 'ko']:
+                    self.flag.append(" ")
+                    self.join_word_flag = ""
             return self._exec()
         except Exception as e:
             config.logger.exception(e, exc_info=True)
@@ -94,17 +102,19 @@ class BaseRecogn(BaseCon):
     def re_segment_sentences(self,words,langcode=None):
         
         try:
-            from videotrans.translator._chatgpt import ChatGPT
+            from mimi_custom.translator._chatgpt import ChatGPT
             ob=ChatGPT()
-            if self.inst and self.inst.status_text:
+            if self.inst and hasattr(self.inst, 'status_text'):
                 self.inst.status_text="正在重新断句..." if config.defaulelang=='zh' else "Re-segmenting..."
             return ob.llm_segment(words,self.inst)
         except json.decoder.JSONDecodeError as e:
-            self.inst.status_text="使用LLM重新断句失败" if config.defaulelang=='zh' else "Re-segmenting Error"
+            if self.inst and hasattr(self.inst, 'status_text'):
+                self.inst.status_text="使用LLM重新断句失败" if config.defaulelang=='zh' else "Re-segmenting Error"
             config.logger.error(f"使用ChatGPT重新断句失败[JSONDecodeError]，已恢复原样 {e}")
             raise
         except Exception as e:
-            self.inst.status_text="使用LLM重新断句失败" if config.defaulelang=='zh' else "Re-segmenting Error"
+            if self.inst and hasattr(self.inst, 'status_text'):
+                self.inst.status_text="使用LLM重新断句失败" if config.defaulelang=='zh' else "Re-segmenting Error"
             config.logger.error(f"使用ChatGPT重新断句失败[except]，已恢复原样 {e}")
             raise
 

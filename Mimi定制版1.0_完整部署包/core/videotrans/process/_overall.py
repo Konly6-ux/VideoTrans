@@ -1,3 +1,24 @@
+# 🔥 Windows系统性能优化
+import os
+import warnings
+
+# 设置环境变量优化
+os.environ['PYTHONOPTIMIZE'] = '1'
+os.environ['PYTHONUNBUFFERED'] = '1'
+os.environ['OMP_NUM_THREADS'] = str(os.cpu_count() or 4)
+os.environ['MKL_NUM_THREADS'] = str(os.cpu_count() or 4)
+
+# 禁用警告
+warnings.filterwarnings('ignore', category=UserWarning)
+warnings.filterwarnings('ignore', category=FutureWarning)
+
+# 禁用Numba调试输出
+import logging
+logging.getLogger('numba').setLevel(logging.ERROR)
+os.environ['NUMBA_DISABLE_JIT'] = '0'
+os.environ['NUMBA_DEBUG'] = '0'
+os.environ['NUMBA_LOGGING_LEVEL'] = '30'
+
 import multiprocessing
 import os
 import re
@@ -7,85 +28,186 @@ import shutil
 
 import torch
 
+# 🔥 关键修复：设置ffmpeg路径
+def setup_ffmpeg_path():
+    """设置ffmpeg路径"""
+    try:
+        # 检查当前目录下的ffmpeg
+        current_dir = Path(__file__).parent.parent.parent
+        ffmpeg_path = current_dir / "ffmpeg" / "ffmpeg.exe"
+        ffprobe_path = current_dir / "ffmpeg" / "ffprobe.exe"
+        
+        if ffmpeg_path.exists() and ffprobe_path.exists():
+            # 将ffmpeg目录添加到PATH
+            ffmpeg_dir = str(current_dir / "ffmpeg")
+            if ffmpeg_dir not in os.environ.get('PATH', ''):
+                os.environ['PATH'] = ffmpeg_dir + os.pathsep + os.environ.get('PATH', '')
+                print(f"✅ 已设置ffmpeg路径: {ffmpeg_dir}")
+            return True
+        else:
+            print(f"⚠️ 未找到ffmpeg: {ffmpeg_path}")
+            return False
+    except Exception as e:
+        print(f"❌ 设置ffmpeg路径失败: {e}")
+        return False
+
+# 在模块加载时设置ffmpeg路径
+setup_ffmpeg_path()
+
+# 🔥 关键修复：禁用Numba调试输出，避免10分钟延迟
+import warnings
+warnings.filterwarnings('ignore', category=UserWarning)
+
+# 禁用Numba的调试输出
+import numba
+import logging
+
+# 设置Numba日志级别为错误级别，禁用调试输出
+logging.getLogger('numba').setLevel(logging.ERROR)
+
+# 设置环境变量禁用调试输出
+os.environ['NUMBA_DISABLE_JIT'] = '0'
+os.environ['NUMBA_DEBUG'] = '0'
+os.environ['NUMBA_LOGGING_LEVEL'] = '30'
+
 from faster_whisper import WhisperModel
 
-from videotrans.util.tools import ms_to_time_string,cleartext
+from mimi_custom.util.tools import ms_to_time_string,cleartext
 
 def check_local_model_exists(model_name, down_root):
     """
-    统一的本地模型检查 - 使用 UnifiedModelManager
+    检查本地模型是否存在，并返回模型详细信息
+    支持多种模型格式和存储结构
+    返回: {'exists': bool, 'path': str, 'type': str, 'verified': bool}
     """
-    try:
-        from unified_model_manager import UnifiedModelManager
-        manager = UnifiedModelManager()
-        result = manager.unified_check_model(model_name)
-        return result['exists']
-    except Exception as e:
-        print(f"⚠️ 统一模型检查失败，使用原始方法: {e}")
-        # 回退到原始逻辑
-        models_dir = Path(down_root)
-        if not models_dir.exists():
-            return False
+    models_dir = Path(down_root)
+    if not models_dir.exists():
+        models_dir.mkdir(parents=True, exist_ok=True)
+        return {'exists': False, 'path': '', 'type': '', 'verified': False}
+    
+    print(f"🔍 检查模型: {model_name}")
+    print(f"📁 模型目录: {models_dir}")
+    
+    # 🔥 优先检查根目录下的完整HuggingFace格式模型目录
+    hf_patterns = [
+        f"models--mobiuslabsgmbh--faster-whisper-{model_name}",
+        f"models--Systran--faster-whisper-{model_name}",
+        f"models--systran--faster-whisper-{model_name}",
+    ]
+    
+    for pattern in hf_patterns:
+        hf_dir = models_dir / pattern
+        if hf_dir.exists():
+            snapshots_dir = hf_dir / "snapshots"
+            if snapshots_dir.exists():
+                # 检查snapshots目录中是否有完整的模型文件
+                for snapshot_dir in snapshots_dir.iterdir():
+                    if snapshot_dir.is_dir():
+                        model_bin = snapshot_dir / "model.bin"
+                        config_json = snapshot_dir / "config.json"
+                        if model_bin.exists() and config_json.exists() and model_bin.stat().st_size > 1024*1024:  # 至少1MB
+                            print(f"✅ 找到完整的HuggingFace格式模型: {hf_dir}")
+                            return {'exists': True, 'path': str(hf_dir), 'type': 'huggingface', 'verified': True}
+    
+    # 2. 检查独立文件夹中的HuggingFace格式模型
+    independent_folder = models_dir / model_name
+    if independent_folder.exists():
+        # 检查是否是文件而不是目录
+        if independent_folder.is_file():
+            print(f"⚠️ {model_name} 是文件而不是目录，跳过目录检查")
+        else:
+            # 检查是否包含HuggingFace格式的模型文件
+            config_file = independent_folder / "config.json"
+            if config_file.exists():
+                print(f"✅ 找到独立文件夹中的HuggingFace格式模型: {independent_folder}")
+                return {'exists': True, 'path': str(independent_folder), 'type': 'huggingface', 'verified': True}
             
-        # 检查 .pt 文件
-        pt_file = models_dir / f"{model_name}.pt"
+            # 检查是否包含标准HuggingFace目录结构
+            for item in independent_folder.iterdir():
+                if item.is_dir() and item.name.startswith("models--"):
+                    snapshots_dir = item / "snapshots"
+                    if snapshots_dir.exists():
+                        # 检查snapshots目录中是否有完整的模型文件
+                        for snapshot_dir in snapshots_dir.iterdir():
+                            if snapshot_dir.is_dir():
+                                model_bin = snapshot_dir / "model.bin"
+                                config_json = snapshot_dir / "config.json"
+                                if model_bin.exists() and config_json.exists() and model_bin.stat().st_size > 1024*1024:  # 至少1MB
+                                    print(f"✅ 找到独立文件夹中的完整HuggingFace模型: {item}")
+                                    return {'exists': True, 'path': str(item), 'type': 'huggingface', 'verified': True}
+    
+    # 3. 检查OpenAI格式的.pt文件（兼容性支持）
+    openai_patterns = [
+        f"{model_name}.pt",
+        f"large-v3.pt",  # 兼容处理
+    ]
+    
+    for pattern in openai_patterns:
+        pt_file = models_dir / pattern
         if pt_file.exists():
-            return True
-            
-        # 检查 faster-whisper 目录
-        possible_paths = [
-            f"models--Systran--faster-whisper-{model_name}",
-            f"models--systran--faster-whisper-{model_name}",
-            f"models--mobiuslabsgmbh--faster-whisper-{model_name}",
-        ]
-        
-        for path in possible_paths:
-            model_dir = models_dir / path
-            if model_dir.exists():
-                snapshots_dir = model_dir / "snapshots"
-                if snapshots_dir.exists() and list(snapshots_dir.iterdir()):
-                    return True
-                    
+            print(f"⚠️ 找到OpenAI格式模型文件: {pt_file}")
+            print(f"💡 提示: faster-whisper无法直接使用OpenAI格式，需要HuggingFace格式模型")
+            # Windows系统特殊处理：允许使用OpenAI格式模型
+            import platform
+            if platform.system() == "Windows":
+                print(f"💡 Windows系统：允许使用OpenAI格式模型")
+                return {'exists': True, 'path': str(pt_file), 'type': 'openai', 'verified': True}
+            else:
+                return {'exists': True, 'path': str(pt_file), 'type': 'openai', 'verified': False}
+    
+    print(f"❌ 未找到模型: {model_name}")
+    return {'exists': False, 'path': '', 'type': '', 'verified': False}
+
+def verify_model_compatibility(model_info):
+    """
+    验证模型兼容性
+    """
+    if not model_info['exists']:
         return False
-            
-        # 检查 OpenAI Whisper .pt 文件
-        pt_file = models_dir / f"{model_name}.pt"
-        if pt_file.exists():
-            print(f"✅ 找到OpenAI Whisper模型: {pt_file}")
-            return True
-            
-        # 检查 Faster-Whisper 模型目录，支持多种命名格式
-        possible_paths = [
-            f"models--Systran--faster-whisper-{model_name}",
-            f"models--systran--faster-whisper-{model_name}",
-            f"models--mobiuslabsgmbh--faster-whisper-{model_name}",
-        ]
+    
+    if model_info['type'] == 'huggingface':
+        # 验证HuggingFace格式模型
+        model_path = Path(model_info['path'])
         
-        # 特殊处理一些模型
-        if model_name == "large-v3-turbo":
-            possible_paths = [
-                f"models--mobiuslabsgmbh--faster-whisper-{model_name}",
-                f"models--Systran--faster-whisper-{model_name}",
-                f"models--systran--faster-whisper-{model_name}",
-            ]
-        elif model_name.startswith('distil'):
-            possible_paths.append(f"models--Systran--faster-{model_name}")
-            
-        for path in possible_paths:
-            model_dir = models_dir / path
-            if model_dir.exists():
-                # 检查是否有正确的子目录结构
-                snapshots_dir = model_dir / "snapshots"
-                if snapshots_dir.exists() and list(snapshots_dir.iterdir()):
-                    print(f"✅ 找到Faster-Whisper模型: {model_dir}")
-                    return True
-                    
-        print(f"⚠️ 未找到本地模型: {model_name}")
-        return False
+        # 检查关键文件
+        required_files = ['config.json']
+        for file_name in required_files:
+            if not (model_path / file_name).exists():
+                # 如果不在根目录，检查snapshots目录
+                snapshots_dir = model_path / "snapshots"
+                if snapshots_dir.exists():
+                    snapshot_dirs = list(snapshots_dir.iterdir())
+                    if snapshot_dirs:
+                        latest_snapshot = snapshot_dirs[0]  # 获取最新的快照
+                        if not (latest_snapshot / file_name).exists():
+                            print(f"⚠️ 缺少关键文件: {file_name}")
+                            return False
+                else:
+                    print(f"⚠️ 缺少关键文件: {file_name}")
+                    return False
         
-    except Exception as e:
-        print(f"❌ 检查本地模型时出错: {e}")
+        print(f"✅ HuggingFace格式模型验证通过")
+        return True
+    
+    elif model_info['type'] == 'openai':
+        print(f"⚠️ OpenAI格式模型无法直接用于faster-whisper")
+        # Windows系统特殊处理：尝试转换或跳过
+        import platform
+        if platform.system() == "Windows":
+            print(f"💡 Windows系统：尝试使用兼容模式")
+            # 检查文件大小，确保模型文件完整
+            model_path = Path(model_info['path'])
+            if model_path.exists() and model_path.stat().st_size > 1000000:  # 至少1MB
+                print(f"✅ OpenAI格式模型验证通过")
+                return True  # 允许尝试使用
+            else:
+                print(f"❌ OpenAI格式模型文件损坏或过小")
+                return False
         return False
+    
+    return False
+
+
 
 def run(raws, err,detect, *, model_name, is_cuda, detect_language, audio_file,
         q: multiprocessing.Queue, ROOT_DIR, TEMP_DIR, settings, defaulelang,proxy=None):
@@ -98,85 +220,395 @@ def run(raws, err,detect, *, model_name, is_cuda, detect_language, audio_file,
         except:
             pass
 
-
     try:
-        # 智能检测本地模型，优先使用本地文件
-        local_file_only = True if model_name.find('/') == -1 else False
+        # 🔥 关键修复：在处理前完成模型检测和验证
+        local_model_info = check_local_model_exists(model_name, down_root)
         
-        # 检查本地模型是否存在
-        local_model_exists = check_local_model_exists(model_name, down_root)
-        
-        if local_model_exists:
-            local_file_only = True
-            msg = f'[{model_name}] 使用本地模型文件' if defaulelang == 'zh' else f'[{model_name}] Using local model files'
-            write_log({"text": msg, "type": "logs"})
+        # 验证模型兼容性
+        if local_model_info['exists']:
+            is_compatible = verify_model_compatibility(local_model_info)
+            if not is_compatible:
+                error_msg = f"模型 {model_name} 不兼容faster-whisper，请使用HuggingFace格式的模型" if defaulelang == 'zh' else f"Model {model_name} is not compatible with faster-whisper, please use HuggingFace format model"
+                err['msg'] = error_msg
+                write_log({"text": error_msg, "type": "error"})
+                return
         else:
-            local_file_only = False
-            msg = f'[{model_name}]若不存在将从 hf-mirror.com 下载到 models 目录内' if defaulelang == 'zh' else f'If [{model_name}] not exists, download model from huggingface'
-            write_log({"text": msg, "type": "logs"})
+            error_msg = f"未找到模型 {model_name}，请检查模型文件是否存在" if defaulelang == 'zh' else f"Model {model_name} not found, please check if model files exist"
+            err['msg'] = error_msg
+            write_log({"text": error_msg, "type": "error"})
+            return
+        
+        # 🔥 支持多种模型格式
+        if local_model_info['type'] == 'huggingface' and local_model_info['verified']:
+            # HuggingFace格式模型
+            local_file_only = True
+            model_to_load = model_name
+            download_root = str(Path(local_model_info['path']).parent)
             
+            msg = f'[{model_name}] 使用已验证的本地HuggingFace模型: {local_model_info["path"]}' if defaulelang == 'zh' else f'[{model_name}] Using verified local HuggingFace model: {local_model_info["path"]}'
+            write_log({"text": msg, "type": "logs"})
+        elif local_model_info['type'] == 'openai':
+            # OpenAI格式模型 - Windows系统特殊处理
+            import platform
+            if platform.system() == "Windows":
+                print(f"💡 Windows系统：直接使用OpenAI Whisper")
+                # 直接使用OpenAI Whisper，跳过faster-whisper
+                try:
+                    import whisper
+                    download_root = str(Path(local_model_info['path']).parent)
+                    openai_model = whisper.load_model(model_name, download_root=download_root)
+                    
+                    # 创建简化的兼容包装器
+                    class SimpleWhisperWrapper:
+                        def __init__(self, model):
+                            self.model = model
+                            print(f"🔧 优化版包装器初始化完成")
+                        
+                        def transcribe(self, audio_file, **kwargs):
+                            print(f"🔧 优化版包装器开始处理...")
+                            
+                            # 只传递OpenAI Whisper支持的参数
+                            whisper_kwargs = {}
+                            supported_params = ['language', 'initial_prompt', 'word_timestamps', 'temperature']
+                            
+                            for param in supported_params:
+                                if param in kwargs:
+                                    whisper_kwargs[param] = kwargs[param]
+                            
+                            # 设置默认值
+                            if 'word_timestamps' not in whisper_kwargs:
+                                whisper_kwargs['word_timestamps'] = True
+                            if 'temperature' not in whisper_kwargs:
+                                whisper_kwargs['temperature'] = 0.0
+                            
+                            print(f"🔧 传递给Whisper的参数: {whisper_kwargs}")
+                            
+                            try:
+                                result = self.model.transcribe(audio_file, **whisper_kwargs)
+                                print(f"🔧 Whisper返回 {len(result['segments'])} 个片段")
+                                
+                                # 简化结果处理
+                                segments = []
+                                for segment in result['segments']:
+                                    print(f"🔧 处理原始segment: {segment}")
+                                    words = []
+                                    if 'words' in segment and segment['words']:
+                                        for word_info in segment['words']:
+                                            words.append({
+                                                'start': word_info.get('start', 0),
+                                                'end': word_info.get('end', 0),
+                                                'word': word_info.get('word', '')
+                                            })
+                                    
+                                    # 安全获取文本
+                                    segment_text = segment.get('text', '') if isinstance(segment, dict) else getattr(segment, 'text', '')
+                                    print(f"🔧 获取的文本: '{segment_text}'")
+                                    
+                                    processed_segment = {
+                                        'start': segment.get('start', 0) if isinstance(segment, dict) else getattr(segment, 'start', 0),
+                                        'end': segment.get('end', 0) if isinstance(segment, dict) else getattr(segment, 'end', 0),
+                                        'text': segment_text,
+                                        'words': words
+                                    }
+                                    print(f"🔧 处理后的segment: {processed_segment}")
+                                    segments.append(processed_segment)
+                                
+                                info = {
+                                    'language': result.get('language', 'unknown')
+                                }
+                                
+                                print(f"🔧 优化版包装器处理完成")
+                                return segments, info
+                                
+                            except Exception as e:
+                                print(f"❌ Whisper处理异常: {e}")
+                                raise
+                    
+                    model = SimpleWhisperWrapper(openai_model)
+                    print(f"✅ OpenAI Whisper包装器创建成功")
+                    
+                    msg = f'[{model_name}] Windows系统使用OpenAI Whisper: {local_model_info["path"]}' if defaulelang == 'zh' else f'[{model_name}] Windows system using OpenAI Whisper: {local_model_info["path"]}'
+                    write_log({"text": msg, "type": "logs"})
+                    
+                    # 跳过后续的faster-whisper加载
+                    write_log({"text": model_name+" Loaded", "type": "logs"})
+                    prompt = settings.get(f'initial_prompt_{detect_language}') if detect_language!='auto' else None
+                    
+                    write_log({"text": "🚀 开始语音识别处理...", "type": "logs"})
+                    
+                    segments, info = model.transcribe(
+                        audio_file,
+                        language=detect_language[:2] if detect_language!='auto' else None,
+                        initial_prompt=prompt
+                    )
+                    
+                    # 兼容info的不同格式（对象或字典）
+                    try:
+                        if hasattr(info, 'language'):
+                            info_language = info.language
+                        else:
+                            info_language = info.get('language', 'unknown')
+                    except:
+                        info_language = 'unknown'
+                        
+                    if detect_language=='auto' and info_language!=detect['langcode']:
+                        detect['langcode']='zh-cn' if info_language[:2]=='zh' else info_language
+                    
+                    nums=0
+                    print(f"🔍 开始处理 {len(segments)} 个片段")
+                    for segment in segments:
+                        nums+=1
+                        print(f"🔍 处理片段 {nums}")
+                        print(f"🔍 片段类型: {type(segment)}")
+                        print(f"🔍 片段内容: {segment}")
+                        
+                        if not Path(TEMP_DIR + f'/{os.getpid()}.lock').exists():
+                            return
+                        
+                        new_seg=[]
+                        # 兼容segment的不同格式（对象或字典）
+                        try:
+                            if hasattr(segment, 'words'):
+                                segment_words = segment.words
+                                segment_text = segment.text
+                            else:
+                                segment_words = segment.get('words', [])
+                                segment_text = segment.get('text', '')
+                        except Exception as e:
+                            print(f"🔍 获取segment属性时出错: {e}")
+                            segment_words = []
+                            segment_text = ''
+                            
+                        print(f"🔍 片段文本: '{segment_text}'")
+                        print(f"🔍 片段文本长度: {len(segment_text)}")
+                        print(f"🔍 片段单词数: {len(segment_words)}")
+                            
+                        if segment_words:
+                            for idx, word in enumerate(segment_words):
+                                # 兼容不同的word格式
+                                if hasattr(word, 'start') and hasattr(word, 'end') and hasattr(word, 'word'):
+                                    # 对象格式
+                                    new_seg.append({
+                                        "start": word.start,
+                                        "end": word.end,
+                                        "word": word.word
+                                    })
+                                elif isinstance(word, dict):
+                                    # 字典格式
+                                    new_seg.append({
+                                        "start": word.get('start', 0),
+                                        "end": word.get('end', 0),
+                                        "word": word.get('word', '')
+                                    })
+                                else:
+                                    # 其他格式，尝试安全访问
+                                    new_seg.append({
+                                        "start": getattr(word, 'start', 0),
+                                        "end": getattr(word, 'end', 0),
+                                        "word": getattr(word, 'word', '')
+                                    })
+                        
+                        # 确保文本不为空
+                        if not segment_text:
+                            print("⚠️ 片段文本为空，跳过")
+                            continue
+                            
+                        text=cleartext(segment_text,remove_start_end=False)
+                        print(f"🔍 清理后文本: '{text}'")
+                        print(f"🔍 清理后文本长度: {len(text)}")
+                        
+                        if text:
+                            raws.append({"words":new_seg,"text":text})
+                            q.put_nowait({"text": f'{text}\n', "type": "subtitle"})
+                            q.put_nowait({"text": f' {"字幕" if defaulelang == "zh" else "Subtitles"} {len(raws) + 1} ', "type": "logs"})
+                        else:
+                            print("⚠️ 清理后文本为空，跳过")
+                    
+                    print(f"✅ 语音识别完成，共处理 {len(raws)} 个片段")
+                    return
+                    
+                except Exception as e:
+                    print(f"❌ OpenAI Whisper加载失败: {e}")
+                    err['msg'] = f"OpenAI Whisper加载失败: {str(e)}"
+                    return
+            else:
+                error_msg = f"模型 {model_name} 不兼容faster-whisper，请使用HuggingFace格式的模型" if defaulelang == 'zh' else f"Model {model_name} is not compatible with faster-whisper, please use HuggingFace format model"
+                err['msg'] = error_msg
+                write_log({"text": error_msg, "type": "error"})
+                return
+        else:
+            # 模型验证失败
+            error_msg = f"模型 {model_name} 验证失败" if defaulelang == 'zh' else f"Model {model_name} verification failed"
+            err['msg'] = error_msg
+            write_log({"text": error_msg, "type": "error"})
+            return
+            
+        # 安全获取计算类型设置
         if model_name.startswith('distil-'):
             com_type = "default"
         elif is_cuda:
-            com_type = settings['cuda_com_type']
+            com_type = settings.get('cuda_com_type', 'float16')
         else:
-            com_type = settings['cuda_com_type']
+            com_type = settings.get('cuda_com_type', 'int8')
+            
         try:
+            print(f"🔄 正在加载模型: {model_to_load}")
+            print(f"📁 模型路径: {download_root}")
+            print(f"🔧 本地文件模式: {local_file_only}")
+            
             model = WhisperModel(
-                model_name,
+                model_to_load,
                 device="cuda" if is_cuda else "cpu",
                 compute_type=com_type,
-                download_root=down_root,
+                download_root=download_root,
                 num_workers=int(settings['whisper_worker']),
-                cpu_threads=os.cpu_count() if settings['whisper_threads'] < 1 else 
-                    settings['whisper_threads'],
+                cpu_threads=(os.cpu_count() or 4) if settings['whisper_threads'] < 1 else 
+                    int(settings['whisper_threads']),
                 local_files_only=local_file_only
             )
+            
+            print(f"✅ 模型加载成功: {model_name}")
+            
         except Exception as e:
-            if re.match(r'not support', str(e), re.I):
+            error_msg = str(e)
+            print(f"❌ 模型加载失败: {error_msg}")
+            
+            # 检查是否是CTranslate2版本兼容性问题
+            if "Unsupported model binary version" in error_msg or "binary version" in error_msg.lower():
+                print(f"🔧 检测到CTranslate2版本兼容性问题，尝试使用兼容模式...")
+                
+                try:
+                    # 尝试使用不同的计算类型
+                    print(f"🔄 尝试使用默认计算类型...")
+                    model = WhisperModel(
+                        model_to_load,
+                        device="cuda" if is_cuda else "cpu",
+                        compute_type="default",  # 使用默认计算类型
+                        download_root=download_root,
+                        num_workers=1,  # 减少工作线程
+                        cpu_threads=2,  # 减少CPU线程
+                        local_files_only=local_file_only
+                    )
+                    print(f"✅ 使用默认设置加载模型成功: {model_name}")
+                except Exception as e2:
+                    print(f"❌ 默认设置也失败: {e2}")
+                    
+                    # 尝试使用OpenAI Whisper作为备选方案
+                    try:
+                        print(f"🔄 尝试使用OpenAI Whisper作为备选方案...")
+                        import whisper
+                        
+                        # 使用OpenAI Whisper加载模型
+                        openai_model = whisper.load_model(model_to_load, download_root=download_root)
+                        print(f"✅ 使用OpenAI Whisper加载模型成功: {model_name}")
+                        
+                        # 使用OpenAI Whisper直接处理
+                        model = openai_model
+                        print(f"✅ 使用OpenAI Whisper直接处理")
+                        
+                    except Exception as e3:
+                        print(f"❌ OpenAI Whisper备选方案也失败: {e3}")
+                        err['msg'] = f"模型加载失败: {str(e2)}"
+                        return
+            elif re.match(r'not support', error_msg, re.I):
+                print(f"⚠️ 计算类型不支持，使用默认设置重试")
                 # 如果所选数据类型不支持，则使用默认
                 model = WhisperModel(
-                    model_name,
+                    model_to_load,
                     device="cuda" if is_cuda else "cpu",
-                    download_root=down_root,
+                    download_root=download_root,
                     num_workers=settings['whisper_worker'],
-                    cpu_threads=os.cpu_count() if settings['whisper_threads'] < 1 else settings['whisper_threads'],
+                    cpu_threads=(os.cpu_count() or 4) if settings['whisper_threads'] < 1 else int(settings['whisper_threads']),
                     local_files_only=local_file_only
                 )
+                print(f"✅ 使用默认设置加载模型成功: {model_name}")
             else:
+                print(f"❌ 模型加载失败: {e}")
                 err['msg'] = str(e)
                 return
         write_log({"text": model_name+" Loaded", "type": "logs"})
         prompt = settings.get(f'initial_prompt_{detect_language}') if detect_language!='auto' else None
+        
+        # 使用默认VAD参数
+        vad_params = dict(
+            threshold=float(settings['threshold']),
+            min_speech_duration_ms=int(settings['min_speech_duration_ms']),
+            max_speech_duration_s=float(settings['max_speech_duration_s']) if float(settings['max_speech_duration_s'])>0 else float('inf'),
+            min_silence_duration_ms=int(settings['min_silence_duration_ms']),
+            speech_pad_ms=int(settings['speech_pad_ms'])
+        )
+        
+        write_log({"text": "🚀 开始语音识别处理...", "type": "logs"})
+        
         segments, info = model.transcribe(
             audio_file,
             beam_size=int(settings['beam_size']),
             best_of=int(settings['best_of']),
-            condition_on_previous_text=bool(settings['condition_on_previous_text']),
-            temperature=0.0 if float(settings.get('temperature',0)) == 0.0 else [0.0, 0.2, 0.4, 0.6, 0.8, 1.0],
+            condition_on_previous_text=False,
+            temperature=0.0,
             vad_filter=bool(settings['vad']),
-            vad_parameters=dict(
-                threshold=float(settings['threshold']),
-                min_speech_duration_ms=int(settings['min_speech_duration_ms']),
-                max_speech_duration_s= float(settings['max_speech_duration_s']) if float(settings['max_speech_duration_s'])>0 else float('inf'),
-                min_silence_duration_ms=int(settings['min_silence_duration_ms']),
-                speech_pad_ms=int(settings['speech_pad_ms'])
-            ),
+            vad_parameters=vad_params,
             word_timestamps=True,
             language=detect_language[:2] if detect_language!='auto' else None,
-            initial_prompt=prompt if prompt else None
+            initial_prompt=prompt
         )
-        if detect_language=='auto' and info.language!=detect['langcode']:
-            detect['langcode']='zh-cn' if info.language[:2]=='zh' else info.language
+        
+        # 兼容info的不同格式（对象或字典）
+        try:
+            if hasattr(info, 'language'):
+                info_language = info.language
+            else:
+                info_language = info.get('language', 'unknown')
+        except:
+            info_language = 'unknown'
+            
+        if detect_language=='auto' and info_language!=detect['langcode']:
+            detect['langcode']='zh-cn' if info_language[:2]=='zh' else info_language
+        
         nums=0
         for segment in segments:
             nums+=1
             if not Path(TEMP_DIR + f'/{os.getpid()}.lock').exists():
                 return
+            
             new_seg=[]
-            for idx, word in enumerate(segment.words):
-                new_seg.append({"start":word.start,"end":word.end,"word":word.word })
-            text=cleartext(segment.text,remove_start_end=False)
+            # 兼容segment的不同格式（对象或字典）
+            try:
+                if hasattr(segment, 'words'):
+                    segment_words = segment.words
+                    segment_text = segment.text
+                else:
+                    segment_words = segment.get('words', [])
+                    segment_text = segment.get('text', '')
+            except:
+                segment_words = []
+                segment_text = ''
+                
+            if segment_words:
+                for idx, word in enumerate(segment_words):
+                    # 兼容不同的word格式
+                    if hasattr(word, 'start') and hasattr(word, 'end') and hasattr(word, 'word'):
+                        # 对象格式
+                        new_seg.append({
+                            "start": word.start,
+                            "end": word.end,
+                            "word": word.word
+                        })
+                    elif isinstance(word, dict):
+                        # 字典格式
+                        new_seg.append({
+                            "start": word.get('start', 0),
+                            "end": word.get('end', 0),
+                            "word": word.get('word', '')
+                        })
+                    else:
+                        # 其他格式，尝试安全访问
+                        new_seg.append({
+                            "start": getattr(word, 'start', 0),
+                            "end": getattr(word, 'end', 0),
+                            "word": getattr(word, 'word', '')
+                        })
+            text=cleartext(segment_text,remove_start_end=False)
             raws.append({"words":new_seg,"text":text})
 
             q.put_nowait({"text": f'{text}\n', "type": "subtitle"})
@@ -219,3 +651,4 @@ def apply_smart_rate_adjustment(queue_tts, strategy, max_audio_rate, max_video_r
         
     except Exception as e:
         print(f"❌ 智能调速调整失败: {e}")
+

@@ -164,7 +164,7 @@ def openwin():
         config.box_trans = 'ing'
         config.settings['aisendsrt']=winobj.aisendsrt.isChecked()
         config.settings['refine3']=winobj.refine3.isChecked()
-        with open(config.ROOT_DIR + "/videotrans/cfg.json", 'w', encoding='utf-8') as f:
+        with open(config.ROOT_DIR + "/mimi_custom/cfg.json", 'w', encoding='utf-8') as f:
             f.write(json.dumps(config.settings, ensure_ascii=False))
 
 
@@ -309,7 +309,7 @@ def openwin():
         if not srt_string:
             return QMessageBox.critical(winobj,config.transobj['anerror'],'没有翻译结果，无需保存' if config.defaulelang == 'zh' else 'No result, no need to save')
         dialog = QFileDialog()
-        dialog.setWindowTitle(config.transobj['savesrtto'])
+        dialog.setWindowTitle("Mimi定制版 1.0")
         dialog.setNameFilters(["subtitle files (*.srt)"])
         dialog.setAcceptMode(QFileDialog.AcceptSave)
         dialog.exec_()

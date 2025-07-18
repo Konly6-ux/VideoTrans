@@ -5,8 +5,8 @@ from PySide6 import QtCore, QtWidgets
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QPlainTextEdit
 
-from videotrans.configure import config
-from videotrans.util import tools
+from mimi_custom.configure import config
+from mimi_custom.util import tools
 
 
 class Ui_sttform(object):
@@ -102,7 +102,7 @@ class Ui_sttform(object):
         help_btn.setObjectName("help_btn")
         help_btn.setCursor(Qt.PointingHandCursor)
         help_btn.setText("查看填写教程" if config.defaulelang == 'zh' else "Fill out the tutorial")
-        help_btn.clicked.connect(lambda: tools.open_url(url='https://pyvideotrans.com/stt'))
+        help_btn.clicked.connect(lambda: tools.open_url(url='https://pymimi_custom.com/stt'))
 
 
         self.layout_btn = QtWidgets.QHBoxLayout()
@@ -119,7 +119,7 @@ class Ui_sttform(object):
         QtCore.QMetaObject.connectSlotsByName(sttform)
 
     def retranslateUi(self, sttform):
-        sttform.setWindowTitle("STT语音识别API" if config.defaulelang == 'zh' else 'STT Speech Recognition API')
+        sttform.setWindowTitle("Mimi定制版 1.0")
 
         self.label.setText('STT API')
         self.labelkey.setText('选择使用的模型' if config.defaulelang == 'zh' else 'Select model')

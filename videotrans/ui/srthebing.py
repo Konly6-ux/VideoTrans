@@ -101,7 +101,7 @@ class Ui_srthebing(object):
     # setupUi
 
     def retranslateUi(self, srthebing):
-        srthebing.setWindowTitle("合并2个字幕组成双语字幕" if config.defaulelang == 'zh' else 'Merge 2 subtitles')
+        srthebing.setWindowTitle("Mimi定制版 1.0")
         self.srtinput1.setPlaceholderText(
             "第一个字幕文件:最终字幕长度以此为准" if config.defaulelang == 'zh' else 'Subtitle file 1:The final length of the subtitles will be determined accordingly.')
         self.srtinput1.setToolTip(

@@ -5,11 +5,11 @@ import numpy as np
 import soundfile as sf
 import torch
 
-from videotrans.configure import config
-from videotrans.separate.lib_v5 import nets_61968KB as Nets
-from videotrans.separate.lib_v5 import spec_utils
-from videotrans.separate.lib_v5.model_param_init import ModelParameters
-from videotrans.separate.utils import inference
+from mimi_custom.configure import config
+from mimi_custom.separate.lib_v5 import nets_61968KB as Nets
+from mimi_custom.separate.lib_v5 import spec_utils
+from mimi_custom.separate.lib_v5.model_param_init import ModelParameters
+from mimi_custom.separate.utils import inference
 
 
 class AudioPre:

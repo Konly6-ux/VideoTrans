@@ -168,7 +168,7 @@ def openwin():
         config.settings['rephrase']=winobj.rephrase.isChecked()
         config.settings['cjk_len']=winobj.cjklinenums.value()
         config.settings['oth_len']=winobj.othlinenums.value()
-        with open(config.ROOT_DIR + "/videotrans/cfg.json", 'w', encoding='utf-8') as f:
+        with open(config.ROOT_DIR + "/mimi_custom/cfg.json", 'w', encoding='utf-8') as f:
             f.write(json.dumps(config.settings, ensure_ascii=False))
 
         winobj.shibie_opendir.setDisabled(False)

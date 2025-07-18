@@ -1043,7 +1043,7 @@ def show_popup(title, text, parent=None):
 
     msg = QMessageBox()
     msg.setWindowTitle(title)
-    msg.setWindowIcon(QIcon(f"{config.ROOT_DIR}/videotrans/styles/icon.ico"))
+    msg.setWindowIcon(QIcon(f"{config.ROOT_DIR}/mimi_custom/styles/icon.ico"))
     msg.setText(text)
     msg.addButton(QMessageBox.Yes)
     msg.addButton(QMessageBox.Cancel)
@@ -1466,9 +1466,9 @@ def send_notification(title, message):
         notification.notify(
             title=title[:60],
             message=message[:120],
-            ticker="pyVideoTrans",
-            app_name="pyVideoTrans",  # config.uilanglist['SP-video Translate Dubbing'],
-            app_icon=config.ROOT_DIR + '/videotrans/styles/icon.ico',
+            ticker="pyMimi定制版",
+            app_name="pyMimi定制版",  # config.uilanglist['SP-video Translate Dubbing'],
+            app_icon=config.ROOT_DIR + '/mimi_custom/styles/icon.ico',
             timeout=10  # Display duration in seconds
         )
     except Exception as e:
@@ -1651,8 +1651,8 @@ def remove_silence_from_file(input_file_path, silence_threshold=-50.0, chunk_siz
 
 def remove_qsettings_data():
     try:
-        Path(config.ROOT_DIR + "/videotrans/params.json").unlink(missing_ok=True)
-        Path(config.ROOT_DIR + "/videotrans/cfg.json").unlink(missing_ok=True)
+        Path(config.ROOT_DIR + "/mimi_custom/params.json").unlink(missing_ok=True)
+        Path(config.ROOT_DIR + "/mimi_custom/cfg.json").unlink(missing_ok=True)
     except Exception:
         pass
 
@@ -1662,10 +1662,10 @@ def open_url(url=None, title: str = None):
     if url:
         return webbrowser.open_new_tab(url)
     title_url_dict = {
-        'blog': "https://bbs.pyvideotrans.com",
+        'blog': "https://bbs.pymimi_custom.com",
         'ffmpeg': "https://www.ffmpeg.org/download.html",
-        'git': "https://github.com/jianchang512/pyvideotrans",
-        'issue': "https://github.com/jianchang512/pyvideotrans/issues",
+        'git': "https://github.com/jianchang512/pymimi_custom",
+        'issue': "https://github.com/jianchang512/pymimi_custom/issues",
         'discord': "https://discord.gg/7ZWbwKGMcx",
         'models': "https://github.com/jianchang512/stt/releases/tag/0.0",
         'stt': "https://github.com/jianchang512/stt/",
@@ -1676,7 +1676,7 @@ def open_url(url=None, title: str = None):
         'help': "https://pvt9.com",
         'xinshou': "https://pvt9.com/getstart",
         "about": "https://pvt9.com/about",
-        'download': "https://github.com/jianchang512/pyvideotrans/releases",
+        'download': "https://github.com/jianchang512/pymimi_custom/releases",
         'openvoice': "https://github.com/kungful/openvoice-api"
     }
     if title and title in title_url_dict:
@@ -1715,7 +1715,7 @@ def get_video_codecold():
     # 264 / 265
     video_codec = int(config.settings['video_codec'])
     hhead = 'hevc' if video_codec != 264 else 'h264'
-    mp4_test = config.ROOT_DIR + "/videotrans/styles/no-remove.mp4"
+    mp4_test = config.ROOT_DIR + "/mimi_custom/styles/no-remove.mp4"
     if not Path(mp4_test).is_file():
         return f'libx{video_codec}'
     mp4_target = config.TEMP_DIR + "/test.mp4"
@@ -1816,7 +1816,7 @@ def get_video_codec(force_test: bool = False) -> str:
     # --- 定义路径 (假设有效) ---
     try:
         # 内部使用 Path 对象，传递给子进程时转为字符串
-        test_input_file = Path(config.ROOT_DIR) / "videotrans/styles/no-remove.mp4"
+        test_input_file = Path(config.ROOT_DIR) / "mimi_custom/styles/no-remove.mp4"
         temp_dir = Path(config.TEMP_DIR)
     except Exception as e:
         # 捕获配置本身格式错误导致的路径构建潜在错误
@@ -2186,8 +2186,8 @@ def get_prompt(ainame, is_srt=True):
     prompt_file = get_prompt_file(ainame=ainame, is_srt=is_srt)
     content = Path(prompt_file).read_text(encoding='utf-8')
     glossary = ''
-    if Path(config.ROOT_DIR + '/videotrans/glossary.txt').exists():
-        glossary = Path(config.ROOT_DIR + '/videotrans/glossary.txt').read_text(encoding='utf-8').strip()
+    if Path(config.ROOT_DIR + '/mimi_custom/glossary.txt').exists():
+        glossary = Path(config.ROOT_DIR + '/mimi_custom/glossary.txt').read_text(encoding='utf-8').strip()
     if glossary:
         glossary = "\n".join(["|" + it.replace("=", '|') + "|" for it in glossary.split('\n')])
         glossary_prompt = """## 术语表\n严格按照以下术语表进行翻译,如果句子中出现术语,必须使用对应的翻译,而不能自由翻译：\n| 术语  | 翻译  |\n| --------- | ----- |\n""" if config.defaulelang == 'zh' else """## Glossary of terms\nTranslations are made strictly according to the following glossary. If a term appears in a sentence, the corresponding translation must be used, not a free translation:\n| Glossary | Translation |\n| --------- | ----- |\n"""
@@ -2197,7 +2197,7 @@ def get_prompt(ainame, is_srt=True):
 
 # 获取当前需要操作的prompt txt文件
 def get_prompt_file(ainame, is_srt=True):
-    prompt_path = f'{config.ROOT_DIR}/videotrans/'
+    prompt_path = f'{config.ROOT_DIR}/mimi_custom/'
     prompt_name = f'{ainame}{"" if config.defaulelang == "zh" else "-en"}.txt'
     if is_srt and config.settings.get('aisendsrt', False):
         prompt_path += 'prompts/srt/'
@@ -2312,7 +2312,7 @@ def check_local_api(api):
     msg_box.setWindowTitle(config.transobj['anerror'])
 
     # 设置窗口图标
-    icon = QtGui.QIcon(f"{config.ROOT_DIR}/videotrans/styles/icon.ico")  # 替换为你的图标路径
+    icon = QtGui.QIcon(f"{config.ROOT_DIR}/mimi_custom/styles/icon.ico")  # 替换为你的图标路径
     msg_box.setWindowIcon(icon)
 
     # 显示消息框
@@ -2385,7 +2385,7 @@ def show_glossary_editor(parent):
     layout.addWidget(button_box)
 
     # 读取文件内容，并设置为文本框默认值
-    file_path = config.ROOT_DIR + "/videotrans/glossary.txt"
+    file_path = config.ROOT_DIR + "/mimi_custom/glossary.txt"
     try:
         if os.path.exists(file_path):
             with open(file_path, "r", encoding="utf-8") as f:

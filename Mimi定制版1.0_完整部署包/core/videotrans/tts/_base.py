@@ -9,10 +9,10 @@ from typing import List, Union, Dict
 
 import requests
 
-from videotrans.configure import config
-from videotrans.configure._base import BaseCon
-from videotrans.configure._except import IPLimitExceeded
-from videotrans.util import tools
+from mimi_custom.configure import config
+from mimi_custom.configure._base import BaseCon
+from mimi_custom.configure._except import IPLimitExceeded
+from mimi_custom.util import tools
 
 
 class BaseTTS(BaseCon):
@@ -148,10 +148,10 @@ class BaseTTS(BaseCon):
         all_task = []
         normalizer=None
         if self.language[:2]=='zh':
-            from videotrans.util.cn_tn import TextNorm
+            from mimi_custom.util.cn_tn import TextNorm
             normalizer = TextNorm(to_banjiao = True)
         elif self.language[:2]=='en':
-            from videotrans.util.en_tn import EnglishNormalizer
+            from mimi_custom.util.en_tn import EnglishNormalizer
             normalizer = EnglishNormalizer()
             
         if len(self.queue_tts)==1 or self.dub_nums==1:

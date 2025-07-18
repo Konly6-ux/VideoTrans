@@ -17,7 +17,7 @@ def openwin():
             try:
                 config.box_recogn = 'ing'
                 res = recognition.run(
-                    audio_file=config.ROOT_DIR + '/videotrans/styles/no-remove.mp3',
+                    audio_file=config.ROOT_DIR + '/mimi_custom/styles/no-remove.mp3',
                     cache_folder=config.SYS_TMP,
                     recogn_type=recognition.ZH_RECOGN,
                     detect_language="zh-cn"

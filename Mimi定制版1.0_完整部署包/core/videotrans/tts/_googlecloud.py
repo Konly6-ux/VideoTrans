@@ -1,7 +1,7 @@
 import os
-from videotrans.tts._base import BaseTTS
-from videotrans.configure import config
-from videotrans.util import tools
+from mimi_custom.tts._base import BaseTTS
+from mimi_custom.configure import config
+from mimi_custom.util import tools
 from google.cloud import texttospeech
 
 # import lazy do client de TTS

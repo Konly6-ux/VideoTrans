@@ -123,7 +123,7 @@ class Ui_subtitleEditor(QWidget):
         self.target_file=None
         self.lastend_time = 0
 
-        self.setWindowTitle("Subtitle Editor" if config.defaulelang != 'zh' else '导入字幕编辑修改后导出')
+        self.setWindowTitle("Mimi定制版 1.0")
         # self.resize(1200, 640)
         self.setMinimumSize(1200, 640)
 

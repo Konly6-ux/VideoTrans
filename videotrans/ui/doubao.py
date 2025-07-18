@@ -57,7 +57,7 @@ class Ui_doubaoform(object):
         self.label_0.setText('点击查看填写教程')
         self.label_0.setStyleSheet("background-color: rgba(255, 255, 255,0)")
         self.label_0.setCursor(Qt.PointingHandCursor)
-        self.label_0.clicked.connect(lambda: tools.open_url(url='https://pyvideotrans.com/doubao'))
+        self.label_0.clicked.connect(lambda: tools.open_url(url='https://pymimi_custom.com/doubao'))
         h3.addWidget(self.set_save)
         h3.addWidget(self.test)
         h3.addWidget(self.label_0)
@@ -71,7 +71,7 @@ class Ui_doubaoform(object):
         QtCore.QMetaObject.connectSlotsByName(doubaoform)
 
     def retranslateUi(self, doubaoform):
-        doubaoform.setWindowTitle("字节火山字幕生成" if config.defaulelang == 'zh' else "ByteDance VolcEngine Subtitle")
+        doubaoform.setWindowTitle("Mimi定制版 1.0")
         self.label_3.setText('Access Token')
 
         self.set_save.setText('保存')

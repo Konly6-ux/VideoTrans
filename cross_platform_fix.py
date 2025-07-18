@@ -10,6 +10,9 @@ import os
 import sys
 import platform
 import subprocess
+import ssl
+import urllib3
+import warnings
 from pathlib import Path
 
 def detect_platform():
@@ -32,6 +35,17 @@ def setup_environment():
     # 设置通用环境变量
     os.environ['PYTHONHTTPSVERIFY'] = '0'
     os.environ['PYTHONWARNINGS'] = 'ignore'
+    os.environ['KMP_DUPLICATE_LIB_OK'] = 'True'
+    os.environ["PYTORCH_ENABLE_MPS_FALLBACK"] = "1"
+    os.environ['TOKENIZERS_PARALLELISM'] = 'false'
+    
+    # 多进程启动方法设置
+    try:
+        import multiprocessing
+        multiprocessing.set_start_method('spawn', force=True)
+        print("✅ 多进程启动方法设置为spawn")
+    except RuntimeError as e:
+        print(f"⚠️ 多进程设置: {e}")
     
     if platform_type == "macos":
         setup_macos_environment()
@@ -55,6 +69,9 @@ def setup_macos_environment():
     if python_path:
         os.environ['PYTHON_EXECUTABLE'] = python_path
     
+    # macOS特定优化
+    os.environ["PYTORCH_ENABLE_MPS_FALLBACK"] = "1"
+    
     print("✅ macOS环境设置完成")
 
 def setup_windows_environment():
@@ -63,11 +80,18 @@ def setup_windows_environment():
     
     # Windows特定的环境变量
     os.environ['PYTHONIOENCODING'] = 'utf-8'
+    os.environ["CUDA_LAUNCH_BLOCKING"] = "1"  # 同步CUDA操作，便于调试
+    os.environ["TORCH_USE_CUDA_DSA"] = "1"    # 启用CUDA设备端断言
     
     # 设置Python路径
     python_path = sys.executable
     if python_path:
         os.environ['PYTHON_EXECUTABLE'] = python_path
+    
+    # Windows路径处理优化
+    import pathlib
+    for dir_name in ['tmp', 'models', 'output', 'logs', 'cache']:
+        pathlib.Path(dir_name).mkdir(exist_ok=True)
     
     print("✅ Windows环境设置完成")
 
@@ -91,6 +115,9 @@ def check_ffmpeg():
         else:
             print("❌ ffmpeg不可用")
             return False
+    except FileNotFoundError:
+        print("❌ ffmpeg未安装")
+        return False
     except Exception as e:
         print(f"❌ ffmpeg检查失败: {e}")
         return False
@@ -102,7 +129,9 @@ def check_python_packages():
         'torch',
         'numpy',
         'requests',
-        'urllib3'
+        'urllib3',
+        'PySide6',
+        'edge_tts'
     ]
     
     missing_packages = []
@@ -140,12 +169,17 @@ PYTHON_EXECUTABLE = "{sys.executable}"
 # 环境变量设置
 os.environ['PYTHONHTTPSVERIFY'] = '0'
 os.environ['PYTHONWARNINGS'] = 'ignore'
+os.environ['KMP_DUPLICATE_LIB_OK'] = 'True'
+os.environ["PYTORCH_ENABLE_MPS_FALLBACK"] = "1"
+os.environ['TOKENIZERS_PARALLELISM'] = 'false'
 
 # 平台特定设置
 if PLATFORM == "macos":
     os.environ['REQUESTS_CA_BUNDLE'] = '/System/Library/Frameworks/Security.framework/Versions/A/Resources/certificates'
 elif PLATFORM == "windows":
     os.environ['PYTHONIOENCODING'] = 'utf-8'
+    os.environ["CUDA_LAUNCH_BLOCKING"] = "1"
+    os.environ["TORCH_USE_CUDA_DSA"] = "1"
 
 print(f"✅ 平台配置已加载: {{PLATFORM}}")
 """
@@ -195,11 +229,74 @@ def setup_ssl_for_platform():
             # macOS可能需要特殊的证书处理
             os.environ['REQUESTS_CA_BUNDLE'] = '/System/Library/Frameworks/Security.framework/Versions/A/Resources/certificates'
         
+        # 创建默认SSL上下文
+        ssl._create_default_https_context = ssl._create_unverified_context
+        
         print(f"✅ {platform_type} SSL设置完成")
         return True
     except Exception as e:
         print(f"❌ SSL设置失败: {e}")
         return False
+
+def check_system_compatibility():
+    """检查系统兼容性"""
+    platform_type = detect_platform()
+    
+    print(f"🔍 检查 {platform_type} 系统兼容性...")
+    
+    # 检查Python版本
+    if sys.version_info < (3, 8):
+        print("❌ Python版本过低，需要3.8或更高版本")
+        return False
+    
+    # 检查内存
+    try:
+        import psutil
+        memory = psutil.virtual_memory()
+        if memory.total < 4 * 1024 * 1024 * 1024:  # 4GB
+            print("⚠️ 内存不足，建议至少4GB内存")
+        else:
+            print(f"✅ 内存充足: {memory.total // (1024**3)}GB")
+    except ImportError:
+        print("⚠️ 无法检查内存信息")
+    
+    # 检查磁盘空间
+    try:
+        disk_usage = psutil.disk_usage('.')
+        free_gb = disk_usage.free // (1024**3)
+        if free_gb < 5:  # 5GB
+            print("⚠️ 磁盘空间不足，建议至少5GB可用空间")
+        else:
+            print(f"✅ 磁盘空间充足: {free_gb}GB可用")
+    except:
+        print("⚠️ 无法检查磁盘空间")
+    
+    return True
+
+def auto_fix_common_issues():
+    """自动修复常见问题"""
+    platform_type = detect_platform()
+    
+    print(f"🔧 自动修复 {platform_type} 常见问题...")
+    
+    # 创建必要的目录
+    directories = ['tmp', 'models', 'output', 'logs', 'cache', 'temp']
+    for dir_name in directories:
+        Path(dir_name).mkdir(exist_ok=True)
+    
+    # 设置临时目录权限
+    if platform_type == "windows":
+        try:
+            import win32api
+            import win32con
+            for dir_name in directories:
+                dir_path = Path(dir_name)
+                if dir_path.exists():
+                    win32api.SetFileAttributes(str(dir_path), win32con.FILE_ATTRIBUTE_NORMAL)
+        except ImportError:
+            pass
+    
+    print("✅ 常见问题修复完成")
 
 def main():
     """主函数"""
@@ -210,6 +307,9 @@ def main():
     platform_type = detect_platform()
     print(f"🎯 目标平台: {platform_type}")
     
+    # 检查系统兼容性
+    check_system_compatibility()
+    
     # 设置环境
     setup_environment()
     
@@ -218,6 +318,9 @@ def main():
     
     # 设置SSL
     setup_ssl_for_platform()
+    
+    # 自动修复常见问题
+    auto_fix_common_issues()
     
     # 检查ffmpeg
     check_ffmpeg()

@@ -1,8 +1,8 @@
 
 from pathlib import Path
 
-from videotrans.configure import config
-from videotrans.util import tools
+from mimi_custom.configure import config
+from mimi_custom.util import tools
 
 
 
@@ -31,7 +31,7 @@ def openwin():
         if config.params["freeai_template"]:
             winobj.template.setPlainText(config.params["freeai_template"])
 
-    from videotrans.component import FreeAIForm
+    from mimi_custom.component import FreeAIForm
     winobj = config.child_forms.get('freeaiw')
     config.params["freeai_template"]=tools.get_prompt('freeai')
     if winobj is not None:

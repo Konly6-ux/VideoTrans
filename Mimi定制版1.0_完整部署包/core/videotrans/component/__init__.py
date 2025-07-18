@@ -1,4 +1,4 @@
-from videotrans.component.set_form import BaiduForm, ChatgptForm, DeepLForm, DeepLXForm, TencentForm, ElevenlabsForm, \
+from mimi_custom.component.set_form import BaiduForm, ChatgptForm, DeepLForm, DeepLXForm, TencentForm, ElevenlabsForm, \
     InfoForm, AzureForm, GeminiForm, SetLineRole, YoutubeForm, OttForm, CloneForm, SeparateForm, TtsapiForm, \
     GPTSoVITSForm, TransapiForm, ArticleForm, AzurettsForm,  ChatttsForm, LocalLLMForm, ZijiehuoshanForm, \
     HebingsrtForm, DoubaoForm, FishTTSForm, CosyVoiceForm, AI302Form,  SetINIForm, WatermarkForm, \

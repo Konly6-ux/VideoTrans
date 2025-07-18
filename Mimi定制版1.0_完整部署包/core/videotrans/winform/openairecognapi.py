@@ -4,12 +4,12 @@ import os
 from PySide6 import QtWidgets
 from PySide6.QtCore import QThread, Signal
 
-from videotrans import recognition
-from videotrans.configure import config
+from mimi_custom import recognition
+from mimi_custom.configure import config
 
 
 # set chatgpt
-from videotrans.util import tools
+from mimi_custom.util import tools
 
 
 def openwin():
@@ -23,7 +23,7 @@ def openwin():
             try:
                 config.box_recogn = 'ing'
                 res = recognition.run(
-                    audio_file=config.ROOT_DIR + '/videotrans/styles/no-remove.mp3',
+                    audio_file=config.ROOT_DIR + '/mimi_custom/styles/no-remove.mp3',
                     cache_folder=config.SYS_TMP,
                     recogn_type=recognition.OPENAI_API,
                     detect_language="zh-cn"
@@ -90,7 +90,7 @@ def openwin():
         if current_text:
             winobj.openairecognapi_model.setCurrentText(current_text)
         config.settings['openairecognapi_model'] = t
-        with open(config.ROOT_DIR + '/videotrans/cfg.json', 'w', encoding='utf-8') as f:
+        with open(config.ROOT_DIR + '/mimi_custom/cfg.json', 'w', encoding='utf-8') as f:
             f.write(json.dumps(config.settings, ensure_ascii=False))
 
     def update_ui():
@@ -110,7 +110,7 @@ def openwin():
         if config.params["openairecognapi_model"] and config.params['openairecognapi_model'] in allmodels:
             winobj.openairecognapi_model.setCurrentText(config.params["openairecognapi_model"])
 
-    from videotrans.component import OpenaiRecognAPIForm
+    from mimi_custom.component import OpenaiRecognAPIForm
     winobj = config.child_forms.get('openairecognapiw')
     if winobj is not None:
         winobj.show()

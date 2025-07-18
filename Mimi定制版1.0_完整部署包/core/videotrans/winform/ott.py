@@ -1,6 +1,6 @@
-from videotrans.configure import config
+from mimi_custom.configure import config
 from PySide6 import QtWidgets
-from videotrans.util import tools
+from mimi_custom.util import tools
 def openwin():
     def save():
         url = winobj.ott_address.text().strip()
@@ -12,7 +12,7 @@ def openwin():
         config.getset_params(config.params)
         winobj.close()
 
-    from videotrans.component import OttForm
+    from mimi_custom.component import OttForm
     winobj = config.child_forms.get('ottw')
     if winobj is not None:
         winobj.show()

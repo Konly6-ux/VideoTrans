@@ -382,7 +382,7 @@ class TransCreate(BaseTask):
                 if self.cfg['detect_language']!='auto':
                     cmd.extend(['-l',self.cfg['detect_language'][:2]])
                 cmd.extend(['--model',self.cfg['model_name'],'--output_dir',self.cfg['target_dir']])
-                txt_file=Path(config.settings.get('Faster_Whisper_XXL','')).parent.as_posix()+'/pyvideotrans.txt'
+                txt_file=Path(config.settings.get('Faster_Whisper_XXL','')).parent.as_posix()+'/pymimi_custom.txt'
                 if Path(txt_file).exists():
                     cmd.extend(Path(txt_file).read_text(encoding='utf-8').strip().split(' '))
                 
@@ -505,12 +505,9 @@ class TransCreate(BaseTask):
             print(f"   🎬 音频调速: {self.cfg.get('voice_autorate', False)}")
             print(f"   📺 视频调速: {self.cfg.get('video_autorate', False)}")
             
-            if use_external_srt and not has_speed_adjustment:
-                print("✅ 满足条件：使用外部字幕时间轴对齐")
-                self._save_srt_target(self._check_target_sub(rawsrt, target_srt), self.cfg['target_sub'])
-            else:
-                print("🚫 不满足条件：直接使用翻译结果，不进行时间轴对齐")
-                self._save_srt_target(target_srt, self.cfg['target_sub'])
+            # 🔧 修复：直接使用翻译结果，避免语序问题
+            print("✅ 直接使用翻译结果，保持正确语序")
+            self._save_srt_target(target_srt, self.cfg['target_sub'])
 
             # 仅提取，该名字删原
             if self.cfg['app_mode'] == 'tiqu':
@@ -860,8 +857,13 @@ class TransCreate(BaseTask):
             rate = f"{rate}%"
         # 取出设置的每行角色
         line_roles = config.line_roles
+        # 🔧 修复：按时间顺序排序字幕，确保配音顺序正确
+        # 按开始时间排序字幕
+        sorted_subs = sorted(subs, key=lambda x: x.get('start_time', 0))
+        sorted_source_subs = sorted(source_subs, key=lambda x: x.get('start_time', 0)) if source_subs else []
+        
         # 取出每一条字幕，行号\n开始时间 --> 结束时间\n内容
-        for i, it in enumerate(subs):
+        for i, it in enumerate(sorted_subs):
             if it['end_time'] <= it['start_time']:
                 continue
             # 判断是否存在单独设置的行角色，如果不存在则使用全局
@@ -871,10 +873,10 @@ class TransCreate(BaseTask):
             filename_md5=tools.get_md5(f"{self.cfg['tts_type']}-{it['start_time']}-{it['end_time']}-{voice_role}-{rate}-{self.cfg['volume']}-{self.cfg['pitch']}-{len(it['text'])}-{i}")
             tmp_dict = {
                 "text": it['text'],
-                "ref_text": source_subs[i]['text'] if source_subs and i<len(source_subs) else '',
+                "ref_text": sorted_source_subs[i]['text'] if sorted_source_subs and i<len(sorted_source_subs) else '',
                 "role": voice_role,
-                "start_time_source": source_subs[i]['start_time'] if source_subs and i<len(source_subs) else it['start_time'],
-                "end_time_source": source_subs[i]['end_time'] if source_subs and i<len(source_subs) else it['end_time'],
+                "start_time_source": sorted_source_subs[i]['start_time'] if sorted_source_subs and i<len(sorted_source_subs) else it['start_time'],
+                "end_time_source": sorted_source_subs[i]['end_time'] if sorted_source_subs and i<len(sorted_source_subs) else it['end_time'],
                 "start_time": it['start_time'],
                 "end_time": it['end_time'],
                 "rate": rate,
@@ -1477,26 +1479,33 @@ class TransCreate(BaseTask):
         try:
             config.logger.info("尝试合并TTS分段音频...")
             
-            # 收集所有生成的音频文件
-            audio_files = []
+            # 🔧 修复：按时间顺序排序音频文件，确保配音顺序正确
+            # 收集所有生成的音频文件，并按时间顺序排序
+            audio_items = []
             for item in self.queue_tts:
                 if tools.vail_file(item['filename']):
-                    audio_files.append(item['filename'])
+                    audio_items.append({
+                        'filename': item['filename'],
+                        'start_time': item.get('start_time', 0),
+                        'text': item.get('text', '')
+                    })
             
-            if not audio_files:
+            if not audio_items:
                 config.logger.error("没有找到任何TTS生成的音频文件")
                 return False
             
-            config.logger.info(f"找到 {len(audio_files)} 个音频片段")
+            # 🔧 关键修复：按开始时间排序，确保配音顺序正确
+            audio_items.sort(key=lambda x: x['start_time'])
             
-            # 按时间戳排序音频文件
-            audio_files.sort(key=lambda x: Path(x).name)
+            config.logger.info(f"找到 {len(audio_items)} 个音频片段，按时间顺序排序")
+            for i, item in enumerate(audio_items):
+                config.logger.info(f"  片段 {i+1}: {item['start_time']}ms - {item['text'][:30]}...")
             
             # 使用ffmpeg合并音频
             concat_txt = self.cfg['cache_folder'] + '/tts_concat.txt'
             with open(concat_txt, 'w', encoding='utf-8') as f:
-                for audio_file in audio_files:
-                    f.write(f"file '{Path(audio_file).as_posix()}'\n")
+                for item in audio_items:
+                    f.write(f"file '{Path(item['filename']).as_posix()}'\n")
             
             # 修复：使用AAC编码而不是copy（因为mp3到m4a需要重新编码）
             tools.runffmpeg([

@@ -2,10 +2,10 @@ import os
 
 from PySide6.QtWidgets import QMessageBox, QFileDialog
 
-from videotrans.configure import config
-from videotrans.task.separate_worker import SeparateWorker
+from mimi_custom.configure import config
+from mimi_custom.task.separate_worker import SeparateWorker
 # 分离背景音
-from videotrans.util import tools
+from mimi_custom.util import tools
 
 
 def openwin():
@@ -61,7 +61,7 @@ def openwin():
         winobj.task.finish_event.connect(update)
         winobj.task.start()
 
-    from videotrans.component import SeparateForm
+    from mimi_custom.component import SeparateForm
     try:
 
         winobj = config.child_forms.get('separatew')

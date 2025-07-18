@@ -1,8 +1,8 @@
 import json
 from pathlib import Path
 
-from videotrans.configure import config
-from videotrans.util import tools
+from mimi_custom.configure import config
+from mimi_custom.util import tools
 
 
 def openwin():
@@ -35,7 +35,7 @@ def openwin():
         if current_text:
             winobj.azure_model.setCurrentText(current_text)
         config.settings['azure_model'] = t
-        with open(config.ROOT_DIR + '/videotrans/cfg.json', 'w', encoding='utf-8') as f:
+        with open(config.ROOT_DIR + '/mimi_custom/cfg.json', 'w', encoding='utf-8') as f:
             f.write(json.dumps(config.settings, ensure_ascii=False))
 
     def update_ui():
@@ -57,7 +57,7 @@ def openwin():
         if config.params["azure_template"]:
             winobj.azure_template.setPlainText(config.params["azure_template"])
 
-    from videotrans.component import AzureForm
+    from mimi_custom.component import AzureForm
     winobj = config.child_forms.get('azurew')
     config.params["azure_template"]=tools.get_prompt('azure')
     if winobj is not None:

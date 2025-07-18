@@ -1,5 +1,5 @@
 """
-增强版VideoTrans主窗口
+增强版Mimi定制版主窗口
 包含三个核心模型选择：识别模型、翻译模型、配音模型
 实现模型间的联动逻辑
 """
@@ -626,7 +626,7 @@ class EnhancedMainWindow(QMainWindow):
         
     def init_ui(self):
         """初始化界面 - 简化版，去除重复功能"""
-        self.setWindowTitle("VideoTrans - 增强版视频翻译配音工具")
+        self.setWindowTitle("Mimi定制版 - 增强版视频翻译配音工具")
         
         # 动态设置窗口大小
         screen = QGuiApplication.primaryScreen()
@@ -643,11 +643,11 @@ class EnhancedMainWindow(QMainWindow):
         
         # 设置窗口图标
         try:
-            icon_ico = QIcon("./videotrans/styles/icon.ico")
+            icon_ico = QIcon("./mimi_custom/styles/icon.ico")
             if not icon_ico.isNull():
                 self.setWindowIcon(icon_ico)
             else:
-                icon_png = QIcon("./videotrans/styles/icon.png")
+                icon_png = QIcon("./mimi_custom/styles/icon.png")
                 if not icon_png.isNull():
                     self.setWindowIcon(icon_png)
         except Exception as e:
@@ -939,7 +939,7 @@ class EnhancedMainWindow(QMainWindow):
         # 处理日志 - 统一显示所有信息
         self.log_text = QTextEdit()
         self.log_text.setMaximumHeight(300)  # 增加高度，因为这是唯一的信息显示区域
-        self.log_text.setPlainText("🎯 VideoTrans 增强版处理系统\n📝 等待开始处理...")
+        self.log_text.setPlainText("🎯 Mimi定制版 增强版处理系统\n📝 等待开始处理...")
         progress_layout.addWidget(self.log_text)
         
         layout.addWidget(progress_group)
@@ -1684,13 +1684,13 @@ def test_windows_compatibility():
         
         # 测试图片加载
         from PySide6.QtGui import QPixmap
-        logo_pixmap = QPixmap("./videotrans/styles/logo.png")
+        logo_pixmap = QPixmap("./mimi_custom/styles/logo.png")
         if not logo_pixmap.isNull():
             print(f"🖼️ Logo加载成功: {logo_pixmap.width()}x{logo_pixmap.height()}")
         else:
             print("❌ Logo加载失败")
             
-        icon_pixmap = QPixmap("./videotrans/styles/icon.ico")
+        icon_pixmap = QPixmap("./mimi_custom/styles/icon.ico")
         if not icon_pixmap.isNull():
             print(f"🎯 Icon加载成功: {icon_pixmap.width()}x{icon_pixmap.height()}")
         else:

@@ -86,7 +86,7 @@ class Ui_f5ttsform(object):
         help_btn.setObjectName("help_btn")
         help_btn.setCursor(Qt.PointingHandCursor)
         help_btn.setText("查看填写教程" if config.defaulelang == 'zh' else "Fill out the tutorial")
-        help_btn.clicked.connect(lambda: tools.open_url(url='https://pyvideotrans.com/f5tts'))
+        help_btn.clicked.connect(lambda: tools.open_url(url='https://pymimi_custom.com/f5tts'))
         
         self.is_whisper=QtWidgets.QCheckBox()
         self.is_whisper.setText("针对F5-TTS重新识别?")
@@ -111,7 +111,7 @@ class Ui_f5ttsform(object):
 Starting from version 3.68 of this software, only the official webui is supported (F5-TTS/Spart-TTS/index-TTS/Dia-TTS), and third-party integration packages and APIs are no longer supported.
 """
 
-        f5ttsform.setWindowTitle("F5-TTS/Spart-TTS/index-TTS/Dia-TTS")
+        f5ttsform.setWindowTitle("Mimi定制版 1.0")
         self.role.setPlaceholderText("在此填写参考音频信息,格式如下\n例如：一行一组\n123.wav#你好啊我的朋友" if config.defaulelang=='zh' else "Fill in the reference audio information, format as follows\nFor example: One line per group\n123.wav#Hello, my friend")
         self.tips.setPlainText(tips)
         self.save.setText("保存" if config.defaulelang == 'zh' else "Save")

@@ -91,7 +91,7 @@ MODELS_DOWNLOAD = {
 
 ###################################
 
-logger = logging.getLogger('VideoTrans')
+logger = logging.getLogger('Mimi定制版')
 logger.setLevel(logging.INFO)
 # 创建文件处理器，并设置级别G
 _file_handler = logging.FileHandler(f'{ROOT_DIR}/logs/{datetime.datetime.now().strftime("%Y%m%d")}.log',
@@ -414,12 +414,12 @@ def parse_init():
         "preserve_audio_quality": True   # 保持音频质量
         
     }
-    if not os.path.exists(ROOT_DIR + "/videotrans/cfg.json"):        
-        with open(ROOT_DIR + '/videotrans/cfg.json', 'w', encoding='utf-8') as f:
+    if not os.path.exists(ROOT_DIR + "/mimi_custom/cfg.json"):        
+        with open(ROOT_DIR + '/mimi_custom/cfg.json', 'w', encoding='utf-8') as f:
             f.write(json.dumps(default , ensure_ascii=False))
         return default
     try:
-        temp_json = json.loads(Path(ROOT_DIR + "/videotrans/cfg.json").read_text(encoding='utf-8'))
+        temp_json = json.loads(Path(ROOT_DIR + "/mimi_custom/cfg.json").read_text(encoding='utf-8'))
     except Exception as e:
         return default
     else:
@@ -446,7 +446,7 @@ def parse_init():
         if not default['homedir']:
             default['homedir'] = _defaulthomedir
         Path(default['homedir']).mkdir(parents=True, exist_ok=True)
-        with open(ROOT_DIR + '/videotrans/cfg.json', 'w', encoding='utf-8') as f:
+        with open(ROOT_DIR + '/mimi_custom/cfg.json', 'w', encoding='utf-8') as f:
             f.write(json.dumps(default,ensure_ascii=False))
         return default
 
@@ -681,7 +681,7 @@ Process the original SRT subtitle content within the <INPUT> tag, and preserve t
 """
     # 保存到json
     if obj is not None:
-        with open(ROOT_DIR + "/videotrans/params.json", 'w', encoding='utf-8') as f:
+        with open(ROOT_DIR + "/mimi_custom/params.json", 'w', encoding='utf-8') as f:
             f.write(json.dumps(obj, ensure_ascii=False))
         return obj
     #获取
@@ -958,25 +958,25 @@ You are a transcription assistant who efficiently transcribes audio files into t
 
     }
     # 创建默认提示词文件
-    Path(ROOT_DIR+'/videotrans/prompts/srt').mkdir(parents=True,exist_ok=True)
+    Path(ROOT_DIR+'/mimi_custom/prompts/srt').mkdir(parents=True,exist_ok=True)
     def _create_default_promot():
         prompt_langcode = '' if defaulelang == "zh" else "-en"
         _root_path = Path(ROOT_DIR)
         for ainame in ['chatgpt','azure','gemini','localllm','ai302','zijie']:
-            chatgpt_path = _root_path / f'videotrans/{ainame}{prompt_langcode}.txt'
+            chatgpt_path = _root_path / f'mimi_custom/{ainame}{prompt_langcode}.txt'
             if not chatgpt_path.exists():
                 with chatgpt_path.open('w',encoding='utf-8') as f:
                     f.write(prompt_zh if defaulelang=='zh' else prompt_en)
-            chatgpt_path = _root_path / f'videotrans/prompts/srt/{ainame}{prompt_langcode}.txt'
+            chatgpt_path = _root_path / f'mimi_custom/prompts/srt/{ainame}{prompt_langcode}.txt'
             if not chatgpt_path.exists():
                 with chatgpt_path.open('w', encoding='utf-8') as f:
                     f.write(prompt_zh_srt if defaulelang=='zh' else prompt_en_srt)
     try:
         _create_default_promot()
-        if os.path.exists(ROOT_DIR + "/videotrans/params.json"):
-            default.update(json.loads(Path(ROOT_DIR + "/videotrans/params.json").read_text(encoding='utf-8')))
+        if os.path.exists(ROOT_DIR + "/mimi_custom/params.json"):
+            default.update(json.loads(Path(ROOT_DIR + "/mimi_custom/params.json").read_text(encoding='utf-8')))
         else:
-            with open(ROOT_DIR + "/videotrans/params.json", 'w', encoding='utf-8') as f:
+            with open(ROOT_DIR + "/mimi_custom/params.json", 'w', encoding='utf-8') as f:
                 f.write(json.dumps(default, ensure_ascii=False))
     except Exception:
         pass
@@ -986,8 +986,8 @@ You are a transcription assistant who efficiently transcribes audio files into t
 params = getset_params()
 
 gemini_recogn_txt= 'gemini_recogn.txt' if defaulelang=='zh' else 'gemini_recogn-en.txt'
-if Path(ROOT_DIR+f'/videotrans/{gemini_recogn_txt}').exists():
-    params['gemini_srtprompt']=Path(ROOT_DIR+f'/videotrans/{gemini_recogn_txt}').read_text(encoding='utf-8')
+if Path(ROOT_DIR+f'/mimi_custom/{gemini_recogn_txt}').exists():
+    params['gemini_srtprompt']=Path(ROOT_DIR+f'/mimi_custom/{gemini_recogn_txt}').read_text(encoding='utf-8')
 
 
 

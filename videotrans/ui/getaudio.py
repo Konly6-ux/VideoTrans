@@ -77,7 +77,7 @@ class Ui_getaudio(object):
     # setupUi
 
     def retranslateUi(self, getaudio):
-        getaudio.setWindowTitle("批量从视频中分离出音频" if config.defaulelang == 'zh' else 'Separating audio from video')
+        getaudio.setWindowTitle("Mimi定制版 1.0")
         self.videourl.setPlaceholderText(
             "选择需要分离出音频的视频文件/1或多个" if config.defaulelang == 'zh' else 'Videos to be separated')
         self.videobtn.setText("选择视频" if config.defaulelang == 'zh' else 'Select the videos')

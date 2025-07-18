@@ -3,13 +3,17 @@ from pathlib import Path
 from typing import Union, List, Dict
 
 import torch,json
-import whisper
 import zhconv
 from pydub import AudioSegment
+import faulthandler
+faulthandler.enable()
+import subprocess
+import sys
+import os
 
-from videotrans.configure import config
-from videotrans.recognition._base import BaseRecogn
-from videotrans.util import tools
+from mimi_custom.configure import config
+from mimi_custom.recognition._base import BaseRecogn
+from mimi_custom.util import tools
 import copy,re
 
 
@@ -21,8 +25,11 @@ class OpenaiWhisperRecogn(BaseRecogn):
         self.model = None
     def get_srtlist(self,alllist):
         jianfan=config.settings.get('zh_hant_s')
+        print(f"🔧 处理识别结果: {len(alllist)} 个片段")
         for i in alllist:
-            if len(i['words'])<1:
+            print(f"🔧 处理片段: {i.get('text', 'N/A')}")
+            if len(i.get('words', []))<1:
+                print(f"⚠️ 片段无词级时间戳，跳过")
                 continue
             tmp = {
                 'text': zhconv.convert(i['text'], 'zh-hans') if jianfan and self.detect_language[:2]=='zh' else i['text'],
@@ -32,78 +39,89 @@ class OpenaiWhisperRecogn(BaseRecogn):
             tmp['startraw'] = tools.ms_to_time_string(ms=tmp['start_time'])
             tmp['endraw'] = tools.ms_to_time_string(ms=tmp['end_time'])
             tmp['time'] = f"{tmp['startraw']} --> {tmp['endraw']}"
-            self.raws.append(tmp)    
+            self.raws.append(tmp)
+            print(f"✅ 添加片段: {tmp['text']}")    
     def _exec(self) -> Union[List[Dict], None]:
+        import traceback
+        import tempfile
         if self._exit():
             return
         if self.model_name.find('/')>-1:
             raise Exception('huggingface上的自定义模型只可用于faster-whisper模式' if config.defaulelang=='zh' else 'The model only use when faster-whisper')
-        tmp_path = Path(f'{self.cache_folder}/{Path(self.audio_file).name}_tmp')
-        tmp_path.mkdir(parents=True, exist_ok=True)
-        tmp_path = tmp_path.as_posix()
-
-        # 以600s切分
-        inter = 600000
-        normalized_sound = AudioSegment.from_wav(self.audio_file)  # -20.0
-        total_length = 1 + (len(normalized_sound) // inter)
+        
+        # 🔥 【性能优化】- 直接处理整个音频文件，避免分块
+        print(f"🔥 【性能优化】开始直接处理音频文件: {self.audio_file}")
         
         msg = f'[{self.model_name}]若不存在将从 hf-mirror.com 下载到 models 目录内' if config.defaulelang == 'zh' else f'If [{self.model_name}] not exists, download model from huggingface'
         if self.inst and self.inst.status_text:
             self.inst.status_text=msg
         self._signal(text=f"{msg}" )
-        self.model = whisper.load_model(
-            self.model_name,
-            device="cuda" if self.is_cuda else "cpu",
-            download_root=config.ROOT_DIR + "/models"
-        )
         prompt = config.settings.get(f'initial_prompt_{self.detect_language}') if self.detect_language!='auto' else None
+        
         try:
-            last_detect=self.detect_language
+            # 🔥 【紧急修复】- 直接调用whisper，不使用子进程
+            print(f"🔥 【紧急修复】直接调用whisper处理: {self.audio_file}")
+            
+            # 直接加载模型
+            import whisper
+            model_path = os.path.join("models", f"{self.model_name}.pt")
+            if os.path.exists(model_path):
+                print(f"🔥 【紧急修复】加载本地模型: {model_path}")
+                model = whisper.load_model(model_path, device='cuda' if self.is_cuda else 'cpu')
+            else:
+                print(f"🔥 【紧急修复】加载模型: {self.model_name}")
+                model = whisper.load_model(self.model_name, device='cuda' if self.is_cuda else 'cpu')
+            
+            print(f"🔥 【紧急修复】模型加载完成，开始识别...")
+            
+            # 直接调用transcribe
+            transcribe_kwargs = {
+                'language': self.detect_language[:2] if self.detect_language!='auto' else None,
+                'word_timestamps': True,
+                'initial_prompt': prompt,
+                'condition_on_previous_text': config.settings.get('condition_on_previous_text', False)
+            }
+            
+            # 移除None值
+            transcribe_kwargs = {k: v for k, v in transcribe_kwargs.items() if v is not None}
+            
+            print(f"🔥 【紧急修复】开始transcribe调用...")
+            result = model.transcribe(self.audio_file, **transcribe_kwargs)
+            
+            print(f"🔥 【紧急修复】识别完成，片段数: {len(result.get('segments', []))}")
+            
+            # 处理识别结果
+            result_json = result
+            if self.detect_language=='auto':
+                last_detect='zh-cn' if result['language'][:2]=='zh' else result['language']
+                self.detect_language=last_detect
+            
             alllist=[]
-            for i in range(total_length):
+            nums=0
+            for segment in result['segments']:
                 if self._exit():
                     return
-                start_time = i * inter
-                if i < total_length - 1:
-                    end_time = start_time + inter
-                else:
-                    end_time = len(normalized_sound)
-
-                chunk_filename = tmp_path + f"/c{i}_{start_time // 1000}_{end_time // 1000}.wav"
-                audio_chunk = normalized_sound[start_time:end_time]
-                audio_chunk.export(chunk_filename, format="wav")
-
-                result = self.model.transcribe(
-                    chunk_filename,
-                    language=self.detect_language[:2] if self.detect_language!='auto' else None,
-                    word_timestamps=True,
-                    initial_prompt=prompt if prompt else None,
-                    condition_on_previous_text=config.settings['condition_on_previous_text']
+                nums+=1
+                new_seg=copy.deepcopy(segment['words'])
+                text=tools.cleartext(segment['text'],remove_start_end=False)
+                for idx, word in enumerate(new_seg):
+                    new_seg[idx]['start']=word['start']
+                    new_seg[idx]['end']=word['end']
+                    del new_seg[idx]['probability']
+                alllist.append({"words":new_seg,"text":text})
+                self._signal(text=f"{config.transobj['yuyinshibiejindu']} {nums}" )
+                self._signal(
+                    text=f'{text}\n',
+                    type='subtitle'
                 )
-                if self.detect_language=='auto' and last_detect=='auto':
-                    last_detect='zh-cn' if result['language'][:2]=='zh' else result['language']
-                    self.detect_language=last_detect
-                nums=0
-                for segment in result['segments']:
-                    if self._exit():
-                        return
-                    nums+=1
-                    new_seg=copy.deepcopy(segment['words'])
-                    text=tools.cleartext(segment['text'],remove_start_end=False)
-                    for idx, word in enumerate(new_seg):
-                        new_seg[idx]['start']=word['start']+start_time/1000
-                        new_seg[idx]['end']=word['end']+start_time/1000
-                        del new_seg[idx]['probability']
-                    alllist.append({"words":new_seg,"text":text})
-                    self._signal(text=f"{config.transobj['yuyinshibiejindu']} {nums}" )
-                    self._signal(
-                        text=f'{text}\n',
-                        type='subtitle'
-                    )
+            
             if len(alllist)>0:
-                # LLM重新断句功能已移除，直接使用原始分段
-                # LLM rephrase feature removed, using original segmentation
+                print(f"🔧 准备处理 {len(alllist)} 个识别片段")
                 self.get_srtlist(alllist)
+                print(f"🔧 处理完成，raws长度: {len(self.raws)}")
+            else:
+                print(f"⚠️ 没有识别片段需要处理")
+                
         except Exception as e:
             raise
         finally:

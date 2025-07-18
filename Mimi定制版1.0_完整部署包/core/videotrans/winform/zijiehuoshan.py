@@ -4,9 +4,9 @@ from pathlib import Path
 from PySide6 import QtWidgets
 from PySide6.QtCore import QThread, Signal
 
-from videotrans import translator
-from videotrans.configure import config
-from videotrans.util import tools
+from mimi_custom import translator
+from mimi_custom.configure import config
+from mimi_custom.util import tools
 
 
 def openwin():
@@ -74,7 +74,7 @@ def openwin():
         if current_text:
             winobj.zijiehuoshan_model.setCurrentText(current_text)
         config.settings['zijiehuoshan_model'] = t
-        with open(config.ROOT_DIR + '/videotrans/cfg.json', 'w', encoding='utf-8') as f:
+        with open(config.ROOT_DIR + '/mimi_custom/cfg.json', 'w', encoding='utf-8') as f:
             f.write(json.dumps(config.settings, ensure_ascii=False))
 
     def update_ui():
@@ -92,7 +92,7 @@ def openwin():
         if config.params["zijiehuoshan_template"]:
             winobj.zijiehuoshan_template.setPlainText(config.params["zijiehuoshan_template"])
 
-    from videotrans.component import ZijiehuoshanForm
+    from mimi_custom.component import ZijiehuoshanForm
     winobj = config.child_forms.get('zijiew')
     config.params["zijiehuoshan_template"]=tools.get_prompt('zijie')
     if winobj is not None:

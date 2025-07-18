@@ -9,8 +9,8 @@ from alibabacloud_alimt20181012 import models as alimt_20181012_models
 from alibabacloud_tea_util import models as util_models
 from alibabacloud_tea_util.client import Client as UtilClient
 
-from videotrans.configure import config
-from videotrans.translator._base import BaseTrans
+from mimi_custom.configure import config
+from mimi_custom.translator._base import BaseTrans
 
 
 class Ali(BaseTrans):

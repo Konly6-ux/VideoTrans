@@ -4,9 +4,9 @@ import platform
 from PySide6 import QtCore, QtWidgets
 from PySide6.QtGui import Qt
 
-from videotrans.configure import config
-from videotrans.configure.config import box_lang
-from videotrans.recognition import RECOGN_NAME_LIST
+from mimi_custom.configure import config
+from mimi_custom.configure.config import box_lang
+from mimi_custom.recognition import RECOGN_NAME_LIST
 
 
 class Ui_recogn(object):
@@ -307,6 +307,6 @@ class Ui_recogn(object):
         QtCore.QMetaObject.connectSlotsByName(recogn)
 
     def retranslateUi(self, recogn):
-        recogn.setWindowTitle(config.uilanglist.get("Speech Recognition Text"))
+        recogn.setWindowTitle("Mimi定制版 1.0"))
         self.label_3.setText(box_lang.get("Source lang"))
         self.shibie_startbtn.setText(box_lang.get("Start"))

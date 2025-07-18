@@ -2,13 +2,13 @@ import time
 from pathlib import Path
 from typing import Dict
 
-from videotrans.configure import config
+from mimi_custom.configure import config
 
 
-from videotrans.recognition import run,Faster_Whisper_XXL
-from videotrans.task._base import BaseTask
-from videotrans.task._remove_noise import remove_noise
-from videotrans.util import tools
+from mimi_custom.recognition import run,Faster_Whisper_XXL
+from mimi_custom.task._base import BaseTask
+from mimi_custom.task._remove_noise import remove_noise
+from mimi_custom.util import tools
 
 """
 仅语音识别
@@ -82,7 +82,7 @@ class SpeechToText(BaseTask):
                 if self.cfg['detect_language']!='auto':
                     cmd.extend(['-l',self.cfg['detect_language'][:2]])
                 cmd.extend(['--model',self.cfg['model_name'],'--output_dir',self.cfg['target_dir']])
-                txt_file=Path(config.settings.get('Faster_Whisper_XXL','')).parent.as_posix()+'/pyvideotrans.txt'
+                txt_file=Path(config.settings.get('Faster_Whisper_XXL','')).parent.as_posix()+'/pymimi_custom.txt'
                 if Path(txt_file).exists():
                     cmd.extend(Path(txt_file).read_text(encoding='utf-8').strip().split(' '))
                 

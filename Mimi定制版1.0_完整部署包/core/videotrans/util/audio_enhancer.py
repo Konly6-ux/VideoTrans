@@ -11,8 +11,8 @@ from pathlib import Path
 from typing import Optional, Tuple, Union
 import json
 
-from videotrans.configure import config
-from videotrans.util import tools
+from mimi_custom.configure import config
+from mimi_custom.util import tools
 
 try:
     import librosa

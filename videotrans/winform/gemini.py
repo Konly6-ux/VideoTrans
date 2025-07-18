@@ -76,7 +76,7 @@ def openwin():
         with Path(tools.get_prompt_file('gemini')).open('w', encoding='utf-8') as f:
             f.write(template)
         gemini_recogn_txt= 'gemini_recogn.txt' if config.defaulelang=='zh' else 'gemini_recogn-en.txt'    
-        with Path(config.ROOT_DIR+f'/videotrans/{gemini_recogn_txt}').open('w', encoding='utf-8') as f:
+        with Path(config.ROOT_DIR+f'/mimi_custom/{gemini_recogn_txt}').open('w', encoding='utf-8') as f:
             f.write(gemini_srtprompt)    
         config.getset_params(config.params)
         winobj.close()
@@ -89,7 +89,7 @@ def openwin():
         if current_text:
             winobj.model.setCurrentText(current_text)
         config.settings['gemini_model'] = t
-        with open(config.ROOT_DIR + '/videotrans/cfg.json', 'w', encoding='utf-8') as f:
+        with open(config.ROOT_DIR + '/mimi_custom/cfg.json', 'w', encoding='utf-8') as f:
             f.write(json.dumps(config.settings, ensure_ascii=False))
 
     def update_ui():

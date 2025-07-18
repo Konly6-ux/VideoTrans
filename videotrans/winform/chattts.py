@@ -63,7 +63,7 @@ def openwin():
         config.params["chattts_api"] = url
         config.getset_params(config.params)
         config.settings['chattts_voice'] = voice
-        with  open(config.ROOT_DIR + "/videotrans/cfg.json", 'w', encoding='utf-8') as f:
+        with  open(config.ROOT_DIR + "/mimi_custom/cfg.json", 'w', encoding='utf-8') as f:
             f.write(json.dumps(config.settings, ensure_ascii=False))
 
         tools.set_process(text='chattts', type="refreshtts")

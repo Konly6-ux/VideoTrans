@@ -8,9 +8,9 @@ from typing import Union, Dict, List
 import requests
 from pydub import AudioSegment
 
-from videotrans.configure import config
-from videotrans.tts._base import BaseTTS
-from videotrans.util import tools
+from mimi_custom.configure import config
+from mimi_custom.tts._base import BaseTTS
+from mimi_custom.util import tools
 
 
 # 线程池并发  返回wav数据转为mp3

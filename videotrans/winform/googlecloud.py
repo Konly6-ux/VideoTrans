@@ -21,7 +21,7 @@ except ImportError:
 class GoogleCloudSettingsForm(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Google Cloud TTS Settings")
+        self.setWindowTitle("Mimi定制版 1.0")
 
         # --- Layout principal
         layout = QFormLayout(self)

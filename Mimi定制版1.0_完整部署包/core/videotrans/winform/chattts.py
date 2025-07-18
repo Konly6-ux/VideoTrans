@@ -3,9 +3,9 @@ import json
 from PySide6 import QtWidgets
 from PySide6.QtCore import QThread, Signal
 
-from videotrans import tts
-from videotrans.configure import config
-from videotrans.util import tools
+from mimi_custom import tts
+from mimi_custom.configure import config
+from mimi_custom.util import tools
 
 
 
@@ -63,13 +63,13 @@ def openwin():
         config.params["chattts_api"] = url
         config.getset_params(config.params)
         config.settings['chattts_voice'] = voice
-        with  open(config.ROOT_DIR + "/videotrans/cfg.json", 'w', encoding='utf-8') as f:
+        with  open(config.ROOT_DIR + "/mimi_custom/cfg.json", 'w', encoding='utf-8') as f:
             f.write(json.dumps(config.settings, ensure_ascii=False))
 
         tools.set_process(text='chattts', type="refreshtts")
         winobj.close()
 
-    from videotrans.component import ChatttsForm
+    from mimi_custom.component import ChatttsForm
     winobj = config.child_forms.get('chatttsw')
     if winobj is not None:
         config.settings = config.parse_init()

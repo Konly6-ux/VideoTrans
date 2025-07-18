@@ -8,9 +8,9 @@ import soundfile as sf
 import torch
 from pydub import AudioSegment
 
-from videotrans.configure import config
+from mimi_custom.configure import config
 
-from videotrans.separate.vr import AudioPre
+from mimi_custom.separate.vr import AudioPre
 
 
 def uvr(*, model_name=None, save_root=None, inp_path=None, source="logs", uuid=None, percent=[0, 1]):

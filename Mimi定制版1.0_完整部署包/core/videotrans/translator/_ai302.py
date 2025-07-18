@@ -4,9 +4,9 @@ from typing import Union, List
 
 import requests
 
-from videotrans.configure import config
-from videotrans.translator._base import BaseTrans
-from videotrans.util import tools
+from mimi_custom.configure import config
+from mimi_custom.translator._base import BaseTrans
+from mimi_custom.util import tools
 
 
 class AI302(BaseTrans):
@@ -34,7 +34,7 @@ class AI302(BaseTrans):
         response = requests.post('https://api.302.ai/v1/chat/completions', headers={
                 'Accept': 'application/json',
                 'Authorization': f'Bearer {config.params["ai302_key"]}',
-                'User-Agent': 'pyvideotrans',
+                'User-Agent': 'pymimi_custom',
                 'Content-Type': 'application/json'
             }, json=payload, verify=False, proxies=self.proxies)
         config.logger.info(f'[302.ai]响应:{response.text=}')
@@ -66,7 +66,7 @@ class AI302(BaseTrans):
         response = requests.post('https://api.302.ai/v1/chat/completions', headers={
                 'Accept': 'application/json',
                 'Authorization': f'Bearer {config.params["ai302_key"]}',
-                'User-Agent': 'pyvideotrans',
+                'User-Agent': 'pymimi_custom',
                 'Content-Type': 'application/json'
             }, json=payload, verify=False, proxies=self.proxies)
         config.logger.info(f'[302.ai]响应:{response.text=}')

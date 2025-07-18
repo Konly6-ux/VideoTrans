@@ -5,8 +5,8 @@ from PySide6 import QtCore, QtWidgets
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel
 
-from videotrans.configure import config
-from videotrans.util import tools
+from mimi_custom.configure import config
+from mimi_custom.util import tools
 
 
 class Ui_cloneform(object):
@@ -66,7 +66,7 @@ class Ui_cloneform(object):
         help_btn.setObjectName("help_btn")
         help_btn.setCursor(Qt.PointingHandCursor)
         help_btn.setText("查看填写教程" if config.defaulelang == 'zh' else "Fill out the tutorial")
-        help_btn.clicked.connect(lambda: tools.open_url(url='https://pyvideotrans.com/clonevoice'))
+        help_btn.clicked.connect(lambda: tools.open_url(url='https://pymimi_custom.com/clonevoice'))
 
         self.layout_btn = QtWidgets.QHBoxLayout()
         self.layout_btn.setObjectName("layout_btn")
@@ -83,7 +83,7 @@ class Ui_cloneform(object):
         QtCore.QMetaObject.connectSlotsByName(clone)
 
     def retranslateUi(self, clone):
-        clone.setWindowTitle("clone-voice")
+        clone.setWindowTitle("Mimi定制版 1.0")
         self.label.setText("http地址" if config.defaulelang == 'zh' else 'clone-voice url')
         self.clone_address.setPlaceholderText(
             '填写clone-voice项目启动后的http地址' if config.defaulelang == 'zh' else 'Fill in the HTTP address after the clone voice program starts')

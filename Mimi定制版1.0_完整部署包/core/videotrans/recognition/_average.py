@@ -4,10 +4,10 @@ import time
 from pathlib import Path
 from typing import List, Dict, Union
 
-from videotrans.configure import config
-from videotrans.process._average import run
-from videotrans.recognition._base import BaseRecogn
-from videotrans.util import tools
+from mimi_custom.configure import config
+from mimi_custom.process._average import run
+from mimi_custom.recognition._base import BaseRecogn
+from mimi_custom.util import tools
 
 
 class FasterAvg(BaseRecogn):

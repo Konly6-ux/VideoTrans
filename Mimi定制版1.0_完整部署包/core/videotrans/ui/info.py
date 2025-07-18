@@ -3,8 +3,8 @@ from PySide6 import QtCore, QtWidgets
 from PySide6.QtCore import QByteArray, QThread, Signal
 from PySide6.QtGui import Qt, QPixmap
 
-from videotrans.configure import config
-from videotrans.util import tools
+from mimi_custom.configure import config
+from mimi_custom.util import tools
 
 
 class Ui_infoform(object):
@@ -85,10 +85,10 @@ Documents: pvt9.com"""
             self.h1.addWidget(self.mp)
             self.v1.addLayout(self.h1)
             wxpaystask = DownloadImg(parent=self,
-                                     urls={"name": "wxpay", "link": "https://pvtr2.pyvideotrans.com/images/wxpay.jpg"})
+                                     urls={"name": "wxpay", "link": "https://pvtr2.pymimi_custom.com/images/wxpay.jpg"})
             alipaytask = DownloadImg(parent=self,
-                                     urls={"name": "alipay", "link": "https://pvtr2.pyvideotrans.com/images/alipay.png"})
-            mptask = DownloadImg(parent=self, urls={"name": "mp", "link": "https://pvtr2.pyvideotrans.com/images/mp.jpg"})
+                                     urls={"name": "alipay", "link": "https://pvtr2.pymimi_custom.com/images/alipay.png"})
+            mptask = DownloadImg(parent=self, urls={"name": "mp", "link": "https://pvtr2.pymimi_custom.com/images/mp.jpg"})
             wxpaystask.finished.connect(lambda: self.showimg("wxpay"))
             wxpaystask.start()
             alipaytask.finished.connect(lambda: self.showimg("alipay"))

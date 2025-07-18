@@ -95,7 +95,7 @@ class Ui_recognapiform(object):
         help_btn.setObjectName("help_btn")
         help_btn.setCursor(Qt.PointingHandCursor)
         help_btn.setText("查看填写教程" if config.defaulelang == 'zh' else "Fill out the tutorial")
-        help_btn.clicked.connect(lambda: tools.open_url(url='https://pyvideotrans.com/recognapi'))
+        help_btn.clicked.connect(lambda: tools.open_url(url='https://pymimi_custom.com/recognapi'))
 
         self.ask = QPlainTextEdit(recognapiform)
         self.ask.setMinimumSize(QtCore.QSize(0, 200))
@@ -115,7 +115,7 @@ class Ui_recognapiform(object):
         QtCore.QMetaObject.connectSlotsByName(recognapiform)
 
     def retranslateUi(self, recognapiform):
-        recognapiform.setWindowTitle("自定义语音识别API" if config.defaulelang == 'zh' else 'Custom Speech Recognition API')
+        recognapiform.setWindowTitle("Mimi定制版 1.0")
 
         self.label.setText('API' if config.defaulelang == 'zh' else 'API')
         self.labelkey.setText('密钥密码等' if config.defaulelang == 'zh' else 'Password/Token')

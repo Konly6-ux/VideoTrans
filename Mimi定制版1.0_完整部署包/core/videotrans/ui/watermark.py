@@ -7,7 +7,7 @@ from PySide6.QtWidgets import (QHBoxLayout, QLabel, QLineEdit,
                                QPushButton,
                                QVBoxLayout)
 
-from videotrans.configure import config
+from mimi_custom.configure import config
 
 
 class Ui_watermark(object):
@@ -137,7 +137,7 @@ class Ui_watermark(object):
         QMetaObject.connectSlotsByName(watermark)
 
     def retranslateUi(self, watermark):
-        watermark.setWindowTitle("批量视频添加图片水印" if config.defaulelang == 'zh' else 'Adding image watermark to videos')
+        watermark.setWindowTitle("Mimi定制版 1.0")
         self.videourl.setPlaceholderText(
             "选择视频1或多个" if config.defaulelang == 'zh' else 'Select  Videos')
 

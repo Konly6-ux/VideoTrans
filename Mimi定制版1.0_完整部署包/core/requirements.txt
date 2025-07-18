@@ -1,3 +1,8 @@
+# Mimi定制版 1.0 依赖包列表
+# 专业的视频翻译配音软件
+# 构建日期: 2025-01-18
+# 作者: Mimi定制版开发团队
+
 faster-whisper
 ctranslate2
 aiohttp

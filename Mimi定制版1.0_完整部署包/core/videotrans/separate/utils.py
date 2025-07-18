@@ -4,8 +4,8 @@ import numpy as np
 import torch
 
 # from tqdm import tqdm
-from videotrans.configure import config
-from videotrans.util import tools
+from mimi_custom.configure import config
+from mimi_custom.util import tools
 
 
 def load_data(file_name: str = "") -> dict:

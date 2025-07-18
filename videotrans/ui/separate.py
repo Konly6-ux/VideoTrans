@@ -125,7 +125,7 @@ class Ui_separateform(object):
         QtCore.QMetaObject.connectSlotsByName(separateform)
 
     def retranslateUi(self, separateform):
-        separateform.setWindowTitle('分离人声和背景音' if config.defaulelang == 'zh' else "Separte vocal and instrument")
+        separateform.setWindowTitle("Mimi定制版 1.0")
         self.set.setText('立即开始' if config.defaulelang == 'zh' else "Start Separate")
         self.label_2.setText('分离结果保存到' if config.defaulelang == 'zh' else "Outdir click open")
         self.selectfile.setText('选择音视频文件' if config.defaulelang == 'zh' else "Select file")

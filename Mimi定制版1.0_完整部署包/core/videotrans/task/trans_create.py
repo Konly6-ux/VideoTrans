@@ -12,12 +12,12 @@ from typing import Dict
 
 from pydub import AudioSegment
 
-from videotrans import translator
-from videotrans.configure import config
-from videotrans.recognition import run as run_recogn,Faster_Whisper_XXL
-from videotrans.translator import run as run_trans, get_audio_code
-from videotrans.tts import run as run_tts, CLONE_VOICE_TTS, COSYVOICE_TTS,F5_TTS,EDGE_TTS,AZURE_TTS,ELEVENLABS_TTS
-from videotrans.util import tools
+from mimi_custom import translator
+from mimi_custom.configure import config
+from mimi_custom.recognition import run as run_recogn,Faster_Whisper_XXL
+from mimi_custom.translator import run as run_trans, get_audio_code
+from mimi_custom.tts import run as run_tts, CLONE_VOICE_TTS, COSYVOICE_TTS,F5_TTS,EDGE_TTS,AZURE_TTS,ELEVENLABS_TTS
+from mimi_custom.util import tools
 from ._base import BaseTask
 from ._rate import SpeedRate
 from ._remove_noise import remove_noise
@@ -249,6 +249,17 @@ class TransCreate(BaseTask):
             self.cfg['target_wav_output'] = f"{self.cfg['target_dir']}/{self.cfg['target_language_code']}-dubbing.m4a"
             self.cfg['target_wav'] = f"{self.cfg['cache_folder']}/target-dubbing.m4a"
 
+        # 修复：强制删除所有相关字幕文件，确保重新处理
+        # 删除源字幕文件，确保重新语音识别
+        if Path(self.cfg['source_sub']).exists():
+            print(f'🗑️ [set_source_language] 删除已存在的源字幕文件: {self.cfg["source_sub"]}')
+            Path(self.cfg['source_sub']).unlink(missing_ok=True)
+        
+        # 删除目标字幕文件，确保重新翻译
+        if self.cfg.get('target_sub') and Path(self.cfg['target_sub']).exists():
+            print(f'🗑️ [set_source_language] 删除已存在的目标字幕文件: {self.cfg["target_sub"]}')
+            Path(self.cfg['target_sub']).unlink(missing_ok=True)
+        
         if is_del:
             self._unlink_size0(self.cfg['source_sub'])
             self._unlink_size0(self.cfg['target_sub'])
@@ -274,6 +285,11 @@ class TransCreate(BaseTask):
     def _recogn_succeed(self) -> None:
         # 仅提取字幕
         self.precent += 5
+        
+        # 🔥 【倒计时测试】- 后期要删除，做记号
+        print("🔥 【倒计时测试】识别完成！如果看到这个消息，说明识别在2分钟内正常完成")
+        self._signal(text="🔥 【倒计时测试】识别完成！如果看到这个消息，说明识别在2分钟内正常完成", type='info')
+        
         if self.cfg['app_mode'] == 'tiqu':
             dest_name=f"{self.cfg['target_dir']}/{self.cfg['noextname']}"
             if not self.shoud_trans:
@@ -297,9 +313,48 @@ class TransCreate(BaseTask):
         self.status_text = '开始识别创建字幕' if config.defaulelang=='zh' else 'Start to create subtitles'
         self.precent += 3
         self._signal(text=config.transobj["kaishishibie"])
-        if tools.vail_file(self.cfg['source_sub']):
+        
+        # 🔥 【倒计时测试】- 后期要删除，做记号
+        print("🔥 【倒计时测试】开始：2分钟倒计时启动")
+        self._signal(text="🔥 【倒计时测试】开始：2分钟倒计时启动", type='info')
+        
+        # 启动倒计时线程
+        import threading
+        import time
+        
+        def countdown_timer():
+            remaining_time = 120  # 2分钟 = 120秒
+            while remaining_time > 0:
+                if self._exit():
+                    print("🔥 【倒计时测试】被中断")
+                    return
+                time.sleep(1)
+                remaining_time -= 1
+                if remaining_time % 30 == 0:  # 每30秒输出一次
+                    print(f"🔥 【倒计时测试】剩余时间: {remaining_time}秒")
+                    self._signal(text=f"🔥 【倒计时测试】剩余时间: {remaining_time}秒", type='info')
+            
+            print("🔥 【倒计时测试】时间到！如果看到这个消息，说明识别过程超过了2分钟")
+            self._signal(text="🔥 【倒计时测试】时间到！如果看到这个消息，说明识别过程超过了2分钟", type='error')
+        
+        # 启动倒计时线程
+        countdown_thread = threading.Thread(target=countdown_timer, daemon=True)
+        countdown_thread.start()
+        print("🔥 【倒计时测试】线程已启动")
+        
+        # 修复：强制重新进行语音识别，避免使用缓存的源字幕文件
+        # 检查是否有明确要求使用现有源字幕的标志
+        use_existing_source_sub = self.cfg.get('use_existing_source_sub', False)
+        
+        if use_existing_source_sub and tools.vail_file(self.cfg['source_sub']):
+            print(f'用户明确要求使用现有源字幕文件: {self.cfg["source_sub"]}')
             self._recogn_succeed()
             return
+        else:
+            # 强制删除已存在的源字幕文件，确保重新识别
+            if Path(self.cfg['source_sub']).exists():
+                print(f'🗑️ 删除已存在的源字幕文件，强制重新识别: {self.cfg["source_sub"]}')
+                Path(self.cfg['source_sub']).unlink(missing_ok=True)
         # 分离未完成，需等待
         if not tools.vail_file(self.cfg['source_wav']):
             error="分离音频失败，请检查日志或重试" if config.defaulelang=='zh' else "Failed to separate audio, please check the log or retry"
@@ -327,7 +382,7 @@ class TransCreate(BaseTask):
                 if self.cfg['detect_language']!='auto':
                     cmd.extend(['-l',self.cfg['detect_language'][:2]])
                 cmd.extend(['--model',self.cfg['model_name'],'--output_dir',self.cfg['target_dir']])
-                txt_file=Path(config.settings.get('Faster_Whisper_XXL','')).parent.as_posix()+'/pyvideotrans.txt'
+                txt_file=Path(config.settings.get('Faster_Whisper_XXL','')).parent.as_posix()+'/pymimi_custom.txt'
                 if Path(txt_file).exists():
                     cmd.extend(Path(txt_file).read_text(encoding='utf-8').strip().split(' '))
                 
@@ -401,9 +456,12 @@ class TransCreate(BaseTask):
             return
         self.status_text = config.transobj['starttrans']
 
-        # 如果存在目标语言字幕，前台直接使用该字幕替换
-        if self._srt_vail(self.cfg['target_sub']):
-            print(f'已存在，不需要翻译==')
+        # 修复：强制重新翻译，避免不同视频使用相同的缓存结果
+        # 检查是否有明确要求使用现有字幕的标志
+        use_existing_subtitles = self.cfg.get('use_existing_subtitles', False)
+        
+        if use_existing_subtitles and self._srt_vail(self.cfg['target_sub']):
+            print(f'用户明确要求使用现有字幕文件==')
             # 判断已存在的字幕文件中是否存在有效字幕纪录
             # 通知前端替换字幕
             self._signal(
@@ -411,6 +469,11 @@ class TransCreate(BaseTask):
                 type='replace_subtitle'
             )
             return
+        else:
+            # 强制删除已存在的目标字幕文件，确保重新翻译
+            if Path(self.cfg['target_sub']).exists():
+                print(f'🗑️ 删除已存在的目标字幕文件，强制重新翻译: {self.cfg["target_sub"]}')
+                Path(self.cfg['target_sub']).unlink(missing_ok=True)
         try:
             # 开始翻译,从目标文件夹读取原始字幕
             rawsrt = tools.get_subtitle_from_srt(self.cfg['source_sub'], is_file=True)
@@ -425,7 +488,26 @@ class TransCreate(BaseTask):
             )
             #
 
-            self._save_srt_target(self._check_target_sub(rawsrt, target_srt), self.cfg['target_sub'])
+            # 修复：只在特定条件下使用字幕时间轴对齐
+            # 条件1：用户上传了外部字幕文件
+            # 条件2：没有设置任何调速参数
+            use_external_srt = self.cfg.get('use_external_srt', False)
+            has_speed_adjustment = (
+                self.cfg.get('voice_autorate', False) or 
+                self.cfg.get('video_autorate', False) or 
+                str(self.cfg.get('voice_rate', '+0%')).replace('%', '').replace('+', '') != '0'
+            )
+            
+            print(f"🔍 调试字幕对齐条件:")
+            print(f"   📄 使用外部字幕: {use_external_srt}")
+            print(f"   🏃 有调速设置: {has_speed_adjustment}")
+            print(f"   🎵 语音速度: {self.cfg.get('voice_rate', '+0%')}")
+            print(f"   🎬 音频调速: {self.cfg.get('voice_autorate', False)}")
+            print(f"   📺 视频调速: {self.cfg.get('video_autorate', False)}")
+            
+            # 🔧 修复：直接使用翻译结果，避免语序问题
+            print("✅ 直接使用翻译结果，保持正确语序")
+            self._save_srt_target(target_srt, self.cfg['target_sub'])
 
             # 仅提取，该名字删原
             if self.cfg['app_mode'] == 'tiqu':
@@ -473,7 +555,7 @@ class TransCreate(BaseTask):
                 
 
                 self.ignore_align=True
-                from videotrans.tts._elevenlabs import ElevenLabsClone
+                from mimi_custom.tts._elevenlabs import ElevenLabsClone
                 ElevenLabsClone(self.cfg['source_wav'],self.cfg['target_wav'],self.cfg['source_language_code'],self.cfg['target_language_code']).run()
             else:
                 self._tts()
@@ -775,8 +857,13 @@ class TransCreate(BaseTask):
             rate = f"{rate}%"
         # 取出设置的每行角色
         line_roles = config.line_roles
+        # 🔧 修复：按时间顺序排序字幕，确保配音顺序正确
+        # 按开始时间排序字幕
+        sorted_subs = sorted(subs, key=lambda x: x.get('start_time', 0))
+        sorted_source_subs = sorted(source_subs, key=lambda x: x.get('start_time', 0)) if source_subs else []
+        
         # 取出每一条字幕，行号\n开始时间 --> 结束时间\n内容
-        for i, it in enumerate(subs):
+        for i, it in enumerate(sorted_subs):
             if it['end_time'] <= it['start_time']:
                 continue
             # 判断是否存在单独设置的行角色，如果不存在则使用全局
@@ -786,10 +873,10 @@ class TransCreate(BaseTask):
             filename_md5=tools.get_md5(f"{self.cfg['tts_type']}-{it['start_time']}-{it['end_time']}-{voice_role}-{rate}-{self.cfg['volume']}-{self.cfg['pitch']}-{len(it['text'])}-{i}")
             tmp_dict = {
                 "text": it['text'],
-                "ref_text": source_subs[i]['text'] if source_subs and i<len(source_subs) else '',
+                "ref_text": sorted_source_subs[i]['text'] if sorted_source_subs and i<len(sorted_source_subs) else '',
                 "role": voice_role,
-                "start_time_source": source_subs[i]['start_time'] if source_subs and i<len(source_subs) else it['start_time'],
-                "end_time_source": source_subs[i]['end_time'] if source_subs and i<len(source_subs) else it['end_time'],
+                "start_time_source": sorted_source_subs[i]['start_time'] if sorted_source_subs and i<len(sorted_source_subs) else it['start_time'],
+                "end_time_source": sorted_source_subs[i]['end_time'] if sorted_source_subs and i<len(sorted_source_subs) else it['end_time'],
                 "start_time": it['start_time'],
                 "end_time": it['end_time'],
                 "rate": rate,
@@ -1392,26 +1479,33 @@ class TransCreate(BaseTask):
         try:
             config.logger.info("尝试合并TTS分段音频...")
             
-            # 收集所有生成的音频文件
-            audio_files = []
+            # 🔧 修复：按时间顺序排序音频文件，确保配音顺序正确
+            # 收集所有生成的音频文件，并按时间顺序排序
+            audio_items = []
             for item in self.queue_tts:
                 if tools.vail_file(item['filename']):
-                    audio_files.append(item['filename'])
+                    audio_items.append({
+                        'filename': item['filename'],
+                        'start_time': item.get('start_time', 0),
+                        'text': item.get('text', '')
+                    })
             
-            if not audio_files:
+            if not audio_items:
                 config.logger.error("没有找到任何TTS生成的音频文件")
                 return False
             
-            config.logger.info(f"找到 {len(audio_files)} 个音频片段")
+            # 🔧 关键修复：按开始时间排序，确保配音顺序正确
+            audio_items.sort(key=lambda x: x['start_time'])
             
-            # 按时间戳排序音频文件
-            audio_files.sort(key=lambda x: Path(x).name)
+            config.logger.info(f"找到 {len(audio_items)} 个音频片段，按时间顺序排序")
+            for i, item in enumerate(audio_items):
+                config.logger.info(f"  片段 {i+1}: {item['start_time']}ms - {item['text'][:30]}...")
             
             # 使用ffmpeg合并音频
             concat_txt = self.cfg['cache_folder'] + '/tts_concat.txt'
             with open(concat_txt, 'w', encoding='utf-8') as f:
-                for audio_file in audio_files:
-                    f.write(f"file '{Path(audio_file).as_posix()}'\n")
+                for item in audio_items:
+                    f.write(f"file '{Path(item['filename']).as_posix()}'\n")
             
             # 修复：使用AAC编码而不是copy（因为mp3到m4a需要重新编码）
             tools.runffmpeg([

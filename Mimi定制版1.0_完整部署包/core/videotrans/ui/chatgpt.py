@@ -4,8 +4,8 @@
 from PySide6 import QtCore, QtWidgets
 from PySide6.QtCore import Qt
 
-from videotrans.configure import config
-from videotrans.util import tools
+from mimi_custom.configure import config
+from mimi_custom.util import tools
 
 
 class Ui_chatgptform(object):
@@ -141,7 +141,7 @@ class Ui_chatgptform(object):
         help_btn.setObjectName("help_btn")
         help_btn.setCursor(Qt.PointingHandCursor)
         help_btn.setText("查看填写教程" if config.defaulelang == 'zh' else "Fill out the tutorial")
-        help_btn.clicked.connect(lambda: tools.open_url(url='https://pyvideotrans.com/openai'))
+        help_btn.clicked.connect(lambda: tools.open_url(url='https://pymimi_custom.com/openai'))
 
         h4.addWidget(self.set_chatgpt)
         h4.addWidget(self.test_chatgpt)
@@ -152,7 +152,7 @@ class Ui_chatgptform(object):
         QtCore.QMetaObject.connectSlotsByName(chatgptform)
 
     def retranslateUi(self, chatgptform):
-        chatgptform.setWindowTitle("OpenAI API 及兼容AI" if  config.defaulelang == 'zh' else "OpenAI API & Compatible AI")
+        chatgptform.setWindowTitle("Mimi定制版 1.0")
         self.label_3.setText('选择模型' if config.defaulelang == 'zh' else "Model")
         self.chatgpt_template.setPlaceholderText("prompt")
         self.label_4.setText(

@@ -1,7 +1,7 @@
 def remove_noise(audio_path, output_file):
     try:
-        from videotrans.configure import config
-        from videotrans.util import tools
+        from mimi_custom.configure import config
+        from mimi_custom.util import tools
         from pathlib import Path
         import time,os
         from modelscope.pipelines import pipeline

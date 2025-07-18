@@ -8,10 +8,10 @@ import aiohttp
 from aiohttp import ClientError, WSServerHandshakeError
 from edge_tts.exceptions import NoAudioReceived
 
-from videotrans.configure import config
-from videotrans.configure._except import IPLimitExceeded
-from videotrans.tts._base import BaseTTS
-from videotrans.util import tools
+from mimi_custom.configure import config
+from mimi_custom.configure._except import IPLimitExceeded
+from mimi_custom.tts._base import BaseTTS
+from mimi_custom.util import tools
 from edge_tts import Communicate
 
 # asyncio 异步并发

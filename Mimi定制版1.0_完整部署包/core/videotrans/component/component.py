@@ -4,8 +4,8 @@ import os
 from PySide6.QtGui import Qt
 from PySide6.QtWidgets import QFileDialog, QPushButton, QPlainTextEdit
 
-from videotrans.configure import config
-from videotrans.configure.config import transobj
+from mimi_custom.configure import config
+from mimi_custom.configure.config import transobj
 
 
 class DropButton(QPushButton):

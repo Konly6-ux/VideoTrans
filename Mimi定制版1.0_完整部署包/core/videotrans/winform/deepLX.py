@@ -1,9 +1,9 @@
 from PySide6 import QtWidgets
 from PySide6.QtCore import QThread, Signal
 
-from videotrans import translator
-from videotrans.configure import config
-from videotrans.util import tools
+from mimi_custom import translator
+from mimi_custom.configure import config
+from mimi_custom.util import tools
 
 def openwin():
     class TestTask(QThread):
@@ -60,7 +60,7 @@ def openwin():
         config.getset_params(config.params)
         winobj.close()
 
-    from videotrans.component import DeepLXForm
+    from mimi_custom.component import DeepLXForm
     winobj = config.child_forms.get('deeplxw')
     if winobj is not None:
         winobj.show()

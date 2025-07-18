@@ -1,4 +1,4 @@
-# VideoTrans GUI模块 - 只保留增强版
+# Mimi定制版 GUI模块 - 只保留增强版
 from .enhanced_main import EnhancedMainWindow
 
 # 为兼容性保留MainWindow别名

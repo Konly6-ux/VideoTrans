@@ -5,8 +5,8 @@ from PySide6 import QtCore, QtWidgets
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel
 
-from videotrans.configure import config
-from videotrans.util import tools
+from mimi_custom.configure import config
+from mimi_custom.util import tools
 
 
 class Ui_ottform(object):
@@ -49,7 +49,7 @@ class Ui_ottform(object):
         help_btn.setObjectName("help_btn")
         help_btn.setCursor(Qt.PointingHandCursor)
         help_btn.setText("查看填写教程" if config.defaulelang == 'zh' else "Fill out the tutorial")
-        help_btn.clicked.connect(lambda: tools.open_url(url='https://pyvideotrans.com/ott'))
+        help_btn.clicked.connect(lambda: tools.open_url(url='https://pymimi_custom.com/ott'))
 
         h1=QtWidgets.QHBoxLayout()
         h1.addWidget(self.set_ott)
@@ -60,7 +60,7 @@ class Ui_ottform(object):
         QtCore.QMetaObject.connectSlotsByName(ottform)
 
     def retranslateUi(self, ottform):
-        ottform.setWindowTitle("OTT离线翻译" if config.defaulelang == 'zh' else 'Offline Text Translate')
+        ottform.setWindowTitle("Mimi定制版 1.0")
         self.label.setText("OTT_api")
         self.ott_address.setPlaceholderText(
             '在此填写你的OTT项目部署后的http地址' if config.defaulelang == 'zh' else 'Fill in the HTTP address for your OTT project deployment here')

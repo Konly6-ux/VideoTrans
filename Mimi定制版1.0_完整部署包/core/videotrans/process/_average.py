@@ -10,7 +10,7 @@ import zhconv
 from faster_whisper import WhisperModel
 from pydub import AudioSegment
 
-from videotrans.util.tools import ms_to_time_string,  vail_file, cleartext
+from mimi_custom.util.tools import ms_to_time_string,  vail_file, cleartext
 
 
 def run(raws, err,detect, *, model_name, is_cuda, detect_language, audio_file, q, settings,

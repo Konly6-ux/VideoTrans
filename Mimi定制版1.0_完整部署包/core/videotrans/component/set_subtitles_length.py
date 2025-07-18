@@ -2,7 +2,7 @@ from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QDialog, QLabel, QLineEdit, QVBoxLayout, QHBoxLayout, QPushButton
 )
-from videotrans.configure import config
+from mimi_custom.configure import config
 
 class SubtitleSettingsDialog(QDialog):
     def __init__(self, parent=None,cjk_len=24,other_len=66):
@@ -14,7 +14,7 @@ class SubtitleSettingsDialog(QDialog):
 
         # 设置对话框标题
         self.setWindowTitle("设置硬字幕行字符数" if config.defaulelang=='zh' else "Set Subtitle Length")
-        self.setWindowIcon(QIcon(f"{config.ROOT_DIR}/videotrans/styles/icon.ico"))
+        self.setWindowIcon(QIcon(f"{config.ROOT_DIR}/mimi_custom/styles/icon.ico"))
 
         # 创建标签和输入框
         self.cjk_label = QLabel("中日韩硬字幕一行字符数:" if config.defaulelang=='zh' else "CJK Subtitle Length:")

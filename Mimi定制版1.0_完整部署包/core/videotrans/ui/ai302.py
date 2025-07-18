@@ -3,7 +3,7 @@
 
 from PySide6 import QtCore, QtWidgets
 
-from videotrans.util import tools
+from mimi_custom.util import tools
 
 
 class Ui_ai302form(object):
@@ -77,7 +77,7 @@ class Ui_ai302form(object):
         self.label_0.setCursor(QtCore.Qt.PointingHandCursor)
         self.label_0.setStyleSheet("""text-align:left;background-color:transparent""")
         self.label_0.setText('查看填写教程')
-        self.label_0.clicked.connect(lambda: tools.open_url("https://pyvideotrans.com/302ai"))
+        self.label_0.clicked.connect(lambda: tools.open_url("https://pymimi_custom.com/302ai"))
 
 
         h3.addWidget(self.set_ai302)
@@ -89,7 +89,7 @@ class Ui_ai302form(object):
         QtCore.QMetaObject.connectSlotsByName(ai302form)
 
     def retranslateUi(self, ai302form):
-        ai302form.setWindowTitle("302.ai 接入翻译渠道配置")
+        ai302form.setWindowTitle("Mimi定制版 1.0")
         self.label_3.setText('选择模型')
         self.label_allmodels.setText('填写所有可用模型，以英文逗号分隔，填写后可在上方选择')
         self.ai302_template.setPlaceholderText("prompt")

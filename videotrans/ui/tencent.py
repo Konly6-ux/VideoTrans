@@ -84,7 +84,7 @@ class Ui_tencentform(object):
         help_btn.setObjectName("help_btn")
         help_btn.setCursor(Qt.PointingHandCursor)
         help_btn.setText("查看填写教程" if config.defaulelang == 'zh' else "Fill out the tutorial")
-        help_btn.clicked.connect(lambda: tools.open_url(url='https://pyvideotrans.com/tencent'))
+        help_btn.clicked.connect(lambda: tools.open_url(url='https://pymimi_custom.com/tencent'))
 
 
         h1.addWidget(self.set_tencent)
@@ -95,7 +95,7 @@ class Ui_tencentform(object):
         QtCore.QMetaObject.connectSlotsByName(tencentform)
 
     def retranslateUi(self, tencentform):
-        tencentform.setWindowTitle("腾讯翻译")
+        tencentform.setWindowTitle("Mimi定制版 1.0")
         self.label.setText("SecretId")
         self.label_term.setText("术语库id")
         self.tencent_term.setPlaceholderText("术语库id,多个以英文逗号隔开")

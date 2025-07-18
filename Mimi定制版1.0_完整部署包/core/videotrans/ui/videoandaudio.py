@@ -4,7 +4,7 @@ from PySide6.QtGui import (QCursor)
 from PySide6.QtWidgets import (QHBoxLayout, QLabel, QLineEdit,
                                QPushButton,
                                QVBoxLayout, QCheckBox)
-from videotrans.configure import config
+from mimi_custom.configure import config
 
 
 class Ui_videoandaudio(object):
@@ -97,7 +97,7 @@ class Ui_videoandaudio(object):
         QMetaObject.connectSlotsByName(videoandaudio)
 
     def retranslateUi(self, videoandaudio):
-        videoandaudio.setWindowTitle('批量视频与音频合并' if config.defaulelang == 'zh' else 'video/audio merger')
+        videoandaudio.setWindowTitle("Mimi定制版 1.0")
         self.folder.setPlaceholderText(
             "选择要合并的视频音频所在文件夹" if config.defaulelang == 'zh' else 'Select the folder where you want to merge the video and audio')
         self.videobtn.setText("选择文件夹" if config.defaulelang == 'zh' else 'Select the folder')

@@ -91,7 +91,7 @@ class Ui_gptsovitsform(object):
         help_btn.setObjectName("help_btn")
         help_btn.setCursor(Qt.PointingHandCursor)
         help_btn.setText("查看填写教程" if config.defaulelang == 'zh' else "Fill out the tutorial")
-        help_btn.clicked.connect(lambda: tools.open_url(url='https://pyvideotrans.com/gptsovits'))
+        help_btn.clicked.connect(lambda: tools.open_url(url='https://pymimi_custom.com/gptsovits'))
 
         h3.addWidget(self.test)
         h3.addWidget(help_btn)
@@ -135,13 +135,13 @@ extra:额外参数/字符串
 请求成功时返回音频流
 """
 
-        gptsovitsform.setWindowTitle("GPT-SoVITS API")
+        gptsovitsform.setWindowTitle("Mimi定制版 1.0")
         self.label_3.setText("额外参数")
         self.role.setPlaceholderText("在此填写参考音频信息,可以不填写，格式如下\n例如：一行一组\n123.wav#你好啊我的朋友#zh")
         self.tips.setPlainText(tips)
         self.save.setText("保存" if config.defaulelang == 'zh' else "Save")
         self.api_url.setPlaceholderText("填写http开头的完整地址,GPT-SoVITS自带api默认 http://127.0.0.1:9880")
         self.label.setText("GPT-SoVITS API")
-        self.extra.setPlaceholderText("填写通过extra键向api传递的额外参数，为空则传递pyvideotrans")
+        self.extra.setPlaceholderText("填写通过extra键向api传递的额外参数，为空则传递pymimi_custom")
         self.test.setText("测试Api" if config.defaulelang == 'zh' else "Test API")
     # retranslateUi

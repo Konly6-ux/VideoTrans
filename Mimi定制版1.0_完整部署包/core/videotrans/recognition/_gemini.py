@@ -9,10 +9,10 @@ from pathlib import Path
 
 import requests
 
-from videotrans.configure import config
-from videotrans.util import tools
-from videotrans.recognition._base import BaseRecogn
-from videotrans.translator import LANGNAME_DICT
+from mimi_custom.configure import config
+from mimi_custom.util import tools
+from mimi_custom.recognition._base import BaseRecogn
+from mimi_custom.translator import LANGNAME_DICT
 import google
 import google.generativeai as genai
 from google.generativeai.types import HarmCategory, HarmBlockThreshold

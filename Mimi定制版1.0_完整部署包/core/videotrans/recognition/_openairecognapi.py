@@ -10,11 +10,11 @@ import json
 
 from pydub import AudioSegment
 
-from videotrans.configure import config
+from mimi_custom.configure import config
 
 
-from videotrans.recognition._base import BaseRecogn
-from videotrans.util import tools
+from mimi_custom.recognition._base import BaseRecogn
+from mimi_custom.util import tools
 from openai import OpenAI, APIConnectionError
 
 class OpenaiAPIRecogn(BaseRecogn):

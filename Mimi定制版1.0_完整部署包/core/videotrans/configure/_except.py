@@ -1,4 +1,4 @@
-from videotrans.configure import config
+from mimi_custom.configure import config
 
 
 class LogExcept(Exception):

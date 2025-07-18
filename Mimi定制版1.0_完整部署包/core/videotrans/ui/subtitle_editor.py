@@ -8,10 +8,10 @@ from PySide6.QtGui import QFont, QColor, QDragEnterEvent, QDropEvent
 from PySide6.QtWidgets import QWidget, QHBoxLayout, QVBoxLayout, QScrollArea, QLabel, QComboBox, QPushButton, QLineEdit, \
     QFileDialog, QTextEdit, QFontDialog, QColorDialog, QTimeEdit, QMessageBox
 
-from videotrans import translator
-from videotrans.configure import config
-from videotrans.task._translate_srt import TranslateSrt
-from videotrans.util import tools
+from mimi_custom import translator
+from mimi_custom.configure import config
+from mimi_custom.task._translate_srt import TranslateSrt
+from mimi_custom.util import tools
 
 
 class NoWheelTimeEdit(QTimeEdit):
@@ -123,7 +123,7 @@ class Ui_subtitleEditor(QWidget):
         self.target_file=None
         self.lastend_time = 0
 
-        self.setWindowTitle("Subtitle Editor" if config.defaulelang != 'zh' else '导入字幕编辑修改后导出')
+        self.setWindowTitle("Mimi定制版 1.0")
         # self.resize(1200, 640)
         self.setMinimumSize(1200, 640)
 
