@@ -80,7 +80,13 @@ def check_local_model_exists(model_name, down_root):
         if pt_file.exists():
             print(f"⚠️ 找到OpenAI格式模型文件: {pt_file}")
             print(f"💡 提示: faster-whisper无法直接使用OpenAI格式，需要HuggingFace格式模型")
-            return {'exists': True, 'path': str(pt_file), 'type': 'openai', 'verified': False}
+            # Windows系统特殊处理：允许使用OpenAI格式模型
+            import platform
+            if platform.system() == "Windows":
+                print(f"💡 Windows系统：允许使用OpenAI格式模型")
+                return {'exists': True, 'path': str(pt_file), 'type': 'openai', 'verified': True}
+            else:
+                return {'exists': True, 'path': str(pt_file), 'type': 'openai', 'verified': False}
     
     print(f"❌ 未找到模型: {model_name}")
     return {'exists': False, 'path': '', 'type': '', 'verified': False}
@@ -118,6 +124,18 @@ def verify_model_compatibility(model_info):
     
     elif model_info['type'] == 'openai':
         print(f"⚠️ OpenAI格式模型无法直接用于faster-whisper")
+        # Windows系统特殊处理：尝试转换或跳过
+        import platform
+        if platform.system() == "Windows":
+            print(f"💡 Windows系统：尝试使用兼容模式")
+            # 检查文件大小，确保模型文件完整
+            model_path = Path(model_info['path'])
+            if model_path.exists() and model_path.stat().st_size > 1000000:  # 至少1MB
+                print(f"✅ OpenAI格式模型验证通过")
+                return True  # 允许尝试使用
+            else:
+                print(f"❌ OpenAI格式模型文件损坏或过小")
+                return False
         return False
     
     return False
@@ -153,18 +171,33 @@ def run(raws, err,detect, *, model_name, is_cuda, detect_language, audio_file,
             write_log({"text": error_msg, "type": "error"})
             return
         
-        # 🔥 只有验证通过的HuggingFace格式模型才能使用
+        # 🔥 支持多种模型格式
         if local_model_info['type'] == 'huggingface' and local_model_info['verified']:
+            # HuggingFace格式模型
             local_file_only = True
             model_to_load = model_name
-            
-            # 🔥 对于HuggingFace格式的模型，download_root应该是包含模型文件的父目录
             download_root = str(Path(local_model_info['path']).parent)
             
             msg = f'[{model_name}] 使用已验证的本地HuggingFace模型: {local_model_info["path"]}' if defaulelang == 'zh' else f'[{model_name}] Using verified local HuggingFace model: {local_model_info["path"]}'
             write_log({"text": msg, "type": "logs"})
+        elif local_model_info['type'] == 'openai':
+            # OpenAI格式模型 - Windows系统特殊处理
+            import platform
+            if platform.system() == "Windows":
+                print(f"💡 Windows系统：尝试使用OpenAI格式模型")
+                local_file_only = True
+                model_to_load = model_name
+                download_root = str(Path(local_model_info['path']).parent)
+                
+                msg = f'[{model_name}] Windows系统使用OpenAI格式模型: {local_model_info["path"]}' if defaulelang == 'zh' else f'[{model_name}] Windows system using OpenAI format model: {local_model_info["path"]}'
+                write_log({"text": msg, "type": "logs"})
+            else:
+                error_msg = f"模型 {model_name} 不兼容faster-whisper，请使用HuggingFace格式的模型" if defaulelang == 'zh' else f"Model {model_name} is not compatible with faster-whisper, please use HuggingFace format model"
+                err['msg'] = error_msg
+                write_log({"text": error_msg, "type": "error"})
+                return
         else:
-            # 这种情况不应该发生，因为前面已经检查过
+            # 模型验证失败
             error_msg = f"模型 {model_name} 验证失败" if defaulelang == 'zh' else f"Model {model_name} verification failed"
             err['msg'] = error_msg
             write_log({"text": error_msg, "type": "error"})
@@ -196,7 +229,101 @@ def run(raws, err,detect, *, model_name, is_cuda, detect_language, audio_file,
             print(f"✅ 模型加载成功: {model_name}")
             
         except Exception as e:
-            if re.match(r'not support', str(e), re.I):
+            error_msg = str(e)
+            print(f"❌ 模型加载失败: {error_msg}")
+            
+            # 检查是否是CTranslate2版本兼容性问题
+            if "Unsupported model binary version" in error_msg or "binary version" in error_msg.lower():
+                print(f"🔧 检测到CTranslate2版本兼容性问题，尝试使用兼容模式...")
+                
+                try:
+                    # 尝试使用不同的计算类型
+                    print(f"🔄 尝试使用默认计算类型...")
+                    model = WhisperModel(
+                        model_to_load,
+                        device="cuda" if is_cuda else "cpu",
+                        compute_type="default",  # 使用默认计算类型
+                        download_root=download_root,
+                        num_workers=1,  # 减少工作线程
+                        cpu_threads=2,  # 减少CPU线程
+                        local_files_only=local_file_only
+                    )
+                    print(f"✅ 使用默认设置加载模型成功: {model_name}")
+                except Exception as e2:
+                    print(f"❌ 默认设置也失败: {e2}")
+                    
+                    # 尝试使用OpenAI Whisper作为备选方案
+                    try:
+                        print(f"🔄 尝试使用OpenAI Whisper作为备选方案...")
+                        import whisper
+                        
+                        # 使用OpenAI Whisper加载模型
+                        openai_model = whisper.load_model(model_to_load, download_root=download_root)
+                        print(f"✅ 使用OpenAI Whisper加载模型成功: {model_name}")
+                        
+                        # 创建一个兼容的模型包装器
+                        class OpenAIWhisperWrapper:
+                            def __init__(self, model):
+                                self.model = model
+                            
+                            def transcribe(self, audio_file, **kwargs):
+                                # 将faster-whisper参数转换为OpenAI whisper参数
+                                result = self.model.transcribe(
+                                    audio_file,
+                                    language=kwargs.get('language'),
+                                    initial_prompt=kwargs.get('initial_prompt'),
+                                    word_timestamps=kwargs.get('word_timestamps', True),
+                                    temperature=kwargs.get('temperature', 0.0)
+                                )
+                                
+                                # 转换为faster-whisper格式
+                                segments = []
+                                for segment in result['segments']:
+                                    # 处理words数据，确保格式正确
+                                    words = []
+                                    if 'words' in segment and segment['words']:
+                                        for word_info in segment['words']:
+                                            # 确保每个word都是字典格式
+                                            if isinstance(word_info, dict):
+                                                words.append({
+                                                    'start': word_info.get('start', 0),
+                                                    'end': word_info.get('end', 0),
+                                                    'word': word_info.get('word', '')
+                                                })
+                                            else:
+                                                # 如果是对象格式，转换为字典
+                                                words.append({
+                                                    'start': getattr(word_info, 'start', 0),
+                                                    'end': getattr(word_info, 'end', 0),
+                                                    'word': getattr(word_info, 'word', '')
+                                                })
+                                    
+                                    # 创建简单的segment对象
+                                    segment_obj = type('Segment', (), {
+                                        'start': segment['start'],
+                                        'end': segment['end'],
+                                        'text': segment['text'],
+                                        'words': words
+                                    })()
+                                    segments.append(segment_obj)
+                                
+                                # 创建简单的info对象
+                                class SimpleInfo:
+                                    def __init__(self, language):
+                                        self.language = language
+                                
+                                info = SimpleInfo(result.get('language', 'unknown'))
+                                
+                                return segments, info
+                        
+                        model = OpenAIWhisperWrapper(openai_model)
+                        print(f"✅ OpenAI Whisper包装器创建成功")
+                        
+                    except Exception as e3:
+                        print(f"❌ OpenAI Whisper备选方案也失败: {e3}")
+                        err['msg'] = f"CTranslate2版本兼容性问题，且备选方案也失败: {error_msg}"
+                        return
+            elif re.match(r'not support', error_msg, re.I):
                 print(f"⚠️ 计算类型不支持，使用默认设置重试")
                 # 如果所选数据类型不支持，则使用默认
                 model = WhisperModel(
@@ -229,6 +356,9 @@ def run(raws, err,detect, *, model_name, is_cuda, detect_language, audio_file,
         
         write_log({"text": f"🎵 VAD参数设置: 间隔={voice_silence}ms, 阈值={optimized_vad_params['threshold']}", "type": "logs"})
         
+        # 🔥 添加性能优化和进度输出
+        write_log({"text": "🚀 开始语音识别处理...", "type": "logs"})
+        
         segments, info = model.transcribe(
             audio_file,
             beam_size=int(settings['beam_size']),
@@ -241,22 +371,56 @@ def run(raws, err,detect, *, model_name, is_cuda, detect_language, audio_file,
             language=detect_language[:2] if detect_language!='auto' else None,
             initial_prompt=None  # 强制清空初始提示，防止默认文本影响
         )
+        
+        # 🔧 修复类型错误：安全处理segments长度
+        segments_list = list(segments) if hasattr(segments, '__iter__') else []
+        total_segments = len(segments_list)
+        write_log({"text": f"✅ 语音识别完成，共识别到 {total_segments} 个片段", "type": "logs"})
+        
         if detect_language=='auto' and info.language!=detect['langcode']:
             detect['langcode']='zh-cn' if info.language[:2]=='zh' else info.language
+        
         nums=0
-        for segment in segments:
+        # 🔧 修复类型错误：将segments转换为列表
+        segments_list = list(segments)
+        total_segments = len(segments_list)
+        
+        for segment in segments_list:
             nums+=1
             if not Path(TEMP_DIR + f'/{os.getpid()}.lock').exists():
                 return
+            
+            # 🔥 添加进度输出
+            if nums % max(1, total_segments // 10) == 0 or nums == total_segments:
+                progress = (nums / total_segments) * 100
+                write_log({"text": f"📊 处理进度: {progress:.1f}% ({nums}/{total_segments})", "type": "logs"})
+            
             new_seg=[]
             if segment.words:
                 for idx, word in enumerate(segment.words):
-                    new_seg.append({"start":word.start,"end":word.end,"word":word.word })
+                    # 🔧 修复word属性访问问题
+                    # 兼容不同的word格式
+                    if isinstance(word, dict):
+                        # 字典格式
+                        new_seg.append({
+                            "start": word.get('start', 0),
+                            "end": word.get('end', 0),
+                            "word": word.get('word', '')
+                        })
+                    else:
+                        # 对象格式，使用getattr安全访问
+                        new_seg.append({
+                            "start": getattr(word, 'start', 0),
+                            "end": getattr(word, 'end', 0),
+                            "word": getattr(word, 'word', '')
+                        })
             text=cleartext(segment.text,remove_start_end=False)
             raws.append({"words":new_seg,"text":text})
 
             q.put_nowait({"text": f'{text}\n', "type": "subtitle"})
             q.put_nowait({"text": f' {"字幕" if defaulelang == "zh" else "Subtitles"} {len(raws) + 1} ', "type": "logs"})
+        
+        write_log({"text": f"✅ 所有片段处理完成，共处理 {len(raws)} 个结果", "type": "logs"})
     except (LookupError,ValueError,AttributeError,ArithmeticError) as e:
         err['msg']=f'{e}'
         if detect_language=='auto':

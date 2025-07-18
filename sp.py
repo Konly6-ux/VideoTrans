@@ -3,8 +3,8 @@
 
 
 
-# 🚀 自动依赖检查和安装
-print("🔍 检查依赖项...")
+# 🚀 简化的环境设置
+print("🔧 应用基础环境设置...")
 
 # 🔧 应用SSL证书验证修复
 try:
@@ -38,13 +38,29 @@ try:
 except Exception as e:
     print(f"⚠️  Whisper SSL补丁应用失败: {e}")
 
-try:
-    from auto_dependency_handler import AutoDependencyHandler
-    dep_handler = AutoDependencyHandler()
-    if not dep_handler.handle_dependencies():
-        print("⚠️  部分依赖项安装失败，程序可能无法正常运行")
-except Exception as e:
-    print(f"⚠️  依赖检查失败: {e}")
+# 🚀 简化的依赖检查 - 只检查核心包
+print("🔍 快速检查核心依赖...")
+core_packages = ['requests', 'numpy', 'PySide6', 'pydub', 'soundfile', 'opencv-python']
+missing_core = []
+
+for package in core_packages:
+    try:
+        if package == 'opencv-python':
+            import cv2
+        elif package == 'PySide6':
+            import PySide6.QtWidgets
+        else:
+            __import__(package.replace('-', '_'))
+        print(f"✅ {package} 已安装")
+    except ImportError:
+        missing_core.append(package)
+        print(f"❌ {package} 缺失")
+
+if missing_core:
+    print(f"⚠️ 缺少核心包: {', '.join(missing_core)}")
+    print("💡 建议手动安装缺失的包")
+else:
+    print("✅ 所有核心依赖已满足")
 
 import logging
 import time
@@ -91,67 +107,73 @@ from datetime import datetime
 DEBUG_MODE = True  # 调试模式开关
 LOG_LEVEL = logging.DEBUG if DEBUG_MODE else logging.INFO
 
-# 🔥 Mac系统兼容性设置 - 必须在其他导入之前
-if platform.system() == 'Darwin':
-    print("🍎 Mac系统兼容性优化...")
+# 🔥 跨平台系统兼容性设置 - 必须在其他导入之前
+def auto_system_optimization():
+    """自动识别系统并进行优化"""
+    import platform
+    system = platform.system()
     
-    # 设置关键环境变量
-    os.environ['PYTORCH_ENABLE_MPS_FALLBACK'] = '1'
+    print(f"🔧 检测到系统: {system}")
+    
+    # 通用优化设置
+    os.environ['KMP_DUPLICATE_LIB_OK'] = 'True'
+    os.environ["PYTORCH_ENABLE_MPS_FALLBACK"] = "1"
     os.environ['TOKENIZERS_PARALLELISM'] = 'false'
-    os.environ['OMP_NUM_THREADS'] = '1'
+    
+    # 多进程启动方法设置
+    try:
+        multiprocessing.set_start_method('spawn', force=True)
+        print("✅ 多进程启动方法设置为spawn")
+    except RuntimeError as e:
+        print(f"⚠️ 多进程设置: {e}")
+    
+    # 系统特定优化
+    if system == "Windows":
+        print("🪟 Windows系统优化...")
+        os.environ["CUDA_LAUNCH_BLOCKING"] = "1"  # 同步CUDA操作，便于调试
+        os.environ["TORCH_USE_CUDA_DSA"] = "1"    # 启用CUDA设备端断言
+        # Windows路径处理优化
+        import pathlib
+        for dir_name in ['tmp', 'models', 'output', 'logs', 'cache']:
+            pathlib.Path(dir_name).mkdir(exist_ok=True)
+        
+        # Windows系统特殊处理funasr
+        def check_funasr_windows():
+            """Windows系统特殊处理funasr检查"""
+            try:
+                import funasr
+                return True
+            except ImportError:
+                print("⚠️ Windows系统：funasr未安装，跳过相关功能")
+                return False
+        
+        # 设置funasr检查函数
+        globals()['check_funasr_windows'] = check_funasr_windows
+        
+        print("✅ Windows系统优化完成")
+        
+    elif system == "Darwin":  # macOS
+        print("🍎 macOS系统优化...")
+        # macOS特定优化
+        os.environ["PYTORCH_ENABLE_MPS_FALLBACK"] = "1"
+        os.environ['OMP_NUM_THREADS'] = '1'
+        os.environ['MKL_NUM_THREADS'] = '1'
+        print("✅ macOS系统优化完成")
+        
+    elif system == "Linux":
+        print("🐧 Linux系统优化...")
+        # Linux特定优化
+        print("✅ Linux系统优化完成")
+    
+    # CPU线程优化
+    cpu_count = os.cpu_count() or 4
+    os.environ["OMP_NUM_THREADS"] = str(max(1, cpu_count // 2))
     os.environ['MKL_NUM_THREADS'] = '1'
     
-    # 自动系统识别和优化
-    def auto_system_optimization():
-        """自动识别系统并进行优化"""
-        import platform
-        system = platform.system()
-        
-        print(f"🔧 检测到系统: {system}")
-        
-        # 通用优化设置
-        os.environ['KMP_DUPLICATE_LIB_OK'] = 'True'
-        os.environ["PYTORCH_ENABLE_MPS_FALLBACK"] = "1"
-        os.environ['TOKENIZERS_PARALLELISM'] = 'false'
-        
-        # 多进程启动方法设置
-        try:
-            multiprocessing.set_start_method('spawn', force=True)
-            print("✅ 多进程启动方法设置为spawn")
-        except RuntimeError as e:
-            print(f"⚠️ 多进程设置: {e}")
-        
-        # 系统特定优化
-        if system == "Windows":
-            print("🪟 Windows系统优化...")
-            os.environ["CUDA_LAUNCH_BLOCKING"] = "1"  # 同步CUDA操作，便于调试
-            os.environ["TORCH_USE_CUDA_DSA"] = "1"    # 启用CUDA设备端断言
-            # Windows路径处理优化
-            import pathlib
-            for dir_name in ['tmp', 'models', 'output', 'logs']:
-                pathlib.Path(dir_name).mkdir(exist_ok=True)
-            print("✅ Windows系统优化完成")
-            
-        elif system == "Darwin":  # macOS
-            print("🍎 macOS系统优化...")
-            # macOS特定优化
-            os.environ["PYTORCH_ENABLE_MPS_FALLBACK"] = "1"
-            print("✅ macOS系统优化完成")
-            
-        elif system == "Linux":
-            print("🐧 Linux系统优化...")
-            # Linux特定优化
-            print("✅ Linux系统优化完成")
-        
-        # CPU线程优化
-        cpu_count = os.cpu_count() or 4
-        os.environ["OMP_NUM_THREADS"] = str(max(1, cpu_count // 2))
-        os.environ['MKL_NUM_THREADS'] = '1'
-        
-        print(f"✅ 系统自动优化完成 ({system})")
-    
-    # 执行自动系统优化
-    auto_system_optimization()
+    print(f"✅ 系统自动优化完成 ({system})")
+
+# 执行自动系统优化
+auto_system_optimization()
 
 
 # 初始化日志系统
