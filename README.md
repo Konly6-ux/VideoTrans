@@ -1,187 +1,115 @@
-# Mimi定制版 - 视频翻译配音工具
+# Mimi定制版 - 视频翻译工具
 
-![Mimi定制版 Logo](videotrans/styles/logo.png)
+## 🎯 项目简介
 
-## 📖 项目简介
-
-Mimi定制版 是一个强大的视频翻译配音工具，支持多种语言的视频内容自动翻译和配音。本项目基于 AI 技术，提供了从语音识别、文本翻译到语音合成的完整解决方案。
-
-### ✨ 主要特性
-
-- 🎙️ **多模型语音识别**：支持 Faster-Whisper、OpenAI-Whisper、FunASR 等多种识别引擎
-- 🌐 **多语言翻译**：支持中文、英语、日语、韩语、法语、德语等多种语言互译
-- 🔊 **高质量配音**：集成 Edge-TTS、CosyVoice、ChatTTS 等多种 TTS 引擎
-- ⚡ **本地模型优先**：自动检测并优先使用本地已下载的模型，避免重复下载
-- 🎯 **智能处理**：支持智能调速、音频对齐、保留气口等高级功能
-- 🖥️ **简洁界面**：现代化 GUI 界面，操作简单直观
+Mimi定制版是一个功能强大的视频翻译工具，支持语音识别、文本翻译和语音合成，能够自动为视频添加多语言配音和字幕。
 
 ## 🚀 快速开始
 
-### 环境要求
-
-- Python 3.8+
-- PySide6
-- FFmpeg
+### 系统要求
+- Windows 10/11 (64位)
+- Python 3.8 或更高版本
+- 至少 4GB 内存
+- 至少 2GB 可用磁盘空间
 
 ### 安装步骤
 
-1. **克隆项目**
-```bash
-git clone https://github.com/YOUR_USERNAME/Mimi定制版.git
-cd Mimi定制版
-```
+1. **安装Python环境**
+   - 访问 [Python官网](https://www.python.org/downloads/)
+   - 下载并安装Python 3.8+
+   - **重要**: 安装时勾选 "Add Python to PATH"
 
 2. **安装依赖**
-```bash
-pip install -r requirements.txt
-```
-
-3. **安装FFmpeg**
-   - **Windows**: 下载 FFmpeg 并添加到系统 PATH
-   - **macOS**: `brew install ffmpeg`
-   - **Linux**: `sudo apt install ffmpeg`
-
-4. **运行程序**
-```bash
-python sp.py
-```
-
-## 📋 使用说明
-
-### 基本使用流程
-
-1. **启动程序**
    ```bash
-   python sp.py
+   # 双击运行
+   一键安装依赖.bat
    ```
 
-2. **选择文件**
-   - 点击"选择视频"按钮选择要处理的视频文件
-   - 点击"选择目录"按钮选择输出目录
+3. **启动程序**
+   ```bash
+   # 双击运行
+   简单启动.bat
+   ```
 
-3. **配置模型**
-   - **语音识别**：选择识别引擎和具体模型
-     - 推荐使用 `Faster-Whisper(本地)` + `large-v3-turbo`（速度最快）
-   - **翻译模型**：选择翻译服务
-   - **配音模型**：选择TTS引擎和语音角色
+## 📁 文件说明
 
-4. **语言设置**
-   - 选择源语言（支持自动检测）
-   - 选择目标语言
-   - 选择配音角色
+### 核心脚本
+- `一键安装依赖.bat` - 安装所有必要的Python依赖包
+- `简单启动.bat` - 启动主程序
+- `启动Mimi定制版.bat` - 完整版启动器（包含环境检测）
+- `修复whisper路径.bat` - 修复whisper资源文件路径问题
+- `测试环境.bat` - 测试环境配置是否正确
 
-5. **高级设置**（可选）
-   - ✅ 保留自然气口：保持语音的自然停顿
-   - ✅ 启用智能调速：自动调整语音速度匹配视频
-   - ✅ AI自动对齐：精确对齐音频和字幕时间
-   - ✅ 仅保存视频文件：只输出最终视频，不保留中间文件
-   - ✅ 清理缓存文件：处理完成后自动清理临时文件
+### 可选脚本
+- `安装GPU版本.bat` - 安装GPU加速版本（需要NVIDIA显卡）
 
-6. **开始处理**
-   - 点击"🚀 开始处理"按钮
-   - 在处理日志中查看实时进度
-   - 点击进度条可以打开输出文件夹
+### 文档
+- `使用说明.txt` - 基本使用说明
+- `完整使用指南.md` - 详细使用指南
+- `README.md` - 项目说明文档
 
-### 模型推荐
+## 🔧 功能特性
 
-#### 语音识别模型
-- **精度优先**: `Faster-Whisper(本地)` + `large-v3`
-- **速度优先**: `Faster-Whisper(本地)` + `large-v3-turbo` ⭐推荐
-- **平衡选择**: `Faster-Whisper(本地)` + `medium`
+- **语音识别**: 支持多种语音识别引擎（Whisper、Faster-Whisper等）
+- **文本翻译**: 支持多种翻译服务（Google、Microsoft、百度等）
+- **语音合成**: 支持多种TTS引擎（Edge TTS、Google TTS等）
+- **视频处理**: 自动配音、字幕同步、批量处理
+- **智能优化**: 自动环境检测和优化
+- **用户友好**: 简洁直观的操作界面
 
-#### 翻译模型
-- **免费选择**: Google翻译、微软翻译、MyMemory API
-- **本地部署**: OTT翻译、LibreTranslate
+## 💡 使用技巧
 
-#### 配音模型
-- **推荐**: Edge-TTS（免费，质量高，多语言支持）
-- **本地**: CosyVoice、ChatTTS、FishTTS
+### 首次使用
+1. 确保已安装Python 3.8+
+2. 运行 `一键安装依赖.bat` 安装所有依赖
+3. 运行 `简单启动.bat` 启动程序
 
-## 🔧 配置说明
+### 性能优化
+- 如果有NVIDIA显卡，运行 `安装GPU版本.bat` 启用GPU加速
+- 确保有足够的磁盘空间用于临时文件
+- 关闭其他不必要的程序释放内存
 
-### 本地模型管理
+### 故障排除
+- 如果提示whisper相关错误，运行 `修复whisper路径.bat`
+- 如果程序无法启动，检查Python环境是否正确安装
+- 如果依赖安装失败，检查网络连接
 
-程序会自动检测 `models/` 目录下的本地模型：
+## 🔍 常见问题
 
-```
-models/
-├── tiny.pt                    # OpenAI Whisper 格式
-├── large-v3.pt               # OpenAI Whisper 格式
-├── models--Systran--faster-whisper-large-v3/    # Faster-Whisper 格式
-└── models--mobiuslabsgmbh--faster-whisper-large-v3-turbo/
-```
+### Q: 提示"未检测到Python环境"
+**A**: 请先安装Python 3.8+，并确保勾选"Add Python to PATH"
 
-### 参数配置
+### Q: 提示whisper相关错误
+**A**: 运行 `修复whisper路径.bat` 修复资源文件路径
 
-编辑 `params.json.example` 并重命名为 `params.json` 进行高级配置。
+### Q: 程序启动缓慢
+**A**: 首次启动需要加载模型，请耐心等待
 
-## 🐛 常见问题
+### Q: 内存不足
+**A**: 关闭其他程序，确保有足够的内存空间
 
-### Q: 程序提示模型重复下载
-**A**: 程序已优化本地模型检测，会优先使用已下载的模型。确保使用 `Faster-Whisper(本地)` 模式。
+## 📞 技术支持
 
-### Q: large-v3-turbo 模型找不到
-**A**: 确保模型文件存在于 `models/` 目录，程序会自动检测并在界面中显示。
+如果遇到其他问题，请检查：
 
-### Q: 处理速度慢
-**A**: 
-- 使用 `large-v3-turbo` 模型（比 large-v3 快30%）
-- 启用本地模型而非在线API
-- 根据硬件配置选择合适的模型大小
+1. **Python版本**: 是否为3.8+
+2. **依赖安装**: 是否已安装所有依赖
+3. **系统资源**: 是否有足够的内存和磁盘空间
+4. **网络连接**: 是否能正常访问网络
 
-### Q: 音视频不同步
-**A**: 启用"智能调速"和"AI自动对齐"功能，程序会自动处理同步问题。
+## 🎉 更新日志
 
-## 📁 项目结构
+### v1.0
+- 初始版本发布
+- 支持基本的视频翻译功能
+- 集成多种语音识别和翻译引擎
+- 提供完整的依赖安装脚本
+- 解决PyInstaller打包问题，改用Python直接运行
 
-```
-Mimi定制版/
-├── sp.py                     # 主启动文件
-├── api.py                    # API接口
-├── cli.py                    # 命令行接口
-├── requirements.txt          # 依赖包列表
-├── videotrans/              # 核心模块
-│   ├── gui/                 # GUI界面
-│   │   └── enhanced_main.py # 增强版主界面
-│   ├── recognition/         # 语音识别模块
-│   ├── translator/          # 翻译模块
-│   ├── tts/                # 语音合成模块
-│   ├── configure/           # 配置管理
-│   ├── task/               # 任务处理
-│   └── util/               # 工具函数
-├── models/                  # 模型文件目录
-├── logs/                    # 日志文件
-└── docs/                    # 文档目录
-```
+## 📝 许可证
 
-## 🤝 贡献指南
-
-欢迎提交 Issue 和 Pull Request！
-
-1. Fork 本仓库
-2. 创建功能分支 (`git checkout -b feature/AmazingFeature`)
-3. 提交更改 (`git commit -m 'Add some AmazingFeature'`)
-4. 推送到分支 (`git push origin feature/AmazingFeature`)
-5. 打开 Pull Request
-
-## 📄 许可证
-
-本项目采用 MIT 许可证 - 查看 [LICENSE](LICENSE) 文件了解详情。
-
-## 🙏 致谢
-
-- [OpenAI Whisper](https://github.com/openai/whisper) - 语音识别
-- [Faster-Whisper](https://github.com/guillaumekln/faster-whisper) - 优化的Whisper实现
-- [Edge-TTS](https://github.com/rany2/edge-tts) - 微软语音合成
-- [PySide6](https://doc.qt.io/qtforpython/) - GUI框架
-
-## 📞 支持
-
-如果您遇到问题或有建议，请：
-- 提交 [Issue](https://github.com/YOUR_USERNAME/Mimi定制版/issues)
-- 查看 [文档](docs/)
-- 联系维护者
+本项目采用MIT许可证，详见LICENSE文件。
 
 ---
 
-⭐ 如果这个项目对您有帮助，请给个星标支持！
+**祝您使用愉快！** 🎊

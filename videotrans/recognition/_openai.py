@@ -6,7 +6,10 @@ import torch,json
 import zhconv
 from pydub import AudioSegment
 import faulthandler
-faulthandler.enable()
+try:
+    faulthandler.enable()
+except Exception:
+    pass
 import subprocess
 import sys
 import os

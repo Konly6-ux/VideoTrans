@@ -1,9 +1,41 @@
 
+# -*- coding: utf-8 -*-
+"""
+Mimi定制版视频翻译程序 - 编码兼容版本
+解决Windows GBK编码问题，保留所有表情符号
+"""
+
+# 🔥 编码兼容性修复 - 必须在所有其他代码之前
+import sys
+import os
+import locale
+
+# 强制设置UTF-8编码
+if sys.platform.startswith('win'):
+    try:
+        # 尝试设置控制台编码为UTF-8
+        os.system('chcp 65001 > nul 2>&1')
+        # 设置环境变量
+        os.environ['PYTHONIOENCODING'] = 'utf-8'
+        os.environ['PYTHONUTF8'] = '1'
+        
+        # 修复标准输出编码
+        if hasattr(sys.stdout, 'reconfigure'):
+            sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+        if hasattr(sys.stderr, 'reconfigure'):
+            sys.stderr.reconfigure(encoding='utf-8', errors='replace')
+            
+        print("✅ Windows编码兼容性修复已应用")
+    except Exception as e:
+        print(f"⚠️ Windows编码修复警告: {e}")
+
+# 设置默认编码
+if hasattr(sys, 'setdefaultencoding'):
+    sys.setdefaultencoding('utf-8')
+
 # 🔥 紧急处理启动修复 - 强制立即开始处理
 
 # 添加项目路径到sys.path
-import sys
-import os
 from pathlib import Path
 
 # 获取当前文件所在目录
