@@ -16,8 +16,8 @@ class EnhancedTTSProcessor:
     """增强的TTS处理器"""
     
     def __init__(self):
-        self.min_text_length = 2  # 最小文本长度
-        self.max_text_length = 500  # 最大文本长度
+        self.min_text_length = 1  # 最小文本长度
+        self.max_text_length = 2000  # 最大文本长度，大幅增加以支持长文本
     
     def validate_text(self, text: str) -> str:
         """验证和清理文本"""
@@ -43,9 +43,10 @@ class EnhancedTTSProcessor:
         if not cleaned_text or len(cleaned_text.strip()) < self.min_text_length:
             return " "
         
-        # 限制文本长度
-        if len(cleaned_text) > self.max_text_length:
-            cleaned_text = cleaned_text[:self.max_text_length] + "..."
+        # 🔥 修复：移除文本长度限制，支持长文本配音
+        # 不再截断文本，保持完整内容
+        # if len(cleaned_text) > self.max_text_length:
+        #     cleaned_text = cleaned_text[:self.max_text_length] + "..."
         
         return cleaned_text
     

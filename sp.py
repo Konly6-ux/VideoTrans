@@ -801,67 +801,67 @@ class ModelManager:
         }
     
     def get_edge_voices(self) -> Dict[str, List[str]]:
-        """获取Edge-TTS语音角色 - 使用"语言-性别-姓名"格式展示"""
+        """获取Edge-TTS语音角色 - 使用原始API名称"""
         return {
             "中文": [
-                "中文-女-晓晓(Xiaoxiao)", "中文-男-云希(Yunxi)", "中文-男-云扬(Yunyang)", 
-                "中文-男-云健(Yunjian)", "中文-女-云夏(Yunxia)", "中文-女-晓伊(Xiaoyi)",
-                "中文-女-晓悠(Xiaoyou)", "中文-男-云枫(Yunfeng)", "中文-女-晓辰(Xiaochen)",
-                "中文-男-云泽(Yunze)", "中文-女-晓墨(Xiaomo)", "中文-女-晓秋(Xiaoqiu)",
-                "中文-男-云野(Yunye)", "中文-女-晓睿(Xiaorui)", "中文-男-云翔(Yunxiang)"
+                "zh-CN-XiaoxiaoNeural", "zh-CN-YunxiNeural", "zh-CN-YunyangNeural", 
+                "zh-CN-YunjianNeural", "zh-CN-YunxiaNeural", "zh-CN-XiaoyiNeural",
+                "zh-CN-XiaoyouNeural", "zh-CN-YunfengNeural", "zh-CN-XiaochenNeural",
+                "zh-CN-YunzeNeural", "zh-CN-XiaomoNeural", "zh-CN-XiaoqiuNeural",
+                "zh-CN-YunyeNeural", "zh-CN-XiaoruiNeural", "zh-CN-YunxiangNeural"
             ],
             "英语": [
-                "英语-女-艾莉亚(Aria)", "英语-男-盖伊(Guy)", "英语-女-珍妮(Jenny)", 
-                "英语-女-索尼娅(Sonia)", "英语-女-娜塔莎(Natasha)", "英语-男-戴维斯(Davis)",
-                "英语-女-简(Jane)", "英语-男-杰森(Jason)", "英语-女-莎拉(Sarah)",
-                "英语-男-托尼(Tony)", "英语-女-爱玛(Emma)", "英语-男-瑞安(Ryan)",
-                "英语-女-艾米(Amy)", "英语-男-布兰登(Brandon)", "英语-女-蕾切尔(Rachel)"
+                "en-US-AriaNeural", "en-US-GuyNeural", "en-US-JennyNeural", 
+                "en-GB-SoniaNeural", "en-AU-NatashaNeural", "en-US-DavisNeural",
+                "en-US-JaneNeural", "en-US-JasonNeural", "en-US-SarahNeural",
+                "en-US-TonyNeural", "en-US-EmmaNeural", "en-US-RyanNeural",
+                "en-US-AmyNeural", "en-US-BrandonNeural", "en-US-RachelNeural"
             ],
             "日语": [
-                "日语-女-七海(Nanami)", "日语-男-圭太(Keita)", "日语-女-葵(Aoi)", 
-                "日语-女-诗织(Shiori)", "日语-男-大智(Daichi)", "日语-女-美雪(Mayuki)",
-                "日语-男-直树(Naoki)", "日语-女-千夏(Chinatsu)", "日语-男-和真(Kazuma)",
-                "日语-女-结衣(Yui)", "日语-男-修平(Shuhei)", "日语-女-爱咲(Asaki)"
+                "ja-JP-NanamiNeural", "ja-JP-KeitaNeural", "ja-JP-AoiNeural", 
+                "ja-JP-ShioriNeural", "ja-JP-DaichiNeural", "ja-JP-MayukiNeural",
+                "ja-JP-NaokiNeural", "ja-JP-ChinatsuNeural", "ja-JP-KazumaNeural",
+                "ja-JP-YuiNeural", "ja-JP-ShuheiNeural", "ja-JP-AsakiNeural"
             ],
             "韩语": [
-                "韩语-女-善希(SunHi)", "韩语-男-仁俊(InJoon)", "韩语-男-凤振(BongJin)",
-                "韓語-女-智媛(JiWon)", "韓語-男-基俊(GiJun)", "韓語-女-曉珉(HyoMin)",
-                "韓語-男-世俊(SeJun)", "韓語-女-恩卿(EunKyung)", "韓語-男-俊(Jun)"
+                "ko-KR-SunHiNeural", "ko-KR-InJoonNeural", "ko-KR-BongJinNeural",
+                "ko-KR-JiWonNeural", "ko-KR-GiJunNeural", "ko-KR-HyoMinNeural",
+                "ko-KR-SeJunNeural", "ko-KR-EunKyungNeural", "ko-KR-JunNeural"
             ],
             "法语": [
-                "法语-女-丹妮丝(Denise)", "法语-男-亨利(Henri)", "法语-女-西尔维(Sylvie)",
-                "法语-男-克劳德(Claude)", "法语-女-伊莎贝尔(Isabelle)", "法语-男-皮埃尔(Pierre)",
-                "法语-女-玛丽(Marie)", "法语-男-雅克(Jacques)", "法语-女-塞琳(Celine)"
+                "fr-FR-DeniseNeural", "fr-FR-HenriNeural", "fr-CA-SylvieNeural",
+                "fr-FR-ClaudeNeural", "fr-FR-IsabelleNeural", "fr-FR-PierreNeural",
+                "fr-FR-MarieNeural", "fr-FR-JacquesNeural", "fr-FR-CelineNeural"
             ],
             "德语": [
-                "德语-女-卡佳(Katja)", "德语-男-康拉德(Conrad)", "德语-女-英格丽德(Ingrid)",
-                "德语-男-托马斯(Thomas)", "德语-女-莫妮卡(Monika)", "德语-男-马库斯(Markus)",
-                "德语-女-萨拉(Sara)", "德语-男-弗兰克(Frank)", "德语-女-安雅(Anja)"
+                "de-DE-KatjaNeural", "de-DE-ConradNeural", "de-AT-IngridNeural",
+                "de-DE-ThomasNeural", "de-DE-MonikaNeural", "de-DE-MarkusNeural",
+                "de-DE-SaraNeural", "de-DE-FrankNeural", "de-DE-AnjaNeural"
             ],
             "西班牙语": [
-                "西语-女-埃尔维拉(Elvira)", "西语-男-阿尔瓦罗(Alvaro)", "西语-女-达利亚(Dalia)",
-                "西语-男-迭戈(Diego)", "西语-女-帕拉(Pilar)", "西语-男-哈维尔(Javier)",
-                "西语-女-卢兹(Luz)", "西语-男-卡洛斯(Carlos)", "西语-女-玛利亚(Maria)"
+                "es-ES-ElviraNeural", "es-ES-AlvaroNeural", "es-MX-DaliaNeural",
+                "es-ES-DiegoNeural", "es-ES-PilarNeural", "es-ES-JavierNeural",
+                "es-ES-LuzNeural", "es-ES-CarlosNeural", "es-ES-MariaNeural"
             ],
             "意大利语": [
-                "意语-女-埃尔莎(Elsa)", "意语-男-迭戈(Diego)", "意语-女-伊莎贝拉(Isabella)",
-                "意语-男-朱塞佩(Giuseppe)", "意语-女-弗兰切斯卡(Francesca)", "意语-男-马可(Marco)",
-                "意语-女-朱莉亚(Giulia)", "意语-男-安德烈(Andrea)", "意语-女-基娅拉(Chiara)"
+                "it-IT-ElsaNeural", "it-IT-DiegoNeural", "it-IT-IsabellaNeural",
+                "it-IT-GiuseppeNeural", "it-IT-FrancescaNeural", "it-IT-MarcoNeural",
+                "it-IT-GiuliaNeural", "it-IT-AndreaNeural", "it-IT-ChiaraNeural"
             ],
             "俄语": [
-                "俄语-女-斯维特兰娜(Svetlana)", "俄语-男-德米特里(Dmitry)", "俄语-女-达里亚(Dariya)",
-                "俄语-男-亚历山大(Alexander)", "俄语-女-叶卡捷琳娜(Ekaterina)", "俄语-男-伊万(Ivan)",
-                "俄语-女-安娜(Anna)", "俄语-男-米哈伊尔(Mikhail)", "俄语-女-奥尔加(Olga)"
+                "ru-RU-SvetlanaNeural", "ru-RU-DmitryNeural", "ru-RU-DariyaNeural",
+                "ru-RU-AlexanderNeural", "ru-RU-EkaterinaNeural", "ru-RU-IvanNeural",
+                "ru-RU-AnnaNeural", "ru-RU-MikhailNeural", "ru-RU-OlgaNeural"
             ],
             "葡萄牙语": [
-                "葡语-女-弗兰西斯卡(Francisca)", "葡语-男-安东尼奥(Antonio)", "葡语-女-拉奎尔(Raquel)",
-                "葡语-男-何塞(Jose)", "葡语-女-玛丽亚(Maria)", "葡语-男-卡洛斯(Carlos)",
-                "葡语-女-安娜(Ana)", "葡语-男-路易斯(Luis)", "葡语-女-伊莎贝尔(Isabel)"
+                "pt-BR-FranciscaNeural", "pt-BR-AntonioNeural", "pt-PT-RaquelNeural",
+                "pt-BR-JoseNeural", "pt-BR-MariaNeural", "pt-BR-CarlosNeural",
+                "pt-BR-AnaNeural", "pt-BR-LuisNeural", "pt-BR-IsabelNeural"
             ],
             "阿拉伯语": [
-                "阿语-女-扎里亚(Zariyah)", "阿语-男-哈米德(Hamed)", "阿语-女-萨尔玛(Salma)",
-                "阿语-男-艾哈迈德(Ahmed)", "阿语-女-法蒂玛(Fatima)", "阿语-男-优素福(Yusuf)",
-                "阿语-女-艾莎(Aisha)", "阿语-男-奥马尔(Omar)", "阿语-女-马里亚姆(Mariam)"
+                "ar-SA-ZariyahNeural", "ar-SA-HamedNeural", "ar-EG-SalmaNeural",
+                "ar-SA-AhmedNeural", "ar-SA-FatimaNeural", "ar-SA-YusufNeural",
+                "ar-SA-AishaNeural", "ar-SA-OmarNeural", "ar-SA-MariamNeural"
             ]
         }
     
@@ -2064,47 +2064,45 @@ class MultiTaskProcessingThread(QThread):
         self.progress_updated.emit(f"🔊 TTS模型: {tts_model_name}")
         self.progress_updated.emit(f"🔊 TTS类型: {tts_type}")
         
-        # 🔥 关键修复：只在Edge TTS模式下才进行语言匹配，GPT-SoVITS直接使用用户选择的音色
+        # 🔥 关键修复：尊重用户选择的配音角色，不再强制覆盖
+        # 只有在用户没有选择具体角色时才进行智能匹配
+        original_voice_role = voice_role
+        
         if tts_type == 0:  # Edge TTS
-            # 根据目标语言智能选择语音角色（仅限Edge TTS）
-            if target_language == "中文简":
-                if 'zh-CN' not in voice_role:
+            # 检查用户是否选择了默认角色或通用角色
+            default_roles = ['en-US-AriaNeural', 'zh-CN-XiaoxiaoNeural', '默认角色', 'Default']
+            if voice_role in default_roles:
+                # 只有用户选择默认角色时才进行语言匹配
+                if target_language == "中文简":
                     voice_role = 'zh-CN-XiaoxiaoNeural'
-            elif target_language == "英语":
-                if 'en-US' not in voice_role:
+                elif target_language == "英语":
                     voice_role = 'en-US-AriaNeural'
-            elif target_language == "日语":
-                if 'ja-JP' not in voice_role:
+                elif target_language == "日语":
                     voice_role = 'ja-JP-NanamiNeural'
-            elif target_language == "韩语":
-                if 'ko-KR' not in voice_role:
+                elif target_language == "韩语":
                     voice_role = 'ko-KR-SunHiNeural'
-            elif target_language == "法语":
-                if 'fr-FR' not in voice_role:
+                elif target_language == "法语":
                     voice_role = 'fr-FR-DeniseNeural'
-            elif target_language == "德语":
-                if 'de-DE' not in voice_role:
+                elif target_language == "德语":
                     voice_role = 'de-DE-KatjaNeural'
-            elif target_language == "西班牙语":
-                if 'es-ES' not in voice_role:
+                elif target_language == "西班牙语":
                     voice_role = 'es-ES-ElviraNeural'
-            elif target_language == "意大利语":
-                if 'it-IT' not in voice_role:
+                elif target_language == "意大利语":
                     voice_role = 'it-IT-ElsaNeural'
-            elif target_language == "俄语":
-                if 'ru-RU' not in voice_role:
+                elif target_language == "俄语":
                     voice_role = 'ru-RU-SvetlanaNeural'
-            elif target_language == "葡萄牙语":
-                if 'pt-BR' not in voice_role:
+                elif target_language == "葡萄牙语":
                     voice_role = 'pt-BR-FranciscaNeural'
-            elif target_language == "阿拉伯语":
-                if 'ar-SA' not in voice_role:
+                elif target_language == "阿拉伯语":
                     voice_role = 'ar-SA-ZariyahNeural'
-            
-            self.progress_updated.emit(f"🎭 Edge TTS语音匹配: {target_language} -> {voice_role}")
+                
+                self.progress_updated.emit(f"🎭 Edge TTS智能匹配: {target_language} -> {voice_role}")
+            else:
+                # 用户选择了具体角色，直接使用
+                self.progress_updated.emit(f"🎭 使用用户选择的Edge TTS角色: {voice_role}")
         
         elif tts_type == 3:  # GPT-SoVITS
-            # 🎯 GPT-SoVITS模式：应用智能跨语言支持
+            # GPT-SoVITS模式：直接使用用户选择的音色，不进行语言匹配
             self.progress_updated.emit(f"🎵 GPT-SoVITS音色: {voice_role}")
             
             # 检测目标语言，为跨语言配音做准备
@@ -2149,6 +2147,11 @@ class MultiTaskProcessingThread(QThread):
             
             self.progress_updated.emit(f"🌍 GPT-SoVITS跨语言配置: 目标语言={detected_target_lang}, 音色={voice_role}")
             self.progress_updated.emit("🛡️ 启用智能跨语言处理，支持中文音色配音英文")
+        else:
+            # 其他TTS类型：直接使用用户选择的角色
+            self.progress_updated.emit(f"🎭 使用用户选择的{tts_model_name}角色: {voice_role}")
+        
+
         
         # 🔥 修复：从任务设置中获取用户设置的配音参数
         voice_interval_text = task_settings.get('voice_interval_text', '200毫秒(默认)')
@@ -2241,12 +2244,12 @@ class MultiTaskProcessingThread(QThread):
         remove_silence = False # 不移除静音，保留自然停顿
         self.progress_updated.emit(f"🎵 TTS配置：间隔={voice_silence}ms，语速{voice_rate}")
         
-        # 设置音视频调速策略
+        # 🎯 智能调速策略：默认启用，根据原字幕时间轴进行段落级别调整
         voice_autorate = True    # 启用音频调速
         video_autorate = True    # 允许视频调整
-        audio_rate = 1.5         # 音频倍速1.5倍
-        video_rate = 1.2         # 视频倍速1.2倍
-        self.progress_updated.emit("🎵 调速策略：音频1.5倍速，视频1.2倍速")
+        audio_rate = 1.0         # 初始音频倍速，将由智能算法动态调整
+        video_rate = 1.0         # 初始视频倍速，将由智能算法动态调整
+        self.progress_updated.emit("🎯 智能调速已启用：将根据原字幕时间轴进行段落级别视频片段调整")
         
         # 基础配置
         config = {
@@ -3627,6 +3630,8 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         params_grid.addLayout(segment_layout, 0, 2)
         
         audio_params_layout.addLayout(params_grid)
+        
+
         
         # 说明信息
         params_info = QLabel("💡 配音参数将影响最终音频效果，建议根据内容类型调整。0毫秒间隔为紧凑连接模式")

@@ -307,6 +307,8 @@ def parse_init():
         "video_rate": 1.5,
         "sync_strategy": "intelligent",
         "sync_threshold": 0.5,
+        "voice_autorate": True,  # 默认启用音频调速
+        "video_autorate": True,  # 默认启用视频调速
         "video_quality_priority": True,
         "audio_quality_priority": True,
         "video_goback":1,

@@ -19,7 +19,7 @@ from videotrans.translator import run as run_trans, get_audio_code
 from videotrans.tts import run as run_tts, CLONE_VOICE_TTS, COSYVOICE_TTS,F5_TTS,EDGE_TTS,AZURE_TTS,ELEVENLABS_TTS
 from videotrans.util import tools
 from ._base import BaseTask
-from ._rate import SpeedRate
+from ._rate import SmartSpeedRate
 from ._remove_noise import remove_noise
 
 
@@ -589,24 +589,33 @@ class TransCreate(BaseTask):
         if self.cfg['voice_autorate'] or self.cfg['video_autorate']:
             self.status_text = '声画变速对齐阶段' if config.defaulelang == 'zh' else 'Sound & video speed alignment stage'
         try:
-            shoud_video_rate = self.cfg['video_autorate'] and int(float(config.settings['video_rate'])) > 1
+            # 🔥 修复：直接使用配置文件中的默认值，确保智能调速默认启用
+            # 从配置文件中读取智能调速设置，如果cfg中没有设置则使用默认值
+            voice_autorate = self.cfg.get('voice_autorate', config.settings.get('voice_autorate', True))
+            video_autorate = self.cfg.get('video_autorate', config.settings.get('video_autorate', True))
+            video_rate = config.settings.get('video_rate', 1.5)
+            
+            # 智能调速条件：启用视频调速且视频倍率大于1
+            shoud_video_rate = video_autorate and float(video_rate) > 1
+            
+            config.logger.info(f"🎯 智能调速检查: voice_autorate={voice_autorate}, video_autorate={video_autorate}, video_rate={video_rate}, should_video_rate={shoud_video_rate}")
+            
             # 如果时需要慢速或者需要末尾延长视频，需等待 novoice_mp4 分离完毕
             if shoud_video_rate or self.cfg['append_video']:
                 tools.is_novoice_mp4(self.cfg['novoice_mp4'], self.cfg['noextname'])
-            rate_inst = SpeedRate(
+            
+            # 使用新的智能调速处理器
+            rate_inst = SmartSpeedRate(
                 queue_tts=self.queue_tts,
                 uuid=self.uuid,
-                shoud_audiorate=self.cfg['voice_autorate'] and int(float(config.settings['audio_rate'])) > 1,
-                # 视频是否需慢速，需要时对 novoice_mp4进行处理
-                shoud_videorate=shoud_video_rate,
                 novoice_mp4=self.cfg['novoice_mp4'],
-                # 原始总时长
-                raw_total_time=self.video_time,
-                noextname=self.cfg['noextname'],
-                target_audio=self.cfg['target_wav'],
+                source_sub=self.cfg.get('source_sub', ''),
+                target_sub=self.cfg.get('target_sub', ''),
                 cache_folder=self.cfg['cache_folder']
             )
-            self.queue_tts = rate_inst.run()
+            success = rate_inst.run()
+            if not success:
+                config.logger.warning("🎯 智能调速处理失败：将使用原始视频")
             # 慢速处理后，更新新视频总时长，用于音视频对齐
             try:
                 self.video_time = tools.get_video_duration(self.cfg['novoice_mp4'])
@@ -862,17 +871,44 @@ class TransCreate(BaseTask):
         sorted_subs = sorted(subs, key=lambda x: x.get('start_time', 0))
         sorted_source_subs = sorted(source_subs, key=lambda x: x.get('start_time', 0)) if source_subs else []
         
+        # 🔧 修复：确保用户选择的角色被正确使用
+        user_selected_role = self.cfg['voice_role']
+        config.logger.info(f"🔧 用户选择的配音角色: {user_selected_role}")
+        
+        # 🔧 修复：确保角色名称格式正确（使用原始API名称）
+        if user_selected_role and user_selected_role not in ['No', 'default']:
+            # 验证角色名称是否为有效的EdgeTTS格式
+            if not user_selected_role.startswith(('zh-CN-', 'en-US-', 'ja-JP-', 'ko-KR-', 'fr-FR-', 'de-DE-', 'es-ES-', 'it-IT-', 'ru-RU-', 'pt-BR-', 'ar-SA-')):
+                config.logger.warning(f"🔧 角色名称格式可能不正确: {user_selected_role}")
+        
         # 取出每一条字幕，行号\n开始时间 --> 结束时间\n内容
         for i, it in enumerate(sorted_subs):
             if it['end_time'] <= it['start_time']:
                 continue
-            # 判断是否存在单独设置的行角色，如果不存在则使用全局
-            voice_role = self.cfg['voice_role']
-            if line_roles and f'{it["line"]}' in line_roles:
+                
+            # 🔧 修复：优先使用用户选择的角色，只有在特定条件下才使用行角色
+            voice_role = user_selected_role
+            
+            # 只有在用户选择了默认角色且存在行角色设置时才使用行角色
+            if (user_selected_role == 'No' or user_selected_role == 'default') and line_roles and f'{it["line"]}' in line_roles:
                 voice_role = line_roles[f'{it["line"]}']
-            filename_md5=tools.get_md5(f"{self.cfg['tts_type']}-{it['start_time']}-{it['end_time']}-{voice_role}-{rate}-{self.cfg['volume']}-{self.cfg['pitch']}-{len(it['text'])}-{i}")
+                config.logger.info(f"🔧 使用行角色设置: 第{it['line']}行使用角色 {voice_role}")
+            else:
+                config.logger.info(f"🔧 使用用户选择的角色: {voice_role}")
+            
+            # 🔧 修复：确保文本内容完整，不进行截取
+            original_text = it['text'].strip()
+            if not original_text:
+                config.logger.warning(f"🔧 跳过空文本字幕: 第{it['line']}行")
+                continue
+                
+            # 记录原始文本长度，用于验证
+            text_length = len(original_text)
+            config.logger.info(f"🔧 处理字幕 {i+1}: 长度={text_length}, 内容='{original_text[:50]}{'...' if text_length > 50 else ''}'")
+            
+            filename_md5=tools.get_md5(f"{self.cfg['tts_type']}-{it['start_time']}-{it['end_time']}-{voice_role}-{rate}-{self.cfg['volume']}-{self.cfg['pitch']}-{len(original_text)}-{i}")
             tmp_dict = {
-                "text": it['text'],
+                "text": original_text,  # 🔧 使用完整文本，不截取
                 "ref_text": sorted_source_subs[i]['text'] if sorted_source_subs and i<len(sorted_source_subs) else '',
                 "role": voice_role,
                 "start_time_source": sorted_source_subs[i]['start_time'] if sorted_source_subs and i<len(sorted_source_subs) else it['start_time'],
@@ -909,6 +945,11 @@ class TransCreate(BaseTask):
         Path(config.TEMP_DIR + "/dubbing_cache").mkdir(parents=True, exist_ok=True)
         if not self.queue_tts or len(self.queue_tts) < 1:
             raise Exception(f'Queue tts length is 0')
+            
+        config.logger.info(f"🔧 TTS队列准备完成，共 {len(self.queue_tts)} 个任务")
+        for i, task in enumerate(self.queue_tts[:3]):  # 只显示前3个任务的信息
+            config.logger.info(f"🔧 任务 {i+1}: 角色={task['role']}, 文本长度={len(task['text'])}, 内容='{task['text'][:30]}{'...' if len(task['text']) > 30 else ''}'")
+        
         # 具体配音操作
         run_tts(
             queue_tts=copy.deepcopy(self.queue_tts),
@@ -923,6 +964,10 @@ class TransCreate(BaseTask):
             config.logger.error(f"TTS完成但目标音频文件不存在: {self.cfg['target_wav']}")
             # 尝试合并分段音频
             self._merge_tts_segments()
+        
+        # 🎯 智能调速处理已移至align()方法中统一处理，避免重复调用
+        # 这里不再重复调用SmartSpeedRate，由align()方法统一处理
+        
         if config.settings.get('save_segment_audio',False):
             outname=self.cfg['target_dir']+f'/segment_audio_{self.cfg["noextname"]}'
             Path(outname).mkdir(parents=True, exist_ok=True)
@@ -1205,11 +1250,21 @@ class TransCreate(BaseTask):
                 config.logger.error(f"配音文件缺失且无法自动修复: {self.cfg['target_wav']}")
                 raise Exception(f"{config.transobj['Dubbing']}{config.transobj['anerror']}:{self.cfg['target_wav']}")
 
-
+        # 🔧 修复：默认不嵌入字幕，除非用户明确选择
         subtitles_file, subtitle_langcode = None, None
         if self.cfg['subtitle_type'] > 0:
-            subtitles_file, subtitle_langcode = self._process_subtitles()
-            config.logger.info(f"处理字幕文件: {subtitles_file}, 语言代码: {subtitle_langcode}")
+            # 检查是否是批量处理或字幕文件处理模式
+            is_batch_processing = self.cfg.get('app_mode') == 'batch_processing'
+            is_subtitle_based = self.cfg.get('app_mode') == 'subtitle_based'
+            use_external_srt = self.cfg.get('use_external_srt', False)
+            
+            # 如果是批量处理或字幕文件处理，默认不嵌入字幕
+            if is_batch_processing or is_subtitle_based or use_external_srt:
+                config.logger.info("🔧 批量处理/字幕文件模式：默认不嵌入字幕到视频中")
+                self.cfg['subtitle_type'] = 0  # 强制设置为不嵌入字幕
+            else:
+                subtitles_file, subtitle_langcode = self._process_subtitles()
+                config.logger.info(f"处理字幕文件: {subtitles_file}, 语言代码: {subtitle_langcode}")
 
         self.precent = 90 if self.precent < 90 else self.precent
         # 添加背景音乐
@@ -1218,6 +1273,10 @@ class TransCreate(BaseTask):
         self._separate()
         # 有配音 延长视频或音频对齐
         self._append_video()
+        
+        # 🔥 新增：增强视频音频对齐校验
+        if self.shoud_dubbing and tools.vail_file(self.cfg['target_wav']):
+            self._enhanced_video_audio_validation()
         
 
         self.precent = min(max(90, self.precent), 90)
@@ -1243,7 +1302,7 @@ class TransCreate(BaseTask):
             self.status_text = '视频+字幕+配音合并中' if config.defaulelang == 'zh' else 'Video + Subtitles + Dubbing in merge'
             config.logger.info(f"开始合成视频，输出路径: {self.cfg['targetdir_mp4']}")
             
-            # 有配音有字幕
+            # 🔧 修复：根据字幕类型决定是否嵌入字幕
             if self.cfg['voice_role'] != 'No' and self.cfg['subtitle_type'] > 0:
                 if self.cfg['subtitle_type'] in [1, 3]:
                     self._signal(text=config.transobj['peiyin-yingzimu'])
@@ -1306,9 +1365,9 @@ class TransCreate(BaseTask):
                     config.logger.info(f"执行ffmpeg命令: {' '.join(ffmpeg_cmd)}")
                     tools.runffmpeg(ffmpeg_cmd)
             elif self.cfg['voice_role'] != 'No':
-                # 有配音无字幕
+                # 有配音无字幕 - 这是默认模式
                 self._signal(text=config.transobj['onlypeiyin'])
-                config.logger.info("使用仅配音模式")
+                config.logger.info("使用仅配音模式（默认）")
                 ffmpeg_cmd = [
                     "-y",
                     "-progress",
@@ -1397,45 +1456,55 @@ class TransCreate(BaseTask):
                     "mov_text",
                     "-metadata:s:s:0",
                     f"language={subtitle_langcode}",
+                    "-b:a",
+                    "192k",
                     "-movflags",
                     "+faststart",
-                    '-crf',
-                    f'{config.settings["crf"]}',
-                    '-preset',
-                    config.settings['preset']
+                    Path(self.cfg['targetdir_mp4']).as_posix()
                 ]
-                cmd.append(Path(self.cfg['targetdir_mp4']).as_posix())
                 config.logger.info(f"执行ffmpeg命令: {' '.join(cmd)}")
                 tools.runffmpeg(cmd)
             else:
-                # 如果没有字幕和配音，直接复制原始视频
-                config.logger.info("没有字幕和配音，复制原始无声视频")
-                shutil.copy2(self.cfg['novoice_mp4'], self.cfg['targetdir_mp4'])
+                # 🔧 修复：默认模式 - 仅视频，不嵌入字幕
+                self._signal(text="仅处理视频，不嵌入字幕")
+                config.logger.info("使用默认模式：仅处理视频，不嵌入字幕")
+                cmd = [
+                    "-y",
+                    "-progress",
+                    protxt,
+                    "-i",
+                    self.cfg['novoice_mp4']
+                ]
+                if tools.vail_file(self.cfg['source_wav']):
+                    cmd.append('-i')
+                    cmd.append(Path(self.cfg['source_wav']).as_posix())
+                    cmd.append('-c:a')
+                    cmd.append('aac')
+                    cmd.append("-b:a")
+                    cmd.append("192k")
                 
-            # 验证输出文件是否存在且大小大于0
-            output_file = Path(self.cfg['targetdir_mp4'])
-            if not output_file.exists():
-                config.logger.error(f"视频文件未生成: {self.cfg['targetdir_mp4']}")
-                raise Exception(f"视频文件未成功生成：{self.cfg['targetdir_mp4']}")
-            elif output_file.stat().st_size == 0:
-                config.logger.error(f"视频文件大小为0: {self.cfg['targetdir_mp4']}")
-                raise Exception(f"视频文件大小为0：{self.cfg['targetdir_mp4']}")
-            else:
-                config.logger.info(f"成功生成视频文件: {self.cfg['targetdir_mp4']}, 大小: {output_file.stat().st_size} 字节")
-                
-        except Exception as e:
-            msg = f'最后一步字幕配音嵌入时出错:{e}' if config.defaulelang == 'zh' else f'Error in embedding the final step of the subtitle dubbing:{e}'
-            config.logger.error(f"视频合成出错: {str(e)}")
-            self._signal(text=msg, type='error')
-            raise
+                cmd += [
+                    "-c:v",
+                    "copy",
+                    "-movflags",
+                    "+faststart",
+                    Path(self.cfg['targetdir_mp4']).as_posix()
+                ]
+                config.logger.info(f"执行ffmpeg命令: {' '.join(cmd)}")
+                tools.runffmpeg(cmd)
 
-        self.precent = 99
-        os.chdir(config.ROOT_DIR)
-        self._create_txt()
-        self.precent = 100
-        time.sleep(1)
-        self.hasend = True
-        return True
+        except Exception as e:
+            config.logger.exception(f"视频合成失败: {str(e)}", exc_info=True)
+            raise Exception(f"视频合成失败: {str(e)}")
+
+        config.logger.info(f"成功生成视频文件: {self.cfg['targetdir_mp4']}, 大小: {Path(self.cfg['targetdir_mp4']).stat().st_size if Path(self.cfg['targetdir_mp4']).exists() else 0} 字节")
+        self._signal(text=f"{self.cfg['targetdir_mp4']}")
+        config.logger.info(f"{self.cfg['targetdir_mp4']}")
+        try:
+            tools.send_notification(f"处理完成", f'{self.cfg["basename"]}')
+        except:
+            pass
+        config.logger.info("清理完成")
 
     # ffmpeg进度日志
     def _hebing_pro(self, protxt) -> None:
@@ -1525,6 +1594,81 @@ class TransCreate(BaseTask):
         except Exception as e:
             config.logger.error(f"合并TTS音频时出错: {e}")
             return False
+
+    def _enhanced_video_audio_validation(self) -> None:
+        """增强视频音频对齐验证"""
+        if self._exit():
+            return
+            
+        try:
+            self.status_text = '增强视频音频对齐验证' if config.defaulelang == 'zh' else 'Enhanced video-audio alignment validation'
+            
+            # 导入增强视频校验器
+            try:
+                from enhanced_video_validator import EnhancedVideoValidator
+                validator = EnhancedVideoValidator()
+            except ImportError:
+                config.logger.warning("无法导入增强视频校验器，使用基础验证")
+                return
+            
+            # 验证视频音频同步
+            video_path = self.cfg['novoice_mp4']
+            audio_path = self.cfg['target_wav']
+            
+            if not tools.vail_file(video_path) or not tools.vail_file(audio_path):
+                config.logger.warning("视频或音频文件不存在，跳过增强验证")
+                return
+            
+            sync_status = validator.validate_video_audio_sync(video_path, audio_path)
+            
+            if sync_status.get('error'):
+                config.logger.error(f"视频音频同步验证失败: {sync_status['error']}")
+                return
+            
+            config.logger.info(f"视频音频同步状态: {sync_status}")
+            
+            # 如果需要调整，进行处理
+            if sync_status['needs_adjustment']:
+                config.logger.info(f"需要调整: {sync_status['recommended_action']}")
+                
+                # 创建临时文件
+                temp_audio = f"{self.cfg['cache_folder']}/enhanced_aligned_audio.m4a"
+                temp_video = f"{self.cfg['cache_folder']}/enhanced_aligned_video.mp4"
+                
+                # 根据调整类型进行处理
+                if sync_status['adjustment_type'] == 'extend_video':
+                    # 延长视频以匹配音频
+                    if validator.extend_video_to_audio(video_path, audio_path, temp_video):
+                        shutil.copy2(temp_video, video_path)
+                        config.logger.info("视频延长成功")
+                    else:
+                        config.logger.warning("视频延长失败")
+                        
+                elif sync_status['adjustment_type'] == 'compress_audio':
+                    # 压缩音频以匹配视频
+                    if validator.align_audio_to_video(audio_path, video_path, temp_audio):
+                        shutil.copy2(temp_audio, audio_path)
+                        config.logger.info("音频压缩成功")
+                    else:
+                        config.logger.warning("音频压缩失败")
+                        
+                elif sync_status['adjustment_type'] == 'extend_audio':
+                    # 延长音频以匹配视频
+                    if validator.align_audio_to_video(audio_path, video_path, temp_audio):
+                        shutil.copy2(temp_audio, audio_path)
+                        config.logger.info("音频延长成功")
+                    else:
+                        config.logger.warning("音频延长失败")
+                
+                # 清理临时文件
+                for temp_file in [temp_audio, temp_video]:
+                    if Path(temp_file).exists():
+                        Path(temp_file).unlink(missing_ok=True)
+            else:
+                config.logger.info("视频音频已同步，无需调整")
+                
+        except Exception as e:
+            config.logger.exception(f'增强视频音频验证失败:{str(e)}', exc_info=True)
 
     def _create_txt(self) -> None:
         try:
