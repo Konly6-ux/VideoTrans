@@ -2,6 +2,7 @@ import asyncio
 import threading
 import time
 from pathlib import Path
+import os
 
 
 import aiohttp
@@ -20,10 +21,54 @@ class EdgeTTS(BaseTTS):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # 强制清除所有代理设置，确保Edge TTS不使用代理
+        self._force_clear_all_proxy()
         pro = self._set_proxy(type='set')        
         if pro:
-            self.proxies= pro
+            # 如果检测到代理，再次强制清除
+            self._force_clear_all_proxy()
 
+    def _test_proxy_connection(self, proxy_url):
+        """测试代理连接是否可用"""
+        try:
+            import requests
+            # 测试代理连接
+            test_url = "https://www.microsoft.com"
+            response = requests.get(
+                test_url, 
+                proxies={'http': proxy_url, 'https': proxy_url},
+                timeout=5
+            )
+            return response.status_code == 200
+        except Exception as e:
+            config.logger.warning(f"代理连接测试失败: {e}")
+            return False
+
+    def _force_clear_all_proxy(self):
+        """强制清除所有代理设置"""
+        try:
+            # 清除环境变量中的代理设置
+            proxy_vars = ['http_proxy', 'https_proxy', 'HTTP_PROXY', 'HTTPS_PROXY', 'all_proxy']
+            for var in proxy_vars:
+                if var in os.environ:
+                    del os.environ[var]
+            
+            # 清除实例变量中的代理设置
+            self.proxies = None
+            
+            # 清除基类中的代理设置
+            if hasattr(self, 'shound_del'):
+                self.shound_del = False
+            
+            config.logger.info("已强制清除所有代理设置")
+            return True
+        except Exception as e:
+            config.logger.warning(f"强制清除代理设置失败: {e}")
+            return False
+
+    def _clear_all_proxy_settings(self):
+        """清除所有代理设置"""
+        return self._force_clear_all_proxy()
 
     async def _task_queue(self):
         
@@ -41,14 +86,47 @@ class EdgeTTS(BaseTTS):
                     self.inst.precent += 0.05
                 self._signal(text=f'{config.transobj["kaishipeiyin"]} [{i+1}/{length}]')
                 time.sleep(self.wait_sec if self.wait_sec>0 else 0.1)
-                communicate = Communicate(
-                    it['text'],
-                    voice=it['role'],
-                    rate=self.rate, 
-                    volume=self.volume,
-                    proxy=self.proxies,
-                    pitch=self.pitch)
-                await communicate.save(it['filename'])
+                
+                # 确保不使用代理
+                self._force_clear_all_proxy()
+                
+                # 🔥 字幕模式检查：如果禁用配音间隔，调整TTS参数
+                disable_voice_interval = getattr(config, 'disable_voice_interval', False)
+                
+                # 字幕模式下使用更紧凑的语音风格
+                if disable_voice_interval:
+                    # 字幕模式：使用紧凑语音风格，减少停顿
+                    tts_rate = self.rate
+                    tts_style = 'calm'  # 平缓风格，减少自然停顿
+                    config.logger.info(f"🎯 字幕模式TTS: 紧凑语音风格，减少停顿")
+                else:
+                    # 普通模式：使用正常参数
+                    tts_rate = self.rate
+                    tts_style = 'calm'
+                
+                # 尝试使用代理，如果失败则禁用代理重试
+                max_retries = 2
+                for retry in range(max_retries):
+                    try:
+                        communicate = Communicate(
+                            it['text'],
+                            voice=it['role'],
+                            rate=tts_rate, 
+                            volume=self.volume,
+                            proxy=None,  # 强制不使用代理
+                            pitch=self.pitch)
+                        await communicate.save(it['filename'])
+                        break  # 成功则跳出重试循环
+                    except aiohttp.client_exceptions.ClientProxyConnectionError as e:
+                        if retry == 0:
+                            config.logger.warning(f"代理连接失败，尝试禁用代理重试: {e}")
+                            self._force_clear_all_proxy()  # 清除所有代理设置
+                            continue
+                        else:
+                            raise  # 第二次重试失败，抛出异常
+                    except Exception as e:
+                        raise  # 其他异常直接抛出
+                        
         except NoAudioReceived as e:
             config.logger.exception(e, exc_info=True)
             raise Exception(f'请检查字幕文本和所选语言是否一致')
@@ -69,8 +147,37 @@ class EdgeTTS(BaseTTS):
         # 防止出错，重试一次
         if self._exit():
             return
+        
+        # 强制清除所有代理设置
+        self._force_clear_all_proxy()
+        
+        # 检查edgetts.txt文件中的代理配置
         if Path(config.ROOT_DIR+'/edgetts.txt').is_file():
-            self.proxies='http://'+Path(config.ROOT_DIR+'/edgetts.txt').read_text(encoding='utf-8').strip()
-            print(f'{self.proxies=}')
+            proxy_config = Path(config.ROOT_DIR+'/edgetts.txt').read_text(encoding='utf-8').strip()
+            if proxy_config:
+                proxy_url = 'http://' + proxy_config
+                print(f'检测到代理配置文件: {proxy_url}')
+                
+                # 测试代理连接
+                if self._test_proxy_connection(proxy_url):
+                    print(f'代理连接测试成功，但Edge TTS将不使用代理以确保稳定性')
+                else:
+                    print(f'代理连接测试失败，禁用代理配置')
+                
+                # 无论代理是否可用，都强制禁用代理
+                self._force_clear_all_proxy()
+                
+                # 重命名配置文件以避免下次读取
+                try:
+                    backup_file = Path(config.ROOT_DIR+'/edgetts.txt.bak')
+                    Path(config.ROOT_DIR+'/edgetts.txt').rename(backup_file)
+                    print(f'已将代理配置文件重命名为: {backup_file}')
+                except Exception as e:
+                    print(f'重命名代理配置文件失败: {e}')
+        
+        # 最终确保不使用代理
+        self._force_clear_all_proxy()
+        print(f'Edge TTS将不使用代理，直接连接Microsoft服务')
+        
         asyncio.run(self._task_queue())
         

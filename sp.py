@@ -1,4 +1,6 @@
 
+
+
 # -*- coding: utf-8 -*-
 """
 Mimi定制版视频翻译程序 - 编码兼容版本
@@ -1798,58 +1800,18 @@ class MultiTaskProcessingThread(QThread):
             # 创建处理配置，传递正确的任务设置
             cfg = self._create_task_config(video_path, subtitle_path, task_output_path, self.settings)
             
-            # 🔥 关键修复：确保Mimi定制版的全局设置包含正确的调速参数
+            # 🔥 简化配置：只设置基本的调速参数
             if hasattr(config, 'settings'):
-                audio_rate_param = cfg.get('audio_rate_param', 1.0)
-                video_rate_param = cfg.get('video_rate_param', 1.2)
-                
-                # 🔥 强制覆盖：确保调速参数生效
+                # 设置基本的调速参数
                 config.settings.update({
-                    'audio_rate': audio_rate_param,      # 音频倍率
-                    'video_rate': video_rate_param,      # 视频倍率
+                    'audio_rate': 1.2,      # 配音速度默认1.2倍速
+                    'video_rate': 1.0,      # 视频速度默认1.0倍速
                     'voice_silence': cfg.get('voice_silence', 200),
-                    'min_silence_duration_ms': cfg.get('min_silence_duration_ms', 250),
-                    'speech_pad_ms': cfg.get('speech_pad_ms', 200),
-                    'remove_silence': cfg.get('remove_silence', False)
+                    'auto_align': True      # 启用AI对齐
                 })
-                
-                # 🔥 NEW: 强制重写全局配置，确保不被默认值覆盖
-                from videotrans.configure import config as global_config
-                
-                # 直接设置到全局配置对象，优先级最高
-                setattr(global_config, 'audio_rate', audio_rate_param)
-                setattr(global_config, 'video_rate', video_rate_param)
-                
-                # 如果存在params字典，也更新它
-                if hasattr(global_config, 'params') and isinstance(global_config.params, dict):
-                    global_config.params.update({
-                        'audio_rate': audio_rate_param,
-                        'video_rate': video_rate_param,
-                        'voice_silence': cfg.get('voice_silence', 200)
-                    })
-                
-                self.progress_updated.emit(f"🎯 强制音画同步设置: 音频{audio_rate_param}x，视频{video_rate_param}x")
-                self.progress_updated.emit(f"🔧 配置优先级: 任务特定 > 全局默认")
-                
-                # 验证配置是否正确生效
-                actual_audio_rate = global_config.settings.get('audio_rate', 'N/A')
-                actual_video_rate = global_config.settings.get('video_rate', 'N/A') 
-                self.progress_updated.emit(f"✅ 验证配置生效: 音频{actual_audio_rate}x，视频{actual_video_rate}x")
-                
-                self.progress_updated.emit(f"🎯 音画同步设置: 音频倍率{config.settings['audio_rate']}x，视频倍率{config.settings['video_rate']}x")
-                
-                # 🔥 设置VAD参数，根据用户UI设置
-                config.settings.update({
-                    'threshold': 0.4,                    # 适中的阈值
-                    'min_speech_duration_ms': 700,       # 适中的最小语音时长
-                    'max_speech_duration_s': 18,         # 适中的最大语音时长
-                    'min_silence_duration_ms': cfg.get('min_silence_duration_ms', 250),
-                    'speech_pad_ms': cfg.get('speech_pad_ms', 200),
-                    'vad': True
-                })
-                self.progress_updated.emit("🎵 VAD参数设置完成：阈值0.4，根据用户UI设置调整")
+                self.progress_updated.emit("🎯 智能调速系统已启用：配音1.2倍速，视频1.0倍速")
             else:
-                self.progress_updated.emit("⚠️ Mimi定制版配置系统未就绪，音画同步可能受影响")
+                self.progress_updated.emit("⚠️ 配置系统未就绪，使用默认设置")
             
             # 创建视频对象
             video_obj = self._create_video_object(video_path, task_output_path)
@@ -1934,95 +1896,28 @@ class MultiTaskProcessingThread(QThread):
         voice_interval_text = task_settings.get('voice_interval_text', '200毫秒')
         self.progress_updated.emit(f"🎵 配音间隔设置: {voice_interval_text}")
         
-        # 🔥 紧急修复：强制启用CUDA
+        # 🔥 简化CUDA配置：使用任务设置中的CUDA配置
         cuda_settings = task_settings.get('cuda_settings', {})
-        use_cuda = True  # 强制启用CUDA
-        device = 'cuda'  # 强制使用CUDA
-        compute_type = 'float16'  # 使用float16精度
+        use_cuda = cuda_settings.get('use_cuda', False)
+        device = 'cuda' if use_cuda else 'cpu'
+        compute_type = cuda_settings.get('compute_type', 'float32')
         
-        # 🔥 紧急修复：跳过CUDA验证，直接使用CUDA
-        self.progress_updated.emit("🚨 紧急模式：强制启用CUDA加速")
-        
-        # 检查CUDA是否可用
-        try:
-            import torch
-            if torch.cuda.is_available():
-                device = 'cuda'
-                compute_type = 'float16'
-                self.progress_updated.emit("⚡ CUDA可用，使用GPU加速")
-            else:
-                device = 'cpu'
-                compute_type = 'float32'
-                self.progress_updated.emit("⚠️ CUDA不可用，使用CPU")
-        except:
-            device = 'cpu'
-            compute_type = 'float32'
-            self.progress_updated.emit("⚠️ PyTorch不可用，使用CPU")
+        # 简单的CUDA可用性检查
+        if use_cuda:
             try:
                 import torch
-                
-                # 基础CUDA可用性检查
-                if not torch.cuda.is_available():
-                    self.progress_updated.emit("⚠️ CUDA不可用，自动切换到CPU模式")
+                if torch.cuda.is_available():
+                    self.progress_updated.emit("⚡ CUDA可用，使用GPU加速")
+                else:
                     device = 'cpu'
                     compute_type = 'float32'
-                else:
-                    # 更安全的CUDA验证，避免段错误
-                    try:
-                        # 检查CUDA设备数量
-                        device_count = torch.cuda.device_count()
-                        if device_count == 0:
-                            raise RuntimeError("没有检测到CUDA设备")
-                        
-                        # 获取设备属性而不是直接测试矩阵运算
-                        current_device = torch.cuda.current_device()
-                        device_props = torch.cuda.get_device_properties(current_device)
-                        
-                        # 检查显存
-                        memory_free = torch.cuda.mem_get_info()[0]
-                        memory_total = torch.cuda.mem_get_info()[1]
-                        
-                        if memory_free < 500 * 1024 * 1024:  # 至少500MB可用显存
-                            raise RuntimeError(f"显存不足: {memory_free/(1024**3):.1f}GB可用")
-                        
-                        # 简单的上下文测试，不创建大张量
-                        with torch.cuda.device(current_device):
-                            # 创建一个很小的张量做测试
-                            test_tensor = torch.tensor([1.0], device='cuda')
-                            result = test_tensor + 1.0
-                            del test_tensor, result
-                        
-                        # 如果所有测试都通过，使用CUDA
-                        device = 'cuda'
-                        compute_type = cuda_settings.get('compute_type', 'float16')
-                        
-                        # 清理CUDA缓存
-                        torch.cuda.empty_cache()
-                        
-                        self.progress_updated.emit(f"⚡ CUDA验证成功: {device_props.name} ({memory_free/(1024**3):.1f}GB可用)")
-                        
-                    except (RuntimeError, OSError, Exception) as e:
-                        # CUDA相关错误，安全fallback到CPU
-                        self.progress_updated.emit(f"⚠️ CUDA验证失败({str(e)[:60]}...)，自动切换到CPU模式")
-                        device = 'cpu'
-                        compute_type = 'float32'
-                        
-                        # 强制清理可能的CUDA状态
-                        try:
-                            torch.cuda.empty_cache()
-                        except:
-                            pass
-                    
-            except ImportError:
-                # PyTorch不可用
-                self.progress_updated.emit("⚠️ PyTorch不可用，使用CPU模式")
+                    self.progress_updated.emit("⚠️ CUDA不可用，自动切换到CPU")
+            except:
                 device = 'cpu'
                 compute_type = 'float32'
-            except Exception as e:
-                # 其他未知错误
-                self.progress_updated.emit(f"⚠️ CUDA检查异常({str(e)[:50]}...)，使用CPU模式")
-                device = 'cpu'
-                compute_type = 'float32'
+                self.progress_updated.emit("⚠️ PyTorch不可用，使用CPU")
+        else:
+            self.progress_updated.emit("💻 使用CPU处理")
         
         # 检查是否提供了字幕文件，决定处理模式
         has_subtitle_file = subtitle_path and os.path.exists(subtitle_path)
@@ -2186,7 +2081,7 @@ class MultiTaskProcessingThread(QThread):
         elif '2.0倍速' in voice_speed_text:
             voice_rate = '+100%' # 2.0倍速 = +100%
         else:
-            voice_rate = '+20%'  # 默认1.2倍速
+            voice_rate = '+0%'   # 🔥 修复：默认1.0倍速，而不是1.2倍速
         
         self.progress_updated.emit(f"🎵 配音参数: 间隔={voice_silence}ms, 速度={voice_rate}")
         
@@ -2244,9 +2139,17 @@ class MultiTaskProcessingThread(QThread):
         remove_silence = False # 不移除静音，保留自然停顿
         self.progress_updated.emit(f"🎵 TTS配置：间隔={voice_silence}ms，语速{voice_rate}")
         
-        # 🎯 智能调速策略：默认启用，根据原字幕时间轴进行段落级别调整
-        voice_autorate = True    # 启用音频调速
-        video_autorate = True    # 允许视频调整
+        # 🎯 智能调速策略：根据是否有字幕文件决定使用方式
+        if has_subtitle_file:
+            # 字幕模式：使用智能调速，忽略UI界面的大部分参数
+            voice_autorate = True    # 启用音频调速
+            video_autorate = True    # 允许视频调整
+            self.progress_updated.emit("🎯 字幕模式：启用智能调速，忽略UI界面参数")
+        else:
+            # 普通模式：使用UI界面的所有参数
+            voice_autorate = True    # 启用音频调速
+            video_autorate = True    # 允许视频调整
+            self.progress_updated.emit("🎯 普通模式：使用UI界面所有参数")
         audio_rate = 1.0         # 初始音频倍速，将由智能算法动态调整
         video_rate = 1.0         # 初始视频倍速，将由智能算法动态调整
         self.progress_updated.emit("🎯 智能调速已启用：将根据原字幕时间轴进行段落级别视频片段调整")
@@ -2261,7 +2164,7 @@ class MultiTaskProcessingThread(QThread):
             'translate_type': self._get_translation_type(),
             'tts_type': self._get_tts_type(),
             'voice_role': voice_role,  # 使用智能匹配的语音角色
-                            'voice_rate': voice_rate,  # 配音语速
+            'voice_rate': voice_rate,  # 配音语速
             'pitch': '+0Hz',
             'volume': '+0%',
             
@@ -2340,6 +2243,49 @@ class MultiTaskProcessingThread(QThread):
             'video_quality': 23,             # 设置合理的质量参数（CRF=23）
             'video_bitrate': '2000k',        # 设置视频码率，避免CUDA编码问题
         }
+        
+        # 🎯 根据处理模式更新配置
+        if has_subtitle_file:
+            # 字幕模式：使用智能调速，忽略UI界面的大部分参数
+            config.update({
+                'sharpen_level': sharpen_level,      # 使用UI界面的锐化设置
+                'frame_extract_rate': frame_extract_rate,  # 使用UI界面的抽帧设置
+                'voice_autorate': True,              # 强制启用音频调速
+                'video_autorate': True,              # 强制启用视频调速
+                'voice_rate': '+0%',                 # 🔥 修复：字幕模式使用1.0倍速配音，而不是1.2倍速
+                'voice_silence': 0,                  # 🔥 字幕模式不使用配音间隔，避免与空音频填充冲突
+                'min_silence_duration_ms': 0,        # 最小静音时长设为0
+                'speech_pad_ms': 0,                  # 语音填充时长设为0
+                'tts_style': 'calm',                 # 平缓语音风格
+                'remove_silence': False,             # 不移除静音
+                'auto_align': True,                  # 启用自动对齐
+                'use_smart_speed_adjustment': True,  # 启用智能调速
+                'fill_empty_segments_with_background': True,  # 空片段填充背景音频
+                'dynamic_video_segment_adjustment': True,     # 动态调整视频片段长度
+                'disable_voice_interval': True,      # 🔥 禁用配音间隔功能
+                'smart_speed_enabled': True,         # 启用智能调速系统
+                'empty_segment_handling': 'background',  # 空片段使用背景音频
+                'voice_interval_disabled': True      # 禁用配音间隔
+            })
+        else:
+            # 普通模式：使用UI界面的所有参数
+            config.update({
+                'sharpen_level': sharpen_level,
+                'frame_extract_rate': frame_extract_rate,
+                'video_speed_rate': video_speed_rate,
+                'voice_autorate': True,
+                'video_autorate': True,
+                'voice_rate': voice_rate,
+                'voice_silence': voice_silence,
+                'min_silence_duration_ms': voice_silence,
+                'speech_pad_ms': voice_silence,
+                'tts_style': 'calm',
+                'remove_silence': False,
+                'auto_align': True,
+                'use_smart_speed_adjustment': False,  # 普通模式不使用智能调速
+                'fill_empty_segments_with_background': False,
+                'dynamic_video_segment_adjustment': False,
+            })
         
         if has_subtitle_file:
             # 有字幕文件：按字幕分段模式

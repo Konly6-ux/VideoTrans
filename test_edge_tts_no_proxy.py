@@ -1,49 +1,86 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-无代理Edge-TTS测试脚本
+测试Edge TTS在没有代理的情况下是否能正常工作
 """
 
-import asyncio
-import edge_tts
 import os
+import sys
+import tempfile
+import shutil
+from pathlib import Path
 
-async def test_edge_tts_no_proxy():
-    """测试无代理Edge-TTS连接"""
-    print("🔧 测试无代理Edge-TTS连接...")
+# 添加项目根目录到Python路径
+project_root = Path(__file__).parent
+sys.path.insert(0, str(project_root))
+
+def test_edge_tts_no_proxy():
+    """测试Edge TTS在没有代理的情况下是否能正常工作"""
+    print("🔍 测试Edge TTS无代理模式...")
     
-    # 确保没有代理设置
-    proxy_vars = ['HTTP_PROXY', 'HTTPS_PROXY', 'http_proxy', 'https_proxy']
-    for var in proxy_vars:
-        if var in os.environ:
-            del os.environ[var]
+    # 备份原始配置文件
+    original_config = project_root / "edgetts.txt"
+    backup_config = project_root / "edgetts.txt.backup"
+    
+    if original_config.exists():
+        shutil.copy2(original_config, backup_config)
+        print(f"✅ 已备份原始代理配置文件: {backup_config}")
     
     try:
-        # 创建通信对象，明确不使用代理
-        communicate = edge_tts.Communicate("zh-CN-XiaoxiaoNeural", "zh-CN")
+        # 临时删除代理配置文件
+        if original_config.exists():
+            original_config.unlink()
+            print("✅ 已临时删除代理配置文件")
         
-        # 测试文本转语音
-        text = "你好，这是一个测试。"
-        output_file = "test_output.mp3"
+        # 创建测试数据
+        test_queue = [
+            {
+                'text': '这是一个测试文本，用于验证Edge TTS在没有代理的情况下是否能正常工作。',
+                'role': 'zh-CN-XiaoxiaoNeural',
+                'filename': 'test_no_proxy.mp3',
+                'volume': '+0%',
+                'rate': '+0%',
+                'pitch': '+0Hz'
+            }
+        ]
         
-        print(f"📝 测试文本: {text}")
-        print(f"🎯 输出文件: {output_file}")
+        # 导入并测试EdgeTTS类
+        from videotrans.tts._edgetts import EdgeTTS
         
-        # 生成语音
-        await communicate.save(output_file)
+        print("🔍 创建EdgeTTS实例...")
+        test_tts = EdgeTTS(queue_tts=test_queue)
         
-        # 检查文件是否生成
-        if os.path.exists(output_file) and os.path.getsize(output_file) > 1000:
-            print("✅ Edge-TTS测试成功！")
-            print(f"📁 生成文件大小: {os.path.getsize(output_file)} 字节")
-            return True
+        print("🔍 检查代理配置...")
+        print(f"代理配置: {test_tts.proxies}")
+        
+        if test_tts.proxies is None:
+            print("✅ 代理配置已正确禁用")
         else:
-            print("❌ Edge-TTS测试失败：文件未生成或过小")
-            return False
+            print(f"⚠️ 代理配置仍然存在: {test_tts.proxies}")
+        
+        print("✅ 无代理模式测试完成")
             
     except Exception as e:
-        print(f"❌ Edge-TTS测试失败: {e}")
-        return False
+        print(f"❌ 测试过程中出现错误: {e}")
+        import traceback
+        traceback.print_exc()
+    
+    finally:
+        # 恢复原始配置
+        if backup_config.exists():
+            shutil.copy2(backup_config, original_config)
+            backup_config.unlink()
+            print(f"✅ 已恢复原始代理配置文件")
+        
+        # 清理备份文件
+        if backup_config.exists():
+            backup_config.unlink()
 
 if __name__ == "__main__":
-    asyncio.run(test_edge_tts_no_proxy())
+    print("🚀 Edge TTS无代理模式测试")
+    print("=" * 50)
+    
+    test_edge_tts_no_proxy()
+    
+    print("\n" + "=" * 50)
+    print("✅ 测试完成！")
