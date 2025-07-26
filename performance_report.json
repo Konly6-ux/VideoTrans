@@ -1,0 +1,13 @@
+{
+  "platform": "Darwin",
+  "python_version": "3.11.9",
+  "dependencies": {
+    "pydub": "unknown",
+    "librosa": "0.11.0",
+    "psutil": "7.0.0",
+    "numpy": "1.26.4"
+  },
+  "performance_metrics": {
+    "audio_processing": 0.00080108642578125
+  }
+}

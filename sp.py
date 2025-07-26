@@ -1087,6 +1087,7 @@ class MultiTaskProcessingThread(QThread):
             remove_silence = True  # 移除多余静音，保持连续
             self.progress_updated.emit("🎵 无气口模式：紧凑连接(50ms)，1.5倍语速，极简时长")
         
+<<<<<<< Updated upstream
         # 🔥 关键修复：根据气口模式设置不同的音视频调速策略
         if preserve_breath:
             # 有气口模式：配音1.6倍速 + 轻微视频调整（大幅优化）
@@ -1102,6 +1103,205 @@ class MultiTaskProcessingThread(QThread):
             audio_rate = 1.8         # 🔥 大幅优化：提高音频倍速至1.8倍（原1.4倍），极度紧凑
             video_rate = 1.1         # 🔥 优化：降低视频拉长上限至1.1倍（原1.2倍），几乎保持原长度
             self.progress_updated.emit("🎵 无气口模式：配音1.8倍速，几乎保持原视频长度")
+=======
+        self.progress_updated.emit(f"🎭 使用配音角色: {voice_role}")
+        self.progress_updated.emit(f"🔊 TTS模型: {tts_model_name}")
+        self.progress_updated.emit(f"🔊 TTS类型: {tts_type}")
+        
+        # 🔥 关键修复：尊重用户选择的配音角色，不再强制覆盖
+        # 只有在用户没有选择具体角色时才进行智能匹配
+        original_voice_role = voice_role
+        
+        if tts_type == 0:  # Edge TTS
+            # 检查用户是否选择了默认角色或通用角色
+            default_roles = ['en-US-AriaNeural', 'zh-CN-XiaoxiaoNeural', '默认角色', 'Default']
+            if voice_role in default_roles:
+                # 只有用户选择默认角色时才进行语言匹配
+                if target_language == "中文简":
+                    voice_role = 'zh-CN-XiaoxiaoNeural'
+                elif target_language == "英语":
+                    voice_role = 'en-US-AriaNeural'
+                elif target_language == "日语":
+                    voice_role = 'ja-JP-NanamiNeural'
+                elif target_language == "韩语":
+                    voice_role = 'ko-KR-SunHiNeural'
+                elif target_language == "法语":
+                    voice_role = 'fr-FR-DeniseNeural'
+                elif target_language == "德语":
+                    voice_role = 'de-DE-KatjaNeural'
+                elif target_language == "西班牙语":
+                    voice_role = 'es-ES-ElviraNeural'
+                elif target_language == "意大利语":
+                    voice_role = 'it-IT-ElsaNeural'
+                elif target_language == "俄语":
+                    voice_role = 'ru-RU-SvetlanaNeural'
+                elif target_language == "葡萄牙语":
+                    voice_role = 'pt-BR-FranciscaNeural'
+                elif target_language == "阿拉伯语":
+                    voice_role = 'ar-SA-ZariyahNeural'
+                
+                self.progress_updated.emit(f"🎭 Edge TTS智能匹配: {target_language} -> {voice_role}")
+            else:
+                # 用户选择了具体角色，直接使用
+                self.progress_updated.emit(f"🎭 使用用户选择的Edge TTS角色: {voice_role}")
+        
+        elif tts_type == 3:  # GPT-SoVITS
+            # GPT-SoVITS模式：直接使用用户选择的音色，不进行语言匹配
+            self.progress_updated.emit(f"🎵 GPT-SoVITS音色: {voice_role}")
+            
+            # 检测目标语言，为跨语言配音做准备
+            detected_target_lang = "zh"  # 默认中文
+            
+            # 从字幕文件或UI检测目标语言
+            if has_subtitle_file:
+                try:
+                    with open(subtitle_path, 'r', encoding='utf-8') as f:
+                        subtitle_content = f.read()
+                    
+                    import re
+                    chinese_chars = len(re.findall(r'[\u4e00-\u9fff]', subtitle_content))
+                    english_chars = len(re.findall(r'[a-zA-Z]', subtitle_content))
+                    japanese_chars = len(re.findall(r'[\u3040-\u309f\u30a0-\u30ff]', subtitle_content))
+                    korean_chars = len(re.findall(r'[\uac00-\ud7ff]', subtitle_content))
+                    
+                    total_chars = chinese_chars + english_chars + japanese_chars + korean_chars
+                    
+                    if total_chars > 0:
+                        if english_chars / total_chars > 0.6:
+                            detected_target_lang = "en"
+                        elif chinese_chars / total_chars > 0.3:
+                            detected_target_lang = "zh"
+                        elif japanese_chars / total_chars > 0.3:
+                            detected_target_lang = "ja"
+                        elif korean_chars / total_chars > 0.3:
+                            detected_target_lang = "ko"
+                        
+                        self.progress_updated.emit(f"🌍 检测字幕语言: {detected_target_lang} (英文:{english_chars}, 中文:{chinese_chars}, 日文:{japanese_chars}, 韩文:{korean_chars})")
+                        
+                except Exception as e:
+                    self.progress_updated.emit(f"⚠️ 字幕语言检测失败: {e}")
+            
+            # 添加GPT-SoVITS特定的跨语言处理参数
+            gptsovits_config = {
+                'gptsovits_target_lang': detected_target_lang,
+                'gptsovits_crosslang_mode': True,
+                'gptsovits_smart_processing': True,
+                'gptsovits_fallback_lang': 'zh'  # 当英文处理失败时回退到中文
+            }
+            
+            self.progress_updated.emit(f"🌍 GPT-SoVITS跨语言配置: 目标语言={detected_target_lang}, 音色={voice_role}")
+            self.progress_updated.emit("🛡️ 启用智能跨语言处理，支持中文音色配音英文")
+        else:
+            # 其他TTS类型：直接使用用户选择的角色
+            self.progress_updated.emit(f"🎭 使用用户选择的{tts_model_name}角色: {voice_role}")
+        
+
+        
+        # 🔥 修复：从任务设置中获取用户设置的配音参数
+        voice_interval_text = task_settings.get('voice_interval_text', '200毫秒(默认)')
+        voice_speed_text = task_settings.get('voice_speed_text', '1.2倍速(推荐默认)')
+        
+        self.progress_updated.emit(f"🎵 配音间隔设置: {voice_interval_text}")
+        self.progress_updated.emit(f"🎵 配音速度设置: {voice_speed_text}")
+        
+        # 解析配音间隔
+        if '0毫秒' in voice_interval_text:
+            voice_silence = 0
+        elif '100毫秒' in voice_interval_text:
+            voice_silence = 100
+        elif '200毫秒' in voice_interval_text:
+            voice_silence = 200
+        elif '300毫秒' in voice_interval_text:
+            voice_silence = 300
+        elif '500毫秒' in voice_interval_text:
+            voice_silence = 500
+        else:
+            voice_silence = 200  # 默认值
+        
+        # 解析配音速度
+        if '0.8倍速' in voice_speed_text:
+            voice_rate = '-20%'  # 0.8倍速 = -20%
+        elif '1.0倍速' in voice_speed_text:
+            voice_rate = '+0%'   # 1.0倍速 = 0%
+        elif '1.2倍速' in voice_speed_text:
+            voice_rate = '+20%'  # 1.2倍速 = +20%
+        elif '1.5倍速' in voice_speed_text:
+            voice_rate = '+50%'  # 1.5倍速 = +50%
+        elif '2.0倍速' in voice_speed_text:
+            voice_rate = '+100%' # 2.0倍速 = +100%
+        else:
+            voice_rate = '+20%'   # 🔥 修改：默认1.2倍速
+        
+        self.progress_updated.emit(f"🎵 配音参数: 间隔={voice_silence}ms, 速度={voice_rate}")
+        
+        # 🔥 关键修复：处理视频参数
+        frame_extract = task_settings.get('frame_extract', '不抽帧')
+        video_speed = task_settings.get('video_speed', '1.0倍速(默认)')
+        video_sharpen = task_settings.get('video_sharpen', '不锐化')
+        
+        # 解析视频参数
+        if '每2帧抽1帧' in frame_extract:
+            frame_extract_rate = 2
+        elif '每3帧抽1帧' in frame_extract:
+            frame_extract_rate = 3
+        elif '每4帧抽1帧' in frame_extract:
+            frame_extract_rate = 4
+        elif '每5帧抽1帧' in frame_extract:
+            frame_extract_rate = 5
+        else:
+            frame_extract_rate = 1  # 不抽帧
+        
+        # 解析视频速度
+        if '0.5倍速' in video_speed:
+            video_speed_rate = 0.5
+        elif '0.75倍速' in video_speed:
+            video_speed_rate = 0.75
+        elif '1.0倍速' in video_speed:
+            video_speed_rate = 1.0
+        elif '1.25倍速' in video_speed:
+            video_speed_rate = 1.25
+        elif '1.5倍速' in video_speed:
+            video_speed_rate = 1.5
+        elif '2.0倍速' in video_speed:
+            video_speed_rate = 2.0
+        else:
+            video_speed_rate = 1.0
+        
+        # 解析锐化参数
+        if '轻度锐化' in video_sharpen:
+            sharpen_level = 'light'
+        elif '中度锐化' in video_sharpen:
+            sharpen_level = 'medium'
+        elif '重度锐化' in video_sharpen:
+            sharpen_level = 'heavy'
+        elif '超级锐化' in video_sharpen:
+            sharpen_level = 'extreme'
+        else:
+            sharpen_level = 'none'
+        
+        self.progress_updated.emit(f"🎬 视频参数: 抽帧={frame_extract_rate}, 变速={video_speed_rate}, 锐化={sharpen_level}")
+        
+        # 根据用户设置的配音参数配置TTS
+        min_silence_duration_ms = voice_silence
+        speech_pad_ms = voice_silence
+        tts_style = 'calm'     # 使用平缓的语音风格
+        remove_silence = False # 不移除静音，保留自然停顿
+        self.progress_updated.emit(f"🎵 TTS配置：间隔={voice_silence}ms，语速{voice_rate}")
+        
+        # 🎯 启用修复后的智能调速系统作为底层逻辑
+        voice_autorate = True    # 总是启用音频调速
+        video_autorate = True    # 总是启用视频调速
+        audio_rate = 1.2         # 🔥 配音默认1.2倍速（对应+20%）
+        video_rate = 1.0         # 🔥 视频保持原速，通过片段调速实现同步
+        
+        if has_subtitle_file:
+            self.progress_updated.emit("🎯 字幕模式：启用修复后的智能调速 + 100ms语句间隔")
+            self.progress_updated.emit("🔧 核心功能：TTS路径修复 + 精确视频调速 + 背景音处理")
+        else:
+            self.progress_updated.emit("🎯 识别模式：启用修复后的智能调速 + 自动断句")
+        
+        self.progress_updated.emit("🎉 底层逻辑：所有处理都使用修复后的调速系统")
+>>>>>>> Stashed changes
         
         # 基础配置
         config = {
@@ -1178,6 +1378,53 @@ class MultiTaskProcessingThread(QThread):
             'video_bitrate': '2000k',        # 设置视频码率，避免CUDA编码问题
         }
         
+<<<<<<< Updated upstream
+=======
+        # 🔧 统一配置：修复后的调速系统作为底层逻辑
+        config.update({
+            # 视频处理参数
+            'sharpen_level': sharpen_level,
+            'frame_extract_rate': frame_extract_rate,
+            'video_speed_rate': video_speed_rate,
+            
+            # 🎯 核心调速配置 - 统一应用到所有模式
+            'voice_autorate': voice_autorate,
+            'video_autorate': video_autorate,
+            'voice_rate': '+20%',                    # 🔥 统一使用1.2倍速配音
+            'audio_rate_param': audio_rate,
+            'video_rate_param': video_rate,
+            
+            # 🔧 修复后的调速系统配置
+            'use_fixed_speed_system': True,          # 🔥 启用修复后的调速系统
+            'enable_100ms_intervals': True,          # 🔥 启用100ms语句间隔
+            'auto_fix_tts_paths': True,              # 🔥 启用TTS路径自动修复
+            'smart_video_speed_adjustment': True,    # 🔥 启用智能视频调速
+            'enhanced_background_audio': True,       # 🔥 启用增强背景音处理
+            
+            # 音频处理配置
+            'voice_silence': 0 if has_subtitle_file else voice_silence,  # 字幕模式禁用间隔，由100ms系统接管
+            'min_silence_duration_ms': 0 if has_subtitle_file else voice_silence,
+            'speech_pad_ms': 0 if has_subtitle_file else voice_silence,
+                'tts_style': 'calm',
+                'remove_silence': False,
+                'auto_align': True,
+            
+            # 智能调速系统配置
+            'use_smart_speed_adjustment': True,      # 🔥 总是启用智能调速
+            'fill_empty_segments_with_background': True,
+            'dynamic_video_segment_adjustment': True,
+            'disable_voice_interval': has_subtitle_file,  # 字幕模式禁用传统间隔
+            'smart_speed_enabled': True,
+            'empty_segment_handling': 'background',
+            'voice_interval_disabled': has_subtitle_file,
+            
+            # 🎯 模式特定配置
+            'processing_mode': 'subtitle_enhanced' if has_subtitle_file else 'recognition_enhanced',
+            'enable_sentence_intervals': True,       # 🔥 启用100ms语句间隔功能
+            'interval_duration_ms': 100,             # 🔥 固定100ms间隔
+            })
+        
+>>>>>>> Stashed changes
         if has_subtitle_file:
             # 有字幕文件：按字幕分段模式
             try:

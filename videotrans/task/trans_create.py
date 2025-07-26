@@ -19,7 +19,11 @@ from videotrans.translator import run as run_trans, get_audio_code
 from videotrans.tts import run as run_tts, CLONE_VOICE_TTS, COSYVOICE_TTS,F5_TTS,EDGE_TTS,AZURE_TTS,ELEVENLABS_TTS
 from videotrans.util import tools
 from ._base import BaseTask
+<<<<<<< Updated upstream
 from ._rate import SpeedRate
+=======
+from ._rate import FixedPreciseSpeedRate as PreciseSpeedRate, SmartSpeedRate
+>>>>>>> Stashed changes
 from ._remove_noise import remove_noise
 
 

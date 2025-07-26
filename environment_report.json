@@ -1,0 +1,14 @@
+{
+  "platform": "Darwin",
+  "python_version": "3.11.9 (v3.11.9:de54cf5be3, Apr  2 2024, 07:12:50) [Clang 13.0.0 (clang-1300.0.29.30)]",
+  "python_path": "/usr/local/bin/python3",
+  "working_directory": "/Users/mac/Desktop/test",
+  "path_entries": [
+    "/Users/mac/Desktop/test/mimi_custom",
+    "/Users/mac/Desktop/test/videotrans",
+    "/Users/mac/Desktop/test",
+    "/Library/Frameworks/Python.framework/Versions/3.11/lib/python311.zip",
+    "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11"
+  ],
+  "timestamp": "2025-07-26T14:24:17.565220"
+}
