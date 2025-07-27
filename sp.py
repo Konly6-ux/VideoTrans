@@ -2067,13 +2067,13 @@ class MultiTaskProcessingThread(QThread):
         elif '500毫秒' in voice_interval_text:
             voice_silence = 500
         else:
-            voice_silence = 200  # 默认值
+            voice_silence = 100  # 🔥 修复：间隔音改为100ms，在视频调速前应用
         
         # 解析配音速度
         if '0.8倍速' in voice_speed_text:
             voice_rate = '-20%'  # 0.8倍速 = -20%
         elif '1.0倍速' in voice_speed_text:
-            voice_rate = '+0%'   # 1.0倍速 = 0%
+            voice_rate = '+20%'  # 🔥 修复：配音使用1.2倍速，在视频调速前应用
         elif '1.2倍速' in voice_speed_text:
             voice_rate = '+20%'  # 1.2倍速 = +20%
         elif '1.5倍速' in voice_speed_text:
@@ -2081,7 +2081,7 @@ class MultiTaskProcessingThread(QThread):
         elif '2.0倍速' in voice_speed_text:
             voice_rate = '+100%' # 2.0倍速 = +100%
         else:
-            voice_rate = '+0%'   # 🔥 修复：默认1.0倍速，而不是1.2倍速
+            voice_rate = '+20%'  # 🔥 修复：默认1.2倍速配音，在视频调速前应用
         
         self.progress_updated.emit(f"🎵 配音参数: 间隔={voice_silence}ms, 速度={voice_rate}")
         
@@ -2252,8 +2252,8 @@ class MultiTaskProcessingThread(QThread):
                 'frame_extract_rate': frame_extract_rate,  # 使用UI界面的抽帧设置
                 'voice_autorate': True,              # 强制启用音频调速
                 'video_autorate': True,              # 强制启用视频调速
-                'voice_rate': '+0%',                 # 🔥 修复：字幕模式使用1.0倍速配音，而不是1.2倍速
-                'voice_silence': 0,                  # 🔥 字幕模式不使用配音间隔，避免与空音频填充冲突
+                'voice_rate': '+20%',                # 🔥 修复：配音速度改为1.2倍速，在视频调速前应用
+                'voice_silence': 100,                # 🔥 修复：间隔音调整为100ms，而不是260ms
                 'min_silence_duration_ms': 0,        # 最小静音时长设为0
                 'speech_pad_ms': 0,                  # 语音填充时长设为0
                 'tts_style': 'calm',                 # 平缓语音风格
@@ -2566,7 +2566,7 @@ class EnhancedMainWindow(QMainWindow):
             'voice_model': 'Edge-TTS(免费)',
             'voice_role': '中文-女-晓晓(Xiaoxiao)',
             'voice_rate': 0,
-            'voice_silence': 200,
+            'voice_silence': 100,               # 🔥 修复：间隔音设为100ms
             'video_settings': {
                 'extract_frames': False,
                 'speed_change': False,
