@@ -25,6 +25,28 @@ sys.path.insert(0, str(project_root))
 from videotrans.configure import config
 from videotrans.util import tools
 
+def run_ffmpeg_command(cmd, timeout=None):
+    """
+    🔧 修复版：统一处理FFmpeg命令，解决编码问题
+    """
+    try:
+        if timeout:
+            result = subprocess.run(cmd, capture_output=True, text=True, 
+                                  encoding='utf-8', errors='ignore', timeout=timeout)
+        else:
+            result = subprocess.run(cmd, capture_output=True, text=True, 
+                                  encoding='utf-8', errors='ignore')
+        return result
+    except Exception as e:
+        config.logger.error(f"FFmpeg命令执行异常: {str(e)}")
+        # 返回一个模拟的失败结果
+        class FailedResult:
+            def __init__(self):
+                self.returncode = 1
+                self.stdout = ""
+                self.stderr = str(e)
+        return FailedResult()
+
 
 class PreciseSpeedRate:
     """
@@ -568,7 +590,7 @@ class PreciseSpeedRate:
                 ]
             
             # 执行命令
-            result = subprocess.run(cmd, capture_output=True, text=True)
+            result = run_ffmpeg_command(cmd)
             if result.returncode == 0 and Path(output_file).exists():
                 return output_file
             else:
@@ -1019,7 +1041,7 @@ class PreciseSpeedRate:
                 output_file
             ]
             
-            result = subprocess.run(cmd, capture_output=True, text=True)
+            result = run_ffmpeg_command(cmd)
             return result.returncode == 0 and Path(output_file).exists()
         except Exception as e:
             config.logger.error(f"调整视频速度失败: {str(e)}")

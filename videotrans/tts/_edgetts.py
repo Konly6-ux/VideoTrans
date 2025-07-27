@@ -13,6 +13,9 @@ from videotrans.configure._except import IPLimitExceeded
 from videotrans.tts._base import BaseTTS
 from videotrans.util import tools
 
+# 🔧 导入角色管理器
+from videotrans.tts.edge_voice_manager import edge_voice_manager
+
 # 🔧 修复：优化静音处理
 def remove_excessive_silence(audio_file: str) -> str:
     """移除音频中的过长静音，保留自然停顿"""
@@ -110,6 +113,17 @@ class EdgeTTS(BaseTTS):
         except Exception as e:
             config.logger.warning(f"强制清除代理设置失败: {e}")
             return False
+    
+    def _extract_lang_code(self, voice_name: str) -> str:
+        """从角色名称中提取语言代码"""
+        try:
+            # Edge TTS角色格式: ja-JP-NanamiNeural -> ja
+            parts = voice_name.split('-')
+            if len(parts) >= 2:
+                return parts[0].lower()
+            return 'en'  # 默认返回英语
+        except Exception:
+            return 'en'
 
     def _clear_all_proxy_settings(self):
         """清除所有代理设置"""
@@ -162,9 +176,13 @@ class EdgeTTS(BaseTTS):
                             config.logger.info(f"🔄 第{retry+1}次重试，等待{delay:.1f}秒...")
                             await asyncio.sleep(delay)
                         
+                        # 🔧 直接使用用户选择的角色，不进行替换
+                        original_role = it['role']
+                        config.logger.info(f"🎭 使用用户选择的角色: {original_role}")
+                        
                         communicate = Communicate(
                             it['text'],
-                            voice=it['role'],
+                            voice=original_role,
                             rate=tts_rate, 
                             volume=self.volume,
                             proxy=None,  # 强制不使用代理

@@ -1467,12 +1467,17 @@ def send_notification(title, message):
         return
     try:
         from plyer import notification
+        # 🔧 修复：检查图标文件是否存在
+        icon_path = config.ROOT_DIR + '/mimi_custom/styles/icon.ico'
+        if not os.path.exists(icon_path):
+            icon_path = None  # 不使用图标
+        
         notification.notify(
             title=title[:60],
             message=message[:120],
             ticker="pyMimi定制版",
             app_name="pyMimi定制版",  # config.uilanglist['SP-video Translate Dubbing'],
-            app_icon=config.ROOT_DIR + '/mimi_custom/styles/icon.ico',
+            app_icon=icon_path,
             timeout=10  # Display duration in seconds
         )
     except Exception as e:

@@ -343,6 +343,9 @@ from PySide6.QtWidgets import (
     QLineEdit, QScrollArea, QApplication, QDialog, QWizard, QWizardPage, QListWidget
 )
 
+# 🔧 导入无滚轮控件
+from videotrans.ui.no_wheel_widgets import NoWheelComboBox, NoWheelSpinBox, NoWheelDoubleSpinBox
+
 # from videotrans import VERSION
 VERSION = "1.0"
 
@@ -820,10 +823,7 @@ class ModelManager:
                 "en-US-AmyNeural", "en-US-BrandonNeural", "en-US-RachelNeural"
             ],
             "日语": [
-                "ja-JP-NanamiNeural", "ja-JP-KeitaNeural", "ja-JP-AoiNeural", 
-                "ja-JP-ShioriNeural", "ja-JP-DaichiNeural", "ja-JP-MayukiNeural",
-                "ja-JP-NaokiNeural", "ja-JP-ChinatsuNeural", "ja-JP-KazumaNeural",
-                "ja-JP-YuiNeural", "ja-JP-ShuheiNeural", "ja-JP-AsakiNeural"
+                "ja-JP-NanamiNeural", "ja-JP-KeitaNeural"
             ],
             "韩语": [
                 "ko-KR-SunHiNeural", "ko-KR-InJoonNeural", "ko-KR-BongJinNeural",
@@ -3255,7 +3255,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         # 源语言
         src_layout = QHBoxLayout()
         src_layout.addWidget(QLabel("源语言:"))
-        self.source_lang_combo = QComboBox()
+        self.source_lang_combo = NoWheelComboBox()
         self.source_lang_combo.setMinimumWidth(150)
         src_layout.addWidget(self.source_lang_combo)
         lang_layout.addLayout(src_layout)
@@ -3269,7 +3269,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         # 目标语言
         tgt_layout = QHBoxLayout()
         tgt_layout.addWidget(QLabel("目标语言:"))
-        self.target_lang_combo = QComboBox()
+        self.target_lang_combo = NoWheelComboBox()
         self.target_lang_combo.setMinimumWidth(150)
         tgt_layout.addWidget(self.target_lang_combo)
         lang_layout.addLayout(tgt_layout)
@@ -3285,7 +3285,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         # 识别模型
         model_layout = QHBoxLayout()
         model_layout.addWidget(QLabel("识别模型:"))
-        self.recognition_combo = QComboBox()
+        self.recognition_combo = NoWheelComboBox()
         self.recognition_combo.setMinimumWidth(150)
         model_layout.addWidget(self.recognition_combo)
         recog_layout.addLayout(model_layout)
@@ -3293,7 +3293,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         # 精度选择
         precision_layout = QHBoxLayout()
         precision_layout.addWidget(QLabel("精度选择:"))
-        self.recognition_submodel_combo = QComboBox()
+        self.recognition_submodel_combo = NoWheelComboBox()
         self.recognition_submodel_combo.setMinimumWidth(150)
         precision_layout.addWidget(self.recognition_submodel_combo)
         recog_layout.addLayout(precision_layout)
@@ -3309,7 +3309,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         # 翻译模型
         trans_model_layout = QHBoxLayout()
         trans_model_layout.addWidget(QLabel("翻译模型:"))
-        self.translation_combo = QComboBox()
+        self.translation_combo = NoWheelComboBox()
         self.translation_combo.setMinimumWidth(150)
         trans_model_layout.addWidget(self.translation_combo)
         trans_layout.addLayout(trans_model_layout)
@@ -3354,7 +3354,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         # TTS模型选择
         tts_model_layout = QHBoxLayout()
         tts_model_layout.addWidget(QLabel("配音模型:"))
-        self.tts_combo = QComboBox()
+        self.tts_combo = NoWheelComboBox()
         self.tts_combo.setMinimumWidth(150)
         tts_model_layout.addWidget(self.tts_combo)
         tts_layout.addLayout(tts_model_layout)
@@ -3362,7 +3362,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         # 配音角色选择
         voice_role_layout = QHBoxLayout()
         voice_role_layout.addWidget(QLabel("配音角色:"))
-        self.voice_combo = QComboBox()
+        self.voice_combo = NoWheelComboBox()
         self.voice_combo.setMinimumWidth(120)
         voice_role_layout.addWidget(self.voice_combo)
         
@@ -3463,7 +3463,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         # 抽帧设置
         frame_layout = QHBoxLayout()
         frame_layout.addWidget(QLabel("抽帧:"))
-        self.frame_extract_combo = QComboBox()
+        self.frame_extract_combo = NoWheelComboBox()
         self.frame_extract_combo.addItems(["不抽帧", "每2帧抽1帧", "每3帧抽1帧", "每4帧抽1帧", "每5帧抽1帧"])
         self.frame_extract_combo.setCurrentText("不抽帧")
         frame_layout.addWidget(self.frame_extract_combo)
@@ -3471,7 +3471,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         # 变速设置
         speed_layout = QHBoxLayout()
         speed_layout.addWidget(QLabel("变速:"))
-        self.video_speed_combo = QComboBox()
+        self.video_speed_combo = NoWheelComboBox()
         self.video_speed_combo.addItems(["0.5倍速", "0.75倍速", "1.0倍速(默认)", "1.25倍速", "1.5倍速", "2.0倍速"])
         self.video_speed_combo.setCurrentText("1.0倍速(默认)")
         speed_layout.addWidget(self.video_speed_combo)
@@ -3479,7 +3479,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         # 锐化设置
         sharpen_layout = QHBoxLayout()
         sharpen_layout.addWidget(QLabel("锐化:"))
-        self.video_sharpen_combo = QComboBox()
+        self.video_sharpen_combo = NoWheelComboBox()
         self.video_sharpen_combo.addItems(["不锐化", "轻度锐化", "中度锐化", "重度锐化", "超级锐化"])
         self.video_sharpen_combo.setCurrentText("不锐化")
         sharpen_layout.addWidget(self.video_sharpen_combo)
@@ -3546,7 +3546,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         # 配音语句间隔
         interval_layout = QHBoxLayout()
         interval_layout.addWidget(QLabel("配音语句间隔:"))
-        self.voice_interval_combo = QComboBox()
+        self.voice_interval_combo = NoWheelComboBox()
         self.voice_interval_combo.addItems(["0毫秒", "100毫秒", "200毫秒(默认)", "300毫秒", "500毫秒"])
         self.voice_interval_combo.setCurrentText("200毫秒(默认)")
         self.voice_interval_combo.setToolTip("配音句子之间的停顿时间，用户可自定义间隔")
@@ -3555,7 +3555,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         # 速度选择
         speed_layout = QHBoxLayout()
         speed_layout.addWidget(QLabel("速度选择:"))
-        self.voice_speed_combo = QComboBox()
+        self.voice_speed_combo = NoWheelComboBox()
         self.voice_speed_combo.addItems(["0.8倍速", "1.0倍速", "1.2倍速(推荐默认)", "1.5倍速", "2.0倍速"])
         self.voice_speed_combo.setCurrentText("1.2倍速(推荐默认)")
         self.voice_speed_combo.setToolTip("AI配音的语速控制")
@@ -3564,7 +3564,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         # 分段输出间隔
         segment_layout = QHBoxLayout()
         segment_layout.addWidget(QLabel("分段输出间隔:"))
-        self.segment_interval_combo = QComboBox()
+        self.segment_interval_combo = NoWheelComboBox()
         self.segment_interval_combo.addItems(["30秒", "1分钟(默认)", "2分钟", "5分钟", "不分段"])
         self.segment_interval_combo.setCurrentText("1分钟(默认)")
         self.segment_interval_combo.setToolTip("视频处理时的分段输出间隔，便于大文件处理")
