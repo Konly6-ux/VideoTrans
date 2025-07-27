@@ -1,3 +1,4 @@
+#当前软件开发项目，用于交易使用，故本项目文件夹中内所有文件均为交付信息。 串码：42068654891  该项目编码：42068654891 该项目在任何地方解释权归 42068654891 所有。
 
 
 
@@ -48,6 +49,23 @@ sys.path.insert(0, str(current_dir / "videotrans"))
 # 设置环境变量
 os.environ['PYTHONPATH'] = str(current_dir) + os.pathsep + str(current_dir / "videotrans")
 
+# 导入授权验证模块
+try:
+    from videotrans.license import LicenseManager, show_license_dialog, LICENSE_AVAILABLE
+    print("✅ 授权验证模块加载成功")
+except ImportError as e:
+    print(f"⚠️ 授权验证模块加载失败: {e}")
+    LICENSE_AVAILABLE = False
+    
+    # 创建占位符，避免程序崩溃
+    class LicenseManager:
+        def verify_license(self, *args, **kwargs):
+            return True, "授权模块未安装", 999
+        def check_update(self):
+            return {'has_update': False, 'error': '更新模块未安装'}
+    def show_license_dialog(*args, **kwargs):
+        return True
+
 import os
 import time
 import threading
@@ -71,7 +89,6 @@ os.environ['CUDA_LAUNCH_BLOCKING'] = '1'  # 同步CUDA操作
 os.environ['TORCH_USE_CUDA_DSA'] = '1'    # 启用CUDA设备端断言
 print("🚨 紧急模式：强制启用CUDA环境变量")
 
-#当前软件开发项目，用于交易使用，故本项目文件夹中内所有文件均为交付信息。 串码：42068654891  该项目编码：42068654891 该项目在任何地方解释权归 42068654891 所有。
 
 
 
@@ -12849,9 +12866,47 @@ if __name__ == "__main__":
     except:
         pass
 
+    # 授权验证（在GUI初始化之前）
+    if LICENSE_AVAILABLE:
+        try:
+            print("🔐 正在进行授权验证...")
+            
+            # 显示授权验证对话框
+            result = show_license_dialog(
+                software_name="VideoTrans Mimi定制版",
+                version="1.0"
+            )
+            
+            if result:
+                print("✅ 授权验证通过")
+            else:
+                print("❌ 授权验证失败，程序退出")
+                sys.exit(1)
+        except Exception as e:
+            print(f"❌ 授权验证异常: {e}")
+            sys.exit(1)
+    else:
+        print("⚠️ 授权验证模块未安装，跳过验证")
+
     print("🔍 创建Qt应用程序...")
-    app = QtWidgets.QApplication(sys.argv)
-    print("✅ Qt应用程序创建成功")
+    # 检查是否已存在QApplication实例（可能在授权验证时创建）
+    app = QtWidgets.QApplication.instance()
+    if app is None:
+        app = QtWidgets.QApplication(sys.argv)
+        print("✅ 创建了新的Qt应用程序实例")
+    else:
+        print("✅ 使用现有的Qt应用程序实例（来自授权验证）")
+    
+    # 后台检查更新
+    if LICENSE_AVAILABLE:
+        try:
+            license_manager = LicenseManager()
+            update_info = license_manager.check_update()
+            
+            if update_info.get('has_update'):
+                print(f"🔄 发现新版本: {update_info.get('latest_version')}")
+        except:
+            pass  # 更新检查失败不影响主程序
     
     startwin = None
     try:
