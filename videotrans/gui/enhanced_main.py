@@ -236,7 +236,23 @@ class ModelManager:
         return {
             "中文": ["zh-CN-XiaoxiaoNeural", "zh-CN-YunxiNeural", "zh-CN-YunyangNeural", "zh-CN-YunjianNeural", "zh-CN-YunxiaNeural"],
             "英语": ["en-US-AriaNeural", "en-US-GuyNeural", "en-US-JennyNeural", "en-GB-SoniaNeural", "en-AU-NatashaNeural"],
-            "日语": ["ja-JP-NanamiNeural", "ja-JP-KeitaNeural", "ja-JP-AoiNeural", "ja-JP-ShioriNeural"],
+            "日语": [
+            # 女性角色
+            "ja-JP-NanamiNeural",      # 七海 (Neural)
+            "ja-JP-AoiNeural",         # 碧衣 (Neural) 
+            "ja-JP-ShioriNeural",      # 志織 (Neural)
+            "ja-JP-MayukiNeural",      # 真夕 (Neural)
+            "ja-JP-AyumiNeural",       # 歩美 (Standard)
+            "ja-JP-HarukaNeural",      # 春香 (Standard)
+            "ja-JP-AyaNeural",         # 彩 (Neural)
+            "ja-JP-MaiNeural",         # 舞 (Neural)
+            # 男性角色
+            "ja-JP-KeitaNeural",       # 圭太 (Neural)
+            "ja-JP-NaokiNeural",       # 直紀 (Neural)
+            "ja-JP-DaichiNeural",      # 大智 (Neural)
+            "ja-JP-IchiroNeural",      # 一郎 (Standard)
+            "ja-JP-MasaruNeural"       # 将 (Neural)
+        ],
             "韩语": ["ko-KR-SunHiNeural", "ko-KR-InJoonNeural", "ko-KR-BongJinNeural"],
             "法语": ["fr-FR-DeniseNeural", "fr-FR-HenriNeural", "fr-CA-SylvieNeural"],
             "德语": ["de-DE-KatjaNeural", "de-DE-ConradNeural", "de-AT-IngridNeural"],

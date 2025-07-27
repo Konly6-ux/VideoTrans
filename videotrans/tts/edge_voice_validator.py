@@ -83,10 +83,20 @@ class EdgeVoiceValidator:
                 "en-GB-SoniaNeural", "en-AU-NatashaNeural"
             ],
             "ja": [
-                # 2024年验证可用的日语角色
-                "ja-JP-NanamiNeural", "ja-JP-KeitaNeural", "ja-JP-AoiNeural", 
-                "ja-JP-ShioriNeural", "ja-JP-DaichiNeural", "ja-JP-MayukiNeural",
-                "ja-JP-NaokiNeural"  # 移除了可能不可用的ChinatsuNeural
+                # 2024年验证可用的日语角色（扩充版）
+                "ja-JP-NanamiNeural",      # 七海 (女性 Neural)
+                "ja-JP-KeitaNeural",       # 圭太 (男性 Neural)
+                "ja-JP-AoiNeural",         # 碧衣 (女性 Neural) 
+                "ja-JP-ShioriNeural",      # 志織 (女性 Neural)
+                "ja-JP-MayukiNeural",      # 真夕 (女性 Neural)
+                "ja-JP-NaokiNeural",       # 直紀 (男性 Neural)
+                "ja-JP-DaichiNeural",      # 大智 (男性 Neural)
+                "ja-JP-AyumiNeural",       # 歩美 (女性 Standard)
+                "ja-JP-HarukaNeural",      # 春香 (女性 Standard)
+                "ja-JP-IchiroNeural",      # 一郎 (男性 Standard)
+                "ja-JP-AyaNeural",         # 彩 (女性 Neural)
+                "ja-JP-MaiNeural",         # 舞 (女性 Neural)
+                "ja-JP-MasaruNeural"       # 将 (男性 Neural)
             ],
             "ko": [
                 "ko-KR-SunHiNeural", "ko-KR-InJoonNeural", "ko-KR-BongJinNeural"
