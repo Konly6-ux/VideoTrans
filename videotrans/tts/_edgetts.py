@@ -104,10 +104,19 @@ class EdgeTTS(BaseTTS):
                     tts_rate = self.rate
                     tts_style = 'calm'
                 
-                # 尝试使用代理，如果失败则禁用代理重试
-                max_retries = 2
+                # 🔥 增强的重试机制：处理限流和连接问题
+                max_retries = 3
+                base_delay = 2.0  # 基础延时（秒）
+                success = False
+                
                 for retry in range(max_retries):
                     try:
+                        # 如果是重试，增加延时
+                        if retry > 0:
+                            delay = base_delay * (2 ** retry)  # 指数退避
+                            config.logger.info(f"🔄 第{retry+1}次重试，等待{delay:.1f}秒...")
+                            await asyncio.sleep(delay)
+                        
                         communicate = Communicate(
                             it['text'],
                             voice=it['role'],
@@ -116,7 +125,21 @@ class EdgeTTS(BaseTTS):
                             proxy=None,  # 强制不使用代理
                             pitch=self.pitch)
                         await communicate.save(it['filename'])
+                        success = True
                         break  # 成功则跳出重试循环
+                        
+                    except WSServerHandshakeError as e:
+                        if "503" in str(e) or "Invalid response status" in str(e):
+                            config.logger.warning(f"⚠️ Edge TTS服务暂时不可用 (503错误)，第{retry+1}次尝试")
+                            if retry == max_retries - 1:
+                                config.logger.error(f"❌ Edge TTS服务在{max_retries}次重试后仍不可用")
+                                raise Exception('Edge TTS服务暂时不可用，请稍后重试或使用其他TTS引擎')
+                        else:
+                            config.logger.warning(f"⚠️ WebSocket握手失败: {e}")
+                            if retry == max_retries - 1:
+                                raise
+                        continue
+                        
                     except aiohttp.client_exceptions.ClientProxyConnectionError as e:
                         if retry == 0:
                             config.logger.warning(f"代理连接失败，尝试禁用代理重试: {e}")
@@ -124,8 +147,26 @@ class EdgeTTS(BaseTTS):
                             continue
                         else:
                             raise  # 第二次重试失败，抛出异常
+                            
+                    except ClientError as e:
+                        config.logger.warning(f"⚠️ 网络连接错误: {e}, 第{retry+1}次尝试")
+                        if retry == max_retries - 1:
+                            raise Exception(f'网络连接失败，请检查网络连接: {e}')
+                        continue
+                        
                     except Exception as e:
-                        raise  # 其他异常直接抛出
+                        if "Invalid response status" in str(e) or "503" in str(e):
+                            config.logger.warning(f"⚠️ 服务响应错误: {e}, 第{retry+1}次尝试")
+                            if retry == max_retries - 1:
+                                raise Exception('Edge TTS服务响应错误，请稍后重试')
+                            continue
+                        else:
+                            # 其他异常直接抛出
+                            raise
+                
+                if not success:
+                    config.logger.error(f"❌ TTS任务{i+1}在{max_retries}次重试后失败")
+                    raise Exception(f'TTS合成失败，已重试{max_retries}次')
                         
         except NoAudioReceived as e:
             config.logger.exception(e, exc_info=True)
@@ -135,7 +176,11 @@ class EdgeTTS(BaseTTS):
             raise Exception(f'代理错误，请检查 {e}')
         except Exception as e:
             config.logger.exception(e, exc_info=True)
-            if str(e).find('Invalid response status'):
+            if "可能被edge限流" in str(e) or "Invalid response status" in str(e) or "503" in str(e):
+                config.logger.error("🚫 检测到Edge TTS限流，建议:")
+                config.logger.error("   1. 等待10-30分钟后重试")
+                config.logger.error("   2. 使用代理服务器") 
+                config.logger.error("   3. 切换到其他TTS引擎")
                 raise Exception('可能被edge限流，请尝试使用或切换代理节点')
             print(f"异步合成出错: {e}")
             raise

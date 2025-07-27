@@ -56,9 +56,9 @@ class PreciseSpeedRate:
         if novoice_mp4 is not None:
             # 新接口调用
             self.novoice_mp4 = novoice_mp4
-        self.source_sub = source_sub
-        self.target_sub = target_sub
-        self.cache_folder = cache_folder
+            self.source_sub = source_sub
+            self.target_sub = target_sub
+            self.cache_folder = cache_folder
         else:
             # 旧接口调用：从其他参数推导
             self.cache_folder = cache_folder
@@ -98,7 +98,7 @@ class PreciseSpeedRate:
 
     def set_original_video_path(self, original_video_path):
         """设置原始视频文件路径"""
-            self.original_video_path = original_video_path
+        self.original_video_path = original_video_path
         config.logger.info(f"🎵 设置原始视频路径: {original_video_path}")
 
     def _parse_subtitle_timeline(self, subtitle_file: str) -> List[Dict[str, Any]]:
@@ -135,13 +135,13 @@ class PreciseSpeedRate:
                         text = '\n'.join(lines[2:]).strip()
                         
                         if start_ms >= 0 and end_ms > start_ms and text:
-                        segments.append({
-                            'start_time_ms': start_ms,
-                            'end_time_ms': end_ms,
-                            'duration_ms': end_ms - start_ms,
-                            'text': text,
-                            'has_audio': True
-                        })
+                            segments.append({
+                                'start_time_ms': start_ms,
+                                'end_time_ms': end_ms,
+                                'duration_ms': end_ms - start_ms,
+                                'text': text,
+                                'has_audio': True
+                            })
                     except:
                         continue
             
@@ -157,9 +157,9 @@ class PreciseSpeedRate:
 
     def _identify_empty_segments(self, subtitle_segments: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """
-        🔥 正确的片段识别逻辑
+        🔥 测试版：完全移除间隔音逻辑，只保留配音和背景音
         - 大于1秒的空片段 → 背景音频片段
-        - 小于1秒的空片段 → 转换为100ms间隔音
+        - 其他空片段 → 完全跳过
         """
         try:
             all_segments = []
@@ -176,33 +176,23 @@ class PreciseSpeedRate:
                 seg_start = seg['start_time_ms']
                 seg_end = seg['end_time_ms']
                 
-                # 🔥 正确识别空片段逻辑
+                # 🔥 测试：只处理背景音，完全跳过间隔音
                 gap_duration_ms = seg_start - current_time_ms
-                if gap_duration_ms > 0:
-                    if gap_duration_ms > self.BACKGROUND_AUDIO_THRESHOLD_MS:
-                        # 大于1秒的空片段 → 背景音频片段
-                        empty_segment = {
-                            'start_time_ms': current_time_ms,
-                            'end_time_ms': seg_start,
-                            'duration_ms': gap_duration_ms,
-                            'text': '',
-                                'has_audio': False,
-                            'segment_type': 'background_audio'
-                        }
-                        all_segments.append(empty_segment)
-                        config.logger.info(f"识别背景音频片段: {current_time_ms}ms - {seg_start}ms ({gap_duration_ms}ms)")
-                        else:
-                        # 小于1秒的空片段 → 转换为100ms间隔音
-                        interval_segment = {
-                                'start_time_ms': current_time_ms,
-                            'end_time_ms': current_time_ms + self.FORCED_INTERVAL_MS,  # 强制100ms
-                            'duration_ms': self.FORCED_INTERVAL_MS,
-                                'text': '',
-                            'has_audio': False,
-                            'segment_type': 'interval_audio'
-                            }
-                        all_segments.append(interval_segment)
-                        config.logger.info(f"转换为100ms间隔音: {current_time_ms}ms - {current_time_ms + self.FORCED_INTERVAL_MS}ms (原{gap_duration_ms}ms)")
+                if gap_duration_ms > self.BACKGROUND_AUDIO_THRESHOLD_MS:
+                    # 大于1秒的空片段 → 背景音频片段
+                    empty_segment = {
+                        'start_time_ms': current_time_ms,
+                        'end_time_ms': seg_start,
+                        'duration_ms': gap_duration_ms,
+                        'text': '',
+                        'has_audio': False,
+                        'segment_type': 'background_audio'
+                    }
+                    all_segments.append(empty_segment)
+                    config.logger.info(f"识别背景音频片段: {current_time_ms}ms - {seg_start}ms ({gap_duration_ms}ms)")
+                else:
+                    # 🔥 测试：完全跳过所有短间隔，不创建任何间隔音片段
+                    config.logger.info(f"🔥测试：跳过间隔 {gap_duration_ms}ms，不创建间隔音片段")
                 
                 # 添加配音片段
                 seg['segment_type'] = 'tts_audio'
@@ -210,50 +200,38 @@ class PreciseSpeedRate:
                 
                 current_time_ms = seg_end
             
-            # 🔥 检查结尾空片段
+            # 🔥 检查结尾空片段（只处理背景音）
             final_gap_ms = video_duration_ms - current_time_ms
-            if final_gap_ms > 0:
-                if final_gap_ms > self.BACKGROUND_AUDIO_THRESHOLD_MS:
-                    # 大于1秒的结尾空片段 → 背景音频
-                    empty_segment = {
-                        'start_time_ms': current_time_ms,
-                        'end_time_ms': video_duration_ms,
-                        'duration_ms': final_gap_ms,
-                        'text': '',
-                        'has_audio': False,
-                        'segment_type': 'background_audio'
-                    }
-                    all_segments.append(empty_segment)
-                    config.logger.info(f"识别结尾背景音频: {current_time_ms}ms - {video_duration_ms}ms ({final_gap_ms}ms)")
-                else:
-                    # 小于1秒的结尾空片段 → 100ms间隔音
-                    interval_segment = {
-                        'start_time_ms': current_time_ms,
-                        'end_time_ms': current_time_ms + self.FORCED_INTERVAL_MS,
-                        'duration_ms': self.FORCED_INTERVAL_MS,
-                        'text': '',
-                        'has_audio': False,
-                        'segment_type': 'interval_audio'
-                    }
-                    all_segments.append(interval_segment)
-                    config.logger.info(f"转换结尾为100ms间隔音: {current_time_ms}ms - {current_time_ms + self.FORCED_INTERVAL_MS}ms (原{final_gap_ms}ms)")
+            if final_gap_ms > self.BACKGROUND_AUDIO_THRESHOLD_MS:
+                # 大于1秒的结尾空片段 → 背景音频
+                empty_segment = {
+                    'start_time_ms': current_time_ms,
+                    'end_time_ms': video_duration_ms,
+                    'duration_ms': final_gap_ms,
+                    'text': '',
+                    'has_audio': False,
+                    'segment_type': 'background_audio'
+                }
+                all_segments.append(empty_segment)
+                config.logger.info(f"识别结尾背景音频: {current_time_ms}ms - {video_duration_ms}ms ({final_gap_ms}ms)")
+            else:
+                # 🔥 测试：跳过结尾短间隔
+                config.logger.info(f"🔥测试：跳过结尾间隔 {final_gap_ms}ms，不创建间隔音片段")
             
             background_count = len([s for s in all_segments if s.get('segment_type') == 'background_audio'])
             interval_count = len([s for s in all_segments if s.get('segment_type') == 'interval_audio'])
             tts_count = len([s for s in all_segments if s.get('segment_type') == 'tts_audio'])
             
-            config.logger.info(f"🎯 正确片段识别完成:")
+            config.logger.info(f"🔥 测试版片段识别完成（无间隔音）:")
             config.logger.info(f"   📋 总片段: {len(all_segments)} 个")
-            config.logger.info(f"   🎼 背景音频: {background_count} 个 (>1秒)")
-            config.logger.info(f"   ⏱️  间隔音: {interval_count} 个 (100ms)")
+            config.logger.info(f"   🎼 背景音频: {background_count} 个")
+            config.logger.info(f"   ⏱️  间隔音: {interval_count} 个（应为0）")
             config.logger.info(f"   🎵 配音: {tts_count} 个")
             
             return all_segments
             
         except Exception as e:
-            config.logger.error(f"识别空片段失败: {str(e)}")
-            # 🔥 增强兼容性：失败时返回原始片段，不中断处理
-            config.logger.warning("⚠️ 使用原始字幕片段继续处理")
+            config.logger.error(f"片段识别失败: {str(e)}")
             return subtitle_segments
 
     def _get_video_duration_ms(self) -> int:
@@ -340,7 +318,7 @@ class PreciseSpeedRate:
                 tts_end_ms = tts_item.get('end_time_source', 0) * 1000
             
             # 方法3: 如果都没有，尝试直接使用数值
-                else:
+            else:
                 # 查找包含time的字段
                 for key, value in tts_item.items():
                     if 'start' in key.lower() and 'time' in key.lower() and isinstance(value, (int, float)):
@@ -350,7 +328,7 @@ class PreciseSpeedRate:
             
             if tts_start_ms is None or tts_end_ms is None:
                 config.logger.debug(f"TTS项目 {i+1}: 无法解析时间字段")
-                    continue
+                continue
             
             config.logger.debug(f"TTS项目 {i+1}: {tts_start_ms}ms - {tts_end_ms}ms, 文件: {tts_item.get('filename', 'N/A')}")
             
@@ -358,7 +336,7 @@ class PreciseSpeedRate:
             if (abs(tts_start_ms - segment['start_time_ms']) < 500 and
                 abs(tts_end_ms - segment['end_time_ms']) < 500):
                 config.logger.info(f"✅ 匹配成功: TTS项目 {i+1} 匹配字幕片段")
-                    return tts_item
+                return tts_item
             
             # 如果时间不匹配，尝试文本匹配
             elif tts_item.get('text', '').strip() == segment['text'].strip():
@@ -482,7 +460,7 @@ class PreciseSpeedRate:
                         'has_audio': False,
                         'segment_type': 'background_fallback'
                     }
-            else:
+                else:
                     return {
                         'audio_file': None,
                         'duration_ms': segment['duration_ms'],
@@ -501,7 +479,7 @@ class PreciseSpeedRate:
             }
 
     def _process_tts_segment(self, segment: Dict[str, Any], segment_index: int) -> Dict[str, Any]:
-        """处理配音片段：1.2倍速 + 100ms间隔"""
+        """处理配音片段：动态调速以匹配字幕时长"""
         try:
             # 🔥 查找匹配的TTS音频
             tts_audio = self._match_tts_audio(segment)
@@ -512,49 +490,130 @@ class PreciseSpeedRate:
             
             original_tts_file = tts_audio['filename']
             
-            # 🔥 步骤1：应用1.2倍速到TTS音频
-            speed_adjusted_file = self._apply_forced_audio_speed(original_tts_file, segment_index)
-            if not speed_adjusted_file:
-                config.logger.warning(f"⚠️ 音频速度调整失败，使用原文件")
+            # 🔥 监控：检查原始TTS文件时长
+            original_duration_ms = self._get_audio_duration_ms(original_tts_file)
+            segment_expected_duration_ms = segment['duration_ms']
+            
+            config.logger.info(f"🔍 [监控] 片段{segment_index+1} TTS时长分析:")
+            config.logger.info(f"   📄 字幕预期时长: {segment_expected_duration_ms}ms ({segment_expected_duration_ms/1000:.2f}s)")
+            config.logger.info(f"   🎵 原始TTS时长: {original_duration_ms}ms ({original_duration_ms/1000:.2f}s)")
+            
+            # 🔥 计算需要的速度倍率以匹配字幕时长
+            if original_duration_ms > 0:
+                required_speed = original_duration_ms / segment_expected_duration_ms
+                # 限制速度范围：0.5x - 3.0x
+                required_speed = max(0.5, min(3.0, required_speed))
+                
+                config.logger.info(f"   🎯 需要速度倍率: {required_speed:.2f}x")
+                
+                if abs(required_speed - 1.0) > 0.1:  # 只有当需要显著调速时才处理
+                    speed_adjusted_file = self._apply_dynamic_audio_speed(original_tts_file, required_speed, segment_index)
+                    if speed_adjusted_file:
+                        # 验证调速后的时长
+                        adjusted_duration_ms = self._get_audio_duration_ms(speed_adjusted_file)
+                        config.logger.info(f"   📏 调速后实际时长: {adjusted_duration_ms}ms ({adjusted_duration_ms/1000:.2f}s)")
+                        
+                        # 如果时长差异仍然过大，进行二次调整
+                        if abs(adjusted_duration_ms - segment_expected_duration_ms) > 200:  # 超过200ms差异
+                            final_speed = adjusted_duration_ms / segment_expected_duration_ms
+                            final_speed = max(0.5, min(3.0, final_speed))
+                            config.logger.info(f"   🔧 二次调速: {final_speed:.2f}x")
+                            
+                            final_file = self._apply_dynamic_audio_speed(speed_adjusted_file, final_speed, f"{segment_index}_final")
+                            if final_file:
+                                speed_adjusted_file = final_file
+                                adjusted_duration_ms = self._get_audio_duration_ms(speed_adjusted_file)
+                                config.logger.info(f"   ✅ 最终时长: {adjusted_duration_ms}ms ({adjusted_duration_ms/1000:.2f}s)")
+                    else:
+                        config.logger.warning(f"⚠️ 动态调速失败，使用原文件")
+                        speed_adjusted_file = original_tts_file
+                        adjusted_duration_ms = original_duration_ms
+                else:
+                    # 不需要显著调速
+                    speed_adjusted_file = original_tts_file
+                    adjusted_duration_ms = original_duration_ms
+                    config.logger.info(f"   ✅ 时长匹配良好，无需调速")
+            else:
+                config.logger.error(f"❌ 无法获取TTS文件时长: {original_tts_file}")
                 speed_adjusted_file = original_tts_file
+                adjusted_duration_ms = segment_expected_duration_ms
             
-            # 🔥 步骤2：添加100ms间隔音
-            final_audio_file = self._add_forced_interval_to_audio(speed_adjusted_file, segment_index)
-            if not final_audio_file:
-                config.logger.warning(f"⚠️ 间隔音添加失败，使用调速文件")
-                final_audio_file = speed_adjusted_file
-            
-            # 获取最终音频时长
-            try:
-                final_duration_ms = self._get_audio_duration_ms(final_audio_file)
-                original_duration_ms = self._get_audio_duration_ms(original_tts_file)
-            except:
-                # 兼容性：时长获取失败时使用预估值
-                final_duration_ms = segment['duration_ms'] + self.FORCED_INTERVAL_MS
-                original_duration_ms = segment['duration_ms']
-            
-            config.logger.info(f"[AUDIO] 配音片段{segment_index+1} 🔥 集成处理完成:")
+            config.logger.info(f"[AUDIO] 配音片段{segment_index+1} 🔥 智能调速完成:")
             config.logger.info(f"  📁 原始TTS: {Path(original_tts_file).name} ({original_duration_ms/1000:.2f}s)")
-            config.logger.info(f"  🚀 {self.FORCED_AUDIO_SPEED}倍速: {Path(speed_adjusted_file).name}")
-            config.logger.info(f"  ⏱️  +{self.FORCED_INTERVAL_MS}ms间隔: {Path(final_audio_file).name}")
-            config.logger.info(f"  ✅ 最终时长: {final_duration_ms/1000:.2f}s")
+            config.logger.info(f"  🚀 调速后: {Path(speed_adjusted_file).name}")
+            config.logger.info(f"  ✅ 最终时长: {adjusted_duration_ms/1000:.2f}s")
             
+            # 返回处理结果
             return {
-                'audio_file': final_audio_file,
-                'duration_ms': final_duration_ms,
-                'has_audio': True,
-                'segment_type': 'tts_integrated_processed',
-                'original_duration_ms': original_duration_ms,
-                'speed_ratio': self.FORCED_AUDIO_SPEED,
-                'interval_ms': self.FORCED_INTERVAL_MS,
-                'alignment_strategy': 'video_speed_adjustment'
+                'type': 'tts_audio',
+                'audio_file': speed_adjusted_file,
+                'duration_ms': adjusted_duration_ms,
+                'start_time_ms': segment['start_time_ms'],
+                'end_time_ms': segment['start_time_ms'] + adjusted_duration_ms,
+                'text': segment['text']
             }
             
         except Exception as e:
-            config.logger.error(f"❌ 配音片段处理失败: {str(e)}")
-            # 🔥 兼容性：失败时返回间隔音，不中断处理
-            config.logger.warning(f"⚠️ 配音处理失败，使用100ms间隔音替代")
+            config.logger.error(f"❌ TTS片段处理失败: {str(e)}")
             return self._process_interval_segment(segment, segment_index)
+
+    def _apply_dynamic_audio_speed(self, input_file: str, speed_ratio: float, segment_index: int) -> str:
+        """应用动态音频速度调整"""
+        try:
+            output_file = f"{self.temp_dir}/speed_{speed_ratio:.2f}x_{segment_index}_{Path(input_file).name}"
+            
+            # 使用ffmpeg的atempo滤镜进行速度调整
+            # atempo范围是0.5-2.0，如果超出范围需要级联
+            if 0.5 <= speed_ratio <= 2.0:
+                cmd = [
+                    config.FFMPEG_BIN, '-y',
+                    '-i', input_file,
+                    '-filter:a', f'atempo={speed_ratio}',
+                    '-c:a', 'mp3', '-b:a', '128k',
+                    output_file
+                ]
+            else:
+                # 级联atempo滤镜处理超出范围的速度
+                if speed_ratio > 2.0:
+                    # 大于2.0x：级联多个2.0x
+                    cascades = []
+                    remaining_speed = speed_ratio
+                    while remaining_speed > 2.0:
+                        cascades.append('atempo=2.0')
+                        remaining_speed /= 2.0
+                    if remaining_speed > 1.0:
+                        cascades.append(f'atempo={remaining_speed:.3f}')
+                    filter_complex = ','.join(cascades)
+                else:
+                    # 小于0.5x：级联多个0.5x
+                    cascades = []
+                    remaining_speed = speed_ratio
+                    while remaining_speed < 0.5:
+                        cascades.append('atempo=0.5')
+                        remaining_speed /= 0.5
+                    if remaining_speed < 1.0:
+                        cascades.append(f'atempo={remaining_speed:.3f}')
+                    filter_complex = ','.join(cascades)
+                
+                cmd = [
+                    config.FFMPEG_BIN, '-y',
+                    '-i', input_file,
+                    '-filter:a', filter_complex,
+                    '-c:a', 'mp3', '-b:a', '128k',
+                    output_file
+                ]
+            
+            result = subprocess.run(cmd, capture_output=True, text=True, check=False, timeout=30)
+            
+            if result.returncode == 0 and Path(output_file).exists():
+                return output_file
+            else:
+                config.logger.error(f"❌ 动态调速失败: {result.stderr}")
+                return None
+                
+        except Exception as e:
+            config.logger.error(f"❌ 动态调速异常: {str(e)}")
+            return None
 
     def _create_forced_interval_audio(self, duration_ms: int, output_file: str) -> bool:
         """
@@ -585,86 +644,8 @@ class PreciseSpeedRate:
             config.logger.error(f"❌ 强制间隔音创建异常: {str(e)}")
             return False
 
-    def _apply_forced_audio_speed(self, input_file: str, segment_index: int) -> str:
-        """
-        🔥 强制应用1.2倍速到音频（调速系统内部）
-        """
-        try:
-            input_path = Path(input_file)
-            output_path = self.temp_dir / f"speed_{self.FORCED_AUDIO_SPEED}x_{segment_index}_{input_path.name}"
-            
-            # 使用FFmpeg atempo滤镜调整音频速度
-            cmd = [
-                config.FFMPEG_BIN, '-y',
-                '-i', str(input_path),
-                '-filter:a', f'atempo={self.FORCED_AUDIO_SPEED}',
-                '-c:a', 'mp3', '-b:a', '192k',
-                str(output_path)
-            ]
-            
-            result = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
-            
-            if result.returncode == 0 and output_path.exists():
-                config.logger.debug(f"✅ 音频速度调整成功: {self.FORCED_AUDIO_SPEED}倍速")
-                return str(output_path)
-            else:
-                config.logger.warning(f"⚠️ 音频速度调整失败: {result.stderr}")
-                return None
-                
-        except Exception as e:
-            config.logger.error(f"❌ 音频速度调整异常: {str(e)}")
-            return None
-
-    def _add_forced_interval_to_audio(self, input_file: str, segment_index: int) -> str:
-        """
-        🔥 强制添加100ms间隔音到音频（调速系统内部）
-        """
-        try:
-            input_path = Path(input_file)
-            output_path = self.temp_dir / f"interval_{self.FORCED_INTERVAL_MS}ms_{segment_index}_{input_path.name}"
-            
-            # 创建100ms静音
-            silence_file = self.temp_dir / f"silence_{self.FORCED_INTERVAL_MS}ms_{segment_index}.mp3"
-            silence_cmd = [
-                config.FFMPEG_BIN, '-y',
-                '-f', 'lavfi',
-                '-i', f'anullsrc=duration={self.FORCED_INTERVAL_MS/1000.0}',
-                '-c:a', 'mp3', '-b:a', '128k',
-                str(silence_file)
-            ]
-            
-            subprocess.run(silence_cmd, capture_output=True, text=True, timeout=30)
-            
-            if not silence_file.exists():
-                config.logger.warning(f"⚠️ 静音文件创建失败")
-                return None
-            
-            # 拼接音频 + 100ms静音
-            concat_cmd = [
-                config.FFMPEG_BIN, '-y',
-                '-i', str(input_path),
-                '-i', str(silence_file),
-                '-filter_complex', '[0:a][1:a]concat=n=2:v=0:a=1',
-                '-c:a', 'mp3', '-b:a', '192k',
-                str(output_path)
-            ]
-            
-            result = subprocess.run(concat_cmd, capture_output=True, text=True, timeout=60)
-            
-            # 清理临时静音文件
-            if silence_file.exists():
-                silence_file.unlink()
-            
-            if result.returncode == 0 and output_path.exists():
-                config.logger.debug(f"✅ 间隔音添加成功: +{self.FORCED_INTERVAL_MS}ms")
-                return str(output_path)
-            else:
-                config.logger.warning(f"⚠️ 间隔音添加失败: {result.stderr}")
-                return None
-            
-        except Exception as e:
-            config.logger.error(f"❌ 间隔音添加异常: {str(e)}")
-            return None
+    # 过时方法已移除：_apply_forced_audio_speed 和 _add_forced_interval_to_audio
+    # 现在使用 _apply_dynamic_audio_speed 进行智能动态调速
 
     def _get_audio_duration_ms(self, audio_file: str) -> int:
         """获取音频时长（毫秒）"""
@@ -933,28 +914,68 @@ class PreciseSpeedRate:
 
     def _merge_audio_segments(self, audio_segments: List[Dict[str, Any]]) -> bool:
         try:
+            # 🔥 监控：计算预期总时长
+            total_expected_duration_ms = 0
+            config.logger.info(f"🔍 [合并监控] 准备合并 {len(audio_segments)} 个音频片段:")
+            
             concat_list = f"{self.temp_dir}/audio_concat.txt"
             with open(concat_list, 'w', encoding='utf-8') as f:
-                for seg in audio_segments:
+                for i, seg in enumerate(audio_segments):
                     if not seg['audio_file'] or not Path(seg['audio_file']).exists():
                         config.logger.error(f"[MERGE] 缺失音频文件: {seg['audio_file']}")
                         return False
-                    f.write(f"file '{Path(seg['audio_file']).as_posix()}'\n")
+                    
+                    # 🔥 监控：检查每个片段的实际时长
+                    actual_duration_ms = self._get_audio_duration_ms(seg['audio_file'])
+                    expected_duration_ms = seg['duration_ms']
+                    total_expected_duration_ms += expected_duration_ms
+                    
+                    config.logger.info(f"  📄 片段{i+1} ({seg.get('type', 'unknown')}): {Path(seg['audio_file']).name}")
+                    config.logger.info(f"     预期: {expected_duration_ms}ms, 实际: {actual_duration_ms}ms, 差异: {actual_duration_ms-expected_duration_ms:+d}ms")
+                    
+                    # 写入concat文件
+                    f.write(f"file '{seg['audio_file']}'\n")
             
-            # 合并音频
+            config.logger.info(f"🔍 [合并监控] 预期总时长: {total_expected_duration_ms}ms ({total_expected_duration_ms/1000:.2f}s)")
+            
+            # 执行音频合并
+            output_audio = f"{self.temp_dir}/merged_audio.mp3"
             cmd = [
                 config.FFMPEG_BIN, '-y',
-                '-f', 'concat',
-                '-safe', '0',
+                '-f', 'concat', '-safe', '0',
                 '-i', concat_list,
                 '-c', 'copy',
-                str(self.output_audio)
+                output_audio
             ]
             
-            result = subprocess.run(cmd, capture_output=True, text=True)
-            return result.returncode == 0 and self.output_audio.exists()
+            result = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+            
+            if result.returncode == 0 and Path(output_audio).exists():
+                # 🔥 监控：检查合并后的实际时长
+                actual_total_duration_ms = self._get_audio_duration_ms(output_audio)
+                duration_difference_ms = actual_total_duration_ms - total_expected_duration_ms
+                
+                config.logger.info(f"🔍 [合并结果] 实际总时长: {actual_total_duration_ms}ms ({actual_total_duration_ms/1000:.2f}s)")
+                config.logger.info(f"🔍 [合并结果] 时长差异: {duration_difference_ms:+d}ms ({duration_difference_ms/1000:+.2f}s)")
+                
+                if abs(duration_difference_ms) > 1000:  # 超过1秒差异
+                    config.logger.warning(f"⚠️ 音频合并时长异常！差异过大: {duration_difference_ms:+d}ms")
+                    # 分析可能的原因
+                    if duration_difference_ms > 0:
+                        config.logger.warning("   可能原因: TTS文件包含额外静音或处理产生的间隔")
+                    else:
+                        config.logger.warning("   可能原因: 音频压缩或处理丢失")
+                else:
+                    config.logger.info("✅ 音频合并时长正常")
+                
+                self.merged_audio_file = output_audio
+                return True
+            else:
+                config.logger.error(f"❌ 音频合并失败: {result.stderr}")
+                return False
+                
         except Exception as e:
-            config.logger.error(f"合并音频片段失败: {str(e)}")
+            config.logger.error(f"❌ 音频合并异常: {str(e)}")
             return False
 
     def _merge_video_segments(self, video_segments: List[Dict[str, Any]]) -> bool:
@@ -1034,8 +1055,8 @@ class PreciseSpeedRate:
                 audio_stream_check = self._check_video_has_audio(str(self.output_video))
                 if audio_stream_check:
                     config.logger.info("✅ 最终视频包含音频流")
-                return True
-            else:
+                    return True
+                else:
                     config.logger.error("❌ 最终视频不包含音频流")
                     return False
             else:
@@ -1189,7 +1210,7 @@ class PreciseSpeedRate:
                 return self.queue_tts
             else:
                 # 新接口模式：返回成功状态
-            return True
+                return True
             
         except Exception as e:
             config.logger.error(f"精确调速处理失败: {str(e)}")
@@ -1201,7 +1222,7 @@ class PreciseSpeedRate:
                 return self.queue_tts
             else:
                 # 新接口模式：返回失败状态
-            return False
+                return False
         finally:
             # 清理临时文件
             self._cleanup_temp_files()
