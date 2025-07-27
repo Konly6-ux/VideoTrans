@@ -571,6 +571,14 @@ class TransCreate(BaseTask):
             
             # 🔧 修复：直接使用翻译结果，避免语序问题
             print("✅ 直接使用翻译结果，保持正确语序")
+            
+            # 🔧 修复：添加None检查，防止程序被停止时的崩溃
+            if target_srt is None:
+                self.status_text = "❌ 翻译过程被中断或失败"
+                self.error = "翻译过程返回了空结果，可能是由于程序被停止或翻译失败"
+                config.logger.error(f"翻译返回None: 可能原因 - 程序被停止或翻译通道错误")
+                return
+                
             self._save_srt_target(target_srt, self.cfg['target_sub'])
 
             # 仅提取，该名字删原
@@ -1721,11 +1729,14 @@ class TransCreate(BaseTask):
             output_dir = Path(self.cfg['target_wav']).parent
             output_dir.mkdir(parents=True, exist_ok=True)
             
-            # 修复：使用AAC编码而不是copy（因为mp3到m4a需要重新编码）
+            # 修复：使用MP4容器和AAC编码，兼容.m4a扩展名
             cmd = [
                 '-y', '-f', 'concat', '-safe', '0', 
                 '-i', concat_txt, 
-                '-c:a', 'aac', '-b:a', '192k',  # 使用AAC编码
+                '-c:a', 'aac', '-b:a', '128k',  # 使用AAC编码
+                '-ac', '1',  # 明确指定单声道
+                '-ar', '22050',  # 明确指定采样率
+                '-f', 'mp4',  # 使用MP4容器格式，兼容.m4a扩展名
                 self.cfg['target_wav']
             ]
             
@@ -1852,3 +1863,102 @@ class TransCreate(BaseTask):
                         """)
         except:
             pass
+
+    def _enhanced_merge_recovery(self):
+        """增强的合并恢复方法"""
+        try:
+            config.logger.info("开始增强合并恢复...")
+            
+            # 1. 检查所有分段文件
+            valid_segments = []
+            for item in self.queue_tts:
+                if tools.vail_file(item['filename']):
+                    file_size = Path(item['filename']).stat().st_size
+                    if file_size > 1000:  # 大于1KB
+                        valid_segments.append(item)
+                        config.logger.info(f"有效片段: {item['filename']} ({file_size} 字节)")
+                    else:
+                        config.logger.warning(f"片段过小: {item['filename']} ({file_size} 字节)")
+                else:
+                    config.logger.warning(f"片段缺失: {item['filename']}")
+            
+            if not valid_segments:
+                config.logger.error("没有有效的音频片段可以合并")
+                return False
+            
+            # 2. 使用pydub进行合并
+            try:
+                from pydub import AudioSegment
+                
+                # 按时间排序
+                valid_segments.sort(key=lambda x: x.get('start_time', 0))
+                
+                # 合并音频
+                result = AudioSegment.empty()
+                for item in valid_segments:
+                    try:
+                        audio = AudioSegment.from_file(item['filename'])
+                        result += audio
+                        config.logger.debug(f"已添加片段: {item['filename']}")
+                    except Exception as e:
+                        config.logger.warning(f"片段加载失败: {e}")
+                        continue
+                
+                if len(result) > 0:
+                    # 确保输出目录存在
+                    output_dir = Path(self.cfg['target_wav']).parent
+                    output_dir.mkdir(parents=True, exist_ok=True)
+                    
+                    # 导出结果
+                    result.export(self.cfg['target_wav'], format="mp4")
+                    
+                    if tools.vail_file(self.cfg['target_wav']):
+                        file_size = Path(self.cfg['target_wav']).stat().st_size
+                        config.logger.info(f"pydub合并成功: {self.cfg['target_wav']} ({file_size} 字节)")
+                        return True
+                
+                config.logger.error("pydub合并失败")
+                return False
+                
+            except ImportError:
+                config.logger.warning("pydub未安装，使用FFmpeg重试")
+                return self._ffmpeg_merge_retry(valid_segments)
+                
+        except Exception as e:
+            config.logger.error(f"增强合并恢复失败: {e}")
+            return False
+    
+    def _ffmpeg_merge_retry(self, valid_segments):
+        """使用FFmpeg重试合并"""
+        try:
+            config.logger.info("使用FFmpeg重试合并...")
+            
+            # 创建合并列表文件
+            concat_file = self.cfg['cache_folder'] + '/retry_concat.txt'
+            with open(concat_file, 'w', encoding='utf-8') as f:
+                for item in valid_segments:
+                    abs_path = str(Path(item['filename']).resolve())
+                    f.write(f"file '{abs_path}'\n")
+            
+            # 执行FFmpeg合并
+            cmd = [
+                '-y', '-f', 'concat', '-safe', '0',
+                '-i', concat_file,
+                '-c:a', 'aac', '-b:a', '128k',
+                self.cfg['target_wav']
+            ]
+            
+            result = tools.runffmpeg(cmd)
+            
+            if tools.vail_file(self.cfg['target_wav']):
+                file_size = Path(self.cfg['target_wav']).stat().st_size
+                config.logger.info(f"FFmpeg重试合并成功: {file_size} 字节")
+                return True
+            else:
+                config.logger.error("FFmpeg重试合并失败")
+                return False
+                
+        except Exception as e:
+            config.logger.error(f"FFmpeg重试失败: {e}")
+            return False
+        

@@ -1268,6 +1268,10 @@ def get_current_time_as_yymmddhhmmss(format='hms'):
 
 # 从 字幕 对象中获取 srt 字幕串
 def get_srt_from_list(srt_list):
+    # 🔧 修复：添加None检查，防止NoneType错误
+    if srt_list is None:
+        return ""
+    
     txt = ""
     line = 0
     # it中可能含有完整时间戳 it['time']   00:00:01,123 --> 00:00:12,345

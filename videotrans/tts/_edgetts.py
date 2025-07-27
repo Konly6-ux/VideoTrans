@@ -3,19 +3,64 @@ import threading
 import time
 from pathlib import Path
 import os
-
-
 import aiohttp
 from aiohttp import ClientError, WSServerHandshakeError
+from edge_tts import Communicate
 from edge_tts.exceptions import NoAudioReceived
 
 from videotrans.configure import config
 from videotrans.configure._except import IPLimitExceeded
 from videotrans.tts._base import BaseTTS
 from videotrans.util import tools
-from edge_tts import Communicate
 
-# asyncio 异步并发
+# 🔧 修复：优化静音处理
+def remove_excessive_silence(audio_file: str) -> str:
+    """移除音频中的过长静音，保留自然停顿"""
+    try:
+        from pydub import AudioSegment
+        from pydub.silence import split_on_silence, detect_leading_silence
+        
+        config.logger.info(f"🔧 处理音频静音: {audio_file}")
+        
+        audio = AudioSegment.from_file(audio_file)
+        original_duration = len(audio)
+        
+        # 检测并移除开头静音（保留100ms）
+        leading_silence = detect_leading_silence(audio, silence_threshold=-40.0, chunk_size=10)
+        if leading_silence > 100:  # 如果开头静音超过100ms
+            trim_start = max(0, leading_silence - 100)  # 保留100ms
+            audio = audio[trim_start:]
+            config.logger.info(f"   移除开头静音: {leading_silence}ms -> 保留100ms")
+        
+        # 检测并移除结尾静音（保留100ms）
+        # 反转音频检测结尾静音
+        reversed_audio = audio.reverse()
+        trailing_silence = detect_leading_silence(reversed_audio, silence_threshold=-40.0, chunk_size=10)
+        if trailing_silence > 100:  # 如果结尾静音超过100ms
+            trim_end = max(0, trailing_silence - 100)  # 保留100ms
+            audio = audio[:-trim_end] if trim_end > 0 else audio
+            config.logger.info(f"   移除结尾静音: {trailing_silence}ms -> 保留100ms")
+        
+        # 保存处理后的音频
+        processed_duration = len(audio)
+        silence_removed = original_duration - processed_duration
+        
+        # 使用更兼容的MP3编码参数
+        audio.export(audio_file, format="mp3", 
+                    parameters=["-codec:a", "libmp3lame", 
+                              "-b:a", "128k", 
+                              "-ar", "22050", 
+                              "-ac", "1"])
+        
+        config.logger.info(f"✅ 静音处理完成: 移除{silence_removed}ms，剩余{processed_duration}ms")
+        return audio_file
+        
+    except ImportError:
+        config.logger.warning("⚠️ pydub未安装，跳过静音处理")
+        return audio_file
+    except Exception as e:
+        config.logger.warning(f"⚠️ 静音处理失败: {e}")
+        return audio_file
 
 class EdgeTTS(BaseTTS):
 
@@ -125,8 +170,21 @@ class EdgeTTS(BaseTTS):
                             proxy=None,  # 强制不使用代理
                             pitch=self.pitch)
                         await communicate.save(it['filename'])
-                        success = True
-                        break  # 成功则跳出重试循环
+                        
+                        # 🔧 验证和修复音频文件
+                        if await self._validate_and_repair_audio(it['filename']):
+                            # 🔥 立即处理静音问题
+                            processed_file = remove_excessive_silence(it['filename'])
+                            if processed_file:
+                                config.logger.info(f"✅ TTS音频静音处理完成: {it['filename']}")
+                            else:
+                                config.logger.warning(f"⚠️ TTS音频静音处理失败，使用原文件: {it['filename']}")
+                            
+                            success = True
+                            break  # 成功则跳出重试循环
+                        else:
+                            config.logger.warning(f"⚠️ 音频文件验证失败，将重试: {it['filename']}")
+                            continue
                         
                     except WSServerHandshakeError as e:
                         if "503" in str(e) or "Invalid response status" in str(e):
@@ -188,6 +246,101 @@ class EdgeTTS(BaseTTS):
             task_end=True
         print('配音完毕')
     
+    async def _validate_and_repair_audio(self, audio_file):
+        """验证和修复音频文件"""
+        try:
+            # 检查文件是否存在
+            if not os.path.exists(audio_file):
+                config.logger.error(f"❌ 音频文件不存在: {audio_file}")
+                return False
+            
+            # 检查文件大小
+            file_size = os.path.getsize(audio_file)
+            if file_size < 100:  # 文件太小，可能损坏
+                config.logger.error(f"❌ 音频文件太小，可能损坏: {audio_file} ({file_size} bytes)")
+                return False
+            
+            # 尝试读取文件头，检查MP3格式
+            try:
+                with open(audio_file, 'rb') as f:
+                    header = f.read(10)
+                    # 检查MP3文件头 (ID3标签或MPEG音频帧)
+                    if not (header.startswith(b'ID3') or 
+                           header[0:1] == b'\xff' or  # MPEG音频帧
+                           b'RIFF' in header):  # WAV格式也可接受
+                        config.logger.warning(f"⚠️ 音频文件格式可能有问题: {audio_file}")
+                        return await self._repair_audio_file(audio_file)
+            except Exception as e:
+                config.logger.warning(f"⚠️ 无法检查音频文件头: {e}")
+            
+            # 使用ffprobe验证音频完整性
+            try:
+                import subprocess
+                cmd = [
+                    "ffprobe", 
+                    "-v", "quiet",
+                    "-print_format", "json",
+                    "-show_format",
+                    "-show_streams",
+                    audio_file
+                ]
+                result = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
+                if result.returncode == 0:
+                    config.logger.info(f"✅ 音频文件验证通过: {audio_file}")
+                    return True
+                else:
+                    config.logger.warning(f"⚠️ ffprobe验证失败，尝试修复: {audio_file}")
+                    return await self._repair_audio_file(audio_file)
+            except Exception as e:
+                config.logger.warning(f"⚠️ ffprobe不可用，使用基础验证: {e}")
+                # 如果ffprobe不可用，只要文件存在且大小合理就认为有效
+                return file_size > 100
+                
+        except Exception as e:
+            config.logger.error(f"❌ 音频文件验证出错: {e}")
+            return False
+    
+    async def _repair_audio_file(self, damaged_file):
+        """修复损坏的音频文件"""
+        try:
+            import subprocess
+            import tempfile
+            
+            config.logger.info(f"🔧 尝试修复音频文件: {damaged_file}")
+            
+            # 创建临时修复文件
+            temp_file = damaged_file + ".temp_repair.mp3"
+            
+            # 使用ffmpeg修复音频文件
+            cmd = [
+                "ffmpeg", "-y",
+                "-f", "mp3",  # 强制输入格式
+                "-i", damaged_file,
+                "-c:a", "mp3",
+                "-ar", "22050",
+                "-ac", "1",
+                "-b:a", "64k",
+                "-f", "mp3",
+                temp_file
+            ]
+            
+            result = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+            if result.returncode == 0 and os.path.exists(temp_file) and os.path.getsize(temp_file) > 0:
+                # 修复成功，替换原文件
+                os.replace(temp_file, damaged_file)
+                config.logger.info(f"✅ 音频文件修复成功: {damaged_file}")
+                return True
+            else:
+                config.logger.error(f"❌ 音频文件修复失败: {result.stderr}")
+                # 清理临时文件
+                if os.path.exists(temp_file):
+                    os.unlink(temp_file)
+                return False
+                
+        except Exception as e:
+            config.logger.error(f"❌ 音频文件修复出错: {e}")
+            return False
+            
     def _exec(self) -> None:
         # 防止出错，重试一次
         if self._exit():
