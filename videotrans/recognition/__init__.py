@@ -77,17 +77,17 @@ def check_model_name(recogn_type=FASTER_WHISPER, name='',source_language_isLast=
         # 检查 .pt 文件是否存在
         pt_file = Path(config.ROOT_DIR + f"/models/{name}.pt")
         if pt_file.exists():
-            print(f"✅ 找到OpenAI Whisper模型: {pt_file}")
+            print(f"[OK] 找到OpenAI Whisper模型: {pt_file}")
             return True
         else:
-            print(f"⚠️ OpenAI Whisper模型不存在: {pt_file}")
+            print(f"[WARN] OpenAI Whisper模型不存在: {pt_file}")
             return 'download'
 
     # Faster-Whisper模型检测，支持多种命名格式
-    # 🔥 新增：首先检查是否有 .pt 文件（兼容OpenAI Whisper格式）
+    # [HOT] 新增：首先检查是否有 .pt 文件（兼容OpenAI Whisper格式）
     pt_file = Path(config.ROOT_DIR + f"/models/{name}.pt")
     if pt_file.exists():
-        print(f"✅ 找到OpenAI Whisper格式模型（兼容Faster-Whisper）: {pt_file}")
+        print(f"[OK] 找到OpenAI Whisper格式模型（兼容Faster-Whisper）: {pt_file}")
         model_found = True
         model_path = str(pt_file)
     else:
@@ -117,7 +117,7 @@ def check_model_name(recogn_type=FASTER_WHISPER, name='',source_language_isLast=
                 if snapshots_dir.exists() and list(snapshots_dir.iterdir()):
                     model_found = True
                     model_path = file_path
-                    print(f"✅ 找到Faster-Whisper模型: {file_path}")
+                    print(f"[OK] 找到Faster-Whisper模型: {file_path}")
                     break
     
     if recogn_type==Faster_Whisper_XXL:
@@ -134,7 +134,7 @@ def check_model_name(recogn_type=FASTER_WHISPER, name='',source_language_isLast=
     if model_found:
         return True
     else:
-        print(f"⚠️ 未找到Faster-Whisper模型: {name}")
+        print(f"[WARN] 未找到Faster-Whisper模型: {name}")
         return 'download'
 
 
@@ -281,11 +281,11 @@ def run_recogn(*, recogn_type=0, split_type="all", uuid=None, model_name="large-
     
     # Mac系统特殊处理
     if platform.system() == 'Darwin':
-        print("🍎 检测到Mac系统，启用兼容性优化...")
+        print("[MACOS] 检测到Mac系统，启用兼容性优化...")
         
         # 强制使用较小模型以避免兼容性问题
         if model_name in ['large-v3', 'large-v2', 'large']:
-            print(f"⚠️ Mac系统建议使用较小模型，当前: {model_name}")
+            print(f"[WARN] Mac系统建议使用较小模型，当前: {model_name}")
             # 不强制更改，但给出警告
             
         # 设置Mac系统的特殊参数
@@ -296,15 +296,15 @@ def run_recogn(*, recogn_type=0, split_type="all", uuid=None, model_name="large-
         # 检查是否安装了必要的依赖
         try:
             import soundfile
-            print("✅ soundfile 库已安装")
+            print("[OK] soundfile 库已安装")
         except ImportError:
-            print("⚠️ 建议安装 soundfile 库: pip install soundfile")
+            print("[WARN] 建议安装 soundfile 库: pip install soundfile")
             
         try:
             import librosa
-            print("✅ librosa 库已安装")
+            print("[OK] librosa 库已安装")
         except ImportError:
-            print("⚠️ 建议安装 librosa 库: pip install librosa")
+            print("[WARN] 建议安装 librosa 库: pip install librosa")
 
     # 检查音频文件
     if not os.path.exists(audio_file):
@@ -315,19 +315,19 @@ def run_recogn(*, recogn_type=0, split_type="all", uuid=None, model_name="large-
     if file_size < 1024:  # 小于1KB
         raise Exception(f"音频文件太小或损坏: {audio_file} ({file_size} bytes)")
     
-    print(f"🎵 音频文件检查通过: {audio_file} ({file_size} bytes)")
+    print(f"[MELODY] 音频文件检查通过: {audio_file} ({file_size} bytes)")
     
     # 音频预处理 - Mac系统特殊处理
     if platform.system() == 'Darwin':
         processed_audio = preprocess_audio_for_mac(audio_file, cache_folder)
         if processed_audio and processed_audio != audio_file:
             audio_file = processed_audio
-            print(f"🔧 Mac系统音频预处理完成: {audio_file}")
+            print(f"[CONFIG] Mac系统音频预处理完成: {audio_file}")
     
     # 根据识别类型选择不同的识别器
     try:
         if recogn_type == FASTER_WHISPER:
-            print("🚀 使用 Faster Whisper 识别")
+            print("[START] 使用 Faster Whisper 识别")
             return FasterAll(
                 recogn_type=recogn_type,
                 split_type=split_type,
@@ -341,7 +341,7 @@ def run_recogn(*, recogn_type=0, split_type="all", uuid=None, model_name="large-
                 inst=inst
             ).run()
         elif recogn_type == OPENAI_WHISPER:
-            print("🔊 使用 OpenAI Whisper 识别")
+            print("[SOUND] 使用 OpenAI Whisper 识别")
             return OpenaiWhisperRecogn(
                 recogn_type=recogn_type,
                 split_type=split_type,
@@ -356,7 +356,7 @@ def run_recogn(*, recogn_type=0, split_type="all", uuid=None, model_name="large-
             ).run()
         else:
             # 默认使用 Faster Whisper
-            print("🔄 使用默认 Faster Whisper 识别")
+            print("[REFRESH] 使用默认 Faster Whisper 识别")
             return FasterAll(
                 recogn_type=recogn_type,
                 split_type=split_type,
@@ -370,11 +370,11 @@ def run_recogn(*, recogn_type=0, split_type="all", uuid=None, model_name="large-
                 inst=inst
             ).run()
     except Exception as e:
-        print(f"❌ 识别失败: {e}")
+        print(f"[ERROR] 识别失败: {e}")
         
         # Mac系统的回退策略
         if platform.system() == 'Darwin':
-            print("🍎 Mac系统回退策略: 尝试使用tiny模型...")
+            print("[MACOS] Mac系统回退策略: 尝试使用tiny模型...")
             try:
                 return FasterAll(
                     recogn_type=FASTER_WHISPER,
@@ -389,7 +389,7 @@ def run_recogn(*, recogn_type=0, split_type="all", uuid=None, model_name="large-
                     inst=inst
                 ).run()
             except Exception as e2:
-                print(f"❌ 回退策略也失败: {e2}")
+                print(f"[ERROR] 回退策略也失败: {e2}")
                 raise e2
         else:
             raise e
@@ -421,15 +421,15 @@ def preprocess_audio_for_mac(audio_file, cache_folder):
         if result.returncode == 0 and temp_audio.exists():
             file_size = temp_audio.stat().st_size
             if file_size > 1024:  # 确保处理后的文件有效
-                print(f"✅ Mac音频预处理成功: {temp_audio} ({file_size} bytes)")
+                print(f"[OK] Mac音频预处理成功: {temp_audio} ({file_size} bytes)")
                 return str(temp_audio)
             else:
-                print(f"⚠️ 预处理后文件太小: {file_size} bytes")
+                print(f"[WARN] 预处理后文件太小: {file_size} bytes")
         else:
-            print(f"⚠️ 音频预处理失败: {result.stderr}")
+            print(f"[WARN] 音频预处理失败: {result.stderr}")
             
     except Exception as e:
-        print(f"⚠️ 音频预处理出错: {e}")
+        print(f"[WARN] 音频预处理出错: {e}")
     
     # 预处理失败，返回原文件
     return audio_file

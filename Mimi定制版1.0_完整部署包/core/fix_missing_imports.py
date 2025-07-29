@@ -40,7 +40,7 @@ def missing_function_placeholder():
 
 '''
     
-    print("🔧 开始修复缺失的导入和函数...")
+    print("[CONFIG] 开始修复缺失的导入和函数...")
     
     # 读取当前文件
     with open('sp.py', 'r', encoding='utf-8') as f:
@@ -48,7 +48,7 @@ def missing_function_placeholder():
     
     # 检查是否需要添加导入
     if 'import logging' not in content:
-        print("📦 添加缺失的导入...")
+        print("[PACKAGE] 添加缺失的导入...")
         
         # 在注释后、第一个import前插入缺失的导入
         lines = content.split('\n')
@@ -70,11 +70,11 @@ def missing_function_placeholder():
         with open('sp.py', 'w', encoding='utf-8') as f:
             f.write(content)
         
-        print("✅ 缺失的导入已添加")
+        print("[OK] 缺失的导入已添加")
     else:
-        print("✅ 导入检查通过")
+        print("[OK] 导入检查通过")
     
-    print("✅ 修复完成！")
+    print("[OK] 修复完成！")
 
 if __name__ == "__main__":
     fix_missing_imports() 

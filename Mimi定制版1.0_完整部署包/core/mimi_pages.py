@@ -68,7 +68,7 @@ class DashboardPage(BasePage):
         
         # 页面标题
         layout.addWidget(self.create_page_header(
-            "📊 仪表盘",
+            "[STATS] 仪表盘",
             "系统概览和快速操作"
         ))
         
@@ -79,7 +79,7 @@ class DashboardPage(BasePage):
         today_card = self.create_stat_card(
             "今日处理",
             "12",
-            "📈 +20%",
+            "[CHART] +20%",
             "#3498db"
         )
         stats_layout.addWidget(today_card)
@@ -88,7 +88,7 @@ class DashboardPage(BasePage):
         total_card = self.create_stat_card(
             "总处理数",
             "1,234",
-            "📊 视频/音频",
+            "[STATS] 视频/音频",
             "#27ae60"
         )
         stats_layout.addWidget(total_card)
@@ -118,10 +118,10 @@ class DashboardPage(BasePage):
         actions_layout = QHBoxLayout()
         
         actions = [
-            ("🎬 处理视频", self.quick_process_video),
-            ("🎤 语音识别", self.quick_voice_recognition),
-            ("🌐 快速翻译", self.quick_translate),
-            ("🔊 文本配音", self.quick_tts)
+            ("[CINEMA] 处理视频", self.quick_process_video),
+            ("[MICROPHONE] 语音识别", self.quick_voice_recognition),
+            ("[WEB] 快速翻译", self.quick_translate),
+            ("[SOUND] 文本配音", self.quick_tts)
         ]
         
         for text, callback in actions:
@@ -233,7 +233,7 @@ class VideoProcessPage(BasePage):
         
         # 页面标题
         layout.addWidget(self.create_page_header(
-            "🎬 视频处理",
+            "[CINEMA] 视频处理",
             "处理视频文件，添加字幕和配音"
         ))
         
@@ -385,7 +385,7 @@ class VideoProcessPage(BasePage):
         self.stop_btn.setEnabled(True)
         
         # 添加状态信息
-        self.add_status("🚀 开始处理视频...")
+        self.add_status("[START] 开始处理视频...")
         self.add_status(f"📁 文件: {self.file_input.text()}")
         
         # TODO: 实际的处理逻辑
@@ -415,7 +415,7 @@ class VideoProcessPage(BasePage):
             self.progress_bar.setValue(i)
             time.sleep(0.01)
         
-        self.add_status("✅ 处理完成！")
+        self.add_status("[OK] 处理完成！")
         self.start_btn.setEnabled(True)
         self.stop_btn.setEnabled(False)
 
@@ -578,7 +578,7 @@ class VoiceRecognitionPage(BasePage):
         self.setLayout(layout)
         
         layout.addWidget(self.create_page_header(
-            "🎤 语音识别",
+            "[MICROPHONE] 语音识别",
             "将音频转换为文字"
         ))
         
@@ -646,7 +646,7 @@ class TranslationPage(BasePage):
         self.setLayout(layout)
         
         layout.addWidget(self.create_page_header(
-            "🌐 翻译功能",
+            "[WEB] 翻译功能",
             "智能文本翻译"
         ))
         
@@ -716,7 +716,7 @@ class TTSPage(BasePage):
         self.setLayout(layout)
         
         layout.addWidget(self.create_page_header(
-            "🔊 配音功能",
+            "[SOUND] 配音功能",
             "文本转语音，支持文本和字幕文件"
         ))
         
@@ -842,7 +842,7 @@ class RewritePage(BasePage):
         self.setLayout(layout)
         
         layout.addWidget(self.create_page_header(
-            "📝 智能洗稿",
+            "[NOTE] 智能洗稿",
             "使用AI优化翻译结果"
         ))
         
@@ -1372,11 +1372,11 @@ class PersonalPage(BasePage):
             
             # 类型
             type_text = {
-                'video_process': '🎬 视频处理',
-                'audio_recognition': '🎤 音频识别',
-                'translation': '🌐 翻译',
-                'tts': '🔊 配音',
-                'rewrite': '📝 洗稿',
+                'video_process': '[CINEMA] 视频处理',
+                'audio_recognition': '[MICROPHONE] 音频识别',
+                'translation': '[WEB] 翻译',
+                'tts': '[SOUND] 配音',
+                'rewrite': '[NOTE] 洗稿',
                 'batch': '📁 批量'
             }.get(task.type.value, task.type.value)
             self.task_table.setItem(row, 0, QTableWidgetItem(type_text))
@@ -1390,8 +1390,8 @@ class PersonalPage(BasePage):
                 TaskStatus.PENDING: '⏳ 等待中',
                 TaskStatus.RUNNING: '▶️ 运行中',
                 TaskStatus.PAUSED: '⏸️ 已暂停',
-                TaskStatus.COMPLETED: '✅ 已完成',
-                TaskStatus.FAILED: '❌ 失败',
+                TaskStatus.COMPLETED: '[OK] 已完成',
+                TaskStatus.FAILED: '[ERROR] 失败',
                 TaskStatus.CANCELLED: '🚫 已取消'
             }.get(task.status, str(task.status.value))
             

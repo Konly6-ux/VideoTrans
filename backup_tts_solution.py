@@ -29,31 +29,31 @@ class BackupTTS:
         try:
             import edge_tts
             available.append("edge_tts")
-            logger.info("✅ Edge-TTS可用")
+            logger.info("[OK] Edge-TTS可用")
         except ImportError:
-            logger.warning("❌ Edge-TTS不可用")
+            logger.warning("[ERROR] Edge-TTS不可用")
         
         # 检查pyttsx3
         try:
             import pyttsx3
             available.append("pyttsx3")
-            logger.info("✅ pyttsx3可用")
+            logger.info("[OK] pyttsx3可用")
         except ImportError:
-            logger.warning("❌ pyttsx3不可用")
+            logger.warning("[ERROR] pyttsx3不可用")
         
         # 检查gTTS
         try:
             from gtts import gTTS
             available.append("gtts")
-            logger.info("✅ gTTS可用")
+            logger.info("[OK] gTTS可用")
         except ImportError:
-            logger.warning("❌ gTTS不可用")
+            logger.warning("[ERROR] gTTS不可用")
         
         return available
     
     def install_missing_tts(self):
         """安装缺失的TTS包"""
-        logger.info("📦 安装缺失的TTS包...")
+        logger.info("[PACKAGE] 安装缺失的TTS包...")
         
         packages = [
             "edge-tts",
@@ -64,9 +64,9 @@ class BackupTTS:
         for package in packages:
             try:
                 subprocess.check_call([sys.executable, "-m", "pip", "install", package])
-                logger.info(f"✅ 安装成功: {package}")
+                logger.info(f"[OK] 安装成功: {package}")
             except subprocess.CalledProcessError:
-                logger.error(f"❌ 安装失败: {package}")
+                logger.error(f"[ERROR] 安装失败: {package}")
     
     def test_all_tts(self):
         """测试所有TTS方案"""
@@ -75,7 +75,7 @@ class BackupTTS:
         available = self.check_available_tts()
         
         if not available:
-            logger.info("📦 没有可用的TTS方案，正在安装...")
+            logger.info("[PACKAGE] 没有可用的TTS方案，正在安装...")
             self.install_missing_tts()
             available = self.check_available_tts()
         
@@ -129,7 +129,7 @@ if __name__ == "__main__":
     backup = BackupTTS()
     results = backup.test_all_tts()
     
-    print("\n📊 TTS测试结果:")
+    print("\n[STATS] TTS测试结果:")
     for tts, result in results.items():
-        status = "✅ 可用" if result else "❌ 不可用"
+        status = "[OK] 可用" if result else "[ERROR] 不可用"
         print(f"{tts}: {status}")

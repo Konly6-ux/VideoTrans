@@ -6,20 +6,20 @@ echo    Mimi定制版视频翻译程序 - 简化打包
 echo ========================================
 echo.
 
-echo 🔍 检查Python环境...
+echo [SEARCH] 检查Python环境...
 python --version
 if errorlevel 1 (
-    echo ❌ Python未安装或未添加到PATH
+    echo [ERROR] Python未安装或未添加到PATH
     pause
     exit /b 1
 )
 
 echo.
-echo 📦 检查并安装PyInstaller...
+echo [PACKAGE] 检查并安装PyInstaller...
 python -m pip install pyinstaller --upgrade
 
 echo.
-echo 🚀 开始打包程序...
+echo [START] 开始打包程序...
 echo 这可能需要几分钟时间，请耐心等待...
 
 python -m PyInstaller ^
@@ -133,13 +133,13 @@ echo ### 技术支持 >> "使用说明.txt"
 echo 如有问题，请查看程序日志文件或联系技术支持。 >> "使用说明.txt"
 
 echo.
-echo 🎉 打包完成！
+echo [SUCCESS] 打包完成！
 echo 📁 输出文件位置: dist/
 echo 📋 包含文件:
 echo    - Mimi定制版.exe (主程序)
 echo    - 启动Mimi定制版.bat (推荐启动方式)
 echo    - 使用说明.txt (使用说明)
 echo.
-echo 💡 建议使用批处理文件启动以避免编码问题
+echo [TIP] 建议使用批处理文件启动以避免编码问题
 echo.
 pause 

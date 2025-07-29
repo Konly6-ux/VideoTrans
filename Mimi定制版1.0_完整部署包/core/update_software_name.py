@@ -12,7 +12,7 @@ from pathlib import Path
 
 def update_software_name():
     """更新软件名称和版本号"""
-    print("🔧 开始更新软件名称和版本号...")
+    print("[CONFIG] 开始更新软件名称和版本号...")
     
     # 1. 更新主程序文件
     update_main_program()
@@ -29,11 +29,11 @@ def update_software_name():
     # 5. 创建版本信息文件
     create_version_file()
     
-    print("✅ 软件名称和版本号更新完成！")
+    print("[OK] 软件名称和版本号更新完成！")
 
 def update_main_program():
     """更新主程序文件"""
-    print("📝 更新主程序文件...")
+    print("[NOTE] 更新主程序文件...")
     
     # 更新sp.py文件
     sp_file = "sp.py"
@@ -51,7 +51,7 @@ def update_main_program():
         
         with open(sp_file, 'w', encoding='utf-8') as f:
             f.write(content)
-        print("✅ 已更新 sp.py")
+        print("[OK] 已更新 sp.py")
     
     # 更新videotrans目录下的文件
     videotrans_dir = "videotrans"
@@ -71,7 +71,7 @@ def update_main_program():
                         with open(file_path, 'w', encoding='utf-8') as f:
                             f.write(content)
                     except Exception as e:
-                        print(f"⚠️ 更新文件 {file_path} 时出错: {e}")
+                        print(f"[WARN] 更新文件 {file_path} 时出错: {e}")
 
 def update_config_files():
     """更新配置文件"""
@@ -95,13 +95,13 @@ def update_config_files():
                 
                 with open(config_file, 'w', encoding='utf-8') as f:
                     f.write(content)
-                print(f"✅ 已更新 {config_file}")
+                print(f"[OK] 已更新 {config_file}")
             except Exception as e:
-                print(f"⚠️ 更新配置文件 {config_file} 时出错: {e}")
+                print(f"[WARN] 更新配置文件 {config_file} 时出错: {e}")
 
 def update_ui_files():
     """更新UI文件"""
-    print("🎨 更新UI文件...")
+    print("[DESIGN] 更新UI文件...")
     
     # 更新UI相关文件
     ui_files = [
@@ -130,7 +130,7 @@ def update_ui_files():
                             with open(file_path, 'w', encoding='utf-8') as f:
                                 f.write(content)
                         except Exception as e:
-                            print(f"⚠️ 更新UI文件 {file_path} 时出错: {e}")
+                            print(f"[WARN] 更新UI文件 {file_path} 时出错: {e}")
 
 def update_documentation():
     """更新文档文件"""
@@ -157,9 +157,9 @@ def update_documentation():
                 
                 with open(readme_file, 'w', encoding='utf-8') as f:
                     f.write(content)
-                print(f"✅ 已更新 {readme_file}")
+                print(f"[OK] 已更新 {readme_file}")
             except Exception as e:
-                print(f"⚠️ 更新文档 {readme_file} 时出错: {e}")
+                print(f"[WARN] 更新文档 {readme_file} 时出错: {e}")
 
 def create_version_file():
     """创建版本信息文件"""
@@ -221,11 +221,11 @@ if __name__ == "__main__":
     with open("version.py", 'w', encoding='utf-8') as f:
         f.write(version_py_content)
     
-    print("✅ 已创建版本信息文件")
+    print("[OK] 已创建版本信息文件")
 
 def update_requirements():
     """更新requirements文件"""
-    print("📦 更新requirements文件...")
+    print("[PACKAGE] 更新requirements文件...")
     
     # 更新requirements.txt
     requirements_file = "requirements.txt"
@@ -244,11 +244,11 @@ def update_requirements():
         
         with open(requirements_file, 'w', encoding='utf-8') as f:
             f.write(content)
-        print("✅ 已更新 requirements.txt")
+        print("[OK] 已更新 requirements.txt")
 
 def main():
     """主函数"""
-    print("🚀 开始更新软件名称和版本号")
+    print("[START] 开始更新软件名称和版本号")
     print("=" * 50)
     
     # 1. 更新主程序文件
@@ -269,15 +269,15 @@ def main():
     # 6. 更新requirements文件
     update_requirements()
     
-    print("\n🎉 软件名称和版本号更新完成！")
+    print("\n[SUCCESS] 软件名称和版本号更新完成！")
     print("📋 更新内容：")
-    print("   ✅ 软件名称: VideoTrans → Mimi定制版")
-    print("   ✅ 版本号: 1.0")
-    print("   ✅ 窗口标题更新")
-    print("   ✅ 配置文件更新")
-    print("   ✅ 文档文件更新")
-    print("   ✅ 版本信息文件创建")
-    print("\n💡 下一步：")
+    print("   [OK] 软件名称: VideoTrans → Mimi定制版")
+    print("   [OK] 版本号: 1.0")
+    print("   [OK] 窗口标题更新")
+    print("   [OK] 配置文件更新")
+    print("   [OK] 文档文件更新")
+    print("   [OK] 版本信息文件创建")
+    print("\n[TIP] 下一步：")
     print("   1. 运行打包脚本创建exe文件")
     print("   2. 创建安装程序")
     print("   3. 测试软件功能")

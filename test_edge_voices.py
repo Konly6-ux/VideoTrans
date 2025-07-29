@@ -10,9 +10,9 @@ import json
 
 try:
     import edge_tts
-    print("✅ Edge TTS库导入成功")
+    print("[OK] Edge TTS库导入成功")
 except ImportError:
-    print("❌ Edge TTS库未安装，请运行: pip install edge-tts")
+    print("[ERROR] Edge TTS库未安装，请运行: pip install edge-tts")
     sys.exit(1)
 
 async def test_japanese_voices():
@@ -22,13 +22,13 @@ async def test_japanese_voices():
         if sys.platform == 'win32':
             asyncio.set_event_loop_policy(asyncio.WindowsProactorEventLoopPolicy())
         
-        print("🔍 正在获取Edge TTS所有可用角色...")
+        print("[SEARCH] 正在获取Edge TTS所有可用角色...")
         voices = await edge_tts.list_voices()
         
         # 筛选日语角色
         ja_voices = [v for v in voices if v['ShortName'].startswith('ja-JP')]
         
-        print(f"\n✅ 找到 {len(ja_voices)} 个可用的日语配音角色:\n")
+        print(f"\n[OK] 找到 {len(ja_voices)} 个可用的日语配音角色:\n")
         
         # 按性别分组显示
         male_voices = []
@@ -74,41 +74,41 @@ async def test_japanese_voices():
             json.dump(all_voices, f, indent=2, ensure_ascii=False)
         
         print(f"\n💾 角色信息已保存到 available_japanese_voices.json")
-        print(f"📊 总计: {len(female_voices)} 个女性角色, {len(male_voices)} 个男性角色")
+        print(f"[STATS] 总计: {len(female_voices)} 个女性角色, {len(male_voices)} 个男性角色")
         
         return all_voices
         
     except Exception as e:
-        print(f"❌ 测试失败: {e}")
+        print(f"[ERROR] 测试失败: {e}")
         return None
 
 async def test_voice_synthesis(voice_name: str):
     """测试指定角色的语音合成"""
     try:
         test_text = "こんにちは、私は日本語の音声合成テストです。"
-        print(f"🎤 测试角色 {voice_name} 语音合成...")
+        print(f"[MICROPHONE] 测试角色 {voice_name} 语音合成...")
         
         communicate = edge_tts.Communicate(test_text, voice_name)
         
         output_file = f"test_{voice_name.replace('-', '_')}.mp3"
         await communicate.save(output_file)
         
-        print(f"✅ {voice_name} 语音合成成功，保存为 {output_file}")
+        print(f"[OK] {voice_name} 语音合成成功，保存为 {output_file}")
         return True
         
     except Exception as e:
-        print(f"❌ {voice_name} 语音合成失败: {e}")
+        print(f"[ERROR] {voice_name} 语音合成失败: {e}")
         return False
 
 async def main():
     """主函数"""
-    print("🚀 开始测试Edge TTS日语配音角色\n")
+    print("[START] 开始测试Edge TTS日语配音角色\n")
     
     # 获取所有可用角色
     voices_data = await test_japanese_voices()
     
     if voices_data and voices_data['total_count'] > 0:
-        print("\n🎯 开始测试部分角色的语音合成功能...")
+        print("\n[AIM] 开始测试部分角色的语音合成功能...")
         
         # 测试前3个女性角色和前3个男性角色
         test_voices = []
@@ -124,15 +124,15 @@ async def main():
             if await test_voice_synthesis(voice['short_name']):
                 success_count += 1
         
-        print(f"\n✅ 语音合成测试完成: {success_count}/{len(test_voices)} 个角色测试成功")
+        print(f"\n[OK] 语音合成测试完成: {success_count}/{len(test_voices)} 个角色测试成功")
         
         if success_count == len(test_voices):
-            print("🎉 所有测试角色都可以正常使用！")
+            print("[SUCCESS] 所有测试角色都可以正常使用！")
         else:
-            print("⚠️ 部分角色可能存在问题，请检查网络连接")
+            print("[WARN] 部分角色可能存在问题，请检查网络连接")
     
     else:
-        print("❌ 无法获取可用的日语配音角色")
+        print("[ERROR] 无法获取可用的日语配音角色")
 
 if __name__ == "__main__":
     asyncio.run(main()) 

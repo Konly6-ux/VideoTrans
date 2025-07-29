@@ -159,9 +159,9 @@ def index():
     </head>
     <body>
         <div class="container">
-            <h1>🎯 Mimi定制版授权服务</h1>
+            <h1>[AIM] Mimi定制版授权服务</h1>
             <div class="status">
-                <h3>✅ 服务状态正常</h3>
+                <h3>[OK] 服务状态正常</h3>
                 <p>授权验证服务已启动，当前时间：{{ current_time }}</p>
             </div>
             <div class="info">
@@ -461,7 +461,7 @@ def init_db():
                 db.session.add(config)
         
         db.session.commit()
-        print("✅ 数据库初始化完成")
+        print("[OK] 数据库初始化完成")
 
 if __name__ == '__main__':
     init_db()

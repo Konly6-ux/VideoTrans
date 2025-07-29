@@ -15,15 +15,36 @@ from datetime import datetime, timedelta
 from pathlib import Path
 import uuid
 import base64
+# 移除本地服务器管理器导入，改为直接连接远程服务器
 
 class LicenseManager:
     """卡密管理器"""
     
     def __init__(self):
-        self.server_url = "http://localhost:5000"  # 本地开发服务器地址
-        self.software_version = "1.0"
+        self.server_url = "https://myklbwnb.icu"  # 生产服务器地址
+        self.software_version = self._get_current_version()  # 动态获取当前版本
+        self.update_server_url = "http://localhost:8080"  # 本地测试更新服务器地址
         self.cache_file = self._get_cache_path()
         self.encryption_key = self._get_encryption_key()
+        
+        # 直接连接远程服务器，无需本地服务器管理器
+    
+    def _get_current_version(self):
+        """动态获取当前软件版本"""
+        try:
+            # 尝试从version.json文件读取版本号
+            version_file = Path(__file__).parent.parent.parent / 'version.json'
+            if version_file.exists():
+                with open(version_file, 'r', encoding='utf-8') as f:
+                    version_data = json.load(f)
+                    return version_data.get('version', '1.0')
+        except Exception as e:
+            print(f"读取版本文件失败: {e}")
+        
+        # 如果无法读取版本文件，返回默认版本
+        return "1.0"
+    
+    # 移除_ensure_server_running方法，改为直接连接远程服务器
         
     def _get_cache_path(self):
         """获取缓存文件路径"""
@@ -150,6 +171,8 @@ class LicenseManager:
             print(f"加载缓存失败: {e}")
         return None
     
+
+    
     def verify_license_online(self, license_key):
         """在线验证卡密"""
         try:
@@ -229,8 +252,8 @@ class LicenseManager:
             return False, f"离线验证失败: {str(e)}", 0
     
     def verify_license(self, license_key=None, allow_offline=True):
-        """验证卡密（在线优先，离线备用）"""
-        # 如果提供了新的卡密，优先在线验证
+        """验证卡密"""
+        # 如果提供了新的卡密，进行在线验证
         if license_key:
             online_result = self.verify_license_online(license_key)
             if online_result[0] is not None:  # 在线验证有结果（成功或失败）
@@ -242,7 +265,7 @@ class LicenseManager:
             if offline_result[0]:  # 离线验证成功
                 return offline_result
             else:
-                # 离线验证失败，但可能是因为没有缓存，尝试在线验证缓存的卡密
+                # 离线验证失败，但可能是因为没有缓存，尝试验证缓存的卡密
                 cache_data = self._load_cache()
                 if cache_data and cache_data.get('license_key'):
                     online_result = self.verify_license_online(cache_data['license_key'])
@@ -281,15 +304,18 @@ class LicenseManager:
         """检查软件更新"""
         try:
             response = requests.get(
-                f"{self.server_url}/api/v1/update/check",
+                f"{self.update_server_url}/api/v1/update/check",
                 params={'version': self.software_version},
-                timeout=10
+                timeout=10,
+                headers={'User-Agent': f'VideoTrans/{self.software_version}'}
             )
             
             if response.status_code == 200:
-                return response.json()
+                result = response.json()
+                result['current_version'] = self.software_version
+                return result
             else:
                 return {'has_update': False, 'error': '检查更新失败'}
                 
         except Exception as e:
-            return {'has_update': False, 'error': f'检查更新失败: {str(e)}'} 
+            return {'has_update': False, 'error': f'检查更新失败: {str(e)}'}

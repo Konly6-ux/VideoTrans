@@ -21,18 +21,18 @@ def emergency_tts_fix():
     
     if os.path.exists(dubbing_cache):
         shutil.rmtree(dubbing_cache)
-        print("✅ 清理TTS缓存")
+        print("[OK] 清理TTS缓存")
     
     # 2. 重新创建缓存目录
     os.makedirs(dubbing_cache, exist_ok=True)
-    print("✅ 重新创建缓存目录")
+    print("[OK] 重新创建缓存目录")
     
     # 3. 测试TTS连接
     try:
         import edge_tts
-        print("✅ Edge-TTS模块可用")
+        print("[OK] Edge-TTS模块可用")
     except ImportError:
-        print("❌ Edge-TTS模块不可用，请安装: pip install edge-tts")
+        print("[ERROR] Edge-TTS模块不可用，请安装: pip install edge-tts")
         return False
     
     # 4. 创建测试音频
@@ -47,19 +47,19 @@ def emergency_tts_fix():
         asyncio.run(create_test())
         
         if os.path.exists(test_file) and os.path.getsize(test_file) > 1024:
-            print("✅ 测试音频创建成功")
+            print("[OK] 测试音频创建成功")
             return True
         else:
-            print("❌ 测试音频创建失败")
+            print("[ERROR] 测试音频创建失败")
             return False
             
     except Exception as e:
-        print(f"❌ 测试音频创建异常: {e}")
+        print(f"[ERROR] 测试音频创建异常: {e}")
         return False
 
 if __name__ == "__main__":
     success = emergency_tts_fix()
     if success:
-        print("🎉 紧急修复完成，请重新尝试TTS功能")
+        print("[SUCCESS] 紧急修复完成，请重新尝试TTS功能")
     else:
-        print("⚠️  紧急修复失败，请检查网络连接和依赖")
+        print("[WARN]  紧急修复失败，请检查网络连接和依赖")

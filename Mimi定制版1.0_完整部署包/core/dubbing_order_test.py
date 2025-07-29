@@ -13,11 +13,11 @@ from typing import List, Dict
 
 def test_dubbing_order():
     """测试配音顺序"""
-    print("🔍 配音顺序测试")
+    print("[SEARCH] 配音顺序测试")
     print("=" * 50)
     
     # 1. 检查字幕文件顺序
-    print("📝 检查字幕文件顺序...")
+    print("[NOTE] 检查字幕文件顺序...")
     srt_files = list(Path(".").glob("*.srt"))
     
     for srt_file in srt_files:
@@ -25,25 +25,25 @@ def test_dubbing_order():
         test_subtitle_order(str(srt_file))
     
     # 2. 检查音频文件顺序
-    print("\n🎵 检查音频文件顺序...")
+    print("\n[MELODY] 检查音频文件顺序...")
     audio_files = list(Path(".").glob("*.m4a")) + list(Path(".").glob("*.wav"))
     
     for audio_file in audio_files:
-        print(f"\n🎵 音频文件: {audio_file}")
+        print(f"\n[MELODY] 音频文件: {audio_file}")
         test_audio_order(str(audio_file))
     
     # 3. 检查视频文件
-    print("\n🎬 检查视频文件...")
+    print("\n[CINEMA] 检查视频文件...")
     video_files = list(Path(".").glob("*.mp4"))
     
     for video_file in video_files:
-        print(f"\n🎬 视频文件: {video_file}")
+        print(f"\n[CINEMA] 视频文件: {video_file}")
         test_video_order(str(video_file))
 
 def test_subtitle_order(srt_file: str):
     """测试字幕文件顺序"""
     if not os.path.exists(srt_file):
-        print(f"❌ 字幕文件不存在: {srt_file}")
+        print(f"[ERROR] 字幕文件不存在: {srt_file}")
         return False
     
     with open(srt_file, 'r', encoding='utf-8') as f:
@@ -54,10 +54,10 @@ def test_subtitle_order(srt_file: str):
     matches = re.findall(time_pattern, content)
     
     if not matches:
-        print("❌ 未找到时间戳")
+        print("[ERROR] 未找到时间戳")
         return False
     
-    print(f"📊 总段落数: {len(matches)}")
+    print(f"[STATS] 总段落数: {len(matches)}")
     
     # 检查时间顺序
     prev_end_time = 0
@@ -76,52 +76,52 @@ def test_subtitle_order(srt_file: str):
         prev_end_time = end_time
     
     if order_issues:
-        print("❌ 发现语序问题:")
+        print("[ERROR] 发现语序问题:")
         for issue in order_issues:
             print(f"   段落 {issue[0]}: 前一段结束时间 {issue[1]:.3f}s > 当前开始时间 {issue[2]:.3f}s")
         return False
     else:
-        print("✅ 字幕语序正确")
+        print("[OK] 字幕语序正确")
         return True
 
 def test_audio_order(audio_file: str):
     """测试音频文件顺序"""
     if not os.path.exists(audio_file):
-        print(f"❌ 音频文件不存在: {audio_file}")
+        print(f"[ERROR] 音频文件不存在: {audio_file}")
         return False
     
     # 检查文件大小
     file_size = os.path.getsize(audio_file)
-    print(f"📊 文件大小: {file_size} 字节")
+    print(f"[STATS] 文件大小: {file_size} 字节")
     
     if file_size == 0:
-        print("❌ 音频文件为空")
+        print("[ERROR] 音频文件为空")
         return False
     
-    print("✅ 音频文件正常")
+    print("[OK] 音频文件正常")
     return True
 
 def test_video_order(video_file: str):
     """测试视频文件顺序"""
     if not os.path.exists(video_file):
-        print(f"❌ 视频文件不存在: {video_file}")
+        print(f"[ERROR] 视频文件不存在: {video_file}")
         return False
     
     # 检查文件大小
     file_size = os.path.getsize(video_file)
-    print(f"📊 文件大小: {file_size} 字节")
+    print(f"[STATS] 文件大小: {file_size} 字节")
     
     if file_size == 0:
-        print("❌ 视频文件为空")
+        print("[ERROR] 视频文件为空")
         return False
     
-    print("✅ 视频文件正常")
+    print("[OK] 视频文件正常")
     return True
 
 def main():
     """主函数"""
     test_dubbing_order()
-    print("\n🎯 配音顺序测试完成")
+    print("\n[AIM] 配音顺序测试完成")
 
 if __name__ == "__main__":
     main()

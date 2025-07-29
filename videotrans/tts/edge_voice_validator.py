@@ -52,7 +52,7 @@ class EdgeVoiceValidator:
             with open(self.voice_cache_file, 'w', encoding='utf-8') as f:
                 json.dump(voice_dict, f, ensure_ascii=False, indent=2)
             
-            config.logger.info(f"✅ 已获取Edge TTS角色列表，共{len(voices)}个角色")
+            config.logger.info(f"[OK] 已获取Edge TTS角色列表，共{len(voices)}个角色")
             return voice_dict
             
         except Exception as e:
@@ -166,10 +166,10 @@ class EdgeVoiceValidator:
         
         alternative = self.get_alternative_voice(voice_name, lang_code)
         if alternative:
-            config.logger.warning(f"⚠️ 角色 {voice_name} 不可用，已替换为 {alternative}")
+            config.logger.warning(f"[WARN] 角色 {voice_name} 不可用，已替换为 {alternative}")
             return alternative
         
-        config.logger.error(f"❌ 无法找到语言 {lang_code} 的可用角色")
+        config.logger.error(f"[ERROR] 无法找到语言 {lang_code} 的可用角色")
         return voice_name  # 返回原角色，让后续处理决定
     
     def update_system_voice_list(self):
@@ -184,7 +184,7 @@ class EdgeVoiceValidator:
             if updated_voices:
                 # 更新配置中的角色列表
                 config.edgeTTS_rolelist = updated_voices
-                config.logger.info("✅ Edge TTS角色列表已更新")
+                config.logger.info("[OK] Edge TTS角色列表已更新")
                 return True
         except Exception as e:
             config.logger.error(f"更新角色列表失败: {e}")
@@ -236,10 +236,10 @@ if __name__ == "__main__":
     # 测试角色验证
     test_voice = "ja-JP-ChinatsuNeural"
     is_valid = validator.validate_voice(test_voice, "ja")
-    print(f"\n🔍 测试角色 {test_voice}: {'✅ 可用' if is_valid else '❌ 不可用'}")
+    print(f"\n[SEARCH] 测试角色 {test_voice}: {'[OK] 可用' if is_valid else '[ERROR] 不可用'}")
     
     if not is_valid:
         alternative = validator.get_alternative_voice(test_voice, "ja")
-        print(f"🔄 推荐替代角色: {alternative}")
+        print(f"[REFRESH] 推荐替代角色: {alternative}")
     
     loop.close() 

@@ -291,7 +291,7 @@ class ModelManager:
                 pt_path = models_dir / pt_file
                 if pt_path.exists() and pt_path.stat().st_size > 1024 * 100:  # 至少100KB
                     self.local_models.append(model_name)
-                    print(f"✅ 检测到OpenAI Whisper模型: {model_name}")
+                    print(f"[OK] 检测到OpenAI Whisper模型: {model_name}")
             
             # 检查 Faster-Whisper 模型目录 - 更全面的检测
             faster_models = {
@@ -343,16 +343,16 @@ class ModelManager:
                                     if has_required:
                                         if model_name not in self.local_models:
                                             self.local_models.append(model_name)
-                                            print(f"✅ 检测到Faster-Whisper模型: {model_name}")
+                                            print(f"[OK] 检测到Faster-Whisper模型: {model_name}")
                                         break
                     else:
                         continue
                     break
             
-            print(f"🎯 总共检测到 {len(self.local_models)} 个本地模型: {self.local_models}")
+            print(f"[AIM] 总共检测到 {len(self.local_models)} 个本地模型: {self.local_models}")
             
         except Exception as e:
-            print(f"⚠️ 检测本地模型时出错: {e}")
+            print(f"[WARN] 检测本地模型时出错: {e}")
             self.local_models = []
 
 
@@ -393,7 +393,7 @@ class RealProcessingThread(QThread):
                 self.finished.emit(False, f"导入模块失败: {str(e)}")
                 return
             
-            self.progress_updated.emit("🚀 初始化处理系统...")
+            self.progress_updated.emit("[START] 初始化处理系统...")
             
             # 检查视频文件
             if not os.path.exists(self.video_path):
@@ -412,12 +412,12 @@ class RealProcessingThread(QThread):
             config.current_status = 'ing'
             
             # 启动后台处理线程（如果还没启动）
-            self.progress_updated.emit("🔧 启动后台处理线程...")
+            self.progress_updated.emit("[CONFIG] 启动后台处理线程...")
             try:
                 start_thread()
-                self.progress_updated.emit("✅ 后台处理线程已启动")
+                self.progress_updated.emit("[OK] 后台处理线程已启动")
             except Exception as e:
-                self.progress_updated.emit(f"⚠️ 后台线程启动警告: {str(e)}")
+                self.progress_updated.emit(f"[WARN] 后台线程启动警告: {str(e)}")
             
             # 创建处理配置
             cfg = self._create_real_config(output_path)
@@ -425,7 +425,7 @@ class RealProcessingThread(QThread):
             # 创建视频对象
             video_obj = self._create_video_object(output_path)
             
-            self.progress_updated.emit("🎬 创建处理实例...")
+            self.progress_updated.emit("[CINEMA] 创建处理实例...")
             
             # 创建TransCreate处理实例
             self.processor = TransCreate(cfg, video_obj)
@@ -855,7 +855,7 @@ class EnhancedMainWindow(QMainWindow):
         layout.addWidget(model_group)
         
         # 3. 语言设置区域
-        lang_group = QGroupBox("🌐 语言设置")
+        lang_group = QGroupBox("[WEB] 语言设置")
         lang_layout = QGridLayout(lang_group)
         lang_layout.setSpacing(8)
         
@@ -886,7 +886,7 @@ class EnhancedMainWindow(QMainWindow):
         lang_layout.addWidget(self.voice_combo, 1, 1)
         
         # 试听按钮
-        self.voice_test_btn = QPushButton("🔊 试听")
+        self.voice_test_btn = QPushButton("[SOUND] 试听")
         self.voice_test_btn.clicked.connect(self.test_voice)
         lang_layout.addWidget(self.voice_test_btn, 1, 2)
         
@@ -924,7 +924,7 @@ class EnhancedMainWindow(QMainWindow):
         layout.addWidget(advanced_group)
         
         # 5. 进度显示区域 - 简化版，只保留日志
-        progress_group = QGroupBox("🚀 处理进度")
+        progress_group = QGroupBox("[START] 处理进度")
         progress_layout = QVBoxLayout(progress_group)
         
         # 进度条 - 可点击打开文件夹
@@ -939,7 +939,7 @@ class EnhancedMainWindow(QMainWindow):
         # 处理日志 - 统一显示所有信息
         self.log_text = QTextEdit()
         self.log_text.setMaximumHeight(300)  # 增加高度，因为这是唯一的信息显示区域
-        self.log_text.setPlainText("🎯 Mimi定制版 增强版处理系统\n📝 等待开始处理...")
+        self.log_text.setPlainText("[AIM] Mimi定制版 增强版处理系统\n[NOTE] 等待开始处理...")
         progress_layout.addWidget(self.log_text)
         
         layout.addWidget(progress_group)
@@ -947,7 +947,7 @@ class EnhancedMainWindow(QMainWindow):
         # 6. 控制按钮区域
         button_layout = QHBoxLayout()
         
-        self.start_btn = QPushButton("🚀 开始处理")
+        self.start_btn = QPushButton("[START] 开始处理")
         self.start_btn.setStyleSheet("""
             QPushButton {
                 background-color: #4CAF50;
@@ -1040,15 +1040,15 @@ class EnhancedMainWindow(QMainWindow):
                 
                 self.log("📂 已打开输出文件夹")
             except Exception as e:
-                self.log(f"❌ 打开文件夹失败: {e}")
+                self.log(f"[ERROR] 打开文件夹失败: {e}")
         else:
-            self.log("⚠️ 输出目录未设置或不存在")
+            self.log("[WARN] 输出目录未设置或不存在")
 
     def get_real_model_name(self, display_name: str) -> str:
         """从显示名称中提取真正的模型名称"""
         if " (" in display_name:
             # 提取模型名称，去除状态标识
-            return display_name.split(" (")[0].replace("⚡ ", "").replace("🎯 ", "").replace("✅ ", "").replace("📥 ", "")
+            return display_name.split(" (")[0].replace("[FAST] ", "").replace("[AIM] ", "").replace("[OK] ", "").replace("[DOWNLOAD] ", "")
         return display_name
     
     def update_settings_summary(self):
@@ -1101,13 +1101,13 @@ class EnhancedMainWindow(QMainWindow):
             for model in model_info["models"]:
                 if model in local_models:
                     if model == "large-v3-turbo":
-                        model_options.append(f"⚡ {model} (本地-最快)")
+                        model_options.append(f"[FAST] {model} (本地-最快)")
                     elif model == "large-v3":
-                        model_options.append(f"🎯 {model} (本地-精确)")
+                        model_options.append(f"[AIM] {model} (本地-精确)")
                     else:
-                        model_options.append(f"✅ {model} (本地)")
+                        model_options.append(f"[OK] {model} (本地)")
                 else:
-                    model_options.append(f"📥 {model} (需下载)")
+                    model_options.append(f"[DOWNLOAD] {model} (需下载)")
             
             self.recognition_submodel_combo.addItems(model_options)
             
@@ -1136,7 +1136,7 @@ class EnhancedMainWindow(QMainWindow):
                 pass
         
         # 直接记录到日志，不重复显示
-        self.log(f"🔄 {text}")
+        self.log(f"[REFRESH] {text}")
         
         # 根据状态更新进度条样式
         if "完成" in text:
@@ -1146,7 +1146,7 @@ class EnhancedMainWindow(QMainWindow):
                                 stop: 0 #4CAF50, stop: 1 #45a049);
                 }
             """)
-            self.progress_bar.setFormat("✅ 完成! 点击打开输出文件夹")
+            self.progress_bar.setFormat("[OK] 完成! 点击打开输出文件夹")
         elif "错误" in text or "失败" in text:
             self.progress_bar.setStyleSheet("""
                 QProgressBar::chunk {
@@ -1154,7 +1154,7 @@ class EnhancedMainWindow(QMainWindow):
                                 stop: 0 #f44336, stop: 1 #da190b);
                 }
             """)
-            self.progress_bar.setFormat("❌ 处理失败")
+            self.progress_bar.setFormat("[ERROR] 处理失败")
         elif "处理中" in text:
             self.progress_bar.setStyleSheet("""
                 QProgressBar::chunk {
@@ -1168,21 +1168,21 @@ class EnhancedMainWindow(QMainWindow):
         """处理完成时的回调 - 增强版反馈"""
         if success:
             self.progress_bar.setValue(100)
-            self.update_status("✅ 处理完成")
+            self.update_status("[OK] 处理完成")
             
             # 分析处理结果，提供设置对比信息
             result_info = self.analyze_processing_results(message)
-            self.log(f"🎉 处理成功完成！\n{result_info}")
+            self.log(f"[SUCCESS] 处理成功完成！\n{result_info}")
             
             # 更新进度条提示
-            self.progress_bar.setFormat("✅ 完成! 点击打开输出文件夹")
+            self.progress_bar.setFormat("[OK] 完成! 点击打开输出文件夹")
             
             # 显示成功通知
             QMessageBox.information(self, "处理完成", f"视频处理成功完成！\n\n{result_info}")
         else:
             self.progress_bar.setValue(0)
-            self.update_status("❌ 处理失败")
-            self.log(f"❌ 处理失败: {message}")
+            self.update_status("[ERROR] 处理失败")
+            self.log(f"[ERROR] 处理失败: {message}")
             
             # 显示错误详情
             QMessageBox.critical(self, "处理失败", f"处理过程中发生错误:\n\n{message}")
@@ -1207,11 +1207,11 @@ class EnhancedMainWindow(QMainWindow):
                     auto_align_enabled = auto_align and auto_align.isChecked()
                     keep_breath_enabled = keep_breath and keep_breath.isChecked()
                     
-                    result_analysis = f"""📊 处理结果分析:
+                    result_analysis = f"""[STATS] 处理结果分析:
 📁 输出文件: {Path(output_file).name}
-📦 文件大小: {file_size:.1f} MB
+[PACKAGE] 文件大小: {file_size:.1f} MB
 ⚙️ 应用的设置效果:
-   🚀 智能调速: {'已应用 - 音视频同步优化' if auto_speed_enabled else '未应用 - 使用原始速度'}
+   [START] 智能调速: {'已应用 - 音视频同步优化' if auto_speed_enabled else '未应用 - 使用原始速度'}
    📐 音频对齐: {'已应用 - 精确时间对齐' if auto_align_enabled else '未应用 - 基础对齐'}
    🫁 保留气口: {'已应用 - 保持自然停顿' if keep_breath_enabled else '未应用 - 移除停顿'}"""
                     
@@ -1220,7 +1220,7 @@ class EnhancedMainWindow(QMainWindow):
         except Exception as e:
             print(f"分析处理结果失败: {e}")
         
-        return "📊 处理完成，具体效果请查看输出文件"
+        return "[STATS] 处理完成，具体效果请查看输出文件"
     
     def on_translation_model_changed(self):
         """翻译模型改变时的处理"""
@@ -1300,8 +1300,8 @@ class EnhancedMainWindow(QMainWindow):
         # 记录到日志
         if hasattr(self, 'log_text'):
             self.log(f"🎙️ 识别模型: {recognition_model} - {recognition_info.get('description', '')}")
-            self.log(f"🌐 翻译模型: {translation_model} - {translation_info.get('description', '')}")
-            self.log(f"🔊 配音模型: {tts_model} - {tts_info.get('description', '')}")
+            self.log(f"[WEB] 翻译模型: {translation_model} - {translation_info.get('description', '')}")
+            self.log(f"[SOUND] 配音模型: {tts_model} - {tts_info.get('description', '')}")
     
     def select_video(self):
         """选择视频文件"""
@@ -1331,24 +1331,24 @@ class EnhancedMainWindow(QMainWindow):
     def start_processing(self):
         """开始处理"""
         try:
-            self.log("🔍 开始处理前的详细检查...")
+            self.log("[SEARCH] 开始处理前的详细检查...")
             
             # 检查必要条件
             self.log(f"📁 当前视频路径: {self.current_video_path}")
             self.log(f"📁 当前输出目录: {self.current_output_dir}")
             
             if not self.current_video_path:
-                self.log("❌ 错误: 未选择视频文件")
+                self.log("[ERROR] 错误: 未选择视频文件")
                 QMessageBox.warning(self, "警告", "请先选择视频文件！")
                 return
             
             if not self.current_output_dir:
-                self.log("❌ 错误: 未选择输出目录")
+                self.log("[ERROR] 错误: 未选择输出目录")
                 QMessageBox.warning(self, "警告", "请先选择输出目录！")
                 return
             
             if not os.path.exists(self.current_video_path):
-                self.log(f"❌ 错误: 视频文件不存在 - {self.current_video_path}")
+                self.log(f"[ERROR] 错误: 视频文件不存在 - {self.current_video_path}")
                 QMessageBox.critical(self, "错误", "视频文件不存在！")
                 return
             
@@ -1356,11 +1356,11 @@ class EnhancedMainWindow(QMainWindow):
             source_lang = self.source_lang_combo.currentText()
             target_lang = self.target_lang_combo.currentText()
             
-            self.log(f"🌐 源语言: {source_lang}")
-            self.log(f"🌐 目标语言: {target_lang}")
+            self.log(f"[WEB] 源语言: {source_lang}")
+            self.log(f"[WEB] 目标语言: {target_lang}")
             
             if source_lang == target_lang and source_lang != "自动检测":
-                self.log(f"⚠️ 警告: 源语言和目标语言相同 - {source_lang}")
+                self.log(f"[WARN] 警告: 源语言和目标语言相同 - {source_lang}")
                 reply = QMessageBox.question(
                     self, 
                     "确认", 
@@ -1384,9 +1384,9 @@ class EnhancedMainWindow(QMainWindow):
             self.log(f"🎙️ 识别模型: {recognition_model}")
             self.log(f"🎙️ 识别子模型显示: {recognition_submodel_display}")
             self.log(f"🎙️ 识别子模型实际: {recognition_submodel}")
-            self.log(f"🌐 翻译模型: {translation_model}")
-            self.log(f"🔊 配音模型: {tts_model}")
-            self.log(f"🔊 配音角色: {voice_role}")
+            self.log(f"[WEB] 翻译模型: {translation_model}")
+            self.log(f"[SOUND] 配音模型: {tts_model}")
+            self.log(f"[SOUND] 配音角色: {voice_role}")
             
             settings = {
                 'source_language': source_lang,
@@ -1410,50 +1410,50 @@ class EnhancedMainWindow(QMainWindow):
             self.log(f"⚙️ 清理缓存: {settings['clear_cache']}")
             
             # 检查模块导入
-            self.log("🔍 检查模块导入...")
+            self.log("[SEARCH] 检查模块导入...")
             try:
                 from mimi_custom.configure import config
-                self.log("✅ config模块导入成功")
+                self.log("[OK] config模块导入成功")
             except ImportError as e:
-                self.log(f"❌ config模块导入失败: {e}")
+                self.log(f"[ERROR] config模块导入失败: {e}")
                 QMessageBox.critical(self, "错误", f"config模块导入失败: {e}")
                 return
             
             try:
                 from mimi_custom.task.trans_create import TransCreate
-                self.log("✅ TransCreate模块导入成功")
+                self.log("[OK] TransCreate模块导入成功")
             except ImportError as e:
-                self.log(f"❌ TransCreate模块导入失败: {e}")
+                self.log(f"[ERROR] TransCreate模块导入失败: {e}")
                 QMessageBox.critical(self, "错误", f"TransCreate模块导入失败: {e}")
                 return
             
             try:
                 from mimi_custom.util import tools
-                self.log("✅ tools模块导入成功")
+                self.log("[OK] tools模块导入成功")
             except ImportError as e:
-                self.log(f"❌ tools模块导入失败: {e}")
+                self.log(f"[ERROR] tools模块导入失败: {e}")
                 QMessageBox.critical(self, "错误", f"tools模块导入失败: {e}")
                 return
             
             try:
                 from mimi_custom import recognition, translator, tts
-                self.log("✅ 模型模块导入成功")
+                self.log("[OK] 模型模块导入成功")
             except ImportError as e:
-                self.log(f"❌ 模型模块导入失败: {e}")
+                self.log(f"[ERROR] 模型模块导入失败: {e}")
                 QMessageBox.critical(self, "错误", f"模型模块导入失败: {e}")
                 return
             
             # 启动处理线程
-            self.log("🚀 创建处理线程...")
+            self.log("[START] 创建处理线程...")
             try:
                 self.processing_thread = RealProcessingThread(
                     self.current_video_path,
                     self.current_output_dir,
                     settings
                 )
-                self.log("✅ 处理线程创建成功")
+                self.log("[OK] 处理线程创建成功")
             except Exception as e:
-                self.log(f"❌ 处理线程创建失败: {e}")
+                self.log(f"[ERROR] 处理线程创建失败: {e}")
                 QMessageBox.critical(self, "错误", f"处理线程创建失败: {e}")
                 return
             
@@ -1463,27 +1463,27 @@ class EnhancedMainWindow(QMainWindow):
             self.processing_thread.finished.connect(self.processing_finished)
             
             # 更新UI状态
-            self.log("🎨 更新UI状态...")
+            self.log("[DESIGN] 更新UI状态...")
             self.start_btn.setVisible(False)
             self.stop_btn.setVisible(True)
             self.start_btn.setEnabled(False)
             
-            self.log("🎬 开始处理视频...")
-            self.log(f"📊 处理配置总结:")
+            self.log("[CINEMA] 开始处理视频...")
+            self.log(f"[STATS] 处理配置总结:")
             self.log(f"   源语言: {source_lang} → 目标语言: {target_lang}")
             self.log(f"   识别: {recognition_model} ({recognition_submodel})")
             self.log(f"   翻译: {translation_model}")
             self.log(f"   配音: {tts_model} ({voice_role})")
             
             # 启动线程
-            self.log("🚀 启动处理线程...")
+            self.log("[START] 启动处理线程...")
             self.processing_thread.start()
-            self.log("✅ 处理线程已启动")
+            self.log("[OK] 处理线程已启动")
             
         except Exception as e:
             import traceback
             error_msg = f"开始处理时发生错误: {str(e)}\n\n详细错误:\n{traceback.format_exc()}"
-            self.log(f"❌ {error_msg}")
+            self.log(f"[ERROR] {error_msg}")
             QMessageBox.critical(self, "处理错误", error_msg)
     
     def stop_processing(self):
@@ -1512,18 +1512,18 @@ class EnhancedMainWindow(QMainWindow):
         timestamp = time.strftime("%H:%M:%S")
         
         # 根据消息类型设置不同的图标
-        if "错误" in message or "失败" in message or "❌" in message:
-            icon = "❌"
-        elif "成功" in message or "完成" in message or "✅" in message:
-            icon = "✅"
-        elif "警告" in message or "⚠️" in message:
-            icon = "⚠️"
+        if "错误" in message or "失败" in message or "[ERROR]" in message:
+            icon = "[ERROR]"
+        elif "成功" in message or "完成" in message or "[OK]" in message:
+            icon = "[OK]"
+        elif "警告" in message or "[WARN]" in message:
+            icon = "[WARN]"
         elif "开始" in message or "启动" in message:
-            icon = "🚀"
+            icon = "[START]"
         elif "处理" in message:
             icon = "⚙️"
         else:
-            icon = "📝"
+            icon = "[NOTE]"
         
         log_message = f"[{timestamp}] {icon} {message}"
         
@@ -1646,7 +1646,7 @@ class EnhancedMainWindow(QMainWindow):
                         except Exception as e:
                             self.log(f"清理失败: {item.name} - {str(e)}")
                     
-                    self.log("✅ 输出目录清理完成")
+                    self.log("[OK] 输出目录清理完成")
                     QMessageBox.information(self, "成功", "输出目录已清理完成")
                 else:
                     QMessageBox.warning(self, "警告", "输出目录不存在")
@@ -1660,7 +1660,7 @@ def test_windows_compatibility():
         from PySide6.QtWidgets import QApplication
         from PySide6.QtGui import QGuiApplication
         
-        print("🔍 测试Windows兼容性...")
+        print("[SEARCH] 测试Windows兼容性...")
         
         # 检测屏幕信息
         app = QApplication.instance()
@@ -1669,12 +1669,12 @@ def test_windows_compatibility():
             
         screen = QGuiApplication.primaryScreen()
         screen_geometry = screen.geometry()
-        print(f"📱 屏幕分辨率: {screen_geometry.width()}x{screen_geometry.height()}")
+        print(f"[MOBILE] 屏幕分辨率: {screen_geometry.width()}x{screen_geometry.height()}")
         
         # 测试动态窗口尺寸计算
         window_width = min(1400, int(screen_geometry.width() * 0.8))
         window_height = min(900, int(screen_geometry.height() * 0.8))
-        print(f"🖥️ 计算窗口尺寸: {window_width}x{window_height}")
+        print(f"[GUI] 计算窗口尺寸: {window_width}x{window_height}")
         
         # 测试字体
         from PySide6.QtGui import QFont
@@ -1688,19 +1688,19 @@ def test_windows_compatibility():
         if not logo_pixmap.isNull():
             print(f"🖼️ Logo加载成功: {logo_pixmap.width()}x{logo_pixmap.height()}")
         else:
-            print("❌ Logo加载失败")
+            print("[ERROR] Logo加载失败")
             
         icon_pixmap = QPixmap("./mimi_custom/styles/icon.ico")
         if not icon_pixmap.isNull():
-            print(f"🎯 Icon加载成功: {icon_pixmap.width()}x{icon_pixmap.height()}")
+            print(f"[AIM] Icon加载成功: {icon_pixmap.width()}x{icon_pixmap.height()}")
         else:
-            print("❌ Icon加载失败")
+            print("[ERROR] Icon加载失败")
         
-        print("✅ Windows兼容性测试完成")
+        print("[OK] Windows兼容性测试完成")
         return True
         
     except Exception as e:
-        print(f"❌ Windows兼容性测试失败: {e}")
+        print(f"[ERROR] Windows兼容性测试失败: {e}")
         return False
 
 if __name__ == "__main__":

@@ -22,7 +22,7 @@ try:
     from PySide6.QtCore import QTimer, QThread, Signal, Qt
     from PySide6.QtGui import QFont, QColor, QPalette
 except ImportError:
-    print("❌ PySide6 导入失败，GUI调试增强功能不可用")
+    print("[ERROR] PySide6 导入失败，GUI调试增强功能不可用")
     sys.exit(1)
 
 class SystemMonitor(QThread):
@@ -90,7 +90,7 @@ class DebugInfoWidget(QWidget):
         # 标题和控制按钮
         header_layout = QHBoxLayout()
         
-        title_label = QLabel("🔍 调试信息")
+        title_label = QLabel("[SEARCH] 调试信息")
         title_label.setStyleSheet("font-weight: bold; font-size: 14px;")
         header_layout.addWidget(title_label)
         
@@ -178,7 +178,7 @@ class ProgressWidget(QWidget):
         layout = QVBoxLayout(self)
         
         # 标题
-        title_label = QLabel("⚡ 处理进度")
+        title_label = QLabel("[FAST] 处理进度")
         title_label.setStyleSheet("font-weight: bold; font-size: 14px;")
         layout.addWidget(title_label)
         
@@ -195,7 +195,7 @@ class ProgressWidget(QWidget):
         layout.addWidget(scroll_area)
         
         # 总体状态
-        self.status_label = QLabel("✅ 就绪")
+        self.status_label = QLabel("[OK] 就绪")
         self.status_label.setStyleSheet("color: green; font-weight: bold;")
         layout.addWidget(self.status_label)
     
@@ -284,10 +284,10 @@ class ProgressWidget(QWidget):
         
         elapsed = time.time() - task['start_time']
         if success:
-            task['status_label'].setText(f"✅ 完成 (耗时: {elapsed:.1f}s)")
+            task['status_label'].setText(f"[OK] 完成 (耗时: {elapsed:.1f}s)")
             task['status_label'].setStyleSheet("color: green; font-size: 11px;")
         else:
-            task['status_label'].setText(f"❌ 失败 (耗时: {elapsed:.1f}s)")
+            task['status_label'].setText(f"[ERROR] 失败 (耗时: {elapsed:.1f}s)")
             task['status_label'].setStyleSheet("color: red; font-size: 11px;")
         
         # 延迟移除任务
@@ -305,11 +305,11 @@ class ProgressWidget(QWidget):
     def update_status(self):
         """更新总体状态"""
         if not self.active_tasks:
-            self.status_label.setText("✅ 就绪")
+            self.status_label.setText("[OK] 就绪")
             self.status_label.setStyleSheet("color: green; font-weight: bold;")
         else:
             count = len(self.active_tasks)
-            self.status_label.setText(f"⚡ 正在处理 {count} 个任务")
+            self.status_label.setText(f"[FAST] 正在处理 {count} 个任务")
             self.status_label.setStyleSheet("color: orange; font-weight: bold;")
 
 class SystemStatusWidget(QWidget):
@@ -326,7 +326,7 @@ class SystemStatusWidget(QWidget):
         layout = QVBoxLayout(self)
         
         # 标题
-        title_label = QLabel("💻 系统状态")
+        title_label = QLabel("[DESKTOP] 系统状态")
         title_label.setStyleSheet("font-weight: bold; font-size: 14px;")
         layout.addWidget(title_label)
         
@@ -464,15 +464,15 @@ class DebugPanel(QWidget):
         
         # 调试信息标签页
         self.debug_widget = DebugInfoWidget()
-        self.tab_widget.addTab(self.debug_widget, "🔍 调试信息")
+        self.tab_widget.addTab(self.debug_widget, "[SEARCH] 调试信息")
         
         # 处理进度标签页
         self.progress_widget = ProgressWidget()
-        self.tab_widget.addTab(self.progress_widget, "⚡ 处理进度")
+        self.tab_widget.addTab(self.progress_widget, "[FAST] 处理进度")
         
         # 系统状态标签页
         self.status_widget = SystemStatusWidget()
-        self.tab_widget.addTab(self.status_widget, "💻 系统状态")
+        self.tab_widget.addTab(self.status_widget, "[DESKTOP] 系统状态")
         
         layout.addWidget(self.tab_widget)
         
@@ -554,11 +554,11 @@ def create_debug_panel_for_main_window(main_window):
             
             return debug_panel
         else:
-            print("❌ 无法获取主窗口的中央部件")
+            print("[ERROR] 无法获取主窗口的中央部件")
             return None
             
     except Exception as e:
-        print(f"❌ 创建调试面板失败: {e}")
+        print(f"[ERROR] 创建调试面板失败: {e}")
         return None
 
 if __name__ == "__main__":

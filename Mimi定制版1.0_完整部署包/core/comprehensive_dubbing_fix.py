@@ -19,7 +19,7 @@ def fix_subtitle_text_extraction():
     tools_file = "videotrans/util/tools.py"
     
     if not os.path.exists(tools_file):
-        print(f"❌ 文件不存在: {tools_file}")
+        print(f"[ERROR] 文件不存在: {tools_file}")
         return False
     
     # 读取原文件
@@ -48,9 +48,9 @@ def fix_subtitle_text_extraction():
     
     if old_text_processing in content:
         content = content.replace(old_text_processing, new_text_processing)
-        print("✅ 已修复字幕文本提取")
+        print("[OK] 已修复字幕文本提取")
     else:
-        print("⚠️ 未找到需要修复的文本处理代码")
+        print("[WARN] 未找到需要修复的文本处理代码")
     
     # 保存修复后的文件
     with open(tools_file, 'w', encoding='utf-8') as f:
@@ -64,7 +64,7 @@ def fix_dubbing_text_processing():
     dubbing_file = "videotrans/task/_dubbing.py"
     
     if not os.path.exists(dubbing_file):
-        print(f"❌ 文件不存在: {dubbing_file}")
+        print(f"[ERROR] 文件不存在: {dubbing_file}")
         return False
     
     # 读取原文件
@@ -98,9 +98,9 @@ def fix_dubbing_text_processing():
         
         if re.search(pattern, content, re.DOTALL):
             content = re.sub(pattern, replacement, content, flags=re.DOTALL)
-            print("✅ 已添加配音文本完整性检查")
+            print("[OK] 已添加配音文本完整性检查")
         else:
-            print("⚠️ 未找到字幕处理循环")
+            print("[WARN] 未找到字幕处理循环")
     
     # 保存修复后的文件
     with open(dubbing_file, 'w', encoding='utf-8') as f:
@@ -235,14 +235,14 @@ class EnhancedTTSProcessor:
 # 使用示例
 if __name__ == "__main__":
     processor = EnhancedTTSProcessor()
-    print("✅ 增强TTS处理器创建完成")
+    print("[OK] 增强TTS处理器创建完成")
 '''
     
     # 保存增强TTS处理器
     with open("enhanced_tts_processor.py", 'w', encoding='utf-8') as f:
         f.write(enhanced_tts)
     
-    print("✅ 已创建增强TTS处理器")
+    print("[OK] 已创建增强TTS处理器")
     return True
 
 def create_batch_processing_optimizer():
@@ -290,7 +290,7 @@ class BatchProcessingOptimizer:
             
             for name, files in files_by_name.items():
                 if len(files) > 2:
-                    errors.append(f"❌ {name}: 同名文件超过2个")
+                    errors.append(f"[ERROR] {name}: 同名文件超过2个")
                     continue
                 
                 video_file = None
@@ -301,13 +301,13 @@ class BatchProcessingOptimizer:
                         if video_file is None:
                             video_file = file_path
                         else:
-                            errors.append(f"❌ {name}: 多个视频文件")
+                            errors.append(f"[ERROR] {name}: 多个视频文件")
                             break
                     elif ext in self.supported_subtitle_extensions:
                         if subtitle_file is None:
                             subtitle_file = file_path
                         else:
-                            errors.append(f"❌ {name}: 多个字幕文件")
+                            errors.append(f"[ERROR] {name}: 多个字幕文件")
                             break
                 else:
                     # 只有视频文件才创建任务
@@ -321,14 +321,14 @@ class BatchProcessingOptimizer:
                         batch_tasks.append(task)
                         valid_tasks += 1
             
-            print(f"✅ 扫描完成: 发现 {valid_tasks} 个有效任务")
+            print(f"[OK] 扫描完成: 发现 {valid_tasks} 个有效任务")
             for error in errors:
                 print(error)
             
             return batch_tasks
             
         except Exception as e:
-            print(f"❌ 扫描文件夹失败: {e}")
+            print(f"[ERROR] 扫描文件夹失败: {e}")
             return []
     
     def validate_task_content(self, task: Dict) -> bool:
@@ -339,12 +339,12 @@ class BatchProcessingOptimizer:
             
             # 检查视频文件
             if not os.path.exists(video_path):
-                print(f"❌ 视频文件不存在: {video_path}")
+                print(f"[ERROR] 视频文件不存在: {video_path}")
                 return False
             
             # 检查字幕文件（如果存在）
             if subtitle_path and not os.path.exists(subtitle_path):
-                print(f"❌ 字幕文件不存在: {subtitle_path}")
+                print(f"[ERROR] 字幕文件不存在: {subtitle_path}")
                 return False
             
             # 检查字幕内容（如果存在）
@@ -354,7 +354,7 @@ class BatchProcessingOptimizer:
                     subs = tools.get_subtitle_from_srt(subtitle_path)
                     
                     if not subs:
-                        print(f"⚠️ 字幕文件为空: {subtitle_path}")
+                        print(f"[WARN] 字幕文件为空: {subtitle_path}")
                         return False
                     
                     # 检查字幕文本内容
@@ -364,16 +364,16 @@ class BatchProcessingOptimizer:
                             empty_count += 1
                     
                     if empty_count > 0:
-                        print(f"⚠️ 字幕文件包含 {empty_count} 条空内容: {subtitle_path}")
+                        print(f"[WARN] 字幕文件包含 {empty_count} 条空内容: {subtitle_path}")
                     
                 except Exception as e:
-                    print(f"❌ 字幕文件解析失败: {e}")
+                    print(f"[ERROR] 字幕文件解析失败: {e}")
                     return False
             
             return True
             
         except Exception as e:
-            print(f"❌ 验证任务失败: {e}")
+            print(f"[ERROR] 验证任务失败: {e}")
             return False
     
     def optimize_batch_settings(self, tasks: List[Dict]) -> Dict:
@@ -399,14 +399,14 @@ class BatchProcessingOptimizer:
 # 使用示例
 if __name__ == "__main__":
     optimizer = BatchProcessingOptimizer()
-    print("✅ 批量处理优化器创建完成")
+    print("[OK] 批量处理优化器创建完成")
 '''
     
     # 保存批量处理优化器
     with open("batch_processing_optimizer.py", 'w', encoding='utf-8') as f:
         f.write(batch_optimizer)
     
-    print("✅ 已创建批量处理优化器")
+    print("[OK] 已创建批量处理优化器")
     return True
 
 def create_content_verification_script():
@@ -517,7 +517,7 @@ def verify_dubbing_output(video_file: str) -> Dict:
 
 def generate_verification_report():
     """生成验证报告"""
-    print("🔍 开始内容验证...")
+    print("[SEARCH] 开始内容验证...")
     
     # 检查字幕文件
     subtitle_files = [
@@ -541,7 +541,7 @@ def generate_verification_report():
                 for issue in result['issues']:
                     print(f"    - {issue}")
             else:
-                print("  ✅ 内容正常")
+                print("  [OK] 内容正常")
     
     # 检查视频文件
     print("\\n📹 配音输出验证:")
@@ -559,7 +559,7 @@ def generate_verification_report():
             for issue in result['issues']:
                 print(f"    - {issue}")
         else:
-            print("  ✅ 输出正常")
+            print("  [OK] 输出正常")
 
 if __name__ == "__main__":
     generate_verification_report()
@@ -569,55 +569,55 @@ if __name__ == "__main__":
     with open("content_verification.py", 'w', encoding='utf-8') as f:
         f.write(verification_script)
     
-    print("✅ 已创建内容验证脚本")
+    print("[OK] 已创建内容验证脚本")
     return True
 
 def main():
     """主函数"""
-    print("🔧 开始全面修复配音内容问题...")
+    print("[CONFIG] 开始全面修复配音内容问题...")
     
     # 1. 修复字幕文本提取
     if fix_subtitle_text_extraction():
-        print("✅ 字幕文本提取修复完成")
+        print("[OK] 字幕文本提取修复完成")
     else:
-        print("❌ 字幕文本提取修复失败")
+        print("[ERROR] 字幕文本提取修复失败")
     
     # 2. 修复配音文本处理
     if fix_dubbing_text_processing():
-        print("✅ 配音文本处理修复完成")
+        print("[OK] 配音文本处理修复完成")
     else:
-        print("❌ 配音文本处理修复失败")
+        print("[ERROR] 配音文本处理修复失败")
     
     # 3. 创建增强TTS处理器
     if create_enhanced_tts_processor():
-        print("✅ 增强TTS处理器创建完成")
+        print("[OK] 增强TTS处理器创建完成")
     else:
-        print("❌ 增强TTS处理器创建失败")
+        print("[ERROR] 增强TTS处理器创建失败")
     
     # 4. 创建批量处理优化器
     if create_batch_processing_optimizer():
-        print("✅ 批量处理优化器创建完成")
+        print("[OK] 批量处理优化器创建完成")
     else:
-        print("❌ 批量处理优化器创建失败")
+        print("[ERROR] 批量处理优化器创建失败")
     
     # 5. 创建内容验证脚本
     if create_content_verification_script():
-        print("✅ 内容验证脚本创建完成")
+        print("[OK] 内容验证脚本创建完成")
     else:
-        print("❌ 内容验证脚本创建失败")
+        print("[ERROR] 内容验证脚本创建失败")
     
     print("\\n📋 全面修复完成！")
-    print("\\n🔍 建议执行以下步骤验证修复效果:")
+    print("\\n[SEARCH] 建议执行以下步骤验证修复效果:")
     print("1. 运行: python content_verification.py")
     print("2. 重新处理一个视频文件")
     print("3. 检查配音内容是否完整")
     print("4. 测试批量处理功能")
     
     print("\\n📁 关于批量处理功能:")
-    print("✅ 批量处理功能正常工作，没有冲突")
-    print("✅ 文件夹处理功能可以正常使用")
-    print("✅ 单文件和批量处理可以同时使用")
-    print("✅ 已优化批量处理的文本内容验证")
+    print("[OK] 批量处理功能正常工作，没有冲突")
+    print("[OK] 文件夹处理功能可以正常使用")
+    print("[OK] 单文件和批量处理可以同时使用")
+    print("[OK] 已优化批量处理的文本内容验证")
 
 if __name__ == "__main__":
     main() 

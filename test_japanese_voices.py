@@ -14,9 +14,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 try:
     import edge_tts
-    print("✅ Edge TTS库导入成功")
+    print("[OK] Edge TTS库导入成功")
 except ImportError:
-    print("❌ Edge TTS库未安装，请运行: pip install edge-tts")
+    print("[ERROR] Edge TTS库未安装，请运行: pip install edge-tts")
     sys.exit(1)
 
 # 更新后的日语角色列表
@@ -41,7 +41,7 @@ JAPANESE_VOICES = [
 async def test_single_voice(voice_name: str, test_text: str = "こんにちは、音声テストです。"):
     """测试单个配音角色"""
     try:
-        print(f"🎤 测试角色: {voice_name}")
+        print(f"[MICROPHONE] 测试角色: {voice_name}")
         
         # 创建语音合成对象
         communicate = edge_tts.Communicate(test_text, voice_name)
@@ -54,19 +54,19 @@ async def test_single_voice(voice_name: str, test_text: str = "こんにちは�
         
         # 检查文件是否成功生成
         if os.path.exists(output_file) and os.path.getsize(output_file) > 0:
-            print(f"   ✅ {voice_name} 可用 (文件大小: {os.path.getsize(output_file)} bytes)")
+            print(f"   [OK] {voice_name} 可用 (文件大小: {os.path.getsize(output_file)} bytes)")
             return True
         else:
-            print(f"   ❌ {voice_name} 生成文件失败")
+            print(f"   [ERROR] {voice_name} 生成文件失败")
             return False
             
     except Exception as e:
-        print(f"   ❌ {voice_name} 测试失败: {e}")
+        print(f"   [ERROR] {voice_name} 测试失败: {e}")
         return False
 
 async def test_all_japanese_voices():
     """测试所有日语配音角色"""
-    print("🚀 开始测试所有日语配音角色\n")
+    print("[START] 开始测试所有日语配音角色\n")
     
     # 设置Windows事件循环策略
     if sys.platform == 'win32':
@@ -82,7 +82,7 @@ async def test_all_japanese_voices():
     available_voices = []
     failed_voices = []
     
-    print(f"📊 总共需要测试 {len(JAPANESE_VOICES)} 个配音角色\n")
+    print(f"[STATS] 总共需要测试 {len(JAPANESE_VOICES)} 个配音角色\n")
     
     for i, voice_name in enumerate(JAPANESE_VOICES, 1):
         print(f"[{i}/{len(JAPANESE_VOICES)}] ", end="")
@@ -94,23 +94,23 @@ async def test_all_japanese_voices():
             failed_voices.append(voice_name)
     
     # 显示测试结果
-    print(f"\n📊 测试结果总结:")
-    print(f"✅ 可用角色: {len(available_voices)}/{len(JAPANESE_VOICES)}")
-    print(f"❌ 失败角色: {len(failed_voices)}/{len(JAPANESE_VOICES)}")
+    print(f"\n[STATS] 测试结果总结:")
+    print(f"[OK] 可用角色: {len(available_voices)}/{len(JAPANESE_VOICES)}")
+    print(f"[ERROR] 失败角色: {len(failed_voices)}/{len(JAPANESE_VOICES)}")
     
     if available_voices:
-        print(f"\n✅ 以下角色可正常使用:")
+        print(f"\n[OK] 以下角色可正常使用:")
         for voice in available_voices:
             print(f"   - {voice}")
     
     if failed_voices:
-        print(f"\n❌ 以下角色无法使用:")
+        print(f"\n[ERROR] 以下角色无法使用:")
         for voice in failed_voices:
             print(f"   - {voice}")
     
     # 生成可用角色配置
     if available_voices:
-        print(f"\n🔧 可用的日语角色配置 (共{len(available_voices)}个):")
+        print(f"\n[CONFIG] 可用的日语角色配置 (共{len(available_voices)}个):")
         print('"日语": [')
         for voice in available_voices:
             print(f'    "{voice}",')
@@ -121,7 +121,7 @@ async def test_all_japanese_voices():
 async def get_official_voices():
     """从Edge TTS官方API获取日语角色"""
     try:
-        print("🔍 从Edge TTS官方API获取日语角色列表...")
+        print("[SEARCH] 从Edge TTS官方API获取日语角色列表...")
         voices = await edge_tts.list_voices()
         
         ja_voices = [v for v in voices if v['ShortName'].startswith('ja-JP')]
@@ -141,19 +141,19 @@ async def get_official_voices():
                 configured_but_missing.append(voice)
         
         if configured_but_missing:
-            print(f"\n⚠️ 以下配置的角色在官方API中未找到:")
+            print(f"\n[WARN] 以下配置的角色在官方API中未找到:")
             for voice in configured_but_missing:
                 print(f"   - {voice}")
         
         return official_voice_names
         
     except Exception as e:
-        print(f"❌ 获取官方角色列表失败: {e}")
+        print(f"[ERROR] 获取官方角色列表失败: {e}")
         return []
 
 async def main():
     """主函数"""
-    print("🎯 日语配音角色可用性测试工具\n")
+    print("[AIM] 日语配音角色可用性测试工具\n")
     
     # 首先获取官方角色列表
     official_voices = await get_official_voices()
@@ -174,10 +174,10 @@ async def main():
     
     # 最终建议
     if len(available_voices) >= 8:  # 至少8个可用角色
-        print(f"\n🎉 测试成功！有 {len(available_voices)} 个日语配音角色可用")
-        print("✅ 配音角色配置已优化，用户现在可以使用更多角色选择")
+        print(f"\n[SUCCESS] 测试成功！有 {len(available_voices)} 个日语配音角色可用")
+        print("[OK] 配音角色配置已优化，用户现在可以使用更多角色选择")
     else:
-        print(f"\n⚠️ 只有 {len(available_voices)} 个角色可用，可能需要进一步优化")
+        print(f"\n[WARN] 只有 {len(available_voices)} 个角色可用，可能需要进一步优化")
 
 if __name__ == "__main__":
     asyncio.run(main()) 

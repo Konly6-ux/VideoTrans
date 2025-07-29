@@ -115,7 +115,7 @@ from videotrans.{module} import *
         with open(module_dir / "__init__.py", "w", encoding="utf-8") as f:
             f.write(module_init)
     
-    print("✅ 已创建mimi_custom模块别名")
+    print("[OK] 已创建mimi_custom模块别名")
     return True
 
 def fix_sp_py_imports():
@@ -123,7 +123,7 @@ def fix_sp_py_imports():
     
     sp_file = Path("sp.py")
     if not sp_file.exists():
-        print("❌ 未找到sp.py文件")
+        print("[ERROR] 未找到sp.py文件")
         return False
     
     # 读取文件内容
@@ -173,7 +173,7 @@ def fix_sp_py_imports():
     with open(sp_file, "w", encoding="utf-8") as f:
         f.write(content)
     
-    print("✅ 已修复sp.py中的导入问题")
+    print("[OK] 已修复sp.py中的导入问题")
     return True
 
 def fix_videotrans_imports():
@@ -181,7 +181,7 @@ def fix_videotrans_imports():
     
     videotrans_dir = Path("videotrans")
     if not videotrans_dir.exists():
-        print("❌ 未找到videotrans目录")
+        print("[ERROR] 未找到videotrans目录")
         return False
     
     # 查找所有Python文件
@@ -200,33 +200,33 @@ def fix_videotrans_imports():
                 with open(py_file, "w", encoding="utf-8") as f:
                     f.write(content)
                 
-                print(f"✅ 已修复 {py_file}")
+                print(f"[OK] 已修复 {py_file}")
         except Exception as e:
-            print(f"⚠️ 修复 {py_file} 时出错: {e}")
+            print(f"[WARN] 修复 {py_file} 时出错: {e}")
     
     return True
 
 def main():
     """主函数"""
-    print("🔧 开始修复导入问题...")
+    print("[CONFIG] 开始修复导入问题...")
     
     # 方法1：创建mimi_custom别名
-    print("\n📦 方法1：创建mimi_custom模块别名...")
+    print("\n[PACKAGE] 方法1：创建mimi_custom模块别名...")
     if create_mimi_custom_alias():
-        print("✅ mimi_custom别名创建成功")
+        print("[OK] mimi_custom别名创建成功")
     
     # 方法2：修复sp.py中的导入
-    print("\n🔧 方法2：修复sp.py中的导入...")
+    print("\n[CONFIG] 方法2：修复sp.py中的导入...")
     if fix_sp_py_imports():
-        print("✅ sp.py导入修复成功")
+        print("[OK] sp.py导入修复成功")
     
     # 方法3：修复videotrans中的导入
-    print("\n🔧 方法3：修复videotrans中的导入...")
+    print("\n[CONFIG] 方法3：修复videotrans中的导入...")
     if fix_videotrans_imports():
-        print("✅ videotrans导入修复成功")
+        print("[OK] videotrans导入修复成功")
     
-    print("\n🎉 导入问题修复完成！")
-    print("💡 现在可以尝试运行程序了")
+    print("\n[SUCCESS] 导入问题修复完成！")
+    print("[TIP] 现在可以尝试运行程序了")
 
 if __name__ == "__main__":
     main() 

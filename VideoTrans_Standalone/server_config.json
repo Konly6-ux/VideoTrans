@@ -1,0 +1,44 @@
+{
+  "servers": {
+    "update_server": {
+      "name": "更新服务器",
+      "script": "update_server.py",
+      "port": 8080,
+      "host": "localhost",
+      "auto_start": true,
+      "working_dir": "test_update_server",
+      "backup_urls": [
+        "http://update.videotrans.com:8080",
+        "http://backup.videotrans.com:8080"
+      ],
+      "health_check_endpoint": "/api/v1/health",
+      "startup_timeout": 30,
+      "retry_count": 3
+    },
+    "admin_server": {
+      "name": "管理服务器",
+      "script": "admin_server.py",
+      "port": 8081,
+      "host": "localhost",
+      "auto_start": false,
+      "working_dir": ".",
+      "backup_urls": [
+        "http://admin.videotrans.com:8081"
+      ],
+      "health_check_endpoint": "/api/v1/health",
+      "startup_timeout": 30,
+      "retry_count": 3
+    }
+  },
+  "connection_strategy": {
+    "primary_method": "local_server",
+    "fallback_method": "remote_server",
+    "timeout": 10,
+    "retry_interval": 5
+  },
+  "build_config": {
+    "include_servers": true,
+    "server_bundle_dir": "servers",
+    "auto_start_on_launch": true
+  }
+}

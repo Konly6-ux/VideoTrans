@@ -11,7 +11,7 @@ from pathlib import Path
 
 def check_video_speed_effect():
     """检查视频速度调整效果"""
-    print("🎬 检查视频速度调整效果...")
+    print("[CINEMA] 检查视频速度调整效果...")
     print("=" * 60)
     
     try:
@@ -28,7 +28,7 @@ def check_video_speed_effect():
                 video_files.extend(output_dir.glob('*.mp4'))
         
         if not video_files:
-            print("❌ 没有找到输出视频文件")
+            print("[ERROR] 没有找到输出视频文件")
             return
         
         # 按修改时间排序，获取最新的视频文件
@@ -48,9 +48,9 @@ def check_video_speed_effect():
                 duration = float(result.stdout.strip())
                 print(f"📋 视频时长: {duration:.2f}秒 ({duration/60:.2f}分钟)")
             else:
-                print("❌ 无法获取视频时长")
+                print("[ERROR] 无法获取视频时长")
         except Exception as e:
-            print(f"❌ 检查视频时长失败: {e}")
+            print(f"[ERROR] 检查视频时长失败: {e}")
         
         # 检查视频是否包含音频
         try:
@@ -63,11 +63,11 @@ def check_video_speed_effect():
             
             result = subprocess.run(cmd, capture_output=True, text=True)
             if result.returncode == 0 and 'audio' in result.stdout:
-                print("✅ 视频包含音频流")
+                print("[OK] 视频包含音频流")
             else:
-                print("❌ 视频不包含音频流")
+                print("[ERROR] 视频不包含音频流")
         except Exception as e:
-            print(f"❌ 检查音频流失败: {e}")
+            print(f"[ERROR] 检查音频流失败: {e}")
         
         # 检查视频文件大小
         try:
@@ -75,16 +75,16 @@ def check_video_speed_effect():
             file_size_mb = file_size / (1024 * 1024)
             print(f"📋 视频文件大小: {file_size_mb:.2f} MB")
         except Exception as e:
-            print(f"❌ 检查文件大小失败: {e}")
+            print(f"[ERROR] 检查文件大小失败: {e}")
         
-        print("✅ 视频文件检查完成")
+        print("[OK] 视频文件检查完成")
         
     except Exception as e:
-        print(f"❌ 检查视频速度调整效果失败: {e}")
+        print(f"[ERROR] 检查视频速度调整效果失败: {e}")
 
 def check_audio_speed():
     """检查音频速度"""
-    print("\n🎵 检查音频速度...")
+    print("\n[MELODY] 检查音频速度...")
     print("=" * 60)
     
     try:
@@ -96,7 +96,7 @@ def check_audio_speed():
                     audio_files.append(Path(root) / file)
         
         if not audio_files:
-            print("❌ 没有找到音频文件")
+            print("[ERROR] 没有找到音频文件")
             return
         
         # 按修改时间排序，获取最新的音频文件
@@ -116,14 +116,14 @@ def check_audio_speed():
                 duration = float(result.stdout.strip())
                 print(f"📋 音频时长: {duration:.2f}秒")
             else:
-                print("❌ 无法获取音频时长")
+                print("[ERROR] 无法获取音频时长")
         except Exception as e:
-            print(f"❌ 检查音频时长失败: {e}")
+            print(f"[ERROR] 检查音频时长失败: {e}")
         
-        print("✅ 音频文件检查完成")
+        print("[OK] 音频文件检查完成")
         
     except Exception as e:
-        print(f"❌ 检查音频速度失败: {e}")
+        print(f"[ERROR] 检查音频速度失败: {e}")
 
 def check_speed_adjustment_logs():
     """检查速度调整日志"""
@@ -133,12 +133,12 @@ def check_speed_adjustment_logs():
     try:
         log_dir = Path('logs')
         if not log_dir.exists():
-            print("❌ logs目录不存在")
+            print("[ERROR] logs目录不存在")
             return
         
         log_files = list(log_dir.glob('*.log'))
         if not log_files:
-            print("❌ 没有找到日志文件")
+            print("[ERROR] 没有找到日志文件")
             return
         
         latest_log = max(log_files, key=lambda x: x.stat().st_mtime)
@@ -163,16 +163,16 @@ def check_speed_adjustment_logs():
                 print(f"  ... 还有 {len(speed_lines) - 10} 行")
                 
         except Exception as e:
-            print(f"❌ 读取日志失败: {e}")
+            print(f"[ERROR] 读取日志失败: {e}")
         
-        print("✅ 速度调整日志检查完成")
+        print("[OK] 速度调整日志检查完成")
         
     except Exception as e:
-        print(f"❌ 检查速度调整日志失败: {e}")
+        print(f"[ERROR] 检查速度调整日志失败: {e}")
 
 def main():
     """主函数"""
-    print("🚀 开始检查视频速度调整效果...")
+    print("[START] 开始检查视频速度调整效果...")
     print("=" * 80)
     
     check_video_speed_effect()
@@ -180,8 +180,8 @@ def main():
     check_speed_adjustment_logs()
     
     print("\n" + "=" * 80)
-    print("🎉 视频速度调整效果检查完成！")
-    print("💡 如果视频速度调整效果不明显，可能需要调整速度比例计算逻辑")
+    print("[SUCCESS] 视频速度调整效果检查完成！")
+    print("[TIP] 如果视频速度调整效果不明显，可能需要调整速度比例计算逻辑")
 
 if __name__ == "__main__":
     main() 

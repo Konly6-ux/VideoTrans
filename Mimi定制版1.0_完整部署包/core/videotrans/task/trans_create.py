@@ -209,7 +209,7 @@ class TransCreate(BaseTask):
             elif detect_lang and len(detect_lang) > 2 and detect_lang.startswith('zh'):
                 detect_lang = 'zh'  # 所有zh开头的都改为zh
             self.cfg['detect_language'] = detect_lang
-            print(f"🌐 检测语言代码: {self.cfg['source_language_code']} -> {detect_lang}")
+            print(f"[WEB] 检测语言代码: {self.cfg['source_language_code']} -> {detect_lang}")
         else:
             self.cfg['detect_language'] = 'auto'
         # 原始语言一定存在
@@ -286,9 +286,9 @@ class TransCreate(BaseTask):
         # 仅提取字幕
         self.precent += 5
         
-        # 🔥 【倒计时测试】- 后期要删除，做记号
-        print("🔥 【倒计时测试】识别完成！如果看到这个消息，说明识别在2分钟内正常完成")
-        self._signal(text="🔥 【倒计时测试】识别完成！如果看到这个消息，说明识别在2分钟内正常完成", type='info')
+        # [HOT] 【倒计时测试】- 后期要删除，做记号
+        print("[HOT] 【倒计时测试】识别完成！如果看到这个消息，说明识别在2分钟内正常完成")
+        self._signal(text="[HOT] 【倒计时测试】识别完成！如果看到这个消息，说明识别在2分钟内正常完成", type='info')
         
         if self.cfg['app_mode'] == 'tiqu':
             dest_name=f"{self.cfg['target_dir']}/{self.cfg['noextname']}"
@@ -314,9 +314,9 @@ class TransCreate(BaseTask):
         self.precent += 3
         self._signal(text=config.transobj["kaishishibie"])
         
-        # 🔥 【倒计时测试】- 后期要删除，做记号
-        print("🔥 【倒计时测试】开始：2分钟倒计时启动")
-        self._signal(text="🔥 【倒计时测试】开始：2分钟倒计时启动", type='info')
+        # [HOT] 【倒计时测试】- 后期要删除，做记号
+        print("[HOT] 【倒计时测试】开始：2分钟倒计时启动")
+        self._signal(text="[HOT] 【倒计时测试】开始：2分钟倒计时启动", type='info')
         
         # 启动倒计时线程
         import threading
@@ -326,21 +326,21 @@ class TransCreate(BaseTask):
             remaining_time = 120  # 2分钟 = 120秒
             while remaining_time > 0:
                 if self._exit():
-                    print("🔥 【倒计时测试】被中断")
+                    print("[HOT] 【倒计时测试】被中断")
                     return
                 time.sleep(1)
                 remaining_time -= 1
                 if remaining_time % 30 == 0:  # 每30秒输出一次
-                    print(f"🔥 【倒计时测试】剩余时间: {remaining_time}秒")
-                    self._signal(text=f"🔥 【倒计时测试】剩余时间: {remaining_time}秒", type='info')
+                    print(f"[HOT] 【倒计时测试】剩余时间: {remaining_time}秒")
+                    self._signal(text=f"[HOT] 【倒计时测试】剩余时间: {remaining_time}秒", type='info')
             
-            print("🔥 【倒计时测试】时间到！如果看到这个消息，说明识别过程超过了2分钟")
-            self._signal(text="🔥 【倒计时测试】时间到！如果看到这个消息，说明识别过程超过了2分钟", type='error')
+            print("[HOT] 【倒计时测试】时间到！如果看到这个消息，说明识别过程超过了2分钟")
+            self._signal(text="[HOT] 【倒计时测试】时间到！如果看到这个消息，说明识别过程超过了2分钟", type='error')
         
         # 启动倒计时线程
         countdown_thread = threading.Thread(target=countdown_timer, daemon=True)
         countdown_thread.start()
-        print("🔥 【倒计时测试】线程已启动")
+        print("[HOT] 【倒计时测试】线程已启动")
         
         # 修复：强制重新进行语音识别，避免使用缓存的源字幕文件
         # 检查是否有明确要求使用现有源字幕的标志
@@ -498,15 +498,15 @@ class TransCreate(BaseTask):
                 str(self.cfg.get('voice_rate', '+0%')).replace('%', '').replace('+', '') != '0'
             )
             
-            print(f"🔍 调试字幕对齐条件:")
+            print(f"[SEARCH] 调试字幕对齐条件:")
             print(f"   📄 使用外部字幕: {use_external_srt}")
             print(f"   🏃 有调速设置: {has_speed_adjustment}")
-            print(f"   🎵 语音速度: {self.cfg.get('voice_rate', '+0%')}")
-            print(f"   🎬 音频调速: {self.cfg.get('voice_autorate', False)}")
+            print(f"   [MELODY] 语音速度: {self.cfg.get('voice_rate', '+0%')}")
+            print(f"   [CINEMA] 音频调速: {self.cfg.get('voice_autorate', False)}")
             print(f"   📺 视频调速: {self.cfg.get('video_autorate', False)}")
             
-            # 🔧 修复：直接使用翻译结果，避免语序问题
-            print("✅ 直接使用翻译结果，保持正确语序")
+            # [CONFIG] 修复：直接使用翻译结果，避免语序问题
+            print("[OK] 直接使用翻译结果，保持正确语序")
             self._save_srt_target(target_srt, self.cfg['target_sub'])
 
             # 仅提取，该名字删原
@@ -857,7 +857,7 @@ class TransCreate(BaseTask):
             rate = f"{rate}%"
         # 取出设置的每行角色
         line_roles = config.line_roles
-        # 🔧 修复：按时间顺序排序字幕，确保配音顺序正确
+        # [CONFIG] 修复：按时间顺序排序字幕，确保配音顺序正确
         # 按开始时间排序字幕
         sorted_subs = sorted(subs, key=lambda x: x.get('start_time', 0))
         sorted_source_subs = sorted(source_subs, key=lambda x: x.get('start_time', 0)) if source_subs else []
@@ -1479,7 +1479,7 @@ class TransCreate(BaseTask):
         try:
             config.logger.info("尝试合并TTS分段音频...")
             
-            # 🔧 修复：按时间顺序排序音频文件，确保配音顺序正确
+            # [CONFIG] 修复：按时间顺序排序音频文件，确保配音顺序正确
             # 收集所有生成的音频文件，并按时间顺序排序
             audio_items = []
             for item in self.queue_tts:
@@ -1494,7 +1494,7 @@ class TransCreate(BaseTask):
                 config.logger.error("没有找到任何TTS生成的音频文件")
                 return False
             
-            # 🔧 关键修复：按开始时间排序，确保配音顺序正确
+            # [CONFIG] 关键修复：按开始时间排序，确保配音顺序正确
             audio_items.sort(key=lambda x: x['start_time'])
             
             config.logger.info(f"找到 {len(audio_items)} 个音频片段，按时间顺序排序")

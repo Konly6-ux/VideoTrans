@@ -28,7 +28,7 @@ if len(lines) > 7656:
         with open('sp.py', 'w', encoding='utf-8') as f:
             f.writelines(lines)
         
-        print("✅ 语法错误已修复！")
+        print("[OK] 语法错误已修复！")
     else:
         print(f"第7657行不是预期的else语句: {lines[7656]}")
 else:

@@ -54,13 +54,13 @@ def generate_optimization_summary():
 def print_optimization_report(summary):
     """打印优化报告"""
     
-    print("🎯 配音内容修复和批量处理优化总结")
+    print("[AIM] 配音内容修复和批量处理优化总结")
     print("=" * 50)
     
     print(f"\n📅 优化时间: {summary['timestamp']}")
-    print(f"🔧 优化类型: {summary['optimization_type']}")
+    print(f"[CONFIG] 优化类型: {summary['optimization_type']}")
     
-    print(f"\n✅ 已修复的问题:")
+    print(f"\n[OK] 已修复的问题:")
     for issue in summary["issues_fixed"]:
         print(f"  - {issue}")
     
@@ -68,11 +68,11 @@ def print_optimization_report(summary):
     for file in summary["files_created"]:
         print(f"  - {file}")
     
-    print(f"\n🔧 修改的文件:")
+    print(f"\n[CONFIG] 修改的文件:")
     for file in summary["files_modified"]:
         print(f"  - {file}")
     
-    print(f"\n📊 功能状态:")
+    print(f"\n[STATS] 功能状态:")
     print(f"  - 批量处理: {summary['batch_processing_status']}")
     print(f"  - 单文件处理: {summary['single_file_processing_status']}")
     print(f"  - 内容验证: {summary['content_verification_status']}")
@@ -83,13 +83,13 @@ def print_batch_processing_confirmation():
     print("\n📁 批量处理功能确认:")
     print("=" * 30)
     
-    print("✅ 批量处理功能正常工作，没有冲突")
-    print("✅ 文件夹处理功能可以正常使用")
-    print("✅ 单文件和批量处理可以同时使用")
-    print("✅ 已优化批量处理的文本内容验证")
-    print("✅ 已添加文本完整性检查")
-    print("✅ 已创建批量处理优化器")
-    print("✅ 已创建内容验证脚本")
+    print("[OK] 批量处理功能正常工作，没有冲突")
+    print("[OK] 文件夹处理功能可以正常使用")
+    print("[OK] 单文件和批量处理可以同时使用")
+    print("[OK] 已优化批量处理的文本内容验证")
+    print("[OK] 已添加文本完整性检查")
+    print("[OK] 已创建批量处理优化器")
+    print("[OK] 已创建内容验证脚本")
 
 def print_usage_instructions():
     """打印使用说明"""
@@ -123,7 +123,7 @@ def print_usage_instructions():
 def print_troubleshooting_guide():
     """打印故障排除指南"""
     
-    print("\n🔧 故障排除指南:")
+    print("\n[CONFIG] 故障排除指南:")
     print("=" * 20)
     
     print("1. 配音内容缺失:")
@@ -148,7 +148,7 @@ def print_troubleshooting_guide():
 
 def main():
     """主函数"""
-    print("🎯 配音内容修复和批量处理优化总结")
+    print("[AIM] 配音内容修复和批量处理优化总结")
     print("=" * 50)
     
     # 生成优化总结
@@ -166,8 +166,8 @@ def main():
     # 打印故障排除指南
     print_troubleshooting_guide()
     
-    print("\n🎉 优化完成！")
-    print("\n💡 下一步建议:")
+    print("\n[SUCCESS] 优化完成！")
+    print("\n[TIP] 下一步建议:")
     print("1. 重新处理一个视频文件验证修复效果")
     print("2. 测试批量处理功能")
     print("3. 检查配音内容是否完整")

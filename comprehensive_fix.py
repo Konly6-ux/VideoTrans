@@ -26,12 +26,12 @@ class ComprehensiveFixer:
         
     def create_mimi_custom_alias(self):
         """创建mimi_custom模块别名，重定向到videotrans"""
-        logger.info("🔧 创建mimi_custom模块别名...")
+        logger.info("[CONFIG] 创建mimi_custom模块别名...")
         
         # 创建mimi_custom目录（如果不存在）
         if not self.mimi_custom_dir.exists():
             self.mimi_custom_dir.mkdir(exist_ok=True)
-            logger.info("✅ 创建mimi_custom目录")
+            logger.info("[OK] 创建mimi_custom目录")
         
         # 创建__init__.py文件
         init_file = self.mimi_custom_dir / "__init__.py"
@@ -55,9 +55,9 @@ try:
     # 将videotrans的所有内容复制到mimi_custom命名空间
     globals().update(videotrans.__dict__)
 except ImportError as e:
-    print(f"⚠️ 无法导入videotrans模块: {e}")
+    print(f"[WARN] 无法导入videotrans模块: {e}")
 """, encoding='utf-8')
-            logger.info("✅ 创建mimi_custom/__init__.py")
+            logger.info("[OK] 创建mimi_custom/__init__.py")
         
         # 创建task目录和trans_create.py
         task_dir = self.mimi_custom_dir / "task"
@@ -76,7 +76,7 @@ from videotrans.task import *
 # mimi_custom.task.trans_create模块别名
 from videotrans.task.trans_create import *
 """, encoding='utf-8')
-            logger.info("✅ 创建mimi_custom/task/trans_create.py")
+            logger.info("[OK] 创建mimi_custom/task/trans_create.py")
         
         # 创建util目录和tools.py
         util_dir = self.mimi_custom_dir / "util"
@@ -95,7 +95,7 @@ from videotrans.util import *
 # mimi_custom.util.tools模块别名
 from videotrans.util.tools import *
 """, encoding='utf-8')
-            logger.info("✅ 创建mimi_custom/util/tools.py")
+            logger.info("[OK] 创建mimi_custom/util/tools.py")
         
         # 创建language目录和en.json
         language_dir = self.mimi_custom_dir / "language"
@@ -108,13 +108,13 @@ from videotrans.util.tools import *
                 target_file = language_dir / file_path.name
                 if not target_file.exists():
                     shutil.copy2(file_path, target_file)
-                    logger.info(f"✅ 复制语言文件: {file_path.name}")
+                    logger.info(f"[OK] 复制语言文件: {file_path.name}")
         
-        logger.info("✅ mimi_custom模块别名创建完成")
+        logger.info("[OK] mimi_custom模块别名创建完成")
     
     def fix_import_paths(self):
         """修复导入路径"""
-        logger.info("🔧 修复导入路径...")
+        logger.info("[CONFIG] 修复导入路径...")
         
         # 修复sp.py中的导入
         sp_file = self.project_root / "sp.py"
@@ -132,11 +132,11 @@ from videotrans.util.tools import *
                 content = content.replace(old, new)
             
             sp_file.write_text(content, encoding='utf-8')
-            logger.info("✅ 修复sp.py中的导入路径")
+            logger.info("[OK] 修复sp.py中的导入路径")
     
     def fix_config_files(self):
         """修复配置文件中的路径"""
-        logger.info("🔧 修复配置文件...")
+        logger.info("[CONFIG] 修复配置文件...")
         
         # 修复params.json.example
         params_file = self.project_root / "params.json.example"
@@ -144,7 +144,7 @@ from videotrans.util.tools import *
             content = params_file.read_text(encoding='utf-8')
             content = content.replace("mimi_custom", "videotrans")
             params_file.write_text(content, encoding='utf-8')
-            logger.info("✅ 修复params.json.example")
+            logger.info("[OK] 修复params.json.example")
         
         # 检查并修复videotrans目录中的配置文件
         config_files = [
@@ -159,11 +159,11 @@ from videotrans.util.tools import *
                 if "mimi_custom" in content:
                     content = content.replace("mimi_custom", "videotrans")
                     file_path.write_text(content, encoding='utf-8')
-                    logger.info(f"✅ 修复配置文件: {config_file}")
+                    logger.info(f"[OK] 修复配置文件: {config_file}")
     
     def check_and_fix_dependencies(self):
         """检查并修复依赖"""
-        logger.info("🔧 检查依赖...")
+        logger.info("[CONFIG] 检查依赖...")
         
         # 检查必要的目录和文件
         required_dirs = [
@@ -176,22 +176,22 @@ from videotrans.util.tools import *
         for dir_name in required_dirs:
             dir_path = self.project_root / dir_name
             if not dir_path.exists():
-                logger.warning(f"⚠️ 缺少目录: {dir_name}")
+                logger.warning(f"[WARN] 缺少目录: {dir_name}")
             else:
-                logger.info(f"✅ 目录存在: {dir_name}")
+                logger.info(f"[OK] 目录存在: {dir_name}")
         
         # 检查Python路径
         if str(self.project_root) not in sys.path:
             sys.path.insert(0, str(self.project_root))
-            logger.info("✅ 添加项目根目录到Python路径")
+            logger.info("[OK] 添加项目根目录到Python路径")
         
         if str(self.videotrans_dir) not in sys.path:
             sys.path.insert(0, str(self.videotrans_dir))
-            logger.info("✅ 添加videotrans目录到Python路径")
+            logger.info("[OK] 添加videotrans目录到Python路径")
     
     def fix_sp_py_imports(self):
         """修复sp.py中的导入问题"""
-        logger.info("🔧 修复sp.py导入问题...")
+        logger.info("[CONFIG] 修复sp.py导入问题...")
         
         sp_file = self.project_root / "sp.py"
         if sp_file.exists():
@@ -229,7 +229,7 @@ os.environ['PYTHONPATH'] = str(current_dir) + os.pathsep + str(current_dir / "vi
                 content = '\n'.join(lines)
                 
                 sp_file.write_text(content, encoding='utf-8')
-                logger.info("✅ 在sp.py中添加了路径设置")
+                logger.info("[OK] 在sp.py中添加了路径设置")
             
             # 修复其他导入问题
             replacements = [
@@ -242,11 +242,11 @@ os.environ['PYTHONPATH'] = str(current_dir) + os.pathsep + str(current_dir / "vi
                 content = content.replace(old, new)
             
             sp_file.write_text(content, encoding='utf-8')
-            logger.info("✅ 修复sp.py中的导入路径")
+            logger.info("[OK] 修复sp.py中的导入路径")
     
     def run_all_fixes(self):
         """运行所有修复"""
-        logger.info("🚀 开始综合修复...")
+        logger.info("[START] 开始综合修复...")
         
         try:
             self.create_mimi_custom_alias()
@@ -255,34 +255,34 @@ os.environ['PYTHONPATH'] = str(current_dir) + os.pathsep + str(current_dir / "vi
             self.check_and_fix_dependencies()
             self.fix_sp_py_imports()
             
-            logger.info("🎉 综合修复完成！")
-            logger.info("📝 修复内容:")
-            logger.info("   ✅ 创建mimi_custom模块别名")
-            logger.info("   ✅ 修复导入路径")
-            logger.info("   ✅ 修复配置文件")
-            logger.info("   ✅ 检查依赖")
-            logger.info("   ✅ 修复sp.py导入问题")
+            logger.info("[SUCCESS] 综合修复完成！")
+            logger.info("[NOTE] 修复内容:")
+            logger.info("   [OK] 创建mimi_custom模块别名")
+            logger.info("   [OK] 修复导入路径")
+            logger.info("   [OK] 修复配置文件")
+            logger.info("   [OK] 检查依赖")
+            logger.info("   [OK] 修复sp.py导入问题")
             
             return True
             
         except Exception as e:
-            logger.error(f"❌ 修复过程中出现错误: {e}")
+            logger.error(f"[ERROR] 修复过程中出现错误: {e}")
             return False
 
 def main():
     """主函数"""
-    print("🔧 Mimi定制版综合修复工具")
+    print("[CONFIG] Mimi定制版综合修复工具")
     print("=" * 50)
     
     fixer = ComprehensiveFixer()
     success = fixer.run_all_fixes()
     
     if success:
-        print("\n🎉 修复完成！现在可以尝试运行程序了")
-        print("💡 使用以下方式启动:")
+        print("\n[SUCCESS] 修复完成！现在可以尝试运行程序了")
+        print("[TIP] 使用以下方式启动:")
         print("   python sp.py")
     else:
-        print("\n❌ 修复失败，请检查错误信息")
+        print("\n[ERROR] 修复失败，请检查错误信息")
     
     input("\n按回车键退出...")
 

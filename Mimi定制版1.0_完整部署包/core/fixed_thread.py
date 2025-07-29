@@ -25,7 +25,7 @@ class MultiTaskProcessingThread(QThread):
         os.makedirs(output_dir, exist_ok=True)
         
         # 记录初始化信息
-        self.log(f"🔧 初始化多任务处理线程")
+        self.log(f"[CONFIG] 初始化多任务处理线程")
         self.log(f"📁 输出目录: {output_dir}")
         self.log(f"📋 任务数量: {len(tasks)}")
     
@@ -43,16 +43,16 @@ class MultiTaskProcessingThread(QThread):
     def run(self):
         """运行线程，处理所有任务"""
         try:
-            self.log(f"🚀 开始处理 {len(self.tasks)} 个任务")
+            self.log(f"[START] 开始处理 {len(self.tasks)} 个任务")
             
             # 导入必要的模块
             try:
                 from videotrans.task.trans_create import TransCreate
                 from videotrans.configure import config
                 from videotrans.util import tools
-                self.log("✅ 成功导入必要模块")
+                self.log("[OK] 成功导入必要模块")
             except ImportError as e:
-                self.log(f"❌ 导入模块失败: {e}")
+                self.log(f"[ERROR] 导入模块失败: {e}")
                 self.all_finished.emit(False, f"导入模块失败: {e}")
                 return
             
@@ -85,28 +85,28 @@ class MultiTaskProcessingThread(QThread):
             
             if "Google翻译" == translation_model:
                 config.params['translate_type'] = translator.GOOGLE_INDEX
-                self.log(f"🌐 设置翻译模型: Google翻译")
+                self.log(f"[WEB] 设置翻译模型: Google翻译")
             elif "微软翻译" == translation_model:
                 config.params['translate_type'] = translator.MICROSOFT_INDEX
-                self.log(f"🌐 设置翻译模型: 微软翻译")
+                self.log(f"[WEB] 设置翻译模型: 微软翻译")
             elif "MyMemory翻译" == translation_model:
                 config.params['translate_type'] = translator.MyMemoryAPI_INDEX
-                self.log(f"🌐 设置翻译模型: MyMemory翻译")
+                self.log(f"[WEB] 设置翻译模型: MyMemory翻译")
             elif "OpenAI-GPT" == translation_model:
                 config.params['translate_type'] = translator.OTT_INDEX
-                self.log(f"🌐 设置翻译模型: OpenAI-GPT")
+                self.log(f"[WEB] 设置翻译模型: OpenAI-GPT")
             elif "自由Google翻译" == translation_model:
                 config.params['translate_type'] = translator.FREEGOOGLE_INDEX
-                self.log(f"🌐 设置翻译模型: 自由Google翻译")
+                self.log(f"[WEB] 设置翻译模型: 自由Google翻译")
             elif "LibreTranslate" == translation_model:
                 config.params['translate_type'] = translator.LIBRE_INDEX
-                self.log(f"🌐 设置翻译模型: LibreTranslate")
+                self.log(f"[WEB] 设置翻译模型: LibreTranslate")
             elif "智谱GLM4-Flash" == translation_model:
                 config.params['translate_type'] = translator.GLM4FLASH_INDEX
-                self.log(f"🌐 设置翻译模型: 智谱GLM4-Flash")
+                self.log(f"[WEB] 设置翻译模型: 智谱GLM4-Flash")
             elif "通义千问" == translation_model:
                 config.params['translate_type'] = translator.QWEN257B_INDEX
-                self.log(f"🌐 设置翻译模型: 通义千问")
+                self.log(f"[WEB] 设置翻译模型: 通义千问")
             
             # 设置TTS模型
             tts_model = self.settings.get('tts_model', 'Edge-TTS')
@@ -115,11 +115,11 @@ class MultiTaskProcessingThread(QThread):
             if "Edge-TTS" in tts_model:
                 config.params['tts_type'] = tts.EDGE_TTS
                 config.params['voice_role'] = voice_role
-                self.log(f"🔊 设置TTS模型: Edge-TTS ({voice_role})")
+                self.log(f"[SOUND] 设置TTS模型: Edge-TTS ({voice_role})")
             elif "Google-TTS" in tts_model:
                 config.params['tts_type'] = tts.GOOGLE_TTS
                 config.params['voice_role'] = voice_role
-                self.log(f"🔊 设置TTS模型: Google-TTS ({voice_role})")
+                self.log(f"[SOUND] 设置TTS模型: Google-TTS ({voice_role})")
             
             # 设置其他参数
             config.params['only_video'] = self.settings.get('only_video', False)
@@ -143,10 +143,10 @@ class MultiTaskProcessingThread(QThread):
                 subtitle_path = task.get('subtitle_path', '')
                 
                 self.log(f"\n{'='*50}")
-                self.log(f"🎬 开始处理任务 {i+1}/{len(self.tasks)}: {task_name}")
+                self.log(f"[CINEMA] 开始处理任务 {i+1}/{len(self.tasks)}: {task_name}")
                 self.log(f"📺 视频文件: {video_path}")
                 if subtitle_path:
-                    self.log(f"📝 字幕文件: {subtitle_path}")
+                    self.log(f"[NOTE] 字幕文件: {subtitle_path}")
                 
                 try:
                     # 创建任务目录
@@ -154,7 +154,7 @@ class MultiTaskProcessingThread(QThread):
                     os.makedirs(task_output_dir, exist_ok=True)
                     
                     # 创建转换任务
-                    self.log(f"🔧 创建转换任务实例")
+                    self.log(f"[CONFIG] 创建转换任务实例")
                     trans = TransCreate()
                     
                     # 设置文件路径
@@ -166,30 +166,30 @@ class MultiTaskProcessingThread(QThread):
                     trans.output_dir = task_output_dir
                     
                     # 执行处理
-                    self.log(f"🚀 开始执行转换流程")
+                    self.log(f"[START] 开始执行转换流程")
                     result = trans.start()
                     
                     # 处理结果
                     if result:
-                        self.log(f"✅ 任务 {task_name} 处理成功")
+                        self.log(f"[OK] 任务 {task_name} 处理成功")
                         success_count += 1
                         self.task_finished.emit(task_name, True, "处理成功")
                     else:
-                        self.log(f"❌ 任务 {task_name} 处理失败")
+                        self.log(f"[ERROR] 任务 {task_name} 处理失败")
                         failed_count += 1
                         self.task_finished.emit(task_name, False, "处理失败")
                 
                 except Exception as e:
                     import traceback
                     error_detail = traceback.format_exc()
-                    self.log(f"❌ 任务 {task_name} 处理出错: {e}")
+                    self.log(f"[ERROR] 任务 {task_name} 处理出错: {e}")
                     self.log(f"📋 错误详情:\n{error_detail}")
                     failed_count += 1
                     self.task_finished.emit(task_name, False, f"处理出错: {e}")
             
             # 所有任务处理完成
             self.log(f"\n{'='*50}")
-            self.log(f"📊 处理完成: 成功 {success_count} 个, 失败 {failed_count} 个")
+            self.log(f"[STATS] 处理完成: 成功 {success_count} 个, 失败 {failed_count} 个")
             
             if success_count == len(self.tasks):
                 self.all_finished.emit(True, f"所有任务处理成功")
@@ -201,7 +201,7 @@ class MultiTaskProcessingThread(QThread):
         except Exception as e:
             import traceback
             error_detail = traceback.format_exc()
-            self.log(f"❌ 处理线程异常: {e}")
+            self.log(f"[ERROR] 处理线程异常: {e}")
             self.log(f"📋 错误详情:\n{error_detail}")
             self.all_finished.emit(False, f"处理线程异常: {e}")
     

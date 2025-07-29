@@ -7,7 +7,7 @@ from pathlib import Path
 
 def run_comprehensive_test():
     """运行综合测试"""
-    print("🚀 开始综合测试...")
+    print("[START] 开始综合测试...")
     
     tests = [
         ("系统兼容性", test_system_compatibility),
@@ -22,10 +22,10 @@ def run_comprehensive_test():
     for test_name, test_func in tests:
         try:
             test_func()
-            print(f"✅ {test_name} 通过")
+            print(f"[OK] {test_name} 通过")
             results.append((test_name, True))
         except Exception as e:
-            print(f"❌ {test_name} 失败: {e}")
+            print(f"[ERROR] {test_name} 失败: {e}")
             results.append((test_name, False))
     
     return results

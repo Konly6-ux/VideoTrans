@@ -1473,7 +1473,7 @@ def send_notification(title, message):
         )
     except Exception as e:
         # 如果plyer模块不存在或通知失败，静默处理
-        print(f"⚠️ 通知发送失败: {e}")
+        print(f"[WARN] 通知发送失败: {e}")
         pass
 
 

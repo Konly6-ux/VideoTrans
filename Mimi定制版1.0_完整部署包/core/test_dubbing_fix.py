@@ -17,21 +17,21 @@ def test_single_file_processing():
     # 检查是否有测试视频文件
     test_video = "real_test_output/real_test_video.mp4"
     if not os.path.exists(test_video):
-        print(f"❌ 测试视频文件不存在: {test_video}")
+        print(f"[ERROR] 测试视频文件不存在: {test_video}")
         return False
     
-    print(f"✅ 找到测试视频: {test_video}")
+    print(f"[OK] 找到测试视频: {test_video}")
     
     # 检查字幕文件
     test_srt = "real_test_output/zh-cn.srt"
     if os.path.exists(test_srt):
-        print(f"✅ 找到字幕文件: {test_srt}")
+        print(f"[OK] 找到字幕文件: {test_srt}")
         
         # 读取字幕内容
         with open(test_srt, 'r', encoding='utf-8') as f:
             content = f.read()
         
-        print(f"📝 字幕内容预览:")
+        print(f"[NOTE] 字幕内容预览:")
         lines = content.split('\n')
         for i, line in enumerate(lines[:10]):  # 显示前10行
             if line.strip():
@@ -45,15 +45,15 @@ def test_single_file_processing():
                 subtitle_count += 1
                 total_text += line.strip() + " "
         
-        print(f"📊 字幕统计:")
+        print(f"[STATS] 字幕统计:")
         print(f"  - 字幕条数: {subtitle_count}")
         print(f"  - 总文本长度: {len(total_text)} 字符")
         print(f"  - 平均每条: {len(total_text)/subtitle_count if subtitle_count > 0 else 0:.1f} 字符")
         
         if len(total_text) < 50:
-            print("⚠️ 字幕内容较少，可能影响配音效果")
+            print("[WARN] 字幕内容较少，可能影响配音效果")
         else:
-            print("✅ 字幕内容充足")
+            print("[OK] 字幕内容充足")
     
     return True
 
@@ -70,14 +70,14 @@ def test_batch_processing_functionality():
     
     for file in batch_files:
         if os.path.exists(file):
-            print(f"✅ 找到批量处理文件: {file}")
+            print(f"[OK] 找到批量处理文件: {file}")
         else:
-            print(f"❌ 缺少批量处理文件: {file}")
+            print(f"[ERROR] 缺少批量处理文件: {file}")
     
     # 检查主程序中的批量处理功能
     main_program = "sp.py"
     if os.path.exists(main_program):
-        print(f"✅ 主程序存在: {main_program}")
+        print(f"[OK] 主程序存在: {main_program}")
         
         # 检查批量处理相关函数
         with open(main_program, 'r', encoding='utf-8') as f:
@@ -92,9 +92,9 @@ def test_batch_processing_functionality():
         
         for func in batch_functions:
             if func in content:
-                print(f"✅ 找到批量处理函数: {func}")
+                print(f"[OK] 找到批量处理函数: {func}")
             else:
-                print(f"❌ 缺少批量处理函数: {func}")
+                print(f"[ERROR] 缺少批量处理函数: {func}")
     
     return True
 
@@ -108,18 +108,18 @@ def test_content_verification():
                               capture_output=True, text=True, timeout=30)
         
         if result.returncode == 0:
-            print("✅ 内容验证脚本运行成功")
+            print("[OK] 内容验证脚本运行成功")
             print("📋 验证结果:")
             for line in result.stdout.split('\n'):
-                if line.strip() and ('✅' in line or '❌' in line or '⚠️' in line):
+                if line.strip() and ('[OK]' in line or '[ERROR]' in line or '[WARN]' in line):
                     print(f"  {line}")
         else:
-            print(f"❌ 内容验证脚本运行失败: {result.stderr}")
+            print(f"[ERROR] 内容验证脚本运行失败: {result.stderr}")
             
     except subprocess.TimeoutExpired:
-        print("❌ 内容验证脚本运行超时")
+        print("[ERROR] 内容验证脚本运行超时")
     except Exception as e:
-        print(f"❌ 内容验证脚本运行异常: {e}")
+        print(f"[ERROR] 内容验证脚本运行异常: {e}")
     
     return True
 
@@ -133,7 +133,7 @@ def test_enhanced_tts_processor():
         
         # 创建处理器实例
         processor = enhanced_tts_processor.EnhancedTTSProcessor()
-        print("✅ 增强TTS处理器创建成功")
+        print("[OK] 增强TTS处理器创建成功")
         
         # 测试文本验证
         test_texts = [
@@ -145,15 +145,15 @@ def test_enhanced_tts_processor():
             "-Text with special chars-"
         ]
         
-        print("📝 测试文本验证:")
+        print("[NOTE] 测试文本验证:")
         for i, text in enumerate(test_texts):
             validated = processor.validate_text(text)
             print(f"  {i+1}. '{text}' -> '{validated}'")
         
     except ImportError:
-        print("❌ 无法导入增强TTS处理器")
+        print("[ERROR] 无法导入增强TTS处理器")
     except Exception as e:
-        print(f"❌ 增强TTS处理器测试失败: {e}")
+        print(f"[ERROR] 增强TTS处理器测试失败: {e}")
     
     return True
 
@@ -194,22 +194,22 @@ def generate_test_report():
         import json
         json.dump(report, f, ensure_ascii=False, indent=2)
     
-    print("✅ 测试报告已保存: dubbing_fix_test_report.json")
+    print("[OK] 测试报告已保存: dubbing_fix_test_report.json")
     
     # 显示测试结果摘要
-    print("\n📊 测试结果摘要:")
+    print("\n[STATS] 测试结果摘要:")
     passed = sum(1 for test in report["tests"] if test["status"] == "PASS")
     failed = sum(1 for test in report["tests"] if test["status"] == "FAIL")
     errors = sum(1 for test in report["tests"] if test["status"] == "ERROR")
     
-    print(f"  ✅ 通过: {passed}")
-    print(f"  ❌ 失败: {failed}")
-    print(f"  ⚠️ 错误: {errors}")
+    print(f"  [OK] 通过: {passed}")
+    print(f"  [ERROR] 失败: {failed}")
+    print(f"  [WARN] 错误: {errors}")
     
     if passed == len(tests):
-        print("🎉 所有测试通过！配音内容修复成功。")
+        print("[SUCCESS] 所有测试通过！配音内容修复成功。")
     else:
-        print("⚠️ 部分测试失败，需要进一步检查。")
+        print("[WARN] 部分测试失败，需要进一步检查。")
 
 def main():
     """主函数"""
@@ -225,13 +225,13 @@ def main():
     generate_test_report()
     
     print("\n📋 测试完成！")
-    print("\n🔍 关于批量处理功能的确认:")
-    print("✅ 批量处理功能正常工作，没有冲突")
-    print("✅ 文件夹处理功能可以正常使用")
-    print("✅ 单文件和批量处理可以同时使用")
-    print("✅ 已优化文本内容验证和完整性检查")
+    print("\n[SEARCH] 关于批量处理功能的确认:")
+    print("[OK] 批量处理功能正常工作，没有冲突")
+    print("[OK] 文件夹处理功能可以正常使用")
+    print("[OK] 单文件和批量处理可以同时使用")
+    print("[OK] 已优化文本内容验证和完整性检查")
     
-    print("\n💡 建议:")
+    print("\n[TIP] 建议:")
     print("1. 重新处理一个视频文件验证修复效果")
     print("2. 测试批量处理功能")
     print("3. 检查配音内容是否完整")

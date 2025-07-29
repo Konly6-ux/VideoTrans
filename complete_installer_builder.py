@@ -32,17 +32,17 @@ class CompleteInstallerBuilder:
         for dir_path in dirs_to_clean:
             if dir_path.exists():
                 shutil.rmtree(dir_path)
-                print(f"✅ 已删除目录: {dir_path}")
+                print(f"[OK] 已删除目录: {dir_path}")
         
         for file_name in files_to_clean:
             file_path = self.project_root / file_name
             if file_path.exists():
                 file_path.unlink()
-                print(f"✅ 已删除文件: {file_path}")
+                print(f"[OK] 已删除文件: {file_path}")
     
     def check_dependencies(self):
         """检查所有必要的依赖文件"""
-        print("🔍 检查项目依赖文件...")
+        print("[SEARCH] 检查项目依赖文件...")
         
         required_files = {
             "主程序": ["sp.py"],
@@ -59,13 +59,13 @@ class CompleteInstallerBuilder:
             for file_path in files:
                 full_path = self.project_root / file_path
                 if full_path.exists():
-                    print(f"  ✅ {file_path}")
+                    print(f"  [OK] {file_path}")
                 else:
-                    print(f"  ❌ {file_path} (缺失)")
+                    print(f"  [ERROR] {file_path} (缺失)")
                     missing_files.append(file_path)
         
         if missing_files:
-            print(f"\n⚠️ 发现 {len(missing_files)} 个缺失文件:")
+            print(f"\n[WARN] 发现 {len(missing_files)} 个缺失文件:")
             for file in missing_files:
                 print(f"   - {file}")
             
@@ -76,19 +76,19 @@ class CompleteInstallerBuilder:
     
     def auto_fix_missing_files(self, missing_files):
         """自动修复缺失的文件"""
-        print("\n🔧 尝试自动修复缺失文件...")
+        print("\n[CONFIG] 尝试自动修复缺失文件...")
         
         for file_path in missing_files:
             if file_path == "mimi_custom/cfg.json":
                 self.create_default_cfg_json()
             elif file_path == "ffmpeg/ffmpeg.exe":
-                print(f"⚠️ {file_path} 需要手动下载FFmpeg")
+                print(f"[WARN] {file_path} 需要手动下载FFmpeg")
             elif file_path == "ffmpeg/ffprobe.exe":
-                print(f"⚠️ {file_path} 需要手动下载FFmpeg")
+                print(f"[WARN] {file_path} 需要手动下载FFmpeg")
     
     def create_default_cfg_json(self):
         """创建默认的cfg.json配置文件"""
-        print("📝 创建默认cfg.json配置文件...")
+        print("[NOTE] 创建默认cfg.json配置文件...")
         
         cfg_path = self.project_root / "mimi_custom"
         cfg_path.mkdir(exist_ok=True)
@@ -115,11 +115,11 @@ class CompleteInstallerBuilder:
         with open(cfg_path / "cfg.json", 'w', encoding='utf-8') as f:
             json.dump(default_config, f, ensure_ascii=False, indent=2)
         
-        print("✅ 默认cfg.json已创建")
+        print("[OK] 默认cfg.json已创建")
     
     def create_complete_spec(self):
         """创建完整的PyInstaller配置文件"""
-        print("📝 创建完整版PyInstaller配置文件...")
+        print("[NOTE] 创建完整版PyInstaller配置文件...")
         
         spec_content = '''# -*- mode: python ; coding: utf-8 -*-
 """
@@ -316,18 +316,18 @@ coll = COLLECT(
         with open('VideoTrans_Complete.spec', 'w', encoding='utf-8') as f:
             f.write(spec_content)
         
-        print("✅ 完整版PyInstaller配置文件已创建")
+        print("[OK] 完整版PyInstaller配置文件已创建")
     
     def install_pyinstaller(self):
         """安装PyInstaller及相关依赖"""
-        print("🔍 检查PyInstaller...")
+        print("[SEARCH] 检查PyInstaller...")
         
         try:
             import PyInstaller
-            print("✅ PyInstaller已安装")
+            print("[OK] PyInstaller已安装")
             return True
         except ImportError:
-            print("⚠️ 正在安装PyInstaller和相关依赖...")
+            print("[WARN] 正在安装PyInstaller和相关依赖...")
             
             packages = [
                 "PyInstaller>=5.0",
@@ -339,17 +339,17 @@ coll = COLLECT(
             for package in packages:
                 try:
                     subprocess.run([sys.executable, "-m", "pip", "install", package], check=True)
-                    print(f"✅ 已安装: {package}")
+                    print(f"[OK] 已安装: {package}")
                 except subprocess.CalledProcessError as e:
-                    print(f"❌ 安装失败: {package} - {e}")
+                    print(f"[ERROR] 安装失败: {package} - {e}")
                     return False
             
             return True
     
     def build_executable(self):
         """构建可执行文件"""
-        print("🚀 开始构建完整版可执行文件...")
-        print("⏰ 这可能需要10-30分钟，请耐心等待...")
+        print("[START] 开始构建完整版可执行文件...")
+        print("[TIME] 这可能需要10-30分钟，请耐心等待...")
         
         cmd = [
             sys.executable, "-m", "PyInstaller",
@@ -386,31 +386,31 @@ coll = COLLECT(
             rc = process.poll()
             
             if rc == 0:
-                print("✅ 可执行文件构建成功")
+                print("[OK] 可执行文件构建成功")
                 
                 # 检查生成的文件
                 exe_path = self.dist_dir / "VideoTrans" / "VideoTrans.exe"
                 if exe_path.exists():
                     size_mb = exe_path.stat().st_size / (1024 * 1024)
-                    print(f"📦 可执行文件大小: {size_mb:.1f} MB")
+                    print(f"[PACKAGE] 可执行文件大小: {size_mb:.1f} MB")
                     print(f"📁 文件位置: {exe_path}")
                     return True
                 else:
-                    print("❌ 可执行文件未找到")
+                    print("[ERROR] 可执行文件未找到")
                     return False
             else:
-                print("❌ 构建失败:")
+                print("[ERROR] 构建失败:")
                 for line in output_lines[-20:]:  # 显示最后20行
                     print(f"  {line}")
                 return False
                 
         except Exception as e:
-            print(f"❌ 构建过程出错: {e}")
+            print(f"[ERROR] 构建过程出错: {e}")
             return False
     
     def create_nsis_installer(self):
         """创建NSIS安装程序脚本"""
-        print("📝 创建NSIS安装程序脚本...")
+        print("[NOTE] 创建NSIS安装程序脚本...")
         
         nsis_script = '''
 ; VideoTrans 完整版 NSIS 安装脚本
@@ -552,16 +552,16 @@ SectionEnd
         with open('installer.nsi', 'w', encoding='utf-8') as f:
             f.write(nsis_script)
         
-        print("✅ NSIS安装程序脚本已创建")
+        print("[OK] NSIS安装程序脚本已创建")
         
         # 检查NSIS是否已安装
         nsis_installed = self.check_nsis_installation()
         if not nsis_installed:
-            print("\n📥 请下载并安装NSIS:")
+            print("\n[DOWNLOAD] 请下载并安装NSIS:")
             print("   官方网站: https://nsis.sourceforge.io/Download")
             print("   安装完成后右键点击 installer.nsi 选择 'Compile NSIS Script'")
         else:
-            print("✅ NSIS已安装，可以编译安装程序")
+            print("[OK] NSIS已安装，可以编译安装程序")
             return True
         
         return nsis_installed
@@ -603,7 +603,7 @@ SectionEnd
                 break
         
         if not makensis_exe:
-            print("❌ 找不到NSIS编译器")
+            print("[ERROR] 找不到NSIS编译器")
             return False
         
         try:
@@ -611,25 +611,25 @@ SectionEnd
                                   capture_output=True, text=True)
             
             if result.returncode == 0:
-                print("✅ Windows安装程序编译成功")
+                print("[OK] Windows安装程序编译成功")
                 installer_path = Path("VideoTrans_Setup_v1.0.exe")
                 if installer_path.exists():
                     size_mb = installer_path.stat().st_size / (1024 * 1024)
-                    print(f"📦 安装程序大小: {size_mb:.1f} MB")
+                    print(f"[PACKAGE] 安装程序大小: {size_mb:.1f} MB")
                     print(f"📁 安装程序位置: {installer_path.absolute()}")
                 return True
             else:
-                print("❌ 编译失败:")
+                print("[ERROR] 编译失败:")
                 print(result.stderr)
                 return False
                 
         except Exception as e:
-            print(f"❌ 编译过程出错: {e}")
+            print(f"[ERROR] 编译过程出错: {e}")
             return False
     
     def run_complete_build(self):
         """执行完整的构建流程"""
-        print("🚀 VideoTrans 完整版 Windows 安装程序构建器")
+        print("[START] VideoTrans 完整版 Windows 安装程序构建器")
         print("=" * 60)
         
         # 步骤1: 清理旧文件
@@ -637,7 +637,7 @@ SectionEnd
         
         # 步骤2: 检查依赖
         if not self.check_dependencies():
-            print("❌ 依赖检查失败，请解决缺失文件问题")
+            print("[ERROR] 依赖检查失败，请解决缺失文件问题")
             return False
         
         # 步骤3: 创建配置文件
@@ -645,33 +645,33 @@ SectionEnd
         
         # 步骤4: 安装PyInstaller
         if not self.install_pyinstaller():
-            print("❌ PyInstaller安装失败")
+            print("[ERROR] PyInstaller安装失败")
             return False
         
         # 步骤5: 构建可执行文件
         if not self.build_executable():
-            print("❌ 可执行文件构建失败")
+            print("[ERROR] 可执行文件构建失败")
             return False
         
         # 步骤6: 创建安装程序
         if not self.create_nsis_installer():
-            print("❌ 安装程序脚本创建失败")
+            print("[ERROR] 安装程序脚本创建失败")
             return False
         
         # 步骤7: 编译安装程序（如果NSIS可用）
         if self.check_nsis_installation():
             self.compile_nsis_installer()
         
-        print("\n🎉 完整版构建流程完成！")
+        print("\n[SUCCESS] 完整版构建流程完成！")
         print("\n📋 生成的文件:")
-        print("1. ✅ 可执行文件目录: dist/VideoTrans/")
-        print("2. ✅ NSIS安装脚本: installer.nsi")
+        print("1. [OK] 可执行文件目录: dist/VideoTrans/")
+        print("2. [OK] NSIS安装脚本: installer.nsi")
         if Path("VideoTrans_Setup_v1.0.exe").exists():
-            print("3. ✅ Windows安装程序: VideoTrans_Setup_v1.0.exe")
+            print("3. [OK] Windows安装程序: VideoTrans_Setup_v1.0.exe")
         else:
             print("3. ⏳ Windows安装程序: 需要手动编译installer.nsi")
         
-        print("\n🎯 接下来可以:")
+        print("\n[AIM] 接下来可以:")
         print("- 测试运行 dist/VideoTrans/VideoTrans.exe")
         print("- 安装测试 VideoTrans_Setup_v1.0.exe")
         print("- 分发安装程序给用户")
@@ -683,9 +683,9 @@ def main():
     success = builder.run_complete_build()
     
     if success:
-        print("\n✅ 构建成功完成！")
+        print("\n[OK] 构建成功完成！")
     else:
-        print("\n❌ 构建过程中出现错误")
+        print("\n[ERROR] 构建过程中出现错误")
         sys.exit(1)
 
 if __name__ == "__main__":

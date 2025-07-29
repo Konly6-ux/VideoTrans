@@ -10,7 +10,7 @@ from pathlib import Path
 
 def test_check_model_name():
     """测试任务执行时使用的check_model_name函数"""
-    print("🔍 测试任务执行时的模型检查逻辑")
+    print("[SEARCH] 测试任务执行时的模型检查逻辑")
     print("="*50)
     
     # 模拟 videotrans.recognition.__init__.check_model_name
@@ -23,7 +23,7 @@ def test_check_model_name():
         
         def check_model_name_debug(recogn_type=FASTER_WHISPER, name='', source_language_isLast=False, source_language_currentText=''):
             """调试版本的check_model_name函数"""
-            print(f"🔍 检查模型: {name}, 类型: {recogn_type}")
+            print(f"[SEARCH] 检查模型: {name}, 类型: {recogn_type}")
             
             if recogn_type not in [OPENAI_WHISPER, FASTER_WHISPER]:
                 return True
@@ -36,10 +36,10 @@ def test_check_model_name():
                 print(f"   文件存在: {pt_file.exists()}")
                 
                 if pt_file.exists():
-                    print(f"✅ 找到OpenAI Whisper模型: {pt_file}")
+                    print(f"[OK] 找到OpenAI Whisper模型: {pt_file}")
                     return True
                 else:
-                    print(f"⚠️ OpenAI Whisper模型不存在: {pt_file}")
+                    print(f"[WARN] OpenAI Whisper模型不存在: {pt_file}")
                     return 'download'
                     
             # Faster-Whisper检查逻辑
@@ -65,7 +65,7 @@ def test_check_model_name():
                     snapshots_dir = Path(file_path) / "snapshots"
                     if snapshots_dir.exists() and list(snapshots_dir.iterdir()):
                         model_found = True
-                        print(f"✅ 找到Faster-Whisper模型: {file_path}")
+                        print(f"[OK] 找到Faster-Whisper模型: {file_path}")
                         break
                     else:
                         print(f"   路径存在但snapshots无效: {file_path}")
@@ -75,7 +75,7 @@ def test_check_model_name():
             if model_found:
                 return True
             else:
-                print(f"⚠️ 未找到Faster-Whisper模型: {name}")
+                print(f"[WARN] 未找到Faster-Whisper模型: {name}")
                 return 'download'
         
         # 测试模型
@@ -93,13 +93,13 @@ def test_check_model_name():
             print(f"   Faster-Whisper检查结果: {result_faster}")
             
     except Exception as e:
-        print(f"❌ 测试失败: {e}")
+        print(f"[ERROR] 测试失败: {e}")
         import traceback
         traceback.print_exc()
 
 def create_model_check_patch():
     """创建模型检查的修复补丁"""
-    print("\n🔧 创建模型检查修复补丁")
+    print("\n[CONFIG] 创建模型检查修复补丁")
     print("="*50)
     
     # 创建统一的模型检查函数
@@ -117,10 +117,10 @@ def unified_check_model_exists(model_name: str, recogn_type: int) -> bool:
         # 检查 .pt 文件
         pt_file = Path(config.ROOT_DIR) / "models" / f"{model_name}.pt"
         if pt_file.exists() and pt_file.stat().st_size > 1024:
-            print(f"✅ 找到OpenAI Whisper模型: {pt_file}")
+            print(f"[OK] 找到OpenAI Whisper模型: {pt_file}")
             return True
         else:
-            print(f"⚠️ OpenAI Whisper模型不存在: {pt_file}")
+            print(f"[WARN] OpenAI Whisper模型不存在: {pt_file}")
             return False
             
     elif recogn_type == FASTER_WHISPER:
@@ -145,10 +145,10 @@ def unified_check_model_exists(model_name: str, recogn_type: int) -> bool:
             if model_dir.exists():
                 snapshots_dir = model_dir / "snapshots"
                 if snapshots_dir.exists() and list(snapshots_dir.iterdir()):
-                    print(f"✅ 找到Faster-Whisper模型: {model_dir}")
+                    print(f"[OK] 找到Faster-Whisper模型: {model_dir}")
                     return True
                     
-        print(f"⚠️ 未找到Faster-Whisper模型: {model_name}")
+        print(f"[WARN] 未找到Faster-Whisper模型: {model_name}")
         return False
     
     return False
@@ -158,11 +158,11 @@ def unified_check_model_exists(model_name: str, recogn_type: int) -> bool:
     with open('model_check_patch.py', 'w', encoding='utf-8') as f:
         f.write(patch_content)
     
-    print("✅ 模型检查补丁已创建: model_check_patch.py")
+    print("[OK] 模型检查补丁已创建: model_check_patch.py")
 
 def apply_patch_to_sp():
     """将补丁应用到sp.py中的enhanced_local_model_check函数"""
-    print("\n🔧 应用补丁到sp.py")
+    print("\n[CONFIG] 应用补丁到sp.py")
     print("="*50)
     
     try:
@@ -190,10 +190,10 @@ def enhanced_local_model_check(model_name: str, models_dir: str = "models") -> d
         # 使用绝对路径，确保与任务执行时一致
         models_path = Path(config.ROOT_DIR) / "models"
         if not models_path.exists():
-            print(f"❌ 模型目录不存在: {models_path}")
+            print(f"[ERROR] 模型目录不存在: {models_path}")
             return result
             
-        print(f"🔍 检查本地模型: {model_name} (目录: {models_path})")
+        print(f"[SEARCH] 检查本地模型: {model_name} (目录: {models_path})")
         
         # 1. 检查 OpenAI Whisper .pt 文件
         pt_file = models_path / f"{model_name}.pt"
@@ -206,7 +206,7 @@ def enhanced_local_model_check(model_name: str, models_dir: str = "models") -> d
                 'size_mb': size_mb,
                 'local_files_only': True
             })
-            print(f"✅ 找到OpenAI Whisper模型: {pt_file} ({size_mb:.1f} MB)")
+            print(f"[OK] 找到OpenAI Whisper模型: {pt_file} ({size_mb:.1f} MB)")
             return result
         
         # 2. 检查 Faster-Whisper 模型目录 - 使用与任务执行时相同的模式
@@ -250,14 +250,14 @@ def enhanced_local_model_check(model_name: str, models_dir: str = "models") -> d
                                 'size_mb': size_mb,
                                 'local_files_only': True
                             })
-                            print(f"✅ 找到Faster-Whisper模型: {model_dir} ({size_mb:.1f} MB)")
+                            print(f"[OK] 找到Faster-Whisper模型: {model_dir} ({size_mb:.1f} MB)")
                             return result
         
-        print(f"⚠️ 未找到本地模型: {model_name}")
+        print(f"[WARN] 未找到本地模型: {model_name}")
         return result
         
     except Exception as e:
-        print(f"❌ 检查本地模型时出错: {e}")
+        print(f"[ERROR] 检查本地模型时出错: {e}")
         return result
 '''
         
@@ -265,14 +265,14 @@ def enhanced_local_model_check(model_name: str, models_dir: str = "models") -> d
         with open('sp.py.backup_model_fix', 'w', encoding='utf-8') as f:
             f.write(content)
         
-        print("✅ 已备份原文件为: sp.py.backup_model_fix")
-        print("🔧 补丁已准备就绪，建议手动应用以避免破坏现有代码")
+        print("[OK] 已备份原文件为: sp.py.backup_model_fix")
+        print("[CONFIG] 补丁已准备就绪，建议手动应用以避免破坏现有代码")
         
     except Exception as e:
-        print(f"❌ 应用补丁失败: {e}")
+        print(f"[ERROR] 应用补丁失败: {e}")
 
 if __name__ == "__main__":
-    print("🔧 Mimi定制版1.0 - 模型检查逻辑修复工具")
+    print("[CONFIG] Mimi定制版1.0 - 模型检查逻辑修复工具")
     print("="*60)
     
     # 1. 测试当前的检查逻辑

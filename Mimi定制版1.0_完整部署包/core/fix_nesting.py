@@ -6,7 +6,7 @@ with open('sp.py', 'r', encoding='utf-8') as f:
 
 # 查找有问题的嵌套方法
 bad_code = """        # 记录初始化信息
-        self.log(f"🔧 初始化多任务处理线程")
+        self.log(f"[CONFIG] 初始化多任务处理线程")
         self.log(f"📁 输出目录: {output_dir}")
         self.log(f"📋 任务数量: {len(tasks)}")
         
@@ -21,7 +21,7 @@ def log(self, message):"""
 
 # 修复嵌套问题
 fixed_code = """        # 记录初始化信息
-        self.log(f"🔧 初始化多任务处理线程")
+        self.log(f"[CONFIG] 初始化多任务处理线程")
         self.log(f"📁 输出目录: {output_dir}")
         self.log(f"📋 任务数量: {len(tasks)}")
     

@@ -21,7 +21,7 @@ class PerformanceMonitor:
         """开始监控"""
         self.monitoring = True
         self.start_time = time.time()
-        print("🔍 性能监控已启动")
+        print("[SEARCH] 性能监控已启动")
         
         # 启动监控线程
         monitor_thread = threading.Thread(target=self._monitor_loop, daemon=True)
@@ -48,19 +48,19 @@ class PerformanceMonitor:
                 # 磁盘IO
                 io_counters = self.process.io_counters()
                 
-                print(f"📊 性能指标 - CPU: {cpu_percent:.1f}%, 内存: {memory_mb:.1f}MB")
+                print(f"[STATS] 性能指标 - CPU: {cpu_percent:.1f}%, 内存: {memory_mb:.1f}MB")
                 
                 time.sleep(5)  # 每5秒输出一次
                 
             except Exception as e:
-                print(f"⚠️ 监控出错: {e}")
+                print(f"[WARN] 监控出错: {e}")
                 break
 
 def main():
     """主函数"""
     monitor = PerformanceMonitor()
     
-    print("🔍 Windows系统VideoTrans性能监控")
+    print("[SEARCH] Windows系统VideoTrans性能监控")
     print("=" * 50)
     
     # 开始监控

@@ -35,7 +35,7 @@ def find_video_file():
 
 def run_full_process_test(video_path: str):
     """运行全流程测试"""
-    print(f"🚀 开始全流程测试: {video_path}")
+    print(f"[START] 开始全流程测试: {video_path}")
     
     # 创建输出目录
     output_dir = Path("full_process_test_output")
@@ -76,7 +76,7 @@ def run_full_process_test(video_path: str):
         "--pitch", "0"
     ]
     
-    print(f"🔄 执行命令: {' '.join(cmd)}")
+    print(f"[REFRESH] 执行命令: {' '.join(cmd)}")
     
     try:
         # 执行处理
@@ -87,22 +87,22 @@ def run_full_process_test(video_path: str):
         print(f"⏱️ 处理耗时: {end_time - start_time:.2f}秒")
         
         if result.returncode == 0:
-            print("✅ 处理成功")
+            print("[OK] 处理成功")
             return analyze_output(output_dir)
         else:
-            print(f"❌ 处理失败: {result.stderr}")
+            print(f"[ERROR] 处理失败: {result.stderr}")
             return False
             
     except subprocess.TimeoutExpired:
-        print("❌ 处理超时")
+        print("[ERROR] 处理超时")
         return False
     except Exception as e:
-        print(f"❌ 处理异常: {e}")
+        print(f"[ERROR] 处理异常: {e}")
         return False
 
 def analyze_output(output_dir: Path):
     """分析输出结果"""
-    print(f"🔍 分析输出结果: {output_dir}")
+    print(f"[SEARCH] 分析输出结果: {output_dir}")
     
     # 查找输出文件
     output_files = list(output_dir.rglob("*"))
@@ -116,21 +116,21 @@ def analyze_output(output_dir: Path):
     # 查找字幕文件
     srt_files = list(output_dir.rglob("*.srt"))
     if srt_files:
-        print(f"📝 找到字幕文件: {len(srt_files)}个")
+        print(f"[NOTE] 找到字幕文件: {len(srt_files)}个")
         for srt_file in srt_files:
             analyze_subtitle_file(srt_file)
     
     # 查找音频文件
     audio_files = list(output_dir.rglob("*.m4a")) + list(output_dir.rglob("*.mp3"))
     if audio_files:
-        print(f"🎵 找到音频文件: {len(audio_files)}个")
+        print(f"[MELODY] 找到音频文件: {len(audio_files)}个")
         for audio_file in audio_files:
             analyze_audio_file(audio_file)
     
     # 查找视频文件
     video_files = list(output_dir.rglob("*.mp4")) + list(output_dir.rglob("*.mov"))
     if video_files:
-        print(f"🎬 找到视频文件: {len(video_files)}个")
+        print(f"[CINEMA] 找到视频文件: {len(video_files)}个")
         for video_file in video_files:
             analyze_video_file(video_file)
     
@@ -138,7 +138,7 @@ def analyze_output(output_dir: Path):
 
 def analyze_subtitle_file(srt_file: Path):
     """分析字幕文件"""
-    print(f"📝 分析字幕文件: {srt_file}")
+    print(f"[NOTE] 分析字幕文件: {srt_file}")
     
     try:
         with open(srt_file, 'r', encoding='utf-8') as f:
@@ -184,19 +184,19 @@ def analyze_subtitle_file(srt_file: Path):
             
             target_phrase = "我是一个播音员"
             if target_phrase in last_text:
-                print(f"   ✅ 找到目标短语: '{target_phrase}'")
+                print(f"   [OK] 找到目标短语: '{target_phrase}'")
                 return True
             else:
-                print(f"   ❌ 未找到目标短语: '{target_phrase}'")
+                print(f"   [ERROR] 未找到目标短语: '{target_phrase}'")
                 return False
         
     except Exception as e:
-        print(f"   ❌ 分析字幕文件失败: {e}")
+        print(f"   [ERROR] 分析字幕文件失败: {e}")
         return False
 
 def analyze_audio_file(audio_file: Path):
     """分析音频文件"""
-    print(f"🎵 分析音频文件: {audio_file}")
+    print(f"[MELODY] 分析音频文件: {audio_file}")
     
     try:
         # 使用ffprobe获取音频信息
@@ -218,22 +218,22 @@ def analyze_audio_file(audio_file: Path):
             
             # 检查是否有足够的音频内容
             if duration > 10:  # 至少10秒
-                print("   ✅ 音频时长充足")
+                print("   [OK] 音频时长充足")
                 return True
             else:
-                print("   ⚠️ 音频时长较短")
+                print("   [WARN] 音频时长较短")
                 return False
         else:
-            print(f"   ❌ 音频文件分析失败")
+            print(f"   [ERROR] 音频文件分析失败")
             return False
             
     except Exception as e:
-        print(f"   ❌ 分析音频文件失败: {e}")
+        print(f"   [ERROR] 分析音频文件失败: {e}")
         return False
 
 def analyze_video_file(video_file: Path):
     """分析视频文件"""
-    print(f"🎬 分析视频文件: {video_file}")
+    print(f"[CINEMA] 分析视频文件: {video_file}")
     
     try:
         # 使用ffprobe获取视频信息
@@ -258,41 +258,41 @@ def analyze_video_file(video_file: Path):
             audio_streams = [s for s in streams if s.get('codec_type') == 'audio']
             
             if audio_streams:
-                print(f"   ✅ 包含音频流: {len(audio_streams)}个")
+                print(f"   [OK] 包含音频流: {len(audio_streams)}个")
                 return True
             else:
-                print("   ❌ 不包含音频流")
+                print("   [ERROR] 不包含音频流")
                 return False
         else:
-            print(f"   ❌ 视频文件分析失败")
+            print(f"   [ERROR] 视频文件分析失败")
             return False
             
     except Exception as e:
-        print(f"   ❌ 分析视频文件失败: {e}")
+        print(f"   [ERROR] 分析视频文件失败: {e}")
         return False
 
 def main():
     """主函数"""
-    print("🎬 全流程测试脚本")
+    print("[CINEMA] 全流程测试脚本")
     print("目标: 验证'我是一个播音员'这句话的完整处理流程")
     
     # 1. 查找视频文件
     video_path = find_video_file()
     if not video_path:
-        print("❌ 未找到桌面上的'1'视频文件")
+        print("[ERROR] 未找到桌面上的'1'视频文件")
         print("请确保桌面上有名为'1'的视频文件（如1.mp4, 1.mov等）")
         return False
     
-    print(f"✅ 找到视频文件: {video_path}")
+    print(f"[OK] 找到视频文件: {video_path}")
     
     # 2. 运行全流程测试
     success = run_full_process_test(video_path)
     
     if success:
-        print("\n🎉 全流程测试完成")
+        print("\n[SUCCESS] 全流程测试完成")
         print("请检查输出目录中的文件，验证最后一句是否为'我是一个播音员'")
     else:
-        print("\n❌ 全流程测试失败")
+        print("\n[ERROR] 全流程测试失败")
     
     return success
 

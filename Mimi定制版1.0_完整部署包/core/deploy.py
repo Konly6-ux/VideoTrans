@@ -31,8 +31,8 @@ class DeploymentPackager:
 
     def log(self, message, level="INFO"):
         timestamp = time.strftime("%H:%M:%S")
-        icons = {"INFO": "ℹ️", "SUCCESS": "✅", "WARNING": "⚠️", "ERROR": "❌", "PROGRESS": "⏳"}
-        icon = icons.get(level, "📝")
+        icons = {"INFO": "[INFO]", "SUCCESS": "[OK]", "WARNING": "[WARN]", "ERROR": "[ERROR]", "PROGRESS": "⏳"}
+        icon = icons.get(level, "[NOTE]")
         print(f"[{timestamp}] {icon} {message}")
 
     def copy_core_files(self):
@@ -67,10 +67,10 @@ class DeploymentPackager:
             if src.exists():
                 dst = self.deploy_dir / file
                 shutil.copy2(src, dst)
-                self.log(f"✅ 复制文件: {file}", "SUCCESS")
+                self.log(f"[OK] 复制文件: {file}", "SUCCESS")
                 success_count += 1
             else:
-                self.log(f"⚠️ 文件不存在: {file}", "WARNING")
+                self.log(f"[WARN] 文件不存在: {file}", "WARNING")
         
         # 复制目录
         for dir_name in core_dirs:
@@ -78,14 +78,14 @@ class DeploymentPackager:
             if src_dir.exists():
                 dst_dir = self.deploy_dir / dir_name
                 shutil.copytree(src_dir, dst_dir, ignore=shutil.ignore_patterns('*.pyc', '__pycache__'))
-                self.log(f"✅ 复制目录: {dir_name}", "SUCCESS")
+                self.log(f"[OK] 复制目录: {dir_name}", "SUCCESS")
                 success_count += 1
             else:
                 # 创建空目录
                 (self.deploy_dir / dir_name).mkdir(exist_ok=True)
                 self.log(f"📁 创建目录: {dir_name}", "INFO")
         
-        self.log(f"📦 核心文件复制完成: {success_count} 项", "SUCCESS")
+        self.log(f"[PACKAGE] 核心文件复制完成: {success_count} 项", "SUCCESS")
 
     def create_requirements(self):
         """创建完整的requirements.txt"""
@@ -140,7 +140,7 @@ class DeploymentPackager:
         with open(requirements_file, 'w', encoding='utf-8') as f:
             f.write('\n'.join(requirements))
         
-        self.log("✅ 部署依赖列表创建完成", "SUCCESS")
+        self.log("[OK] 部署依赖列表创建完成", "SUCCESS")
 
     def create_installer_script(self):
         """创建一键安装脚本"""
@@ -156,30 +156,30 @@ echo    Mimi定制版1.0 一键安装程序
 echo ========================================
 echo.
 
-echo 🔍 检查Python环境...
+echo [SEARCH] 检查Python环境...
 python --version >nul 2>&1
 if errorlevel 1 (
-    echo ❌ Python未安装，请先安装Python 3.8+
-    echo 💡 下载地址: https://python.org/downloads/
+    echo [ERROR] Python未安装，请先安装Python 3.8+
+    echo [TIP] 下载地址: https://python.org/downloads/
     pause
     exit /b 1
 )
 
-echo ✅ Python环境检测通过
+echo [OK] Python环境检测通过
 echo.
 
-echo 📦 安装程序依赖...
+echo [PACKAGE] 安装程序依赖...
 python -m pip install --upgrade pip
 python -m pip install -r requirements_deployment.txt -i https://pypi.tuna.tsinghua.edu.cn/simple --trusted-host pypi.tuna.tsinghua.edu.cn
 
 echo.
-echo 🔧 运行系统检查和修复...
+echo [CONFIG] 运行系统检查和修复...
 python quick_fix.py --force
 
 echo.
-echo 🎉 安装完成！
+echo [SUCCESS] 安装完成！
 echo.
-echo 💡 使用方法:
+echo [TIP] 使用方法:
 echo    1. 双击 启动程序.bat 运行程序
 echo    2. 或者在命令行运行: python sp.py
 echo.
@@ -192,7 +192,7 @@ pause
             # 启动脚本
             startup_script = '''@echo off
 chcp 65001 >nul
-echo 🚀 启动 Mimi定制版1.0...
+echo [START] 启动 Mimi定制版1.0...
 python sp.py
 pause
 '''
@@ -207,27 +207,27 @@ echo "    Mimi定制版1.0 一键安装程序"
 echo "========================================"
 echo
 
-echo "🔍 检查Python环境..."
+echo "[SEARCH] 检查Python环境..."
 if ! command -v python3 &> /dev/null; then
-    echo "❌ Python3未安装，请先安装Python 3.8+"
+    echo "[ERROR] Python3未安装，请先安装Python 3.8+"
     exit 1
 fi
 
-echo "✅ Python环境检测通过"
+echo "[OK] Python环境检测通过"
 echo
 
-echo "📦 安装程序依赖..."
+echo "[PACKAGE] 安装程序依赖..."
 python3 -m pip install --upgrade pip
 python3 -m pip install -r requirements_deployment.txt -i https://pypi.tuna.tsinghua.edu.cn/simple --trusted-host pypi.tuna.tsinghua.edu.cn
 
 echo
-echo "🔧 运行系统检查和修复..."
+echo "[CONFIG] 运行系统检查和修复..."
 python3 quick_fix.py --force
 
 echo
-echo "🎉 安装完成！"
+echo "[SUCCESS] 安装完成！"
 echo
-echo "💡 使用方法:"
+echo "[TIP] 使用方法:"
 echo "   1. 运行: ./启动程序.sh"
 echo "   2. 或者: python3 sp.py"
 echo
@@ -240,7 +240,7 @@ echo
             
             # 启动脚本
             startup_script = '''#!/bin/bash
-echo "🚀 启动 Mimi定制版1.0..."
+echo "[START] 启动 Mimi定制版1.0..."
 python3 sp.py
 '''
             startup_file = self.deploy_dir / "启动程序.sh"
@@ -248,7 +248,7 @@ python3 sp.py
                 f.write(startup_script)
             startup_file.chmod(0o755)
         
-        self.log("✅ 一键安装脚本创建完成", "SUCCESS")
+        self.log("[OK] 一键安装脚本创建完成", "SUCCESS")
 
     def create_readme(self):
         """创建用户说明文档"""
@@ -256,16 +256,16 @@ python3 sp.py
         
         readme_content = """# Mimi定制版1.0 - 智能视频翻译配音工具
 
-## 🎯 功能特色
+## [AIM] 功能特色
 
-- 🎬 **视频处理功能**：抽帧、变速、锐化、重置参数、预览
-- 🎤 **配音参数控制**：语句间隔、速度选择、分段输出间隔控制
-- 🔊 **文本配音功能**：文本转音频、字幕转音频，支持多种格式
-- 🌐 **多语言支持**：中文、英语、日语、韩语等多种语言
+- [CINEMA] **视频处理功能**：抽帧、变速、锐化、重置参数、预览
+- [MICROPHONE] **配音参数控制**：语句间隔、速度选择、分段输出间隔控制
+- [SOUND] **文本配音功能**：文本转音频、字幕转音频，支持多种格式
+- [WEB] **多语言支持**：中文、英语、日语、韩语等多种语言
 - 🤖 **智能语音识别**：基于Whisper的高精度语音识别
-- 🎭 **丰富配音角色**：Edge-TTS、Azure等多种TTS引擎
+- [DRAMA] **丰富配音角色**：Edge-TTS、Azure等多种TTS引擎
 
-## 🚀 一键安装使用
+## [START] 一键安装使用
 
 ### Windows用户：
 1. 双击 `一键安装.bat` 进行自动安装
@@ -283,7 +283,7 @@ python3 sp.py
 - **存储空间**：至少2GB可用空间
 - **网络**：首次安装需要网络连接下载依赖
 
-## 🔧 手动安装（可选）
+## [CONFIG] 手动安装（可选）
 
 如果一键安装遇到问题，可以手动安装：
 
@@ -298,7 +298,7 @@ python quick_fix.py --force
 python sp.py
 ```
 
-## 💡 使用说明
+## [TIP] 使用说明
 
 1. **视频输入**：支持MP4、AVI、MOV等常见格式
 2. **语言选择**：选择源语言和目标语言
@@ -306,7 +306,7 @@ python sp.py
 4. **配音设置**：选择合适的配音角色和参数
 5. **开始处理**：点击开始按钮进行视频处理
 
-## 🛠️ 故障排除
+## [TOOLS] 故障排除
 
 ### 常见问题：
 
@@ -332,7 +332,7 @@ python sp.py
 - 查看日志文件：`logs/` 目录
 - 崩溃日志：`crash_log.txt`
 
-## 🔄 更新说明
+## [REFRESH] 更新说明
 
 - 版本：1.0
 - 更新时间：2024
@@ -345,7 +345,7 @@ python sp.py
         with open(self.deploy_dir / "使用说明.md", 'w', encoding='utf-8') as f:
             f.write(readme_content)
         
-        self.log("✅ 用户说明文档创建完成", "SUCCESS")
+        self.log("[OK] 用户说明文档创建完成", "SUCCESS")
 
     def create_deployment_info(self):
         """创建部署信息文件"""
@@ -388,13 +388,13 @@ python sp.py
         total_size = sum(f.stat().st_size for f in self.deploy_dir.rglob('*') if f.is_file())
         size_mb = total_size / (1024 * 1024)
         
-        self.log(f"🎉 部署包创建完成！", "SUCCESS")
+        self.log(f"[SUCCESS] 部署包创建完成！", "SUCCESS")
         self.log(f"📁 位置：{self.deploy_dir}", "INFO")
-        self.log(f"📊 大小：{size_mb:.1f} MB", "INFO")
+        self.log(f"[STATS] 大小：{size_mb:.1f} MB", "INFO")
         
         # 生成最终报告
         print("\n" + "=" * 60)
-        print("📦 部署包内容:")
+        print("[PACKAGE] 部署包内容:")
         print("=" * 60)
         
         for item in sorted(self.deploy_dir.rglob('*')):
@@ -407,7 +407,7 @@ python sp.py
                 print(f"  📁 {rel_path}/")
         
         print("\n" + "=" * 60)
-        print("🎯 用户使用步骤:")
+        print("[AIM] 用户使用步骤:")
         print("=" * 60)
         print("1. 将整个文件夹发送给用户")
         print("2. 用户双击 '一键安装' 脚本")

@@ -225,7 +225,7 @@ exe = EXE(
     with open('complete_build.spec', 'w', encoding='utf-8') as f:
         f.write(spec_content)
     
-    print("✅ 完整spec文件已创建")
+    print("[OK] 完整spec文件已创建")
 
 def ensure_config_files():
     """确保所有配置文件存在"""
@@ -361,25 +361,25 @@ def ensure_config_files():
         with open('mimi_custom/cfg.json', 'w', encoding='utf-8') as f:
             json.dump(default_config, f, ensure_ascii=False, indent=2)
         
-        print("✅ 默认配置文件已创建")
+        print("[OK] 默认配置文件已创建")
     
     # 确保其他必要目录存在
     for dir_name in ['logs', 'cache', 'output', 'models']:
         os.makedirs(dir_name, exist_ok=True)
     
-    print("✅ 所有必要目录已确保存在")
+    print("[OK] 所有必要目录已确保存在")
 
 def clean_build_dirs():
     """清理旧的构建目录"""
     for dir_name in ['dist', 'build']:
         if os.path.exists(dir_name):
             shutil.rmtree(dir_name)
-            print(f"✅ 已清理 {dir_name} 目录")
+            print(f"[OK] 已清理 {dir_name} 目录")
 
 def run_build():
     """执行打包"""
     try:
-        print("🚀 开始执行PyInstaller打包...")
+        print("[START] 开始执行PyInstaller打包...")
         
         # 使用spec文件打包
         result = subprocess.run([
@@ -390,7 +390,7 @@ def run_build():
         ], capture_output=True, text=True, encoding='utf-8')
         
         if result.returncode == 0:
-            print("✅ 打包成功完成！")
+            print("[OK] 打包成功完成！")
             print(f"📁 输出目录: {os.path.abspath('dist')}")
             
             # 检查生成的文件
@@ -398,18 +398,18 @@ def run_build():
             if dist_dir.exists():
                 exe_files = list(dist_dir.glob('*.exe'))
                 if exe_files:
-                    print(f"📦 生成的exe文件: {exe_files[0].name}")
+                    print(f"[PACKAGE] 生成的exe文件: {exe_files[0].name}")
                     print(f"📏 文件大小: {exe_files[0].stat().st_size / (1024*1024):.2f} MB")
                 else:
-                    print("⚠️ 未找到生成的exe文件")
+                    print("[WARN] 未找到生成的exe文件")
         else:
-            print("❌ 打包失败！")
+            print("[ERROR] 打包失败！")
             print("错误输出:")
             print(result.stderr)
             return False
             
     except Exception as e:
-        print(f"❌ 打包过程中出现异常: {e}")
+        print(f"[ERROR] 打包过程中出现异常: {e}")
         return False
     
     return True
@@ -430,11 +430,11 @@ if exist "Mimi定制版.exe" (
     with open('dist/启动Mimi定制版.bat', 'w', encoding='gbk') as f:
         f.write(run_script)
     
-    print("✅ 运行脚本已创建")
+    print("[OK] 运行脚本已创建")
 
 def main():
     """主函数"""
-    print("🔧 开始完整的打包流程...")
+    print("[CONFIG] 开始完整的打包流程...")
     
     # 1. 确保配置文件存在
     ensure_config_files()
@@ -450,13 +450,13 @@ def main():
         # 5. 创建运行脚本
         create_run_script()
         
-        print("\n🎉 打包流程完成！")
+        print("\n[SUCCESS] 打包流程完成！")
         print("📋 使用说明:")
         print("1. 将models文件夹复制到dist目录下")
         print("2. 双击'启动Mimi定制版.bat'或直接运行exe文件")
         print("3. 程序会自动创建必要的配置文件和目录")
     else:
-        print("\n❌ 打包失败，请检查错误信息")
+        print("\n[ERROR] 打包失败，请检查错误信息")
 
 if __name__ == "__main__":
     main() 

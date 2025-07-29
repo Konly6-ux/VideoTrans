@@ -10,14 +10,14 @@ from pathlib import Path
 
 def fix_triple_duplication():
     """修复三重代码重复问题"""
-    print("🔧 开始修复sp.py中的三重代码重复问题...")
+    print("[CONFIG] 开始修复sp.py中的三重代码重复问题...")
     
     # 读取原文件
     with open('sp.py', 'r', encoding='utf-8') as f:
         lines = f.readlines()
     
     total_lines = len(lines)
-    print(f"📊 原文件总行数: {total_lines}")
+    print(f"[STATS] 原文件总行数: {total_lines}")
     
     # 备份原文件
     backup_path = f'sp.py.backup_before_triple_fix'
@@ -42,7 +42,7 @@ def fix_triple_duplication():
     deleted_lines = 1846  # 删除了前1846行
     remaining_lines = len(kept_lines)
     
-    print(f"📊 处理结果:")
+    print(f"[STATS] 处理结果:")
     print(f"   删除行数: {deleted_lines}")
     print(f"   保留行数: {remaining_lines}")
     print(f"   压缩比例: {(deleted_lines / total_lines * 100):.1f}%")
@@ -51,46 +51,46 @@ def fix_triple_duplication():
     with open('sp.py', 'w', encoding='utf-8') as f:
         f.writelines(kept_lines)
     
-    print("✅ 三重代码重复修复完成！")
+    print("[OK] 三重代码重复修复完成！")
     
     # 验证修复结果
     verify_fix()
 
 def verify_fix():
     """验证修复结果"""
-    print("\n🔍 验证修复结果...")
+    print("\n[SEARCH] 验证修复结果...")
     
     with open('sp.py', 'r', encoding='utf-8') as f:
         lines = f.readlines()
     
     new_total = len(lines)
-    print(f"📊 修复后文件行数: {new_total}")
+    print(f"[STATS] 修复后文件行数: {new_total}")
     
     # 检查文件开头
     if len(lines) > 0:
         first_line = lines[0].strip()
-        print(f"📝 文件开头: {first_line}")
+        print(f"[NOTE] 文件开头: {first_line}")
     
     # 检查是否还有重复的导入
     import_lines = [i for i, line in enumerate(lines) if 'import json' in line]
-    print(f"🔍 'import json' 出现次数: {len(import_lines)}")
+    print(f"[SEARCH] 'import json' 出现次数: {len(import_lines)}")
     
     if len(import_lines) <= 1:
-        print("✅ 重复导入已清理")
+        print("[OK] 重复导入已清理")
     else:
-        print(f"⚠️ 仍有重复导入在行: {[i+1 for i in import_lines]}")
+        print(f"[WARN] 仍有重复导入在行: {[i+1 for i in import_lines]}")
     
     # 检查MainWindow类定义
     mainwindow_lines = [i for i, line in enumerate(lines) if 'class MainWindow' in line]
-    print(f"🔍 'class MainWindow' 出现次数: {len(mainwindow_lines)}")
+    print(f"[SEARCH] 'class MainWindow' 出现次数: {len(mainwindow_lines)}")
     
     if len(mainwindow_lines) <= 1:
-        print("✅ MainWindow类定义唯一")
+        print("[OK] MainWindow类定义唯一")
     else:
-        print(f"⚠️ 仍有重复MainWindow定义在行: {[i+1 for i in mainwindow_lines]}")
+        print(f"[WARN] 仍有重复MainWindow定义在行: {[i+1 for i in mainwindow_lines]}")
 
 if __name__ == "__main__":
-    print("🔧 Mimi定制版1.0 - 三重代码重复修复工具")
+    print("[CONFIG] Mimi定制版1.0 - 三重代码重复修复工具")
     print("="*60)
     
     # 确认操作
@@ -98,4 +98,4 @@ if __name__ == "__main__":
     if response.lower() in ['y', 'yes']:
         fix_triple_duplication()
     else:
-        print("❌ 操作已取消") 
+        print("[ERROR] 操作已取消") 

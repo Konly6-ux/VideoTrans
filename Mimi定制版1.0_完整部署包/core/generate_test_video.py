@@ -10,7 +10,7 @@ from pathlib import Path
 def generate_test_video_with_speech():
     """生成带语音的测试视频"""
     try:
-        print("🎬 开始生成带语音的测试视频...")
+        print("[CINEMA] 开始生成带语音的测试视频...")
         
         # 创建测试目录
         test_dir = Path("test_files")
@@ -28,11 +28,11 @@ def generate_test_video_with_speech():
             text
         ]
         
-        print(f"🔊 生成语音: {text}")
+        print(f"[SOUND] 生成语音: {text}")
         result = subprocess.run(cmd, capture_output=True, text=True)
         
         if result.returncode != 0:
-            print(f"❌ 语音生成失败: {result.stderr}")
+            print(f"[ERROR] 语音生成失败: {result.stderr}")
             return None
         
         # 转换为wav格式
@@ -44,11 +44,11 @@ def generate_test_video_with_speech():
             str(audio_file)
         ]
         
-        print("🔄 转换音频格式...")
+        print("[REFRESH] 转换音频格式...")
         result = subprocess.run(cmd, capture_output=True, text=True)
         
         if result.returncode != 0:
-            print(f"❌ 音频转换失败: {result.stderr}")
+            print(f"[ERROR] 音频转换失败: {result.stderr}")
             return None
         
         # 删除临时aiff文件
@@ -74,13 +74,13 @@ def generate_test_video_with_speech():
         result = subprocess.run(cmd, capture_output=True, text=True)
         
         if result.returncode != 0:
-            print(f"❌ 视频生成失败: {result.stderr}")
+            print(f"[ERROR] 视频生成失败: {result.stderr}")
             return None
         
         # 验证生成的文件
         if video_file.exists():
             size = video_file.stat().st_size
-            print(f"✅ 测试视频生成成功: {video_file} ({size} bytes)")
+            print(f"[OK] 测试视频生成成功: {video_file} ({size} bytes)")
             
             # 检查视频时长
             cmd = [
@@ -96,18 +96,18 @@ def generate_test_video_with_speech():
             
             return str(video_file)
         else:
-            print("❌ 视频文件未生成")
+            print("[ERROR] 视频文件未生成")
             return None
             
     except Exception as e:
-        print(f"❌ 生成测试视频失败: {e}")
+        print(f"[ERROR] 生成测试视频失败: {e}")
         return None
 
 if __name__ == "__main__":
     video_path = generate_test_video_with_speech()
     if video_path:
-        print(f"🎯 测试视频路径: {video_path}")
-        print("✅ 可以用于主流程测试")
+        print(f"[AIM] 测试视频路径: {video_path}")
+        print("[OK] 可以用于主流程测试")
     else:
-        print("❌ 测试视频生成失败")
+        print("[ERROR] 测试视频生成失败")
         sys.exit(1) 

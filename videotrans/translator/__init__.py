@@ -642,11 +642,11 @@ def get_audio_code(*, show_source=None):
             source_list = LANG_CODE[config.rev_langlist[show_source]]
         else:
             # 如果找不到对应的语言代码，返回默认值
-            print(f"⚠️ 未找到语言代码: {show_source}，使用默认值 zh")
+            print(f"[WARN] 未找到语言代码: {show_source}，使用默认值 zh")
             return 'zh'  # 默认中文而不是auto
         return source_list[1]  # 返回音频代码索引
     except (KeyError, IndexError, TypeError) as e:
-        print(f"❌ 获取音频代码时出错: {e}，show_source: {show_source}，使用默认值 zh")
+        print(f"[ERROR] 获取音频代码时出错: {e}，show_source: {show_source}，使用默认值 zh")
         return 'zh'  # 默认中文而不是auto
 
 

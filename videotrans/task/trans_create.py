@@ -162,30 +162,30 @@ class TransCreate(BaseTask):
             self._unlink_size0(self.cfg['instrument'])
             self._unlink_size0(self.cfg['vocal'])
 
-        # 🔥 严格检查：如果存在字幕文件，绝对不允许使用识别模型
+        # [HOT] 严格检查：如果存在字幕文件，绝对不允许使用识别模型
         has_subtitle_file = False
         
         # 检查方式1：subtitles字段
         if "subtitles" in self.cfg and self.cfg['subtitles'].strip():
             has_subtitle_file = True
-            config.logger.info(f"✅ 检测到subtitles字段，内容长度: {len(self.cfg['subtitles'])}")
+            config.logger.info(f"[OK] 检测到subtitles字段，内容长度: {len(self.cfg['subtitles'])}")
         
         # 检查方式2：subtitle_file字段
         if "subtitle_file" in self.cfg and self.cfg['subtitle_file'].strip():
             subtitle_path = Path(self.cfg['subtitle_file'])
             if subtitle_path.exists():
                 has_subtitle_file = True
-                config.logger.info(f"✅ 检测到字幕文件: {subtitle_path}")
+                config.logger.info(f"[OK] 检测到字幕文件: {subtitle_path}")
         
         # 检查方式3：use_external_srt标志
         if self.cfg.get('use_external_srt', False):
             has_subtitle_file = True
-            config.logger.info(f"✅ 检测到use_external_srt标志")
+            config.logger.info(f"[OK] 检测到use_external_srt标志")
         
         # 检查方式4：skip_recognition标志
         if self.cfg.get('skip_recognition', False):
             has_subtitle_file = True
-            config.logger.info(f"✅ 检测到skip_recognition标志")
+            config.logger.info(f"[OK] 检测到skip_recognition标志")
         
         if has_subtitle_file:
             config.logger.info("🚫 检测到字幕文件，严格禁止使用识别模型")
@@ -198,9 +198,9 @@ class TransCreate(BaseTask):
                     txt = re.sub(r':\d+\.\d+', lambda m: m.group().replace('.', ','),
                                  self.cfg['subtitles'].strip(), re.S | re.M)
                     f.write(txt)
-                config.logger.info(f"✅ 已写入源字幕文件: {sub_file}")
+                config.logger.info(f"[OK] 已写入源字幕文件: {sub_file}")
         else:
-            config.logger.info("✅ 未检测到字幕文件，允许使用识别模型")
+            config.logger.info("[OK] 未检测到字幕文件，允许使用识别模型")
             self.shoud_recogn = True
         config.logger.info(f"{self.cfg=}")
         # 获取set.ini配置
@@ -240,7 +240,7 @@ class TransCreate(BaseTask):
             elif detect_lang and len(detect_lang) > 2 and detect_lang.startswith('zh'):
                 detect_lang = 'zh'  # 所有zh开头的都改为zh
             self.cfg['detect_language'] = detect_lang
-            print(f"🌐 检测语言代码: {self.cfg['source_language_code']} -> {detect_lang}")
+            print(f"[WEB] 检测语言代码: {self.cfg['source_language_code']} -> {detect_lang}")
         else:
             self.cfg['detect_language'] = 'auto'
         # 原始语言一定存在
@@ -251,13 +251,13 @@ class TransCreate(BaseTask):
 
         if self.cfg['source_language_code'] != 'auto' and Path(f"{self.cfg['cache_folder']}/auto.m4a").exists():
             Path(f"{self.cfg['cache_folder']}/auto.m4a").rename(self.cfg['source_wav'])
-        # 🔥 严格检查：如果已经检测到字幕文件，绝对不允许覆盖识别设置
+        # [HOT] 严格检查：如果已经检测到字幕文件，绝对不允许覆盖识别设置
         if not hasattr(self, 'shoud_recogn') or self.shoud_recogn is None:
             # 只有在没有明确设置的情况下才默认需要识别
             self.shoud_recogn = True
-            config.logger.info("✅ 默认设置：需要语音识别")
+            config.logger.info("[OK] 默认设置：需要语音识别")
         else:
-            config.logger.info(f"✅ 保持现有识别设置: {self.shoud_recogn}")
+            config.logger.info(f"[OK] 保持现有识别设置: {self.shoud_recogn}")
         # 作为识别音频
         self.cfg['shibie_audio'] = f"{self.cfg['target_dir']}/shibie.wav"
 
@@ -322,9 +322,9 @@ class TransCreate(BaseTask):
         # 仅提取字幕
         self.precent += 5
         
-        # 🔥 【倒计时测试】- 后期要删除，做记号
-        print("🔥 【倒计时测试】识别完成！如果看到这个消息，说明识别在2分钟内正常完成")
-        self._signal(text="🔥 【倒计时测试】识别完成！如果看到这个消息，说明识别在2分钟内正常完成", type='info')
+        # [HOT] 【倒计时测试】- 后期要删除，做记号
+        print("[HOT] 【倒计时测试】识别完成！如果看到这个消息，说明识别在2分钟内正常完成")
+        self._signal(text="[HOT] 【倒计时测试】识别完成！如果看到这个消息，说明识别在2分钟内正常完成", type='info')
         
         if self.cfg['app_mode'] == 'tiqu':
             dest_name=f"{self.cfg['target_dir']}/{self.cfg['noextname']}"
@@ -345,7 +345,7 @@ class TransCreate(BaseTask):
         if self._exit():
             return
         
-        # 🔥 严格检查：如果检测到字幕文件，绝对不允许进行识别
+        # [HOT] 严格检查：如果检测到字幕文件，绝对不允许进行识别
         has_subtitle_file = False
         
         # 检查方式1：subtitles字段
@@ -372,15 +372,15 @@ class TransCreate(BaseTask):
             return
         
         if not self.shoud_recogn:
-            config.logger.info("✅ 识别已禁用，跳过识别阶段")
+            config.logger.info("[OK] 识别已禁用，跳过识别阶段")
             return
         self.status_text = '开始识别创建字幕' if config.defaulelang=='zh' else 'Start to create subtitles'
         self.precent += 3
         self._signal(text=config.transobj["kaishishibie"])
         
-        # 🔥 【倒计时测试】- 后期要删除，做记号
-        print("🔥 【倒计时测试】开始：2分钟倒计时启动")
-        self._signal(text="🔥 【倒计时测试】开始：2分钟倒计时启动", type='info')
+        # [HOT] 【倒计时测试】- 后期要删除，做记号
+        print("[HOT] 【倒计时测试】开始：2分钟倒计时启动")
+        self._signal(text="[HOT] 【倒计时测试】开始：2分钟倒计时启动", type='info')
         
         # 启动倒计时线程
         import threading
@@ -390,21 +390,21 @@ class TransCreate(BaseTask):
             remaining_time = 120  # 2分钟 = 120秒
             while remaining_time > 0:
                 if self._exit():
-                    print("🔥 【倒计时测试】被中断")
+                    print("[HOT] 【倒计时测试】被中断")
                     return
                 time.sleep(1)
                 remaining_time -= 1
                 if remaining_time % 30 == 0:  # 每30秒输出一次
-                    print(f"🔥 【倒计时测试】剩余时间: {remaining_time}秒")
-                    self._signal(text=f"🔥 【倒计时测试】剩余时间: {remaining_time}秒", type='info')
+                    print(f"[HOT] 【倒计时测试】剩余时间: {remaining_time}秒")
+                    self._signal(text=f"[HOT] 【倒计时测试】剩余时间: {remaining_time}秒", type='info')
             
-            print("🔥 【倒计时测试】时间到！如果看到这个消息，说明识别过程超过了2分钟")
-            self._signal(text="🔥 【倒计时测试】时间到！如果看到这个消息，说明识别过程超过了2分钟", type='error')
+            print("[HOT] 【倒计时测试】时间到！如果看到这个消息，说明识别过程超过了2分钟")
+            self._signal(text="[HOT] 【倒计时测试】时间到！如果看到这个消息，说明识别过程超过了2分钟", type='error')
         
         # 启动倒计时线程
         countdown_thread = threading.Thread(target=countdown_timer, daemon=True)
         countdown_thread.start()
-        print("🔥 【倒计时测试】线程已启动")
+        print("[HOT] 【倒计时测试】线程已启动")
         
         # 修复：强制重新进行语音识别，避免使用缓存的源字幕文件
         # 检查是否有明确要求使用现有源字幕的标志
@@ -562,19 +562,19 @@ class TransCreate(BaseTask):
                 str(self.cfg.get('voice_rate', '+0%')).replace('%', '').replace('+', '') != '0'
             )
             
-            print(f"🔍 调试字幕对齐条件:")
+            print(f"[SEARCH] 调试字幕对齐条件:")
             print(f"   📄 使用外部字幕: {use_external_srt}")
             print(f"   🏃 有调速设置: {has_speed_adjustment}")
-            print(f"   🎵 语音速度: {self.cfg.get('voice_rate', '+0%')}")
-            print(f"   🎬 音频调速: {self.cfg.get('voice_autorate', False)}")
+            print(f"   [MELODY] 语音速度: {self.cfg.get('voice_rate', '+0%')}")
+            print(f"   [CINEMA] 音频调速: {self.cfg.get('voice_autorate', False)}")
             print(f"   📺 视频调速: {self.cfg.get('video_autorate', False)}")
             
-            # 🔧 修复：直接使用翻译结果，避免语序问题
-            print("✅ 直接使用翻译结果，保持正确语序")
+            # [CONFIG] 修复：直接使用翻译结果，避免语序问题
+            print("[OK] 直接使用翻译结果，保持正确语序")
             
-            # 🔧 修复：添加None检查，防止程序被停止时的崩溃
+            # [CONFIG] 修复：添加None检查，防止程序被停止时的崩溃
             if target_srt is None:
-                self.status_text = "❌ 翻译过程被中断或失败"
+                self.status_text = "[ERROR] 翻译过程被中断或失败"
                 self.error = "翻译过程返回了空结果，可能是由于程序被停止或翻译失败"
                 config.logger.error(f"翻译返回None: 可能原因 - 程序被停止或翻译通道错误")
                 return
@@ -661,24 +661,24 @@ class TransCreate(BaseTask):
         if self.cfg['voice_autorate'] or self.cfg['video_autorate']:
             self.status_text = '精确音频调速对齐阶段' if config.defaulelang == 'zh' else 'Precise audio speed alignment stage'
         try:
-            # 🎯 精确调速：严格按照原始字幕时间轴进行配音
+            # [AIM] 精确调速：严格按照原始字幕时间轴进行配音
             # 从配置文件中读取调速设置
             voice_autorate = self.cfg.get('voice_autorate', config.settings.get('voice_autorate', True))
             video_autorate = self.cfg.get('video_autorate', config.settings.get('video_autorate', True))
             
-            config.logger.info(f"🎯 精确调速检查: voice_autorate={voice_autorate}, video_autorate={video_autorate}")
+            config.logger.info(f"[AIM] 精确调速检查: voice_autorate={voice_autorate}, video_autorate={video_autorate}")
             
             # 确保视频文件准备就绪
             if video_autorate or self.cfg['append_video']:
                 tools.is_novoice_mp4(self.cfg['novoice_mp4'], self.cfg['noextname'])
             
-            # 🔥 传递智能调速配置到全局配置
+            # [HOT] 传递智能调速配置到全局配置
             config.use_smart_speed_adjustment = self.cfg.get('use_smart_speed_adjustment', True)
             config.fill_empty_segments_with_background = self.cfg.get('fill_empty_segments_with_background', True)
             config.dynamic_video_segment_adjustment = self.cfg.get('dynamic_video_segment_adjustment', True)
             config.disable_voice_interval = self.cfg.get('disable_voice_interval', False)
             
-            config.logger.info(f"🔧 传递智能调速配置:")
+            config.logger.info(f"[CONFIG] 传递智能调速配置:")
             config.logger.info(f"   - 智能调速: {config.use_smart_speed_adjustment}")
             config.logger.info(f"   - 背景音频填充: {config.fill_empty_segments_with_background}")
             config.logger.info(f"   - 动态视频调整: {config.dynamic_video_segment_adjustment}")
@@ -694,14 +694,14 @@ class TransCreate(BaseTask):
                 cache_folder=self.cfg['cache_folder']
             )
             
-            # 🔥 设置原始视频路径
+            # [HOT] 设置原始视频路径
             rate_inst.set_original_video_path(self.cfg['name'])
-            config.logger.info(f"🎵 设置原始视频路径: {self.cfg['name']}")
+            config.logger.info(f"[MELODY] 设置原始视频路径: {self.cfg['name']}")
             
             success = rate_inst.run()
             output_files = {}  # 初始化输出文件字典
             if success:
-                config.logger.info("🎯 精确调速处理成功")
+                config.logger.info("[AIM] 精确调速处理成功")
                 # 获取输出文件路径
                 output_files = rate_inst.get_output_files()
                 
@@ -725,7 +725,7 @@ class TransCreate(BaseTask):
                 except Exception as e:
                     config.logger.warning(f"获取视频时长失败: {str(e)}")
             else:
-                config.logger.warning("🎯 精确调速处理失败：将使用原始音频和视频")
+                config.logger.warning("[AIM] 精确调速处理失败：将使用原始音频和视频")
                 # 如果精确调速失败，尝试合并TTS分段音频
                 if not tools.vail_file(self.cfg['target_wav']):
                     config.logger.info("尝试合并TTS分段音频...")
@@ -970,9 +970,9 @@ class TransCreate(BaseTask):
         if len(subs) < 1:
             raise Exception(f"字幕格式不正确，请打开查看:{self.cfg['target_sub']}")
         try:
-            # 🔥 修复：将默认配音速度改为1.0倍速
+            # [HOT] 修复：将默认配音速度改为1.0倍速
             # 检查是否启用了智能调速，如果启用则使用1.0倍速
-            config.logger.info(f"🎵 调试配音速度设置:")
+            config.logger.info(f"[MELODY] 调试配音速度设置:")
             config.logger.info(f"  - 原始voice_rate配置: {self.cfg.get('voice_rate', '未设置')}")
             config.logger.info(f"  - use_smart_speed_adjustment: {self.cfg.get('use_smart_speed_adjustment', True)}")
             config.logger.info(f"  - voice_autorate: {self.cfg.get('voice_autorate', False)}")
@@ -980,68 +980,68 @@ class TransCreate(BaseTask):
             if self.cfg.get('use_smart_speed_adjustment', True):
                 # 智能调速模式下，TTS生成时使用1.0倍速，后续在align阶段进行精确调整
                 rate = 0  # 1.0倍速 = 0%
-                config.logger.info(f"🎵 智能调速模式：TTS生成使用1.0倍速（rate=0）")
+                config.logger.info(f"[MELODY] 智能调速模式：TTS生成使用1.0倍速（rate=0）")
             else:
                 # 传统模式下，使用用户设置的配音速度
                 rate = int(str(self.cfg['voice_rate']).replace('%', ''))
-                config.logger.info(f"🎵 传统模式：使用用户设置配音速度 {self.cfg['voice_rate']}")
+                config.logger.info(f"[MELODY] 传统模式：使用用户设置配音速度 {self.cfg['voice_rate']}")
         except Exception as e:
             rate = 0  # 默认1.0倍速
-            config.logger.warning(f"🎵 配音速度解析失败: {str(e)}，使用默认1.0倍速")
+            config.logger.warning(f"[MELODY] 配音速度解析失败: {str(e)}，使用默认1.0倍速")
         
         if rate >= 0:
             rate = f"+{rate}%"
         else:
             rate = f"{rate}%"
         
-        config.logger.info(f"🎵 最终配音速度设置: {rate}")
-        config.logger.info(f"🎵 配音速度调试完成，将传递给TTS引擎")
+        config.logger.info(f"[MELODY] 最终配音速度设置: {rate}")
+        config.logger.info(f"[MELODY] 配音速度调试完成，将传递给TTS引擎")
         
         # 取出设置的每行角色
         line_roles = config.line_roles
-        # 🔧 修复：按时间顺序排序字幕，确保配音顺序正确
+        # [CONFIG] 修复：按时间顺序排序字幕，确保配音顺序正确
         # 按开始时间排序字幕
         sorted_subs = sorted(subs, key=lambda x: x.get('start_time', 0))
         sorted_source_subs = sorted(source_subs, key=lambda x: x.get('start_time', 0)) if source_subs else []
         
-        # 🔧 修复：确保用户选择的角色被正确使用
+        # [CONFIG] 修复：确保用户选择的角色被正确使用
         user_selected_role = self.cfg['voice_role']
-        config.logger.info(f"🔧 用户选择的配音角色: {user_selected_role}")
+        config.logger.info(f"[CONFIG] 用户选择的配音角色: {user_selected_role}")
         
-        # 🔧 修复：确保角色名称格式正确（使用原始API名称）
+        # [CONFIG] 修复：确保角色名称格式正确（使用原始API名称）
         if user_selected_role and user_selected_role not in ['No', 'default']:
             # 验证角色名称是否为有效的EdgeTTS格式
             if not user_selected_role.startswith(('zh-CN-', 'en-US-', 'ja-JP-', 'ko-KR-', 'fr-FR-', 'de-DE-', 'es-ES-', 'it-IT-', 'ru-RU-', 'pt-BR-', 'ar-SA-')):
-                config.logger.warning(f"🔧 角色名称格式可能不正确: {user_selected_role}")
+                config.logger.warning(f"[CONFIG] 角色名称格式可能不正确: {user_selected_role}")
         
         # 取出每一条字幕，行号\n开始时间 --> 结束时间\n内容
         for i, it in enumerate(sorted_subs):
             if it['end_time'] <= it['start_time']:
                 continue
                 
-            # 🔧 修复：优先使用用户选择的角色，只有在特定条件下才使用行角色
+            # [CONFIG] 修复：优先使用用户选择的角色，只有在特定条件下才使用行角色
             voice_role = user_selected_role
             
             # 只有在用户选择了默认角色且存在行角色设置时才使用行角色
             if (user_selected_role == 'No' or user_selected_role == 'default') and line_roles and f'{it["line"]}' in line_roles:
                 voice_role = line_roles[f'{it["line"]}']
-                config.logger.info(f"🔧 使用行角色设置: 第{it['line']}行使用角色 {voice_role}")
+                config.logger.info(f"[CONFIG] 使用行角色设置: 第{it['line']}行使用角色 {voice_role}")
             else:
-                config.logger.info(f"🔧 使用用户选择的角色: {voice_role}")
+                config.logger.info(f"[CONFIG] 使用用户选择的角色: {voice_role}")
             
-            # 🔧 修复：确保文本内容完整，不进行截取
+            # [CONFIG] 修复：确保文本内容完整，不进行截取
             original_text = it['text'].strip()
             if not original_text:
-                config.logger.warning(f"🔧 跳过空文本字幕: 第{it['line']}行")
+                config.logger.warning(f"[CONFIG] 跳过空文本字幕: 第{it['line']}行")
                 continue
                 
             # 记录原始文本长度，用于验证
             text_length = len(original_text)
-            config.logger.info(f"🔧 处理字幕 {i+1}: 长度={text_length}, 内容='{original_text[:50]}{'...' if text_length > 50 else ''}'")
+            config.logger.info(f"[CONFIG] 处理字幕 {i+1}: 长度={text_length}, 内容='{original_text[:50]}{'...' if text_length > 50 else ''}'")
             
             filename_md5=tools.get_md5(f"{self.cfg['tts_type']}-{it['start_time']}-{it['end_time']}-{voice_role}-{rate}-{self.cfg['volume']}-{self.cfg['pitch']}-{len(original_text)}-{i}")
             tmp_dict = {
-                "text": original_text,  # 🔧 使用完整文本，不截取
+                "text": original_text,  # [CONFIG] 使用完整文本，不截取
                 "ref_text": sorted_source_subs[i]['text'] if sorted_source_subs and i<len(sorted_source_subs) else '',
                 "role": voice_role,
                 "start_time_source": sorted_source_subs[i]['start_time'] if sorted_source_subs and i<len(sorted_source_subs) else it['start_time'],
@@ -1079,9 +1079,9 @@ class TransCreate(BaseTask):
         if not self.queue_tts or len(self.queue_tts) < 1:
             raise Exception(f'Queue tts length is 0')
             
-        config.logger.info(f"🔧 TTS队列准备完成，共 {len(self.queue_tts)} 个任务")
+        config.logger.info(f"[CONFIG] TTS队列准备完成，共 {len(self.queue_tts)} 个任务")
         for i, task in enumerate(self.queue_tts[:3]):  # 只显示前3个任务的信息
-            config.logger.info(f"🔧 任务 {i+1}: 角色={task['role']}, 文本长度={len(task['text'])}, 内容='{task['text'][:30]}{'...' if len(task['text']) > 30 else ''}'")
+            config.logger.info(f"[CONFIG] 任务 {i+1}: 角色={task['role']}, 文本长度={len(task['text'])}, 内容='{task['text'][:30]}{'...' if len(task['text']) > 30 else ''}'")
         
         # 具体配音操作
         run_tts(
@@ -1091,7 +1091,7 @@ class TransCreate(BaseTask):
             inst=self
         )
         
-        # 🔧 增强TTS音频文件检查
+        # [CONFIG] 增强TTS音频文件检查
         config.logger.info(f"TTS完成，检查目标音频文件: {self.cfg['target_wav']}")
         if not tools.vail_file(self.cfg['target_wav']):
             config.logger.error(f"TTS完成但目标音频文件不存在: {self.cfg['target_wav']}")
@@ -1108,7 +1108,7 @@ class TransCreate(BaseTask):
                     inst=self
                 )
         
-        # 🎯 智能调速处理已移至align()方法中统一处理，避免重复调用
+        # [AIM] 智能调速处理已移至align()方法中统一处理，避免重复调用
         # 这里不再重复调用SmartSpeedRate，由align()方法统一处理
         
         if config.settings.get('save_segment_audio',False):
@@ -1393,7 +1393,7 @@ class TransCreate(BaseTask):
                 config.logger.error(f"配音文件缺失且无法自动修复: {self.cfg['target_wav']}")
                 raise Exception(f"{config.transobj['Dubbing']}{config.transobj['anerror']}:{self.cfg['target_wav']}")
 
-        # 🔧 修复：默认不嵌入字幕，除非用户明确选择
+        # [CONFIG] 修复：默认不嵌入字幕，除非用户明确选择
         subtitles_file, subtitle_langcode = None, None
         if self.cfg['subtitle_type'] > 0:
             # 检查是否是批量处理或字幕文件处理模式
@@ -1403,7 +1403,7 @@ class TransCreate(BaseTask):
             
             # 如果是批量处理或字幕文件处理，默认不嵌入字幕
             if is_batch_processing or is_subtitle_based or use_external_srt:
-                config.logger.info("🔧 批量处理/字幕文件模式：默认不嵌入字幕到视频中")
+                config.logger.info("[CONFIG] 批量处理/字幕文件模式：默认不嵌入字幕到视频中")
                 self.cfg['subtitle_type'] = 0  # 强制设置为不嵌入字幕
             else:
                 subtitles_file, subtitle_langcode = self._process_subtitles()
@@ -1417,7 +1417,7 @@ class TransCreate(BaseTask):
         # 有配音 延长视频或音频对齐
         self._append_video()
         
-        # 🔥 新增：增强视频音频对齐校验
+        # [HOT] 新增：增强视频音频对齐校验
         if self.shoud_dubbing and tools.vail_file(self.cfg['target_wav']):
             self._enhanced_video_audio_validation()
         
@@ -1445,7 +1445,7 @@ class TransCreate(BaseTask):
             self.status_text = '视频+字幕+配音合并中' if config.defaulelang == 'zh' else 'Video + Subtitles + Dubbing in merge'
             config.logger.info(f"开始合成视频，输出路径: {self.cfg['targetdir_mp4']}")
             
-            # 🔧 修复：根据字幕类型决定是否嵌入字幕
+            # [CONFIG] 修复：根据字幕类型决定是否嵌入字幕
             if self.cfg['voice_role'] != 'No' and self.cfg['subtitle_type'] > 0:
                 if self.cfg['subtitle_type'] in [1, 3]:
                     self._signal(text=config.transobj['peiyin-yingzimu'])
@@ -1608,7 +1608,7 @@ class TransCreate(BaseTask):
                 config.logger.info(f"执行ffmpeg命令: {' '.join(cmd)}")
                 tools.runffmpeg(cmd)
             else:
-                # 🔧 修复：默认模式 - 仅视频，不嵌入字幕
+                # [CONFIG] 修复：默认模式 - 仅视频，不嵌入字幕
                 self._signal(text="仅处理视频，不嵌入字幕")
                 config.logger.info("使用默认模式：仅处理视频，不嵌入字幕")
                 cmd = [
@@ -1691,7 +1691,7 @@ class TransCreate(BaseTask):
         try:
             config.logger.info("尝试合并TTS分段音频...")
             
-            # 🔧 修复：按时间顺序排序音频文件，确保配音顺序正确
+            # [CONFIG] 修复：按时间顺序排序音频文件，确保配音顺序正确
             # 收集所有生成的音频文件，并按时间顺序排序
             audio_items = []
             for item in self.queue_tts:
@@ -1709,7 +1709,7 @@ class TransCreate(BaseTask):
                 config.logger.error("没有找到任何TTS生成的音频文件")
                 return False
             
-            # 🔧 关键修复：按开始时间排序，确保配音顺序正确
+            # [CONFIG] 关键修复：按开始时间排序，确保配音顺序正确
             audio_items.sort(key=lambda x: x['start_time'])
             
             config.logger.info(f"找到 {len(audio_items)} 个音频片段，按时间顺序排序")
@@ -1720,12 +1720,12 @@ class TransCreate(BaseTask):
             concat_txt = self.cfg['cache_folder'] + '/tts_concat.txt'
             with open(concat_txt, 'w', encoding='utf-8') as f:
                 for item in audio_items:
-                    # 🔧 修复：使用绝对路径，避免路径问题
+                    # [CONFIG] 修复：使用绝对路径，避免路径问题
                     abs_path = str(Path(item['filename']).resolve())
                     f.write(f"file '{abs_path}'\n")
                     config.logger.info(f"添加音频文件到合并列表: {abs_path}")
             
-            # 🔧 修复：确保输出目录存在
+            # [CONFIG] 修复：确保输出目录存在
             output_dir = Path(self.cfg['target_wav']).parent
             output_dir.mkdir(parents=True, exist_ok=True)
             

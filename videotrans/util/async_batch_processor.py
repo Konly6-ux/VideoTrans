@@ -61,7 +61,7 @@ class ProcessingTask:
 
 class AsyncBatchProcessor:
     """
-    🚀 异步批量处理器 - 流水线优化版
+    [START] 异步批量处理器 - 流水线优化版
     
     核心思想：
     1. 配音完成后立即开始下一个视频的配音
@@ -115,16 +115,16 @@ class AsyncBatchProcessor:
         """添加处理任务"""
         try:
             self.pending_tasks.put(task)
-            self.log(f"✅ 任务已添加到队列: {task.task_name}")
+            self.log(f"[OK] 任务已添加到队列: {task.task_name}")
             return True
         except Exception as e:
-            self.log(f"❌ 添加任务失败: {e}")
+            self.log(f"[ERROR] 添加任务失败: {e}")
             return False
     
     def start_processing(self) -> bool:
         """开始批量处理"""
         if self.is_running:
-            self.log("⚠️ 处理器已在运行中")
+            self.log("[WARN] 处理器已在运行中")
             return False
         
         self.is_running = True
@@ -158,7 +158,7 @@ class AsyncBatchProcessor:
         )
         self.coordinator_thread.start()
         
-        self.log(f"🚀 异步批量处理器已启动 (TTS: {self.max_concurrent_tts}, 后处理: {self.max_concurrent_processing})")
+        self.log(f"[START] 异步批量处理器已启动 (TTS: {self.max_concurrent_tts}, 后处理: {self.max_concurrent_processing})")
         return True
     
     def stop_processing(self):
@@ -175,7 +175,7 @@ class AsyncBatchProcessor:
         if self.coordinator_thread and self.coordinator_thread.is_alive():
             self.coordinator_thread.join(timeout=5)
         
-        self.log("✅ 异步批量处理器已停止")
+        self.log("[OK] 异步批量处理器已停止")
     
     def _task_coordinator(self):
         """任务协调器 - 管理任务在不同阶段间的流转"""
@@ -192,20 +192,20 @@ class AsyncBatchProcessor:
                 
                 # 检查是否所有任务都完成
                 if self._check_all_tasks_completed():
-                    self.log("🎉 所有任务已完成")
+                    self.log("[SUCCESS] 所有任务已完成")
                     if self.on_batch_complete:
                         self.on_batch_complete()
                     break
                 
             except Exception as e:
-                self.log(f"❌ 任务协调器异常: {e}")
+                self.log(f"[ERROR] 任务协调器异常: {e}")
                 
             time.sleep(0.5)
     
     def _tts_worker(self):
         """TTS工作线程 - 处理配音生成"""
         thread_name = threading.current_thread().name
-        self.log(f"🎤 {thread_name} 已启动")
+        self.log(f"[MICROPHONE] {thread_name} 已启动")
         
         while self.is_running and not self.stop_event.is_set():
             try:
@@ -215,7 +215,7 @@ class AsyncBatchProcessor:
                 except queue.Empty:
                     continue
                 
-                self.log(f"🎤 [{thread_name}] 开始处理TTS: {task.task_name}")
+                self.log(f"[MICROPHONE] [{thread_name}] 开始处理TTS: {task.task_name}")
                 
                 # 更新任务状态
                 with self.tasks_lock:
@@ -227,11 +227,11 @@ class AsyncBatchProcessor:
                 success = self._execute_tts_stage(task)
                 
                 if success:
-                    self.log(f"✅ [{thread_name}] TTS完成: {task.task_name}")
-                    # 🔥 关键：TTS完成后立即转入后处理队列
+                    self.log(f"[OK] [{thread_name}] TTS完成: {task.task_name}")
+                    # [HOT] 关键：TTS完成后立即转入后处理队列
                     self.post_processing_queue.put(task)
                 else:
-                    self.log(f"❌ [{thread_name}] TTS失败: {task.task_name}")
+                    self.log(f"[ERROR] [{thread_name}] TTS失败: {task.task_name}")
                     self._move_task_to_failed(task)
                 
                 # 从活跃任务中移除
@@ -240,12 +240,12 @@ class AsyncBatchProcessor:
                         del self.active_tts_tasks[task.task_id]
                 
             except Exception as e:
-                self.log(f"❌ {thread_name} 异常: {e}")
+                self.log(f"[ERROR] {thread_name} 异常: {e}")
     
     def _post_processing_worker(self):
         """后处理工作线程 - 处理调速和合成"""
         thread_name = threading.current_thread().name
-        self.log(f"🎬 {thread_name} 已启动")
+        self.log(f"[CINEMA] {thread_name} 已启动")
         
         while self.is_running and not self.stop_event.is_set():
             try:
@@ -255,7 +255,7 @@ class AsyncBatchProcessor:
                 except queue.Empty:
                     continue
                 
-                self.log(f"🎬 [{thread_name}] 开始后处理: {task.task_name}")
+                self.log(f"[CINEMA] [{thread_name}] 开始后处理: {task.task_name}")
                 
                 # 更新任务状态
                 with self.tasks_lock:
@@ -265,10 +265,10 @@ class AsyncBatchProcessor:
                 success = self._execute_post_processing_stage(task)
                 
                 if success:
-                    self.log(f"🎉 [{thread_name}] 任务完成: {task.task_name}")
+                    self.log(f"[SUCCESS] [{thread_name}] 任务完成: {task.task_name}")
                     self._move_task_to_completed(task)
                 else:
-                    self.log(f"❌ [{thread_name}] 后处理失败: {task.task_name}")
+                    self.log(f"[ERROR] [{thread_name}] 后处理失败: {task.task_name}")
                     self._move_task_to_failed(task)
                 
                 # 从活跃任务中移除
@@ -277,7 +277,7 @@ class AsyncBatchProcessor:
                         del self.active_processing_tasks[task.task_id]
                 
             except Exception as e:
-                self.log(f"❌ {thread_name} 异常: {e}")
+                self.log(f"[ERROR] {thread_name} 异常: {e}")
     
     def _prepare_task_for_tts(self, task: ProcessingTask):
         """准备任务进行TTS处理"""
@@ -311,7 +311,7 @@ class AsyncBatchProcessor:
                 
         except Exception as e:
             task.error_message = f"TTS阶段异常: {str(e)}"
-            self.log(f"❌ TTS阶段异常: {e}")
+            self.log(f"[ERROR] TTS阶段异常: {e}")
             return False
     
     def _execute_post_processing_stage(self, task: ProcessingTask) -> bool:
@@ -348,7 +348,7 @@ class AsyncBatchProcessor:
                 
         except Exception as e:
             task.error_message = f"后处理阶段异常: {str(e)}"
-            self.log(f"❌ 后处理阶段异常: {e}")
+            self.log(f"[ERROR] 后处理阶段异常: {e}")
             return False
     
     def _create_task_config(self, task: ProcessingTask) -> Dict[str, Any]:

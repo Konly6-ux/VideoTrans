@@ -12,7 +12,7 @@ from pathlib import Path
 def test_subtitle_order(srt_file):
     """测试字幕文件的语序"""
     if not os.path.exists(srt_file):
-        print(f"❌ 字幕文件不存在: {srt_file}")
+        print(f"[ERROR] 字幕文件不存在: {srt_file}")
         return False
     
     with open(srt_file, 'r', encoding='utf-8') as f:
@@ -23,11 +23,11 @@ def test_subtitle_order(srt_file):
     matches = re.findall(time_pattern, content)
     
     if not matches:
-        print("❌ 未找到时间戳")
+        print("[ERROR] 未找到时间戳")
         return False
     
-    print(f"📊 字幕文件: {srt_file}")
-    print(f"📝 总段落数: {len(matches)}")
+    print(f"[STATS] 字幕文件: {srt_file}")
+    print(f"[NOTE] 总段落数: {len(matches)}")
     
     # 检查时间顺序
     prev_end_time = 0
@@ -46,24 +46,24 @@ def test_subtitle_order(srt_file):
         prev_end_time = end_time
     
     if order_issues:
-        print("❌ 发现语序问题:")
+        print("[ERROR] 发现语序问题:")
         for issue in order_issues:
             print(f"   段落 {issue[0]}: 前一段结束时间 {issue[1]:.3f}s > 当前开始时间 {issue[2]:.3f}s")
         return False
     else:
-        print("✅ 字幕语序正确")
+        print("[OK] 字幕语序正确")
         return True
 
 def main():
     """主函数"""
-    print("🔍 字幕语序测试")
+    print("[SEARCH] 字幕语序测试")
     print("=" * 50)
     
     # 测试当前目录下的字幕文件
     srt_files = list(Path(".").glob("*.srt"))
     
     if not srt_files:
-        print("⚠️ 当前目录下没有找到.srt文件")
+        print("[WARN] 当前目录下没有找到.srt文件")
         return
     
     for srt_file in srt_files:

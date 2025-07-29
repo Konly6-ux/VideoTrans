@@ -67,11 +67,11 @@ class LicenseVerificationThread(QThread):
 class LicenseDialog(QDialog):
     """卡密验证对话框"""
     
-    def __init__(self, parent=None, software_name="VideoTrans", version="1.0"):
+    def __init__(self, parent=None, software_name="VideoTrans", version="1.0", license_manager=None):
         super().__init__(parent)
         self.software_name = software_name
         self.version = version
-        self.license_manager = LicenseManager()
+        self.license_manager = license_manager if license_manager else LicenseManager()
         self.verification_thread = None
         
         self.init_ui()
@@ -244,7 +244,7 @@ class LicenseDialog(QDialog):
         input_layout.addWidget(self.license_input)
         
         # 输入提示
-        tip_label = QLabel("💡 提示：首次使用需要输入卡密激活，激活后可离线验证")
+        tip_label = QLabel("[TIP] 提示：首次使用需要输入卡密激活，激活后可离线验证")
         tip_label.setObjectName("subtitle")
         tip_label.setWordWrap(True)
         input_layout.addWidget(tip_label)
@@ -254,7 +254,7 @@ class LicenseDialog(QDialog):
     
     def create_status_area(self, layout):
         """创建状态显示区域"""
-        status_group = QGroupBox("📊 验证状态")
+        status_group = QGroupBox("[STATS] 验证状态")
         status_layout = QVBoxLayout()
         
         # 状态标签
@@ -281,14 +281,14 @@ class LicenseDialog(QDialog):
         button_layout = QHBoxLayout()
         
         # 验证按钮
-        self.verify_button = QPushButton("🔍 验证卡密")
+        self.verify_button = QPushButton("[SEARCH] 验证卡密")
         self.verify_button.setObjectName("primary")
         self.verify_button.clicked.connect(self.verify_license)
         self.verify_button.setEnabled(False)
         button_layout.addWidget(self.verify_button)
         
         # 离线验证按钮
-        self.offline_button = QPushButton("📱 离线验证")
+        self.offline_button = QPushButton("[MOBILE] 离线验证")
         self.offline_button.setObjectName("secondary")
         self.offline_button.clicked.connect(self.verify_offline)
         button_layout.addWidget(self.offline_button)
@@ -304,13 +304,13 @@ class LicenseDialog(QDialog):
         # 确认/取消按钮
         confirm_layout = QHBoxLayout()
         
-        self.ok_button = QPushButton("✅ 确认使用")
+        self.ok_button = QPushButton("[OK] 确认使用")
         self.ok_button.setObjectName("success")
         self.ok_button.clicked.connect(self.accept)
         self.ok_button.setEnabled(False)
         confirm_layout.addWidget(self.ok_button)
         
-        self.cancel_button = QPushButton("❌ 退出程序")
+        self.cancel_button = QPushButton("[ERROR] 退出程序")
         self.cancel_button.setObjectName("secondary")
         self.cancel_button.clicked.connect(self.reject)
         confirm_layout.addWidget(self.cancel_button)
@@ -400,7 +400,7 @@ class LicenseDialog(QDialog):
         
         if verifying:
             self.progress_bar.setRange(0, 0)  # 无限进度条
-            self.status_label.setText("🔄 验证中，请稍候...")
+            self.status_label.setText("[REFRESH] 验证中，请稍候...")
             self.info_text.append(f"[{datetime.now().strftime('%H:%M:%S')}] 开始验证卡密...")
         else:
             self.progress_bar.setVisible(False)
@@ -410,22 +410,22 @@ class LicenseDialog(QDialog):
         timestamp = datetime.now().strftime('%H:%M:%S')
         
         if success:
-            self.status_label.setText(f"✅ 验证成功！剩余 {days_remaining} 天")
+            self.status_label.setText(f"[OK] 验证成功！剩余 {days_remaining} 天")
             self.status_label.setObjectName("status_success")
             self.ok_button.setEnabled(True)
-            self.info_text.append(f"[{timestamp}] ✅ {message}")
+            self.info_text.append(f"[{timestamp}] [OK] {message}")
             if days_remaining <= 7:
-                self.info_text.append(f"[{timestamp}] ⚠️ 卡密即将到期，请及时续费")
+                self.info_text.append(f"[{timestamp}] [WARN] 卡密即将到期，请及时续费")
         elif success is False:
-            self.status_label.setText(f"❌ 验证失败")
+            self.status_label.setText(f"[ERROR] 验证失败")
             self.status_label.setObjectName("status_error")
             self.ok_button.setEnabled(False)
-            self.info_text.append(f"[{timestamp}] ❌ {message}")
+            self.info_text.append(f"[{timestamp}] [ERROR] {message}")
         else:  # None表示网络错误等
-            self.status_label.setText(f"⚠️ 网络错误")
+            self.status_label.setText(f"[WARN] 网络错误")
             self.status_label.setObjectName("status_warning")
             self.ok_button.setEnabled(False)
-            self.info_text.append(f"[{timestamp}] ⚠️ {message}")
+            self.info_text.append(f"[{timestamp}] [WARN] {message}")
         
         # 刷新样式
         self.status_label.style().polish(self.status_label)
@@ -487,7 +487,7 @@ class LicenseDialog(QDialog):
         msg_box.addButton("知道了", QMessageBox.AcceptRole)
         msg_box.exec_()
 
-def show_license_dialog(parent=None, software_name="VideoTrans", version="1.0"):
+def show_license_dialog(parent=None, software_name="VideoTrans", version="1.0", license_manager=None):
     """显示卡密验证对话框"""
     if not PYQT_AVAILABLE:
         print("PyQt5/PySide6 not available, skipping license verification")
@@ -500,12 +500,12 @@ def show_license_dialog(parent=None, software_name="VideoTrans", version="1.0"):
     if not app:
         app = QApplication(sys.argv)
         app_created_here = True
-        print("✅ 创建了新的QApplication实例用于授权验证")
+        print("[OK] 创建了新的QApplication实例用于授权验证")
     else:
-        print("✅ 使用现有的QApplication实例")
+        print("[OK] 使用现有的QApplication实例")
     
     try:
-        dialog = LicenseDialog(parent, software_name, version)
+        dialog = LicenseDialog(parent, software_name, version, license_manager)
         
         # 如果对话框被拒绝（用户点击取消或关闭），退出程序
         result = dialog.exec_()
@@ -519,5 +519,5 @@ def show_license_dialog(parent=None, software_name="VideoTrans", version="1.0"):
         # 如果是在这里创建的QApplication，不要退出它，让主程序继续使用
         # 但是要标记为已创建，避免主程序重复创建
         if app_created_here:
-            print("✅ 授权验证完成，QApplication实例将被主程序继续使用")
-        pass 
+            print("[OK] 授权验证完成，QApplication实例将被主程序继续使用")
+        pass

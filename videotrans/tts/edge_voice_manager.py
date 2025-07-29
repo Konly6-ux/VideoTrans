@@ -43,9 +43,9 @@ class EdgeVoiceManager:
                 if last_update_str:
                     self._last_update = datetime.fromisoformat(last_update_str)
                     
-                config.logger.info(f"✅ 已加载Edge TTS角色缓存，共 {sum(len(v) for v in self._voices_cache.values())} 个角色")
+                config.logger.info(f"[OK] 已加载Edge TTS角色缓存，共 {sum(len(v) for v in self._voices_cache.values())} 个角色")
         except Exception as e:
-            config.logger.warning(f"⚠️ 加载角色缓存失败: {e}")
+            config.logger.warning(f"[WARN] 加载角色缓存失败: {e}")
             self._voices_cache = {}
             self._last_update = None
     
@@ -62,7 +62,7 @@ class EdgeVoiceManager:
                 
             config.logger.info(f"💾 已保存Edge TTS角色缓存")
         except Exception as e:
-            config.logger.error(f"❌ 保存角色缓存失败: {e}")
+            config.logger.error(f"[ERROR] 保存角色缓存失败: {e}")
     
     def is_cache_valid(self) -> bool:
         """检查缓存是否有效"""
@@ -74,7 +74,7 @@ class EdgeVoiceManager:
     async def fetch_voices_from_edge(self) -> Dict[str, List[Dict]]:
         """从Edge TTS获取最新角色列表"""
         if not edge_tts:
-            config.logger.error("❌ Edge TTS未安装")
+            config.logger.error("[ERROR] Edge TTS未安装")
             return {}
         
         try:
@@ -82,7 +82,7 @@ class EdgeVoiceManager:
             if sys.platform == 'win32':
                 asyncio.set_event_loop_policy(asyncio.WindowsProactorEventLoopPolicy())
             
-            config.logger.info("🔍 正在从Edge TTS获取最新角色列表...")
+            config.logger.info("[SEARCH] 正在从Edge TTS获取最新角色列表...")
             voices = await edge_tts.list_voices()
             
             # 按语言分组
@@ -102,11 +102,11 @@ class EdgeVoiceManager:
                     'locale': voice.get('Locale', lang_code)
                 })
             
-            config.logger.info(f"✅ 成功获取 {sum(len(v) for v in voices_by_lang.values())} 个Edge TTS角色")
+            config.logger.info(f"[OK] 成功获取 {sum(len(v) for v in voices_by_lang.values())} 个Edge TTS角色")
             return voices_by_lang
             
         except Exception as e:
-            config.logger.error(f"❌ 获取Edge TTS角色列表失败: {e}")
+            config.logger.error(f"[ERROR] 获取Edge TTS角色列表失败: {e}")
             return {}
     
     async def update_voices_cache(self) -> bool:
@@ -123,7 +123,7 @@ class EdgeVoiceManager:
             return False
             
         except Exception as e:
-            config.logger.error(f"❌ 更新角色缓存失败: {e}")
+            config.logger.error(f"[ERROR] 更新角色缓存失败: {e}")
             return False
     
     def get_voices_by_language(self, lang_code: str) -> List[str]:
@@ -159,17 +159,17 @@ class EdgeVoiceManager:
         try:
             # 检查缓存是否有效，无效则异步更新
             if not self.is_cache_valid():
-                config.logger.info("🔄 角色缓存已过期，正在更新...")
+                config.logger.info("[REFRESH] 角色缓存已过期，正在更新...")
                 # 这里我们不能使用 await，所以先使用现有缓存，后台更新
                 asyncio.create_task(self.update_voices_cache())
             
             # 检查角色是否可用
             if self.is_voice_available(voice_name):
-                config.logger.info(f"✅ 角色 {voice_name} 可用")
+                config.logger.info(f"[OK] 角色 {voice_name} 可用")
                 return voice_name, False
             
             # 角色不可用，查找替代角色
-            config.logger.warning(f"⚠️ 角色 {voice_name} 不可用，正在查找替代角色...")
+            config.logger.warning(f"[WARN] 角色 {voice_name} 不可用，正在查找替代角色...")
             
             # 提取性别信息（从角色名推测）
             gender_hint = 'Male' if any(keyword in voice_name.lower() for keyword in ['male', 'man', 'guy', 'daichi', 'keita', 'naoki']) else 'Female'
@@ -177,7 +177,7 @@ class EdgeVoiceManager:
             similar_voice = self.find_similar_voice(voice_name, gender_hint)
             
             if similar_voice:
-                config.logger.info(f"🔄 已自动替换角色: {voice_name} -> {similar_voice}")
+                config.logger.info(f"[REFRESH] 已自动替换角色: {voice_name} -> {similar_voice}")
                 return similar_voice, True
             else:
                 # 使用默认角色
@@ -196,11 +196,11 @@ class EdgeVoiceManager:
                 }
                 
                 default_voice = default_voices.get(lang_code, 'en-US-AriaNeural')
-                config.logger.warning(f"⚠️ 使用默认角色: {voice_name} -> {default_voice}")
+                config.logger.warning(f"[WARN] 使用默认角色: {voice_name} -> {default_voice}")
                 return default_voice, True
                 
         except Exception as e:
-            config.logger.error(f"❌ 角色验证失败: {e}")
+            config.logger.error(f"[ERROR] 角色验证失败: {e}")
             return 'en-US-AriaNeural', True
     
     def get_recommended_voices(self) -> Dict[str, List[str]]:

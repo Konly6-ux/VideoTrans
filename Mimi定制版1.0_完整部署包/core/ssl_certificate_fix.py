@@ -37,7 +37,7 @@ def create_ssl_context():
             
         return ssl_context
     except Exception as e:
-        print(f"⚠️ 创建SSL上下文失败: {e}")
+        print(f"[WARN] 创建SSL上下文失败: {e}")
         return None
 
 def patch_urllib3():
@@ -50,7 +50,7 @@ def patch_urllib3():
             urllib3.util.ssl_.create_urllib3_context = lambda: ssl_context
         return True
     except Exception as e:
-        print(f"⚠️ urllib3修补失败: {e}")
+        print(f"[WARN] urllib3修补失败: {e}")
         return False
 
 def patch_requests():
@@ -70,7 +70,7 @@ def patch_requests():
         requests.Session = CustomSession
         return True
     except Exception as e:
-        print(f"⚠️ requests修补失败: {e}")
+        print(f"[WARN] requests修补失败: {e}")
         return False
 
 def patch_whisper_download():
@@ -101,7 +101,7 @@ def patch_whisper_download():
                 
                 # 如果文件已存在且大小合理，跳过下载
                 if target_path.exists() and target_path.stat().st_size > 1024*1024:
-                    print(f"✅ 模型文件已存在: {target_path}")
+                    print(f"[OK] 模型文件已存在: {target_path}")
                     return str(target_path)
                 
                 print(f"🔽 开始下载模型: {filename}")
@@ -129,13 +129,13 @@ def patch_whisper_download():
                             # 显示下载进度
                             if total_size > 0:
                                 percent = (downloaded / total_size) * 100
-                                print(f"\r📥 下载进度: {percent:.1f}% ({downloaded}/{total_size} bytes)", end='')
+                                print(f"\r[DOWNLOAD] 下载进度: {percent:.1f}% ({downloaded}/{total_size} bytes)", end='')
                 
-                print(f"\n✅ 下载完成: {target_path}")
+                print(f"\n[OK] 下载完成: {target_path}")
                 return str(target_path)
                 
             except Exception as e:
-                print(f"❌ 下载失败: {e}")
+                print(f"[ERROR] 下载失败: {e}")
                 # 如果修补的下载失败，回退到原始方法
                 return original_download(url, download_root, in_memory)
         
@@ -144,42 +144,42 @@ def patch_whisper_download():
         return True
         
     except Exception as e:
-        print(f"⚠️ whisper下载修补失败: {e}")
+        print(f"[WARN] whisper下载修补失败: {e}")
         return False
 
 def apply_ssl_fixes():
     """应用所有SSL修复"""
-    print("🔧 应用SSL证书验证修复...")
+    print("[CONFIG] 应用SSL证书验证修复...")
     
     # 禁用SSL警告
     disable_ssl_warnings()
     
     # 修补urllib3
     if patch_urllib3():
-        print("✅ urllib3 SSL修补完成")
+        print("[OK] urllib3 SSL修补完成")
     else:
-        print("⚠️ urllib3 SSL修补失败")
+        print("[WARN] urllib3 SSL修补失败")
     
     # 修补requests
     if patch_requests():
-        print("✅ requests SSL修补完成")
+        print("[OK] requests SSL修补完成")
     else:
-        print("⚠️ requests SSL修补失败")
+        print("[WARN] requests SSL修补失败")
     
     # 修补whisper下载
     if patch_whisper_download():
-        print("✅ whisper下载SSL修补完成")
+        print("[OK] whisper下载SSL修补完成")
     else:
-        print("⚠️ whisper下载SSL修补失败")
+        print("[WARN] whisper下载SSL修补失败")
     
-    print("🔧 SSL证书验证修复应用完成")
+    print("[CONFIG] SSL证书验证修复应用完成")
 
 def setup_ssl_for_platform():
     """根据平台设置SSL配置"""
     platform = sys.platform
     
     if platform == 'darwin':  # macOS
-        print("🍎 检测到macOS系统，应用macOS专用SSL配置...")
+        print("[MACOS] 检测到macOS系统，应用macOS专用SSL配置...")
         # macOS可能需要特殊的证书处理
         os.environ['REQUESTS_CA_BUNDLE'] = '/System/Library/Frameworks/Security.framework/Versions/A/Resources/certificates'
         
@@ -188,7 +188,7 @@ def setup_ssl_for_platform():
         # Windows通常不需要特殊配置
         
     else:  # Linux或其他系统
-        print("🐧 检测到Linux系统，应用通用SSL配置...")
+        print("[LINUX] 检测到Linux系统，应用通用SSL配置...")
     
     # 应用通用SSL修复
     apply_ssl_fixes()
@@ -215,15 +215,15 @@ os.environ['PYTHONHTTPSVERIFY'] = '0'
     try:
         with open(config_file, 'w', encoding='utf-8') as f:
             f.write(config_content)
-        print(f"✅ SSL配置文件已创建: {config_file}")
+        print(f"[OK] SSL配置文件已创建: {config_file}")
         return True
     except Exception as e:
-        print(f"❌ 创建SSL配置文件失败: {e}")
+        print(f"[ERROR] 创建SSL配置文件失败: {e}")
         return False
 
 def main():
     """主函数"""
-    print("🚀 SSL证书验证修复工具")
+    print("[START] SSL证书验证修复工具")
     print("=" * 50)
     
     # 创建SSL配置文件
@@ -233,8 +233,8 @@ def main():
     setup_ssl_for_platform()
     
     print("=" * 50)
-    print("✅ SSL证书验证修复完成！")
-    print("💡 现在可以正常使用whisper模型下载功能了")
+    print("[OK] SSL证书验证修复完成！")
+    print("[TIP] 现在可以正常使用whisper模型下载功能了")
 
 if __name__ == "__main__":
     main() 

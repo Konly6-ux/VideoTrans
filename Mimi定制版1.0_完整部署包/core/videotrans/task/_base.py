@@ -114,7 +114,7 @@ class BaseTask(BaseCon):
             target_srt_list[0]['line']=1
             return target_srt_list[:1]
         
-        # 🔧 修复：确保按时间顺序排序
+        # [CONFIG] 修复：确保按时间顺序排序
         def sort_by_time(srt_list):
             """按开始时间排序字幕列表"""
             try:

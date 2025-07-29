@@ -9,7 +9,7 @@ import os
 import locale
 import codecs
 
-# 🔥 编码兼容性修复 - 必须在所有其他代码之前
+# [HOT] 编码兼容性修复 - 必须在所有其他代码之前
 def setup_encoding_compatibility():
     """设置编码兼容性"""
     if sys.platform.startswith('win'):
@@ -31,10 +31,10 @@ def setup_encoding_compatibility():
             if hasattr(sys, 'setdefaultencoding'):
                 sys.setdefaultencoding('utf-8')
                 
-            print("✅ Windows编码兼容性修复已应用")
+            print("[OK] Windows编码兼容性修复已应用")
             return True
         except Exception as e:
-            print(f"⚠️ Windows编码修复警告: {e}")
+            print(f"[WARN] Windows编码修复警告: {e}")
             return False
     return True
 
@@ -46,6 +46,6 @@ try:
     # 直接执行主程序的所有代码
     exec(open('sp.py', 'r', encoding='utf-8').read())
 except Exception as e:
-    print(f"❌ 程序启动失败: {e}")
-    print("💡 请检查依赖是否正确安装")
+    print(f"[ERROR] 程序启动失败: {e}")
+    print("[TIP] 请检查依赖是否正确安装")
     input("按回车键退出...") 

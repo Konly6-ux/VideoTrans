@@ -58,7 +58,7 @@ class FasterAll(BaseRecogn):
             # 修复 detect_language 为 None 的问题
             detect_lang_prefix = self.detect_language[:2] if self.detect_language and len(self.detect_language) >= 2 else 'zh'
             
-            # 🔧 修复数据结构兼容性问题
+            # [CONFIG] 修复数据结构兼容性问题
             # 处理不同的words格式：可能是字典列表或对象列表
             first_word = i['words'][0]
             last_word = i['words'][-1]

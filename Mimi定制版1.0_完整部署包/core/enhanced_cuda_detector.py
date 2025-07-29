@@ -197,35 +197,35 @@ class EnhancedCUDADetector:
     
     def run(self):
         """运行CUDA检测"""
-        print("🔍 正在检测CUDA环境...")
+        print("[SEARCH] 正在检测CUDA环境...")
         
         # 检测GPU
         has_gpu = self.detect_gpu()
         if has_gpu and self.gpu_info:
-            print(f"✅ 检测到 {len(self.gpu_info)} 个NVIDIA GPU")
+            print(f"[OK] 检测到 {len(self.gpu_info)} 个NVIDIA GPU")
             for i, gpu in enumerate(self.gpu_info):
                 print(f"   GPU {i+1}: {gpu['name']} ({gpu['memory']}MB, 驱动: {gpu['driver']})")
         else:
-            print("❌ 未检测到NVIDIA GPU")
+            print("[ERROR] 未检测到NVIDIA GPU")
         
         # 检测CUDA
         has_cuda = self.detect_cuda_installation()
         
         if has_cuda:
-            print("✅ CUDA环境已就绪")
+            print("[OK] CUDA环境已就绪")
             if self.cuda_info:
                 if 'version' in self.cuda_info:
-                    print(f"   📦 CUDA版本: {self.cuda_info['version']}")
+                    print(f"   [PACKAGE] CUDA版本: {self.cuda_info['version']}")
                 if 'pytorch_cuda' in self.cuda_info and self.cuda_info['pytorch_cuda']:
-                    print(f"   🔥 PyTorch CUDA: 可用")
+                    print(f"   [HOT] PyTorch CUDA: 可用")
                     if 'gpu_count' in self.cuda_info:
                         print(f"   🎮 GPU数量: {self.cuda_info['gpu_count']}")
                     if 'gpu_name' in self.cuda_info:
-                        print(f"   🎯 GPU名称: {self.cuda_info['gpu_name']}")
+                        print(f"   [AIM] GPU名称: {self.cuda_info['gpu_name']}")
                 if 'nvcc_available' in self.cuda_info and self.cuda_info['nvcc_available']:
-                    print(f"   🛠️  NVCC编译器: 可用")
+                    print(f"   [TOOLS]  NVCC编译器: 可用")
         else:
-            print("❌ 未检测到CUDA环境")
+            print("[ERROR] 未检测到CUDA环境")
         
         # 创建配置
         config = self.create_cuda_config()
@@ -234,10 +234,10 @@ class EnhancedCUDADetector:
         if has_gpu and not has_cuda and self.is_windows:
             download_info = self.get_cuda_download_info()
             if download_info:
-                print(f"\n💡 建议安装: {download_info['description']}")
+                print(f"\n[TIP] 建议安装: {download_info['description']}")
                 print(f"💾 下载大小: {download_info['size']}")
                 print(f"🔗 下载地址: {download_info['url']}")
-                print("💡 安装完成后重启程序以应用CUDA环境")
+                print("[TIP] 安装完成后重启程序以应用CUDA环境")
         
         return config
 

@@ -4,7 +4,7 @@
 
 本指南详细说明管理员如何操作和管理Mimi定制版的卡密验证系统，包括卡密生成、用户管理、系统监控等功能。
 
-## 🔐 管理员权限
+## [SECURE] 管理员权限
 
 ### 管理员信息
 - **管理员令牌**：`42068654891`
@@ -13,12 +13,12 @@
 - **数据库**：阿里云RDS MySQL
 
 ### 权限说明
-- ✅ 生成卡密
-- ✅ 查看用户统计
-- ✅ 管理卡密状态
-- ✅ 查看操作日志
-- ✅ 发布软件更新
-- ✅ 系统配置管理
+- [OK] 生成卡密
+- [OK] 查看用户统计
+- [OK] 管理卡密状态
+- [OK] 查看操作日志
+- [OK] 发布软件更新
+- [OK] 系统配置管理
 
 ## 🎫 卡密生成管理
 
@@ -107,7 +107,7 @@ SELECT * FROM licenses WHERE created_at >= NOW() - INTERVAL 1 HOUR ORDER BY crea
 | 90d  | 90天   | 专业版 | ¥79.9 |
 | 365d | 365天  | 企业版 | ¥199.9 |
 
-## 📊 系统监控与统计
+## [STATS] 系统监控与统计
 
 ### 1. 获取系统统计
 
@@ -246,7 +246,7 @@ ORDER BY created_at DESC
 LIMIT 50;
 ```
 
-## 🔄 软件更新管理
+## [REFRESH] 软件更新管理
 
 ### 1. 发布新版本
 
@@ -281,7 +281,7 @@ UPDATE update_logs SET is_active = 0 WHERE version < '1.1';
 SELECT * FROM update_logs WHERE is_active = 1 ORDER BY created_at DESC;
 ```
 
-## 🔧 系统维护
+## [CONFIG] 系统维护
 
 ### 1. 日常维护任务
 
@@ -367,7 +367,7 @@ WHERE TABLE_SCHEMA = 'mimi'
 ORDER BY (DATA_LENGTH + INDEX_LENGTH) DESC;
 ```
 
-## 📈 业务分析
+## [CHART] 业务分析
 
 ### 1. 销售数据分析
 

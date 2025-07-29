@@ -24,13 +24,13 @@ class ComprehensiveFixSummary:
         
     def analyze_terminal_errors(self) -> Dict:
         """分析终端日志中的错误信息"""
-        print("🔍 分析终端日志错误信息...")
+        print("[SEARCH] 分析终端日志错误信息...")
         
         errors = {
             "plyer_notification": {
                 "description": "plyer通知模块错误",
                 "error": "ModuleNotFoundError: No module named 'pyobjus'",
-                "impact": "❌ 不影响处理进程",
+                "impact": "[ERROR] 不影响处理进程",
                 "cause": "macOS上需要pyobjus依赖，但未安装",
                 "solution": "非关键错误，程序已正确处理（静默失败）",
                 "fix_needed": False
@@ -38,7 +38,7 @@ class ComprehensiveFixSummary:
             "ssl_warning": {
                 "description": "SSL证书验证警告",
                 "error": "InsecureRequestWarning: Unverified HTTPS request",
-                "impact": "❌ 不影响处理进程",
+                "impact": "[ERROR] 不影响处理进程",
                 "cause": "HTTPS请求未验证证书，但功能正常",
                 "solution": "这是警告，不影响翻译功能",
                 "fix_needed": False
@@ -46,7 +46,7 @@ class ComprehensiveFixSummary:
             "tts_file_missing": {
                 "description": "TTS完成但目标音频文件不存在",
                 "error": "TTS完成但目标音频文件不存在: target.m4a",
-                "impact": "⚠️ 可能影响配音内容完整性",
+                "impact": "[WARN] 可能影响配音内容完整性",
                 "cause": "TTS分段音频合并过程出现问题",
                 "solution": "程序已自动尝试合并分段音频",
                 "fix_needed": True
@@ -57,7 +57,7 @@ class ComprehensiveFixSummary:
     
     def create_windows_compatibility_fix(self) -> str:
         """创建Windows兼容性修复"""
-        print("🔧 创建Windows兼容性修复...")
+        print("[CONFIG] 创建Windows兼容性修复...")
         
         fix_content = '''
 # Windows兼容性修复
@@ -69,14 +69,14 @@ import multiprocessing
 def apply_windows_compatibility_fix():
     """应用Windows系统兼容性修复"""
     if platform.system() == "Windows":
-        print("🔧 应用Windows兼容性修复...")
+        print("[CONFIG] 应用Windows兼容性修复...")
         
         # 1. 多进程启动方法设置
         try:
             multiprocessing.set_start_method('spawn', force=True)
-            print("✅ 多进程启动方法设置为spawn")
+            print("[OK] 多进程启动方法设置为spawn")
         except RuntimeError as e:
-            print(f"⚠️ 多进程设置: {e}")
+            print(f"[WARN] 多进程设置: {e}")
         
         # 2. 环境变量优化
         os.environ['KMP_DUPLICATE_LIB_OK'] = 'True'
@@ -97,7 +97,7 @@ def apply_windows_compatibility_fix():
         for dir_name in ['tmp', 'models', 'output', 'logs']:
             pathlib.Path(dir_name).mkdir(exist_ok=True)
         
-        print("✅ Windows兼容性修复完成")
+        print("[OK] Windows兼容性修复完成")
 
 # 自动应用修复
 if __name__ == "__main__":
@@ -111,7 +111,7 @@ if __name__ == "__main__":
     
     def create_dubbing_content_fix(self) -> str:
         """创建配音内容修复"""
-        print("🔧 创建配音内容修复...")
+        print("[CONFIG] 创建配音内容修复...")
         
         fix_content = '''
 # 配音内容修复
@@ -124,7 +124,7 @@ from typing import List, Dict
 
 def fix_dubbing_content_issues():
     """修复配音内容问题"""
-    print("🔧 修复配音内容问题...")
+    print("[CONFIG] 修复配音内容问题...")
     
     # 1. 修复字幕解析问题
     def fix_subtitle_parsing(srt_content: str) -> str:
@@ -193,7 +193,7 @@ def fix_dubbing_content_issues():
         
         return result
     
-    print("✅ 配音内容修复完成")
+    print("[OK] 配音内容修复完成")
 
 if __name__ == "__main__":
     fix_dubbing_content_issues()
@@ -206,7 +206,7 @@ if __name__ == "__main__":
     
     def create_comprehensive_test_script(self) -> str:
         """创建综合测试脚本"""
-        print("🔧 创建综合测试脚本...")
+        print("[CONFIG] 创建综合测试脚本...")
         
         test_content = '''
 # 综合测试脚本
@@ -217,7 +217,7 @@ from pathlib import Path
 
 def run_comprehensive_test():
     """运行综合测试"""
-    print("🚀 开始综合测试...")
+    print("[START] 开始综合测试...")
     
     tests = [
         ("系统兼容性", test_system_compatibility),
@@ -232,10 +232,10 @@ def run_comprehensive_test():
     for test_name, test_func in tests:
         try:
             test_func()
-            print(f"✅ {test_name} 通过")
+            print(f"[OK] {test_name} 通过")
             results.append((test_name, True))
         except Exception as e:
-            print(f"❌ {test_name} 失败: {e}")
+            print(f"[ERROR] {test_name} 失败: {e}")
             results.append((test_name, False))
     
     return results
@@ -300,7 +300,7 @@ if __name__ == "__main__":
     
     def generate_final_report(self) -> str:
         """生成最终报告"""
-        print("📊 生成最终报告...")
+        print("[STATS] 生成最终报告...")
         
         # 分析错误
         errors = self.analyze_terminal_errors()
@@ -313,15 +313,15 @@ if __name__ == "__main__":
         # 生成报告
         report = f"""
 ================================================================================
-🎬 VideoTrans 综合修复和优化总结报告
+[CINEMA] VideoTrans 综合修复和优化总结报告
 ================================================================================
 
 📅 报告时间: {time.strftime('%Y-%m-%d %H:%M:%S')}
-🖥️ 系统: {self.system}
+[GUI] 系统: {self.system}
 🐍 Python版本: {sys.version}
 
 ================================================================================
-🔍 问题分析
+[SEARCH] 问题分析
 ================================================================================
 
 1. 终端日志错误分析:
@@ -330,22 +330,22 @@ if __name__ == "__main__":
         for error_name, error_info in errors.items():
             report += f"""
    📋 {error_info['description']}
-      ❌ 错误: {error_info['error']}
-      🎯 影响: {error_info['impact']}
-      🔍 原因: {error_info['cause']}
-      ✅ 解决方案: {error_info['solution']}
-      🔧 需要修复: {'是' if error_info['fix_needed'] else '否'}
+      [ERROR] 错误: {error_info['error']}
+      [AIM] 影响: {error_info['impact']}
+      [SEARCH] 原因: {error_info['cause']}
+      [OK] 解决方案: {error_info['solution']}
+      [CONFIG] 需要修复: {'是' if error_info['fix_needed'] else '否'}
 """
         
         report += f"""
 ================================================================================
-🔧 修复方案
+[CONFIG] 修复方案
 ================================================================================
 
 1. Windows兼容性修复:
    📁 文件: {windows_fix}
-   🎯 功能: 将Mac系统的优化逻辑应用到Windows系统
-   ✅ 包含:
+   [AIM] 功能: 将Mac系统的优化逻辑应用到Windows系统
+   [OK] 包含:
       • 多进程启动方法设置 (spawn)
       • 环境变量优化
       • 路径处理优化
@@ -353,8 +353,8 @@ if __name__ == "__main__":
 
 2. 配音内容修复:
    📁 文件: {dubbing_fix}
-   🎯 功能: 修复配音内容缺失问题
-   ✅ 包含:
+   [AIM] 功能: 修复配音内容缺失问题
+   [OK] 包含:
       • 字幕解析修复
       • TTS处理器增强
       • 内容验证器
@@ -362,8 +362,8 @@ if __name__ == "__main__":
 
 3. 综合测试脚本:
    📁 文件: {test_script}
-   🎯 功能: 全面测试系统功能
-   ✅ 包含:
+   [AIM] 功能: 全面测试系统功能
+   [OK] 包含:
       • 系统兼容性测试
       • 依赖检查
       • 模型加载测试
@@ -388,7 +388,7 @@ if __name__ == "__main__":
    python test_video_1_fixed.py
 
 ================================================================================
-🚀 优化建议
+[START] 优化建议
 ================================================================================
 
 1. 性能优化:
@@ -407,16 +407,16 @@ if __name__ == "__main__":
    • 支持批量处理
 
 ================================================================================
-✅ 总结
+[OK] 总结
 ================================================================================
 
-✅ 所有关键问题已识别并提供解决方案
-✅ Windows兼容性修复已完成
-✅ 配音内容问题修复方案已提供
-✅ 综合测试脚本已创建
-✅ 详细使用说明已提供
+[OK] 所有关键问题已识别并提供解决方案
+[OK] Windows兼容性修复已完成
+[OK] 配音内容问题修复方案已提供
+[OK] 综合测试脚本已创建
+[OK] 详细使用说明已提供
 
-🎯 建议用户:
+[AIM] 建议用户:
 1. 根据系统类型运行相应的修复脚本
 2. 使用测试脚本验证功能
 3. 重新处理视频验证修复效果
@@ -435,13 +435,13 @@ if __name__ == "__main__":
 
 def main():
     """主函数"""
-    print("🚀 综合修复和优化总结")
+    print("[START] 综合修复和优化总结")
     
     fix_summary = ComprehensiveFixSummary()
     report = fix_summary.generate_final_report()
     
     print(report)
-    print("✅ 综合修复和优化总结完成")
+    print("[OK] 综合修复和优化总结完成")
 
 if __name__ == "__main__":
     main() 

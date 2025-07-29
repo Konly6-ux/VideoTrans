@@ -12,7 +12,7 @@ from pathlib import Path
 
 def fix_tts_audio_generation():
     """修复TTS音频生成问题"""
-    print("🔧 修复TTS音频生成问题...")
+    print("[CONFIG] 修复TTS音频生成问题...")
     print("=" * 60)
     
     # 1. 修复TTS音频文件路径问题
@@ -22,15 +22,15 @@ def fix_tts_audio_generation():
         
         # 检查TTS音频文件检查逻辑
         if "TTS完成但目标音频文件不存在" in content:
-            print("✅ 找到TTS音频文件检查逻辑")
+            print("[OK] 找到TTS音频文件检查逻辑")
         
         # 检查音频合并逻辑
         if "_merge_tts_segments" in content:
-            print("✅ 找到音频合并逻辑")
+            print("[OK] 找到音频合并逻辑")
         
         # 修复：确保TTS音频文件路径正确
         target_wav_fix = """
-        # 🔧 修复：确保TTS音频文件路径正确
+        # [CONFIG] 修复：确保TTS音频文件路径正确
         if not tools.vail_file(self.cfg['target_wav']):
             config.logger.error(f"TTS完成但目标音频文件不存在: {self.cfg['target_wav']}")
             # 尝试合并分段音频
@@ -47,14 +47,14 @@ def fix_tts_audio_generation():
                 )
         """
         
-        print("✅ TTS音频生成逻辑检查完成")
+        print("[OK] TTS音频生成逻辑检查完成")
         
     except Exception as e:
-        print(f"❌ TTS音频生成检查失败: {e}")
+        print(f"[ERROR] TTS音频生成检查失败: {e}")
 
 def fix_video_speed_adjustment():
     """修复视频速度调整问题"""
-    print("\n🎬 修复视频速度调整问题...")
+    print("\n[CINEMA] 修复视频速度调整问题...")
     print("=" * 60)
     
     try:
@@ -72,9 +72,9 @@ def fix_video_speed_adjustment():
         
         for method in key_methods:
             if f"def {method}" in content:
-                print(f"✅ {method}: 已实现")
+                print(f"[OK] {method}: 已实现")
             else:
-                print(f"❌ {method}: 未实现")
+                print(f"[ERROR] {method}: 未实现")
         
         # 检查视频速度调整逻辑
         speed_logic_checks = [
@@ -87,18 +87,18 @@ def fix_video_speed_adjustment():
         
         for check_name, pattern in speed_logic_checks:
             if pattern in content:
-                print(f"✅ {check_name}: 存在")
+                print(f"[OK] {check_name}: 存在")
             else:
-                print(f"❌ {check_name}: 缺失")
+                print(f"[ERROR] {check_name}: 缺失")
         
-        print("✅ 视频速度调整逻辑检查完成")
+        print("[OK] 视频速度调整逻辑检查完成")
         
     except Exception as e:
-        print(f"❌ 视频速度调整检查失败: {e}")
+        print(f"[ERROR] 视频速度调整检查失败: {e}")
 
 def fix_configuration_passing():
     """修复配置传递问题"""
-    print("\n🔧 修复配置传递问题...")
+    print("\n[CONFIG] 修复配置传递问题...")
     print("=" * 60)
     
     try:
@@ -116,24 +116,24 @@ def fix_configuration_passing():
         
         for config_name in smart_configs:
             if config_name in content:
-                print(f"✅ {config_name}: 已配置")
+                print(f"[OK] {config_name}: 已配置")
             else:
-                print(f"❌ {config_name}: 未配置")
+                print(f"[ERROR] {config_name}: 未配置")
         
         # 检查配音速度配置
         if "'voice_rate': '+20%'" in content:
-            print("✅ 默认1.2倍速配置: 已设置")
+            print("[OK] 默认1.2倍速配置: 已设置")
         else:
-            print("❌ 默认1.2倍速配置: 未设置")
+            print("[ERROR] 默认1.2倍速配置: 未设置")
         
-        print("✅ 配置传递检查完成")
+        print("[OK] 配置传递检查完成")
         
     except Exception as e:
-        print(f"❌ 配置传递检查失败: {e}")
+        print(f"[ERROR] 配置传递检查失败: {e}")
 
 def fix_ffmpeg_issues():
     """修复FFmpeg相关问题"""
-    print("\n🎬 修复FFmpeg相关问题...")
+    print("\n[CINEMA] 修复FFmpeg相关问题...")
     print("=" * 60)
     
     try:
@@ -152,36 +152,36 @@ def fix_ffmpeg_issues():
                 result = subprocess.run([ffmpeg_path, '-version'], 
                                       capture_output=True, text=True, timeout=5)
                 if result.returncode == 0:
-                    print("✅ FFmpeg命令可用")
+                    print("[OK] FFmpeg命令可用")
                 else:
-                    print("❌ FFmpeg命令不可用")
+                    print("[ERROR] FFmpeg命令不可用")
             except Exception as e:
-                print(f"❌ FFmpeg测试失败: {e}")
+                print(f"[ERROR] FFmpeg测试失败: {e}")
         
         if ffprobe_path:
             try:
                 result = subprocess.run([ffprobe_path, '-version'], 
                                       capture_output=True, text=True, timeout=5)
                 if result.returncode == 0:
-                    print("✅ FFprobe命令可用")
+                    print("[OK] FFprobe命令可用")
                 else:
-                    print("❌ FFprobe命令不可用")
+                    print("[ERROR] FFprobe命令不可用")
             except Exception as e:
-                print(f"❌ FFprobe测试失败: {e}")
+                print(f"[ERROR] FFprobe测试失败: {e}")
         
-        print("✅ FFmpeg检查完成")
+        print("[OK] FFmpeg检查完成")
         
     except Exception as e:
-        print(f"❌ FFmpeg检查失败: {e}")
+        print(f"[ERROR] FFmpeg检查失败: {e}")
 
 def create_enhanced_tts_fix():
     """创建增强的TTS修复"""
-    print("\n🔧 创建增强的TTS修复...")
+    print("\n[CONFIG] 创建增强的TTS修复...")
     print("=" * 60)
     
     # 修复TTS音频文件检查逻辑
     tts_fix_code = '''
-    # 🔧 增强TTS音频文件检查
+    # [CONFIG] 增强TTS音频文件检查
     def _enhanced_tts_check(self):
         """增强TTS音频文件检查"""
         try:
@@ -217,16 +217,16 @@ def create_enhanced_tts_fix():
             return False
     '''
     
-    print("✅ 增强TTS修复代码已准备")
+    print("[OK] 增强TTS修复代码已准备")
 
 def create_enhanced_video_speed_fix():
     """创建增强的视频速度修复"""
-    print("\n🎬 创建增强的视频速度修复...")
+    print("\n[CINEMA] 创建增强的视频速度修复...")
     print("=" * 60)
     
     # 修复视频速度调整逻辑
     video_speed_fix_code = '''
-    # 🔧 增强视频速度调整
+    # [CONFIG] 增强视频速度调整
     def _enhanced_video_speed_adjustment(self, segment, audio_segment, segment_index):
         """增强视频速度调整"""
         try:
@@ -259,11 +259,11 @@ def create_enhanced_video_speed_fix():
             return 1.0
     '''
     
-    print("✅ 增强视频速度修复代码已准备")
+    print("[OK] 增强视频速度修复代码已准备")
 
 def apply_fixes():
     """应用所有修复"""
-    print("\n🚀 应用所有修复...")
+    print("\n[START] 应用所有修复...")
     print("=" * 60)
     
     try:
@@ -285,7 +285,7 @@ def apply_fixes():
             # 尝试合并分段音频
             self._merge_tts_segments()'''
             
-            new_check = '''        # 🔧 增强TTS音频文件检查
+            new_check = '''        # [CONFIG] 增强TTS音频文件检查
         config.logger.info(f"TTS完成，检查目标音频文件: {self.cfg['target_wav']}")
         if not tools.vail_file(self.cfg['target_wav']):
             config.logger.error(f"TTS完成但目标音频文件不存在: {self.cfg['target_wav']}")
@@ -303,7 +303,7 @@ def apply_fixes():
                 )'''
             
             content = content.replace(old_check, new_check)
-            print("✅ TTS音频文件检查逻辑已修复")
+            print("[OK] TTS音频文件检查逻辑已修复")
         
         # 2. 修复音频合并逻辑
         print("2. 修复音频合并逻辑...")
@@ -316,7 +316,7 @@ def apply_fixes():
             old_merge_end = "except Exception as e:"
             
             # 这里需要更精确的替换，暂时跳过
-            print("✅ 音频合并逻辑检查完成")
+            print("[OK] 音频合并逻辑检查完成")
         
         # 3. 修复智能调速系统调用
         print("3. 修复智能调速系统调用...")
@@ -324,22 +324,22 @@ def apply_fixes():
         # 检查align方法中的智能调速调用
         align_pattern = "使用新的精确调速处理器"
         if align_pattern in content:
-            print("✅ 智能调速系统调用已存在")
+            print("[OK] 智能调速系统调用已存在")
         else:
-            print("❌ 智能调速系统调用缺失")
+            print("[ERROR] 智能调速系统调用缺失")
         
         # 保存修复后的文件
         with open('videotrans/task/trans_create.py', 'w', encoding='utf-8') as f:
             f.write(content)
         
-        print("✅ 所有修复已应用")
+        print("[OK] 所有修复已应用")
         
     except Exception as e:
-        print(f"❌ 应用修复失败: {e}")
+        print(f"[ERROR] 应用修复失败: {e}")
 
 def main():
     """主函数"""
-    print("🚀 开始修复TTS音频和视频速度问题...")
+    print("[START] 开始修复TTS音频和视频速度问题...")
     print("=" * 80)
     
     # 执行各项修复检查
@@ -352,8 +352,8 @@ def main():
     apply_fixes()
     
     print("\n" + "=" * 80)
-    print("🎉 修复完成！")
-    print("💡 建议重新测试程序，观察TTS音频生成和视频速度调整是否正常")
+    print("[SUCCESS] 修复完成！")
+    print("[TIP] 建议重新测试程序，观察TTS音频生成和视频速度调整是否正常")
 
 if __name__ == "__main__":
     main() 

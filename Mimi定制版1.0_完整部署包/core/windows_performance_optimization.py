@@ -15,7 +15,7 @@ from typing import Dict, List
 
 def optimize_windows_performance():
     """Windows系统性能优化"""
-    print("🔧 Windows系统性能优化开始...")
+    print("[CONFIG] Windows系统性能优化开始...")
     
     # 1. 设置环境变量优化
     os.environ['PYTHONOPTIMIZE'] = '1'  # 启用Python优化
@@ -31,15 +31,15 @@ def optimize_windows_performance():
     # 3. 设置多进程启动方法
     try:
         multiprocessing.set_start_method('spawn', force=True)
-        print("✅ 多进程启动方法设置为spawn")
+        print("[OK] 多进程启动方法设置为spawn")
     except RuntimeError:
-        print("⚠️ 多进程启动方法已设置")
+        print("[WARN] 多进程启动方法已设置")
     
-    print("✅ Windows系统优化完成")
+    print("[OK] Windows系统优化完成")
 
 def fix_subtitle_order_issues():
     """修复字幕语序问题"""
-    print("🔧 修复字幕语序问题...")
+    print("[CONFIG] 修复字幕语序问题...")
     
     # 修复 videotrans/task/_base.py
     base_file = "videotrans/task/_base.py"
@@ -100,7 +100,7 @@ def fix_subtitle_order_issues():
             target_srt_list[0]['line']=1
             return target_srt_list[:1]
         
-        # 🔧 修复：确保按时间顺序排序
+        # [CONFIG] 修复：确保按时间顺序排序
         def sort_by_time(srt_list):
             """按开始时间排序字幕列表"""
             try:
@@ -156,11 +156,11 @@ def fix_subtitle_order_issues():
                 content = content.replace(old_function, new_function)
                 with open(base_file, 'w', encoding='utf-8') as f:
                     f.write(content)
-                print("✅ 已修复字幕语序问题")
+                print("[OK] 已修复字幕语序问题")
             else:
-                print("⚠️ 未找到需要修复的函数")
+                print("[WARN] 未找到需要修复的函数")
         else:
-            print("✅ 字幕语序问题已修复")
+            print("[OK] 字幕语序问题已修复")
     
     # 修复 videotrans/task/trans_create.py
     trans_file = "videotrans/task/trans_create.py"
@@ -172,29 +172,29 @@ def fix_subtitle_order_issues():
         if "直接使用翻译结果，保持正确语序" not in content:
             # 查找并修复翻译逻辑
             old_logic = '''            if use_external_srt and not has_speed_adjustment:
-                print("✅ 满足条件：使用外部字幕时间轴对齐")
+                print("[OK] 满足条件：使用外部字幕时间轴对齐")
                 self._save_srt_target(self._check_target_sub(rawsrt, target_srt), self.cfg['target_sub'])
             else:
                 print("🚫 不满足条件：直接使用翻译结果，不进行时间轴对齐")
                 self._save_srt_target(target_srt, self.cfg['target_sub'])'''
             
-            new_logic = '''            # 🔧 修复：直接使用翻译结果，避免语序问题
-            print("✅ 直接使用翻译结果，保持正确语序")
+            new_logic = '''            # [CONFIG] 修复：直接使用翻译结果，避免语序问题
+            print("[OK] 直接使用翻译结果，保持正确语序")
             self._save_srt_target(target_srt, self.cfg['target_sub'])'''
             
             if old_logic in content:
                 content = content.replace(old_logic, new_logic)
                 with open(trans_file, 'w', encoding='utf-8') as f:
                     f.write(content)
-                print("✅ 已修复翻译逻辑")
+                print("[OK] 已修复翻译逻辑")
             else:
-                print("⚠️ 未找到需要修复的逻辑")
+                print("[WARN] 未找到需要修复的逻辑")
         else:
-            print("✅ 翻译逻辑已修复")
+            print("[OK] 翻译逻辑已修复")
 
 def optimize_recognition_performance():
     """优化语音识别性能"""
-    print("🔧 优化语音识别性能...")
+    print("[CONFIG] 优化语音识别性能...")
     
     # 修复 videotrans/process/_overall.py
     overall_file = "videotrans/process/_overall.py"
@@ -205,7 +205,7 @@ def optimize_recognition_performance():
         # 添加Windows系统优化
         if "Windows系统优化" not in content:
             # 在文件开头添加优化代码
-            optimization_code = '''# 🔥 Windows系统性能优化
+            optimization_code = '''# [HOT] Windows系统性能优化
 import os
 import warnings
 
@@ -236,13 +236,13 @@ os.environ['NUMBA_LOGGING_LEVEL'] = '30'
             
             with open(overall_file, 'w', encoding='utf-8') as f:
                 f.write(new_content)
-            print("✅ 已添加Windows系统优化")
+            print("[OK] 已添加Windows系统优化")
         else:
-            print("✅ Windows系统优化已添加")
+            print("[OK] Windows系统优化已添加")
 
 def create_performance_monitor():
     """创建性能监控脚本"""
-    print("🔧 创建性能监控脚本...")
+    print("[CONFIG] 创建性能监控脚本...")
     
     monitor_script = '''#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
@@ -267,7 +267,7 @@ class PerformanceMonitor:
         """开始监控"""
         self.monitoring = True
         self.start_time = time.time()
-        print("🔍 性能监控已启动")
+        print("[SEARCH] 性能监控已启动")
         
         # 启动监控线程
         monitor_thread = threading.Thread(target=self._monitor_loop, daemon=True)
@@ -294,19 +294,19 @@ class PerformanceMonitor:
                 # 磁盘IO
                 io_counters = self.process.io_counters()
                 
-                print(f"📊 性能指标 - CPU: {cpu_percent:.1f}%, 内存: {memory_mb:.1f}MB")
+                print(f"[STATS] 性能指标 - CPU: {cpu_percent:.1f}%, 内存: {memory_mb:.1f}MB")
                 
                 time.sleep(5)  # 每5秒输出一次
                 
             except Exception as e:
-                print(f"⚠️ 监控出错: {e}")
+                print(f"[WARN] 监控出错: {e}")
                 break
 
 def main():
     """主函数"""
     monitor = PerformanceMonitor()
     
-    print("🔍 Windows系统VideoTrans性能监控")
+    print("[SEARCH] Windows系统VideoTrans性能监控")
     print("=" * 50)
     
     # 开始监控
@@ -327,11 +327,11 @@ if __name__ == "__main__":
     with open("performance_monitor.py", 'w', encoding='utf-8') as f:
         f.write(monitor_script)
     
-    print("✅ 性能监控脚本已创建: performance_monitor.py")
+    print("[OK] 性能监控脚本已创建: performance_monitor.py")
 
 def create_windows_optimization_guide():
     """创建Windows优化指南"""
-    print("🔧 创建Windows优化指南...")
+    print("[CONFIG] 创建Windows优化指南...")
     
     guide_content = '''# Windows系统VideoTrans性能优化指南
 
@@ -351,15 +351,15 @@ def create_windows_optimization_guide():
 ## 优化方案
 
 ### 1. 性能优化
-- ✅ 设置环境变量优化Python性能
-- ✅ 禁用不必要的调试输出
-- ✅ 优化多进程启动方法
-- ✅ 添加性能监控功能
+- [OK] 设置环境变量优化Python性能
+- [OK] 禁用不必要的调试输出
+- [OK] 优化多进程启动方法
+- [OK] 添加性能监控功能
 
 ### 2. 配音顺序修复
-- ✅ 修复字幕时间轴对齐逻辑
-- ✅ 确保字幕按时间顺序排序
-- ✅ 直接使用翻译结果，避免语序问题
+- [OK] 修复字幕时间轴对齐逻辑
+- [OK] 确保字幕按时间顺序排序
+- [OK] 直接使用翻译结果，避免语序问题
 
 ## 使用建议
 
@@ -415,11 +415,11 @@ python performance_monitor.py
     with open("Windows优化指南.md", 'w', encoding='utf-8') as f:
         f.write(guide_content)
     
-    print("✅ Windows优化指南已创建: Windows优化指南.md")
+    print("[OK] Windows优化指南已创建: Windows优化指南.md")
 
 def main():
     """主函数"""
-    print("🚀 Windows系统VideoTrans性能优化")
+    print("[START] Windows系统VideoTrans性能优化")
     print("=" * 50)
     
     # 1. Windows系统性能优化
@@ -437,14 +437,14 @@ def main():
     # 5. 创建优化指南
     create_windows_optimization_guide()
     
-    print("\n🎉 优化完成！")
+    print("\n[SUCCESS] 优化完成！")
     print("📋 优化内容：")
-    print("   ✅ Windows系统性能优化")
-    print("   ✅ 字幕语序问题修复")
-    print("   ✅ 语音识别性能优化")
-    print("   ✅ 性能监控脚本创建")
-    print("   ✅ Windows优化指南创建")
-    print("\n💡 建议：")
+    print("   [OK] Windows系统性能优化")
+    print("   [OK] 字幕语序问题修复")
+    print("   [OK] 语音识别性能优化")
+    print("   [OK] 性能监控脚本创建")
+    print("   [OK] Windows优化指南创建")
+    print("\n[TIP] 建议：")
     print("   1. 重启程序以应用优化")
     print("   2. 使用性能监控脚本监控性能")
     print("   3. 参考Windows优化指南进行进一步优化")

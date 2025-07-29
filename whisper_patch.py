@@ -24,14 +24,14 @@ def patch_whisper_paths():
             if assets_path.exists() and (assets_path / "mel_filters.npz").exists():
                 # 设置环境变量
                 os.environ["WHISPER_ASSETS_PATH"] = str(assets_path)
-                print(f"✅ 设置whisper资源路径: {assets_path}")
+                print(f"[OK] 设置whisper资源路径: {assets_path}")
                 return True
         
-        print("❌ 未找到whisper资源文件")
+        print("[ERROR] 未找到whisper资源文件")
         return False
         
     except Exception as e:
-        print(f"❌ 补丁函数执行失败: {e}")
+        print(f"[ERROR] 补丁函数执行失败: {e}")
         return False
 
 # 自动执行补丁

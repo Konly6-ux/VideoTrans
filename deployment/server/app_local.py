@@ -132,9 +132,9 @@ def index():
     </head>
     <body>
         <div class="container">
-            <h1>🎯 VideoTrans授权服务</h1>
+            <h1>[AIM] VideoTrans授权服务</h1>
             <div class="status">
-                <h3>✅ 服务状态正常</h3>
+                <h3>[OK] 服务状态正常</h3>
                 <p>授权验证服务已启动，当前时间：{{ current_time }}</p>
             </div>
             <div class="info">
@@ -335,6 +335,15 @@ def check_update():
         logging.error(f"检查更新时发生错误: {str(e)}")
         return jsonify({'error': '服务器内部错误'}), 500
 
+@app.route('/api/v1/health', methods=['GET'])
+def health_check():
+    """健康检查端点"""
+    return jsonify({
+        'status': 'ok',
+        'message': 'VideoTrans授权服务运行正常',
+        'timestamp': datetime.utcnow().isoformat()
+    })
+
 @app.route('/api/v1/stats', methods=['GET'])
 @check_admin_token
 def get_stats():
@@ -386,23 +395,23 @@ def init_db():
                 db.session.add(license_obj)
             
             db.session.commit()
-            print("✅ 测试卡密创建完成")
+            print("测试卡密创建完成")
             
             # 显示测试卡密
-            print("\n📋 可用的测试卡密:")
+            print("\n可用的测试卡密:")
             for license_obj in test_licenses:
                 print(f"  {license_obj.license_key} ({license_obj.key_type})")
         
-        print("✅ 数据库初始化完成")
+        print("数据库初始化完成")
 
 if __name__ == '__main__':
     init_db()
-    print("🚀 VideoTrans授权服务启动")
-    print(f"📊 数据库文件: {database_path}")
-    print(f"🌐 服务地址: http://localhost:5000")
-    print(f"🔑 管理员令牌: {app.config['ADMIN_TOKEN']}")
+    print("VideoTrans授权服务启动")
+    print(f"数据库文件: {database_path}")
+    print(f"服务地址: http://localhost:5000")
+    print(f"管理员令牌: {app.config['ADMIN_TOKEN']}")
     
     # 更新license_manager中的服务器地址为本地地址
-    print("\n💡 请将客户端license_manager.py中的server_url改为: http://localhost:5000")
+    print("\n请将客户端license_manager.py中的server_url改为: http://localhost:5000")
     
-    app.run(host='0.0.0.0', port=5000, debug=True) 
+    app.run(host='0.0.0.0', port=5000, debug=False)

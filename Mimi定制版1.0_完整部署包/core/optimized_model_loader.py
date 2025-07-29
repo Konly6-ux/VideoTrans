@@ -32,35 +32,35 @@ class OptimizedModelLoader:
     def load_model(self, model_name):
         """加载模型"""
         if model_name in self.model_cache:
-            print(f"✅ 使用缓存的模型: {model_name}")
+            print(f"[OK] 使用缓存的模型: {model_name}")
             return self.model_cache[model_name]
         
-        print(f"📦 加载模型: {model_name}")
+        print(f"[PACKAGE] 加载模型: {model_name}")
         start_time = time.time()
         
         try:
             # 检查本地模型文件
             model_path = self.model_dir / f"{model_name}.pt"
             if model_path.exists():
-                print(f"✅ 使用本地模型: {model_path}")
+                print(f"[OK] 使用本地模型: {model_path}")
                 model = whisper.load_model(str(model_path), device=self.device)
             else:
-                print(f"🌐 下载模型: {model_name}")
+                print(f"[WEB] 下载模型: {model_name}")
                 model = whisper.load_model(model_name, device=self.device, download_root=str(self.model_dir))
             
             # 缓存模型
             self.model_cache[model_name] = model
             
             load_time = time.time() - start_time
-            print(f"✅ 模型加载完成，耗时: {load_time:.2f}秒")
+            print(f"[OK] 模型加载完成，耗时: {load_time:.2f}秒")
             
             return model
             
         except Exception as e:
-            print(f"❌ 模型加载失败: {e}")
+            print(f"[ERROR] 模型加载失败: {e}")
             # 尝试使用tiny模型作为fallback
             if model_name != "tiny":
-                print("🔄 尝试使用tiny模型作为fallback")
+                print("[REFRESH] 尝试使用tiny模型作为fallback")
                 return self.load_model("tiny")
             else:
                 raise e

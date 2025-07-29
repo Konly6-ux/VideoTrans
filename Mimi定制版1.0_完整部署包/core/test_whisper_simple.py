@@ -13,22 +13,22 @@ def test_whisper_import():
     """测试whisper导入"""
     try:
         import whisper
-        print("✅ whisper导入成功")
+        print("[OK] whisper导入成功")
         return True
     except Exception as e:
-        print(f"❌ whisper导入失败: {e}")
+        print(f"[ERROR] whisper导入失败: {e}")
         return False
 
 def test_whisper_model_load():
     """测试whisper模型加载"""
     try:
         import whisper
-        print("🔍 尝试加载tiny模型...")
+        print("[SEARCH] 尝试加载tiny模型...")
         model = whisper.load_model("tiny")
-        print("✅ tiny模型加载成功")
+        print("[OK] tiny模型加载成功")
         return True
     except Exception as e:
-        print(f"❌ 模型加载失败: {e}")
+        print(f"[ERROR] 模型加载失败: {e}")
         return False
 
 def test_whisper_transcribe():
@@ -40,21 +40,21 @@ def test_whisper_transcribe():
         # 创建一个简单的测试音频文件
         test_audio = "/Users/mac/Desktop/test/test_files/test.wav"
         if os.path.exists(test_audio):
-            print(f"🔍 测试转录文件: {test_audio}")
+            print(f"[SEARCH] 测试转录文件: {test_audio}")
             model = whisper.load_model("tiny")
             result = model.transcribe(test_audio)
-            print("✅ 转录测试成功")
+            print("[OK] 转录测试成功")
             print(f"转录结果: {result['text']}")
             return True
         else:
-            print(f"⚠️ 测试文件不存在: {test_audio}")
+            print(f"[WARN] 测试文件不存在: {test_audio}")
             return False
     except Exception as e:
-        print(f"❌ 转录测试失败: {e}")
+        print(f"[ERROR] 转录测试失败: {e}")
         return False
 
 if __name__ == "__main__":
-    print("🔍 开始Whisper诊断测试...")
+    print("[SEARCH] 开始Whisper诊断测试...")
     
     # 测试1: 导入
     if not test_whisper_import():
@@ -67,4 +67,4 @@ if __name__ == "__main__":
     # 测试3: 转录功能
     test_whisper_transcribe()
     
-    print("✅ Whisper诊断测试完成") 
+    print("[OK] Whisper诊断测试完成") 

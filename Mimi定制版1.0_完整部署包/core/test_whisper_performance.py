@@ -46,14 +46,14 @@ def test_whisper_performance():
         # 测试音频文件
         test_audio = "test_files/test_speech.wav"
         if not os.path.exists(test_audio):
-            print(f"⚠️ 测试音频文件不存在: {test_audio}")
-            print("💡 请确保test_files目录下有test_speech.wav文件")
+            print(f"[WARN] 测试音频文件不存在: {test_audio}")
+            print("[TIP] 请确保test_files目录下有test_speech.wav文件")
             return False
         
         print(f"📁 使用测试音频: {test_audio}")
         
         # 加载模型
-        print("🔄 正在加载模型...")
+        print("[REFRESH] 正在加载模型...")
         start_time = time.time()
         
         model = WhisperModel(
@@ -66,10 +66,10 @@ def test_whisper_performance():
         )
         
         load_time = time.time() - start_time
-        print(f"✅ 模型加载完成，耗时: {load_time:.2f}秒")
+        print(f"[OK] 模型加载完成，耗时: {load_time:.2f}秒")
         
         # 进行语音识别
-        print("🎤 开始语音识别...")
+        print("[MICROPHONE] 开始语音识别...")
         start_time = time.time()
         
         segments, info = model.transcribe(
@@ -85,8 +85,8 @@ def test_whisper_performance():
         segments_list = list(segments)
         
         recognition_time = time.time() - start_time
-        print(f"✅ 语音识别完成，耗时: {recognition_time:.2f}秒")
-        print(f"📊 识别到 {len(segments_list)} 个片段")
+        print(f"[OK] 语音识别完成，耗时: {recognition_time:.2f}秒")
+        print(f"[STATS] 识别到 {len(segments_list)} 个片段")
         
         # 输出前几个片段
         for i, segment in enumerate(segments_list[:3]):
@@ -94,22 +94,22 @@ def test_whisper_performance():
         
         # 性能评估
         if recognition_time < 60:  # 少于1分钟
-            print("🎉 性能测试通过！语音识别速度正常")
+            print("[SUCCESS] 性能测试通过！语音识别速度正常")
             return True
         elif recognition_time < 300:  # 少于5分钟
-            print("⚠️ 性能测试警告！语音识别速度较慢，但可接受")
+            print("[WARN] 性能测试警告！语音识别速度较慢，但可接受")
             return True
         else:
-            print("❌ 性能测试失败！语音识别速度过慢")
+            print("[ERROR] 性能测试失败！语音识别速度过慢")
             return False
             
     except Exception as e:
-        print(f"❌ 测试失败: {e}")
+        print(f"[ERROR] 测试失败: {e}")
         return False
 
 def main():
     """主函数"""
-    print("🚀 语音识别性能测试工具")
+    print("[START] 语音识别性能测试工具")
     print("=" * 50)
     
     # 检查测试文件
@@ -123,11 +123,11 @@ def main():
     
     print("=" * 50)
     if success:
-        print("✅ 性能测试完成，修复效果良好！")
+        print("[OK] 性能测试完成，修复效果良好！")
     else:
-        print("❌ 性能测试失败，需要进一步优化")
+        print("[ERROR] 性能测试失败，需要进一步优化")
     
-    print("💡 如果测试失败，请检查:")
+    print("[TIP] 如果测试失败，请检查:")
     print("   1. 网络连接是否正常")
     print("   2. 模型文件是否正确下载")
     print("   3. 系统资源是否充足")

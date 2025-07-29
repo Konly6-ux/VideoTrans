@@ -6,7 +6,7 @@
 
 def test_cleartext():
     """测试cleartext函数"""
-    print("🔍 测试cleartext函数...")
+    print("[SEARCH] 测试cleartext函数...")
     
     try:
         from videotrans.util.tools import cleartext
@@ -31,13 +31,13 @@ def test_cleartext():
             print()
         
     except Exception as e:
-        print(f"❌ cleartext函数测试失败: {e}")
+        print(f"[ERROR] cleartext函数测试失败: {e}")
         import traceback
         traceback.print_exc()
 
 def test_segment_processing():
     """测试片段处理逻辑"""
-    print("\n🔍 测试片段处理逻辑...")
+    print("\n[SEARCH] 测试片段处理逻辑...")
     
     try:
         from videotrans.util.tools import cleartext
@@ -94,21 +94,21 @@ def test_segment_processing():
         
         # 检查最终结果
         if cleaned_text.strip():
-            print("✅ 文本不为空，应该添加到结果中")
+            print("[OK] 文本不为空，应该添加到结果中")
             result = {"words": new_seg, "text": cleaned_text}
             print(f"最终结果: {result}")
         else:
-            print("❌ 文本为空，不会添加到结果中")
+            print("[ERROR] 文本为空，不会添加到结果中")
         
     except Exception as e:
-        print(f"❌ 片段处理测试失败: {e}")
+        print(f"[ERROR] 片段处理测试失败: {e}")
         import traceback
         traceback.print_exc()
 
 def main():
     """主测试函数"""
     print("=" * 80)
-    print("🚀 开始cleartext函数调试")
+    print("[START] 开始cleartext函数调试")
     print("=" * 80)
     
     # 测试cleartext函数
@@ -118,7 +118,7 @@ def main():
     test_segment_processing()
     
     print("=" * 80)
-    print("✅ 调试完成")
+    print("[OK] 调试完成")
     print("=" * 80)
 
 if __name__ == "__main__":

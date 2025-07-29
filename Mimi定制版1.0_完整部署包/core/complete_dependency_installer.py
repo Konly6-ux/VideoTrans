@@ -115,7 +115,7 @@ class DependencyManager:
         """安装单个包，支持重试"""
         for attempt in range(retries):
             try:
-                print(f"📦 正在安装 {package_spec} (尝试 {attempt + 1}/{retries})")
+                print(f"[PACKAGE] 正在安装 {package_spec} (尝试 {attempt + 1}/{retries})")
                 
                 # 使用不同的安装策略
                 if attempt == 0:
@@ -133,28 +133,28 @@ class DependencyManager:
                 result = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
                 
                 if result.returncode == 0:
-                    print(f"✅ {package_spec} 安装成功")
+                    print(f"[OK] {package_spec} 安装成功")
                     return True
                 else:
-                    print(f"⚠️ {package_spec} 安装失败 (尝试 {attempt + 1}): {result.stderr}")
+                    print(f"[WARN] {package_spec} 安装失败 (尝试 {attempt + 1}): {result.stderr}")
                     
             except subprocess.TimeoutExpired:
-                print(f"⏰ {package_spec} 安装超时 (尝试 {attempt + 1})")
+                print(f"[TIME] {package_spec} 安装超时 (尝试 {attempt + 1})")
             except Exception as e:
-                print(f"❌ {package_spec} 安装异常 (尝试 {attempt + 1}): {str(e)}")
+                print(f"[ERROR] {package_spec} 安装异常 (尝试 {attempt + 1}): {str(e)}")
         
         return False
 
     def install_packages_batch(self, packages: Dict[str, str], category: str) -> None:
         """批量安装包"""
-        print(f"\n🚀 开始安装 {category} 依赖包...")
+        print(f"\n[START] 开始安装 {category} 依赖包...")
         print("=" * 60)
         
         for package_name, package_spec in packages.items():
             # 检查是否已安装
             import_name = self._get_import_name(package_name)
             if self.check_package_installed(package_name, import_name):
-                print(f"✅ {package_name} 已安装，跳过")
+                print(f"[OK] {package_name} 已安装，跳过")
                 self.installed_packages.append(package_name)
                 continue
             
@@ -187,7 +187,7 @@ class DependencyManager:
 
     def create_requirements_for_deployment(self) -> None:
         """为打包部署创建requirements文件"""
-        print("\n📝 创建部署用requirements文件...")
+        print("\n[NOTE] 创建部署用requirements文件...")
         
         # 获取已安装包的版本信息
         try:
@@ -224,7 +224,7 @@ class DependencyManager:
         with open('requirements_deployment.txt', 'w', encoding='utf-8') as f:
             f.write('\n'.join(requirements_content))
         
-        print("✅ 部署requirements文件已创建: requirements_deployment.txt")
+        print("[OK] 部署requirements文件已创建: requirements_deployment.txt")
 
     def create_deployment_script(self) -> None:
         """创建部署脚本"""
@@ -241,7 +241,7 @@ import os
 
 def install_dependencies():
     """安装所有依赖"""
-    print("🚀 Mimi定制版1.0 环境配置开始...")
+    print("[START] Mimi定制版1.0 环境配置开始...")
     
     # 升级pip
     subprocess.run([sys.executable, '-m', 'pip', 'install', '--upgrade', 'pip'])
@@ -250,10 +250,10 @@ def install_dependencies():
     if os.path.exists('requirements_deployment.txt'):
         subprocess.run([sys.executable, '-m', 'pip', 'install', '-r', 'requirements_deployment.txt'])
     else:
-        print("❌ 未找到requirements_deployment.txt文件")
+        print("[ERROR] 未找到requirements_deployment.txt文件")
         return False
     
-    print("✅ 环境配置完成!")
+    print("[OK] 环境配置完成!")
     return True
 
 if __name__ == "__main__":
@@ -263,15 +263,15 @@ if __name__ == "__main__":
         with open('deploy.py', 'w', encoding='utf-8') as f:
             f.write(deployment_script)
         
-        print("✅ 部署脚本已创建: deploy.py")
+        print("[OK] 部署脚本已创建: deploy.py")
 
     def run_complete_installation(self) -> None:
         """运行完整的安装流程"""
-        print("🎯 Mimi定制版1.0 完整依赖安装开始")
+        print("[AIM] Mimi定制版1.0 完整依赖安装开始")
         print("=" * 60)
         
         # 升级pip和基础工具
-        print("📦 升级pip和基础工具...")
+        print("[PACKAGE] 升级pip和基础工具...")
         subprocess.run([sys.executable, '-m', 'pip', 'install', '--upgrade', 'pip', 'setuptools', 'wheel'])
         
         # 安装核心包
@@ -281,14 +281,14 @@ if __name__ == "__main__":
         self.install_packages_batch(self.AI_PACKAGES, "AI和翻译服务")
         
         # 安装可选包（允许失败）
-        print(f"\n🔧 安装可选依赖包（允许失败）...")
+        print(f"\n[CONFIG] 安装可选依赖包（允许失败）...")
         for package_name, package_spec in self.OPTIONAL_PACKAGES.items():
             import_name = self._get_import_name(package_name)
             if not self.check_package_installed(package_name, import_name):
                 if self.install_package(package_spec, retries=1):
                     self.installed_packages.append(package_name)
                 else:
-                    print(f"⚠️ 可选包 {package_name} 安装失败，程序仍可正常运行")
+                    print(f"[WARN] 可选包 {package_name} 安装失败，程序仍可正常运行")
         
         # 生成报告
         self.generate_installation_report()
@@ -300,10 +300,10 @@ if __name__ == "__main__":
     def generate_installation_report(self) -> None:
         """生成安装报告"""
         print("\n" + "=" * 60)
-        print("📊 安装完成报告")
+        print("[STATS] 安装完成报告")
         print("=" * 60)
         
-        print(f"✅ 成功安装: {len(self.installed_packages)} 个包")
+        print(f"[OK] 成功安装: {len(self.installed_packages)} 个包")
         if self.installed_packages:
             for pkg in self.installed_packages[:10]:  # 显示前10个
                 print(f"   • {pkg}")
@@ -311,7 +311,7 @@ if __name__ == "__main__":
                 print(f"   ... 还有 {len(self.installed_packages) - 10} 个包")
         
         if self.failed_packages:
-            print(f"\n⚠️ 安装失败: {len(self.failed_packages)} 个包")
+            print(f"\n[WARN] 安装失败: {len(self.failed_packages)} 个包")
             for pkg in self.failed_packages:
                 print(f"   • {pkg}")
         
@@ -324,10 +324,10 @@ if __name__ == "__main__":
                 missing_critical.append(module)
         
         if missing_critical:
-            print(f"\n❌ 关键模块缺失: {missing_critical}")
+            print(f"\n[ERROR] 关键模块缺失: {missing_critical}")
             print("程序可能无法正常运行，请手动安装这些模块")
         else:
-            print("\n✅ 所有关键模块已就绪，程序可以正常运行!")
+            print("\n[OK] 所有关键模块已就绪，程序可以正常运行!")
 
 if __name__ == "__main__":
     manager = DependencyManager()

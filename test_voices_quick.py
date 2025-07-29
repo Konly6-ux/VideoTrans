@@ -19,15 +19,15 @@ async def test_voice(voice_name: str, test_text: str = "これはテストです
         await communicate.save(tmp_path)
         
         if Path(tmp_path).exists() and Path(tmp_path).stat().st_size > 0:
-            print(f"✅ {voice_name} - 可用")
+            print(f"[OK] {voice_name} - 可用")
             Path(tmp_path).unlink()
             return True
         else:
-            print(f"❌ {voice_name} - 不可用")
+            print(f"[ERROR] {voice_name} - 不可用")
             return False
             
     except Exception as e:
-        print(f"❌ {voice_name} - 错误: {str(e)}")
+        print(f"[ERROR] {voice_name} - 错误: {str(e)}")
         return False
 
 async def main():
@@ -48,7 +48,7 @@ async def main():
         if await test_voice(voice):
             available.append(voice)
     
-    print(f"\n📊 可用角色: {available}")
+    print(f"\n[STATS] 可用角色: {available}")
     return available
 
 if __name__ == "__main__":

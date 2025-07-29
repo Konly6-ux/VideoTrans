@@ -14,13 +14,13 @@ def test_main_program_config():
     ffmpeg_path = "ffmpeg/ffmpeg.exe"
     if os.path.exists(ffmpeg_path):
         os.environ['PATH'] = os.path.dirname(os.path.abspath(ffmpeg_path)) + os.pathsep + os.environ.get('PATH', '')
-        print(f"✅ 已设置ffmpeg路径: {os.path.abspath(ffmpeg_path)}")
+        print(f"[OK] 已设置ffmpeg路径: {os.path.abspath(ffmpeg_path)}")
     
     try:
         # 导入主程序模块
         from videotrans.configure import config
         
-        print("🔧 检查配置状态...")
+        print("[CONFIG] 检查配置状态...")
         print(f"   初始 config.exit_soft: {config.exit_soft}")
         print(f"   初始 config.current_status: {config.current_status}")
         print(f"   初始 config.box_recogn: {getattr(config, 'box_recogn', 'N/A')}")
@@ -32,7 +32,7 @@ def test_main_program_config():
         config.box_trans = 'ing'
         config.box_tts = 'ing'
         
-        print("🔧 设置配置状态...")
+        print("[CONFIG] 设置配置状态...")
         print(f"   设置后 config.exit_soft: {config.exit_soft}")
         print(f"   设置后 config.current_status: {config.current_status}")
         print(f"   设置后 config.box_recogn: {config.box_recogn}")
@@ -42,13 +42,13 @@ def test_main_program_config():
         
         class TestRecogn(BaseRecogn):
             def _exec(self):
-                print("🔧 测试识别器执行...")
+                print("[CONFIG] 测试识别器执行...")
                 # 检查是否会提前退出
                 if self._exit():
-                    print("❌ 识别器提前退出")
+                    print("[ERROR] 识别器提前退出")
                     return None
                 else:
-                    print("✅ 识别器正常执行")
+                    print("[OK] 识别器正常执行")
                     return [{"text": "测试成功", "startraw": "00:00:00,000", "endraw": "00:00:01,000"}]
         
         # 创建测试识别器
@@ -63,18 +63,18 @@ def test_main_program_config():
             subtitle_type=0
         )
         
-        print("🔧 开始测试识别器...")
+        print("[CONFIG] 开始测试识别器...")
         result = test_recognizer.run()
         
         if result:
-            print("✅ 识别器测试成功")
+            print("[OK] 识别器测试成功")
             return True
         else:
-            print("❌ 识别器测试失败")
+            print("[ERROR] 识别器测试失败")
             return False
             
     except Exception as e:
-        print(f"❌ 测试异常: {e}")
+        print(f"[ERROR] 测试异常: {e}")
         import traceback
         traceback.print_exc()
         return False
@@ -103,18 +103,18 @@ def test_should_stop_logic():
                 print("   🛑 系统请求停止")
                 break
                 
-            print("   ✅ 继续处理...")
+            print("   [OK] 继续处理...")
             time.sleep(0.1)
         
-        print("✅ should_stop逻辑测试通过")
+        print("[OK] should_stop逻辑测试通过")
         return True
         
     except Exception as e:
-        print(f"❌ should_stop测试异常: {e}")
+        print(f"[ERROR] should_stop测试异常: {e}")
         return False
 
 if __name__ == "__main__":
-    print("🚀 开始测试主程序配置修复")
+    print("[START] 开始测试主程序配置修复")
     
     # 测试1: 配置状态修复
     success1 = test_main_program_config()
@@ -122,13 +122,13 @@ if __name__ == "__main__":
     # 测试2: should_stop逻辑
     success2 = test_should_stop_logic()
     
-    print(f"\n📊 测试结果:")
-    print(f"  配置状态修复: {'✅ 通过' if success1 else '❌ 失败'}")
-    print(f"  should_stop逻辑: {'✅ 通过' if success2 else '❌ 失败'}")
+    print(f"\n[STATS] 测试结果:")
+    print(f"  配置状态修复: {'[OK] 通过' if success1 else '[ERROR] 失败'}")
+    print(f"  should_stop逻辑: {'[OK] 通过' if success2 else '[ERROR] 失败'}")
     
     if success1 and success2:
-        print("🎉 主程序配置修复测试通过！")
+        print("[SUCCESS] 主程序配置修复测试通过！")
         sys.exit(0)
     else:
-        print("❌ 部分测试失败")
+        print("[ERROR] 部分测试失败")
         sys.exit(1) 

@@ -1,0 +1,212 @@
+/* Apple风格主题 - 增强对比度版本 */
+
+/* 全局样式 */
+QMainWindow {
+    background-color: #f5f5f7;
+    color: #1d1d1f;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 13px;
+}
+
+/* 菜单栏 */
+QMenuBar {
+    background-color: #ffffff;
+    color: #1d1d1f;
+    border-bottom: 1px solid #d1d1d6;
+    padding: 4px 0px;
+    font-weight: 500;
+}
+
+QMenuBar::item {
+    background-color: transparent;
+    color: #1d1d1f;
+    padding: 8px 16px;
+    border-radius: 6px;
+    margin: 2px;
+    font-weight: 500;
+}
+
+QMenuBar::item:selected {
+    background-color: #007aff;
+    color: #ffffff;
+}
+
+/* 按钮 */
+QPushButton {
+    background-color: #007aff;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-weight: 600;
+    font-size: 14px;
+    min-height: 16px;
+}
+
+QPushButton:hover {
+    background-color: #0056cc;
+}
+
+QPushButton:pressed {
+    background-color: #004499;
+}
+
+QPushButton:disabled {
+    background-color: #d1d1d6;
+    color: #8e8e93;
+}
+
+/* 标签 */
+QLabel {
+    color: #1d1d1f;
+    font-weight: 500;
+    background-color: transparent;
+}
+
+/* 输入框 */
+QLineEdit {
+    background-color: #ffffff;
+    color: #1d1d1f;
+    border: 1px solid #d1d1d6;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 14px;
+    font-weight: 500;
+    selection-background-color: #007aff;
+    selection-color: #ffffff;
+}
+
+QLineEdit:focus {
+    border: 2px solid #007aff;
+    padding: 7px 11px;
+}
+
+/* 文本编辑器 */
+QTextEdit, QPlainTextEdit {
+    background-color: #ffffff;
+    color: #1d1d1f;
+    border: 1px solid #d1d1d6;
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 14px;
+    font-weight: 400;
+    selection-background-color: #007aff;
+    selection-color: #ffffff;
+}
+
+/* 下拉框 */
+QComboBox {
+    background-color: #ffffff;
+    color: #1d1d1f;
+    border: 1px solid #d1d1d6;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 14px;
+    font-weight: 500;
+    min-width: 100px;
+}
+
+QComboBox:hover {
+    border-color: #007aff;
+}
+
+QComboBox:focus {
+    border: 2px solid #007aff;
+    padding: 7px 11px;
+}
+
+/* 复选框 */
+QCheckBox {
+    color: #1d1d1f;
+    font-weight: 500;
+    spacing: 8px;
+}
+
+QCheckBox::indicator {
+    width: 18px;
+    height: 18px;
+    border: 2px solid #d1d1d6;
+    border-radius: 4px;
+    background-color: #ffffff;
+}
+
+QCheckBox::indicator:hover {
+    border-color: #007aff;
+}
+
+QCheckBox::indicator:checked {
+    background-color: #007aff;
+    border-color: #007aff;
+}
+
+/* 数字输入框 */
+QSpinBox, QDoubleSpinBox {
+    background-color: #ffffff;
+    color: #1d1d1f;
+    border: 1px solid #d1d1d6;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+QSpinBox:focus, QDoubleSpinBox:focus {
+    border: 2px solid #007aff;
+    padding: 7px 11px;
+}
+
+/* 进度条 */
+QProgressBar {
+    background-color: #e5e5ea;
+    border: none;
+    border-radius: 4px;
+    height: 8px;
+    text-align: center;
+    color: #1d1d1f;
+    font-weight: 600;
+    font-size: 12px;
+}
+
+QProgressBar::chunk {
+    background-color: #007aff;
+    border-radius: 4px;
+}
+
+/* 分组框 */
+QGroupBox {
+    color: #1d1d1f;
+    font-weight: 600;
+    font-size: 15px;
+    border: 1px solid #d1d1d6;
+    border-radius: 8px;
+    margin-top: 10px;
+    padding-top: 15px;
+    background-color: #ffffff;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    subcontrol-position: top left;
+    padding: 0 8px;
+    background-color: #ffffff;
+    color: #1d1d1f;
+    font-weight: 600;
+}
+
+/* 滚动条 */
+QScrollBar:vertical {
+    background-color: #f2f2f7;
+    width: 12px;
+    border-radius: 6px;
+    margin: 0px;
+}
+
+QScrollBar::handle:vertical {
+    background-color: #d1d1d6;
+    border-radius: 6px;
+    min-height: 20px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background-color: #c7c7cc;
+}

@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 def debug_recognition_process():
     """详细调试语音识别过程"""
-    print("🔍 开始详细调试语音识别...")
+    print("[SEARCH] 开始详细调试语音识别...")
     
     try:
         # 导入必要的模块
@@ -36,7 +36,7 @@ def debug_recognition_process():
         # 创建测试音频文件路径
         test_audio = Path("test_files/test_speech.wav")
         if not test_audio.exists():
-            print(f"⚠️ 测试音频文件不存在: {test_audio}")
+            print(f"[WARN] 测试音频文件不存在: {test_audio}")
             return False
         
         print(f"📁 使用测试音频: {test_audio}")
@@ -66,7 +66,7 @@ def debug_recognition_process():
         config.current_status = "recognizing"
         config.exit_soft = False
         
-        print("🎯 开始语音识别...")
+        print("[AIM] 开始语音识别...")
         start_time = time.time()
         
         # 直接调用识别函数
@@ -86,14 +86,14 @@ def debug_recognition_process():
         
         # 检查结果
         if err:
-            print(f"❌ 识别错误: {err}")
+            print(f"[ERROR] 识别错误: {err}")
             return False
         
-        print(f"✅ 识别完成，结果数量: {len(raws)}")
+        print(f"[OK] 识别完成，结果数量: {len(raws)}")
         
         # 详细分析结果
         for i, raw in enumerate(raws):
-            print(f"\n📝 片段 {i+1}:")
+            print(f"\n[NOTE] 片段 {i+1}:")
             print(f"   文本: '{raw.get('text', '')}'")
             print(f"   单词数: {len(raw.get('words', []))}")
             
@@ -107,13 +107,13 @@ def debug_recognition_process():
         return True
         
     except Exception as e:
-        print(f"❌ 语音识别调试失败: {e}")
+        print(f"[ERROR] 语音识别调试失败: {e}")
         traceback.print_exc()
         return False
 
 def test_cleartext_function():
     """测试cleartext函数"""
-    print("\n🔍 测试cleartext函数...")
+    print("\n[SEARCH] 测试cleartext函数...")
     
     try:
         from videotrans.util.tools import cleartext
@@ -137,18 +137,18 @@ def test_cleartext_function():
             print()
         
     except Exception as e:
-        print(f"❌ cleartext函数测试失败: {e}")
+        print(f"[ERROR] cleartext函数测试失败: {e}")
         traceback.print_exc()
 
 def test_direct_whisper():
     """直接测试Whisper"""
-    print("\n🔍 直接测试Whisper...")
+    print("\n[SEARCH] 直接测试Whisper...")
     
     try:
         import whisper
         
         # 加载模型
-        print("📦 加载Whisper模型...")
+        print("[PACKAGE] 加载Whisper模型...")
         model = whisper.load_model("tiny")
         
         # 测试音频
@@ -157,10 +157,10 @@ def test_direct_whisper():
             print(f"📁 使用测试音频: {test_audio}")
             
             # 直接转录
-            print("🎯 开始直接转录...")
+            print("[AIM] 开始直接转录...")
             result = model.transcribe(str(test_audio), word_timestamps=True)
             
-            print(f"✅ 转录完成")
+            print(f"[OK] 转录完成")
             print(f"语言: {result.get('language', 'unknown')}")
             print(f"片段数: {len(result['segments'])}")
             
@@ -178,16 +178,16 @@ def test_direct_whisper():
                 print(f"   清理后文本: '{cleaned_text}'")
                 print(f"   清理后长度: {len(cleaned_text)}")
         else:
-            print(f"⚠️ 测试音频文件不存在: {test_audio}")
+            print(f"[WARN] 测试音频文件不存在: {test_audio}")
         
     except Exception as e:
-        print(f"❌ 直接Whisper测试失败: {e}")
+        print(f"[ERROR] 直接Whisper测试失败: {e}")
         traceback.print_exc()
 
 def main():
     """主测试函数"""
     print("=" * 80)
-    print("🚀 开始详细调试语音识别")
+    print("[START] 开始详细调试语音识别")
     print("=" * 80)
     
     # 测试cleartext函数
@@ -198,11 +198,11 @@ def main():
     
     # 详细调试识别过程
     if not debug_recognition_process():
-        print("❌ 详细调试失败")
+        print("[ERROR] 详细调试失败")
         return
     
     print("=" * 80)
-    print("✅ 调试完成")
+    print("[OK] 调试完成")
     print("=" * 80)
 
 if __name__ == "__main__":

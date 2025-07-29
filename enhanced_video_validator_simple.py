@@ -357,4 +357,4 @@ class EnhancedVideoValidatorSimple:
 # 使用示例
 if __name__ == "__main__":
     validator = EnhancedVideoValidatorSimple()
-    print("✅ 简化版增强视频校验器创建完成 - 已修复视频音频对齐问题") 
+    print("[OK] 简化版增强视频校验器创建完成 - 已修复视频音频对齐问题") 

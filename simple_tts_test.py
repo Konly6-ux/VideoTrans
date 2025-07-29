@@ -10,7 +10,7 @@ from pathlib import Path
 
 def check_tts_cache():
     """检查TTS缓存目录"""
-    print("🔍 检查TTS缓存目录...")
+    print("[SEARCH] 检查TTS缓存目录...")
     print("=" * 60)
     
     # 查找所有可能的缓存目录
@@ -32,7 +32,7 @@ def check_tts_cache():
     
     # 检查每个目录中的音频文件
     for cache_dir in possible_cache_dirs:
-        print(f"\n🔍 检查目录: {cache_dir}")
+        print(f"\n[SEARCH] 检查目录: {cache_dir}")
         
         # 查找音频文件
         audio_files = []
@@ -40,7 +40,7 @@ def check_tts_cache():
             audio_files.extend(cache_dir.rglob(ext))
         
         if audio_files:
-            print(f"✅ 找到 {len(audio_files)} 个音频文件:")
+            print(f"[OK] 找到 {len(audio_files)} 个音频文件:")
             for audio_file in audio_files[:10]:  # 只显示前10个
                 try:
                     file_size = audio_file.stat().st_size
@@ -51,7 +51,7 @@ def check_tts_cache():
             if len(audio_files) > 10:
                 print(f"  ... 还有 {len(audio_files) - 10} 个文件")
         else:
-            print("❌ 没有找到音频文件")
+            print("[ERROR] 没有找到音频文件")
 
 def check_logs_for_tts():
     """检查日志中的TTS信息"""
@@ -60,12 +60,12 @@ def check_logs_for_tts():
     
     log_dir = Path('logs')
     if not log_dir.exists():
-        print("❌ logs目录不存在")
+        print("[ERROR] logs目录不存在")
         return
     
     log_files = list(log_dir.glob('*.log'))
     if not log_files:
-        print("❌ 没有找到日志文件")
+        print("[ERROR] 没有找到日志文件")
         return
     
     latest_log = max(log_files, key=lambda x: x.stat().st_mtime)
@@ -89,11 +89,11 @@ def check_logs_for_tts():
             print(f"  ... 还有 {len(tts_lines) - 20} 行")
             
     except Exception as e:
-        print(f"❌ 读取日志失败: {e}")
+        print(f"[ERROR] 读取日志失败: {e}")
 
 def check_config_settings():
     """检查配置设置"""
-    print("\n🔧 检查配置设置...")
+    print("\n[CONFIG] 检查配置设置...")
     print("=" * 60)
     
     try:
@@ -122,11 +122,11 @@ def check_config_settings():
                     print(f"  {key}: {value}")
         
     except Exception as e:
-        print(f"❌ 检查配置失败: {e}")
+        print(f"[ERROR] 检查配置失败: {e}")
 
 def main():
     """主函数"""
-    print("🚀 开始简单TTS测试...")
+    print("[START] 开始简单TTS测试...")
     print("=" * 80)
     
     check_tts_cache()
@@ -134,7 +134,7 @@ def main():
     check_config_settings()
     
     print("\n" + "=" * 80)
-    print("🎉 简单TTS测试完成！")
+    print("[SUCCESS] 简单TTS测试完成！")
 
 if __name__ == "__main__":
     main() 

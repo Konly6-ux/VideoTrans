@@ -19,4 +19,4 @@ if PLATFORM == "macos":
 elif PLATFORM == "windows":
     os.environ['PYTHONIOENCODING'] = 'utf-8'
 
-print(f"✅ 平台配置已加载: {PLATFORM}")
+print(f"[OK] 平台配置已加载: {PLATFORM}")

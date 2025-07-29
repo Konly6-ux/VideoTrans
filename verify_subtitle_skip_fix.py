@@ -9,13 +9,13 @@ from pathlib import Path
 
 def check_subtitle_detection_logic():
     """检查字幕检测逻辑"""
-    print("🔍 检查字幕检测逻辑...")
+    print("[SEARCH] 检查字幕检测逻辑...")
     
     # 读取修复后的代码
     trans_create_file = Path("videotrans/task/trans_create.py")
     
     if not trans_create_file.exists():
-        print("❌ 找不到trans_create.py文件")
+        print("[ERROR] 找不到trans_create.py文件")
         return False
     
     content = trans_create_file.read_text(encoding='utf-8')
@@ -32,7 +32,7 @@ def check_subtitle_detection_logic():
     
     all_passed = True
     for check_name, passed in checks:
-        status = "✅" if passed else "❌"
+        status = "[OK]" if passed else "[ERROR]"
         print(f"   {status} {check_name}")
         if not passed:
             all_passed = False
@@ -41,13 +41,13 @@ def check_subtitle_detection_logic():
 
 def check_recognition_skip_logic():
     """检查识别跳过逻辑"""
-    print("\n🔍 检查识别跳过逻辑...")
+    print("\n[SEARCH] 检查识别跳过逻辑...")
     
     # 读取修复后的代码
     trans_create_file = Path("videotrans/task/trans_create.py")
     
     if not trans_create_file.exists():
-        print("❌ 找不到trans_create.py文件")
+        print("[ERROR] 找不到trans_create.py文件")
         return False
     
     content = trans_create_file.read_text(encoding='utf-8')
@@ -62,7 +62,7 @@ def check_recognition_skip_logic():
     
     all_passed = True
     for check_name, passed in checks:
-        status = "✅" if passed else "❌"
+        status = "[OK]" if passed else "[ERROR]"
         print(f"   {status} {check_name}")
         if not passed:
             all_passed = False
@@ -71,13 +71,13 @@ def check_recognition_skip_logic():
 
 def check_set_source_language_logic():
     """检查set_source_language方法逻辑"""
-    print("\n🔍 检查set_source_language方法逻辑...")
+    print("\n[SEARCH] 检查set_source_language方法逻辑...")
     
     # 读取修复后的代码
     trans_create_file = Path("videotrans/task/trans_create.py")
     
     if not trans_create_file.exists():
-        print("❌ 找不到trans_create.py文件")
+        print("[ERROR] 找不到trans_create.py文件")
         return False
     
     content = trans_create_file.read_text(encoding='utf-8')
@@ -91,7 +91,7 @@ def check_set_source_language_logic():
     
     all_passed = True
     for check_name, passed in checks:
-        status = "✅" if passed else "❌"
+        status = "[OK]" if passed else "[ERROR]"
         print(f"   {status} {check_name}")
         if not passed:
             all_passed = False
@@ -101,7 +101,7 @@ def check_set_source_language_logic():
 def main():
     """主函数"""
     print("=" * 70)
-    print("🔍 字幕跳过逻辑修复验证")
+    print("[SEARCH] 字幕跳过逻辑修复验证")
     print("=" * 70)
     
     # 运行检查
@@ -111,17 +111,17 @@ def main():
     
     print("\n" + "=" * 70)
     if check1 and check2 and check3:
-        print("✅ 所有检查通过")
-        print("🎉 字幕文件检测和识别跳过逻辑已正确修复")
-        print("💡 现在程序会严格跳过识别阶段当检测到字幕文件时")
-        print("\n🔧 修复内容包括:")
+        print("[OK] 所有检查通过")
+        print("[SUCCESS] 字幕文件检测和识别跳过逻辑已正确修复")
+        print("[TIP] 现在程序会严格跳过识别阶段当检测到字幕文件时")
+        print("\n[CONFIG] 修复内容包括:")
         print("   1. 多重字幕文件检测方式")
         print("   2. 严格的识别跳过逻辑")
         print("   3. 防止覆盖字幕检测结果")
         print("   4. 详细的日志记录")
     else:
-        print("❌ 部分检查失败")
-        print("🔧 需要进一步修复字幕文件检测逻辑")
+        print("[ERROR] 部分检查失败")
+        print("[CONFIG] 需要进一步修复字幕文件检测逻辑")
     print("=" * 70)
 
 if __name__ == "__main__":

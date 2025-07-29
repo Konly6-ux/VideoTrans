@@ -10,7 +10,7 @@ import time
 
 def test_recognition_fix():
     """测试语音识别修复"""
-    print("🔍 测试语音识别修复...")
+    print("[SEARCH] 测试语音识别修复...")
     
     try:
         # 导入必要的模块
@@ -32,10 +32,10 @@ def test_recognition_fix():
         test_audio = "test_files/test_speech.wav"
         
         if not os.path.exists(test_audio):
-            print(f"❌ 测试音频文件不存在: {test_audio}")
+            print(f"[ERROR] 测试音频文件不存在: {test_audio}")
             return False
         
-        print(f"✅ 找到测试音频文件: {test_audio}")
+        print(f"[OK] 找到测试音频文件: {test_audio}")
         
         # 设置多进程上下文
         ctx = multiprocessing.get_context('spawn')
@@ -73,7 +73,7 @@ def test_recognition_fix():
                 "proxy": None
             }
             
-            print("🚀 开始测试语音识别...")
+            print("[START] 开始测试语音识别...")
             start_time = time.time()
             
             # 创建并启动进程
@@ -84,23 +84,23 @@ def test_recognition_fix():
             process.join(timeout=60)  # 60秒超时
             
             if process.is_alive():
-                print("❌ 测试超时，强制终止进程")
+                print("[ERROR] 测试超时，强制终止进程")
                 process.terminate()
                 process.join()
                 return False
             
             # 检查结果
             if err['msg']:
-                print(f"❌ 识别失败: {err['msg']}")
+                print(f"[ERROR] 识别失败: {err['msg']}")
                 return False
             
             if len(list(raws)) < 1:
-                print("❌ 没有识别到任何内容")
+                print("[ERROR] 没有识别到任何内容")
                 return False
             
             elapsed_time = time.time() - start_time
-            print(f"✅ 识别成功！耗时: {elapsed_time:.2f}秒")
-            print(f"📊 识别到 {len(list(raws))} 个片段")
+            print(f"[OK] 识别成功！耗时: {elapsed_time:.2f}秒")
+            print(f"[STATS] 识别到 {len(list(raws))} 个片段")
             
             # 显示前几个结果
             for i, result in enumerate(list(raws)[:3]):
@@ -109,24 +109,24 @@ def test_recognition_fix():
             return True
             
     except Exception as e:
-        print(f"❌ 测试异常: {e}")
+        print(f"[ERROR] 测试异常: {e}")
         import traceback
         traceback.print_exc()
         return False
 
 def main():
     """主函数"""
-    print("🚀 语音识别修复测试")
+    print("[START] 语音识别修复测试")
     print("=" * 50)
     
     success = test_recognition_fix()
     
     if success:
-        print("\n✅ 语音识别修复测试通过")
-        print("🎉 修复成功，程序可以正常使用")
+        print("\n[OK] 语音识别修复测试通过")
+        print("[SUCCESS] 修复成功，程序可以正常使用")
     else:
-        print("\n❌ 语音识别修复测试失败")
-        print("⚠️ 需要进一步调试")
+        print("\n[ERROR] 语音识别修复测试失败")
+        print("[WARN] 需要进一步调试")
     
     return success
 

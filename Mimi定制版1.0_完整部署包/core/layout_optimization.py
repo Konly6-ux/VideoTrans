@@ -460,10 +460,10 @@ class EnhancedControlPanel(QWidget):
         control_layout = QHBoxLayout()
         control_layout.addStretch()
         
-        self.preview_button = QPushButton("🔍 预览")
+        self.preview_button = QPushButton("[SEARCH] 预览")
         self.start_button = QPushButton("▶️ 开始处理")
         self.stop_button = QPushButton("⏹️ 停止")
-        self.reset_button = QPushButton("🔄 重置")
+        self.reset_button = QPushButton("[REFRESH] 重置")
         
         # 设置按钮样式
         for button in [self.preview_button, self.start_button, self.stop_button, self.reset_button]:

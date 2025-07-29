@@ -42,12 +42,12 @@ class MimiDiagnostic:
         
     def print_header(self):
         """打印诊断标题"""
-        print("🔧 Mimi定制版1.0 完整诊断分析")
+        print("[CONFIG] Mimi定制版1.0 完整诊断分析")
         print("=" * 80)
         
     def check_environment(self):
         """检查运行环境"""
-        self.logger.info("🔍 检查运行环境...")
+        self.logger.info("[SEARCH] 检查运行环境...")
         
         env_info = {
             'python_version': sys.version,
@@ -60,7 +60,7 @@ class MimiDiagnostic:
         }
         
         self.results['environment'] = env_info
-        self.logger.info("✅ 环境检查完成")
+        self.logger.info("[OK] 环境检查完成")
         
     def _get_memory_info(self):
         """获取内存信息"""
@@ -86,7 +86,7 @@ class MimiDiagnostic:
     
     def check_dependencies(self):
         """检查Python包依赖"""
-        self.logger.info("🔍 检查Python包依赖...")
+        self.logger.info("[SEARCH] 检查Python包依赖...")
         
         # 核心依赖包
         core_packages = [
@@ -133,17 +133,17 @@ class MimiDiagnostic:
                     module = importlib.import_module(package_name.replace('-', '_'))
                     version = getattr(module, '__version__', 'unknown')
                 
-                self.logger.info(f"✅ {package_name} ({description}) - v{version}")
+                self.logger.info(f"[OK] {package_name} ({description}) - v{version}")
                 installed_count += 1
                 
             except ImportError as e:
-                self.logger.error(f"❌ {package_name} ({description}) - 未安装")
-                self.results['errors'].append(f"dependencies: ❌ {package_name} ({description}) - 未安装")
+                self.logger.error(f"[ERROR] {package_name} ({description}) - 未安装")
+                self.results['errors'].append(f"dependencies: [ERROR] {package_name} ({description}) - 未安装")
             except Exception as e:
-                self.logger.warning(f"⚠️ {package_name} ({description}) - 检查失败: {e}")
+                self.logger.warning(f"[WARN] {package_name} ({description}) - 检查失败: {e}")
                 
         completion_rate = (installed_count / total_count) * 100
-        self.logger.info(f"📊 依赖完成度: {completion_rate:.1f}% ({installed_count}/{total_count})")
+        self.logger.info(f"[STATS] 依赖完成度: {completion_rate:.1f}% ({installed_count}/{total_count})")
         self.results['dependencies'] = {
             'completion_rate': completion_rate,
             'installed': installed_count,
@@ -152,7 +152,7 @@ class MimiDiagnostic:
         
     def check_modules(self):
         """检查VideoTrans核心模块"""
-        self.logger.info("🔍 检查VideoTrans核心模块...")
+        self.logger.info("[SEARCH] 检查VideoTrans核心模块...")
         
         core_modules = [
             ('videotrans.configure.config', '配置管理'),
@@ -173,14 +173,14 @@ class MimiDiagnostic:
         for module_name, description in core_modules:
             try:
                 importlib.import_module(module_name)
-                self.logger.info(f"✅ {module_name} ({description})")
+                self.logger.info(f"[OK] {module_name} ({description})")
                 working_count += 1
             except Exception as e:
-                self.logger.error(f"❌ {module_name} ({description}) - {e}")
-                self.results['errors'].append(f"modules: ❌ {module_name} ({description}) - {e}")
+                self.logger.error(f"[ERROR] {module_name} ({description}) - {e}")
+                self.results['errors'].append(f"modules: [ERROR] {module_name} ({description}) - {e}")
                 
         completion_rate = (working_count / total_count) * 100
-        self.logger.info(f"📊 模块完成度: {completion_rate:.1f}% ({working_count}/{total_count})")
+        self.logger.info(f"[STATS] 模块完成度: {completion_rate:.1f}% ({working_count}/{total_count})")
         self.results['modules'] = {
             'completion_rate': completion_rate,
             'working': working_count,
@@ -189,7 +189,7 @@ class MimiDiagnostic:
         
     def check_functionality(self):
         """检查功能完整性"""
-        self.logger.info("🔍 检查功能完整性...")
+        self.logger.info("[SEARCH] 检查功能完整性...")
         
         checks = [
             ('params.json.example', '配置文件'),
@@ -205,44 +205,44 @@ class MimiDiagnostic:
                     result = subprocess.run(['ffmpeg', '-version'], 
                                           capture_output=True, text=True, timeout=5)
                     if result.returncode == 0:
-                        self.logger.info(f"✅ FFmpeg 可用")
+                        self.logger.info(f"[OK] FFmpeg 可用")
                     else:
-                        self.logger.warning(f"⚠️ FFmpeg 不可用")
-                        self.results['warnings'].append("functionality: ⚠️ FFmpeg不可用")
+                        self.logger.warning(f"[WARN] FFmpeg 不可用")
+                        self.results['warnings'].append("functionality: [WARN] FFmpeg不可用")
                 except:
-                    self.logger.warning(f"⚠️ FFmpeg 不可用")
-                    self.results['warnings'].append("functionality: ⚠️ FFmpeg不可用")
+                    self.logger.warning(f"[WARN] FFmpeg 不可用")
+                    self.results['warnings'].append("functionality: [WARN] FFmpeg不可用")
             else:
                 path = Path(item)
                 if path.exists():
                     if path.is_dir():
                         file_count = len(list(path.glob('*')))
-                        self.logger.info(f"✅ {description} {item} 存在，包含 {file_count} 个文件")
+                        self.logger.info(f"[OK] {description} {item} 存在，包含 {file_count} 个文件")
                     else:
-                        self.logger.info(f"✅ {description} {item} 存在")
+                        self.logger.info(f"[OK] {description} {item} 存在")
                 else:
-                    self.logger.error(f"❌ {description} {item} 不存在")
-                    self.results['errors'].append(f"functionality: ❌ {description} {item} 不存在")
+                    self.logger.error(f"[ERROR] {description} {item} 不存在")
+                    self.results['errors'].append(f"functionality: [ERROR] {description} {item} 不存在")
                     
     def check_performance(self):
         """检查性能优化状态"""
-        self.logger.info("🔍 检查性能优化状态...")
+        self.logger.info("[SEARCH] 检查性能优化状态...")
         
         # GPU加速检查
         gpu_status = self._check_gpu()
         if "CUDA可用" in gpu_status:
-            self.logger.info(f"✅ GPU加速可用 - {gpu_status}")
+            self.logger.info(f"[OK] GPU加速可用 - {gpu_status}")
         else:
-            self.logger.warning(f"⚠️ GPU加速不可用 - {gpu_status}")
-            self.results['warnings'].append(f"performance: ⚠️ GPU加速不可用 - {gpu_status}")
+            self.logger.warning(f"[WARN] GPU加速不可用 - {gpu_status}")
+            self.results['warnings'].append(f"performance: [WARN] GPU加速不可用 - {gpu_status}")
             
         # 多处理器配置
         cpu_count = os.cpu_count()
-        self.logger.info(f"✅ 多处理器配置: {cpu_count} 核心")
+        self.logger.info(f"[OK] 多处理器配置: {cpu_count} 核心")
         
     def check_deployment_readiness(self):
         """检查部署就绪状态"""
-        self.logger.info("🔍 检查部署就绪状态...")
+        self.logger.info("[SEARCH] 检查部署就绪状态...")
         
         required_files = [
             'sp.py',
@@ -252,14 +252,14 @@ class MimiDiagnostic:
         
         for file_path in required_files:
             if Path(file_path).exists():
-                self.logger.info(f"✅ 必要文件 {file_path} 存在")
+                self.logger.info(f"[OK] 必要文件 {file_path} 存在")
             else:
-                self.logger.error(f"❌ 必要文件 {file_path} 缺失")
-                self.results['errors'].append(f"deployment: ❌ 必要文件 {file_path} 缺失")
+                self.logger.error(f"[ERROR] 必要文件 {file_path} 缺失")
+                self.results['errors'].append(f"deployment: [ERROR] 必要文件 {file_path} 缺失")
                 
     def generate_completion_assessment(self):
         """生成完成度评估"""
-        self.logger.info("📊 生成完成度评估...")
+        self.logger.info("[STATS] 生成完成度评估...")
         
         # 权重分配
         weights = {
@@ -288,13 +288,13 @@ class MimiDiagnostic:
         
         # GPU加速建议
         if any("GPU加速不可用" in w for w in self.results['warnings']):
-            suggestions.append("🎯 [MEDIUM] GPU加速: 配置GPU加速以提高语音识别和TTS性能")
+            suggestions.append("[AIM] [MEDIUM] GPU加速: 配置GPU加速以提高语音识别和TTS性能")
             
         # 部署优化建议
-        suggestions.append("🎯 [MEDIUM] 部署优化: 创建一键部署包，包含所有依赖和模型文件")
+        suggestions.append("[AIM] [MEDIUM] 部署优化: 创建一键部署包，包含所有依赖和模型文件")
         
         # GUI优化建议
-        suggestions.append("🎯 [LOW] GUI优化: 添加底部调试信息显示，改进界面布局")
+        suggestions.append("[AIM] [LOW] GUI优化: 添加底部调试信息显示，改进界面布局")
         
         return suggestions
         
@@ -335,34 +335,34 @@ class MimiDiagnostic:
         
         # 打印总结报告
         print("\n" + "=" * 80)
-        print("📊 诊断报告总结")
+        print("[STATS] 诊断报告总结")
         print("=" * 80)
         print(f"⏱️  诊断耗时: {duration:.2f} 秒")
-        print(f"📈 总体完成度: {overall_score:.1f}%")
+        print(f"[CHART] 总体完成度: {overall_score:.1f}%")
         print()
-        print(f"📦 依赖状态: {self.results['dependencies']['installed']}/{self.results['dependencies']['total']} 已安装 ({self.results['dependencies']['completion_rate']:.1f}%)")
+        print(f"[PACKAGE] 依赖状态: {self.results['dependencies']['installed']}/{self.results['dependencies']['total']} 已安装 ({self.results['dependencies']['completion_rate']:.1f}%)")
         print(f"🧩 模块状态: {self.results['modules']['working']}/{self.results['modules']['total']} 工作正常 ({self.results['modules']['completion_rate']:.1f}%)")
         
         # 错误信息
         if self.results['errors']:
-            print(f"\n❌ 错误 ({len(self.results['errors'])}):")
+            print(f"\n[ERROR] 错误 ({len(self.results['errors'])}):")
             for error in self.results['errors']:
                 print(f"   • {error}")
                 
         # 警告信息
         if self.results['warnings']:
-            print(f"\n⚠️  警告 ({len(self.results['warnings'])}):")
+            print(f"\n[WARN]  警告 ({len(self.results['warnings'])}):")
             for warning in self.results['warnings']:
                 print(f"   • {warning}")
         
         # 优化建议
-        print(f"\n💡 改进建议:")
+        print(f"\n[TIP] 改进建议:")
         for suggestion in suggestions:
             print(f"   {suggestion}")
             
         # 85%原因分析
         if reasons_85:
-            print(f"\n🔍 之前85%完成度的原因分析:")
+            print(f"\n[SEARCH] 之前85%完成度的原因分析:")
             for reason in reasons_85:
                 print(f"   • {reason}")
         

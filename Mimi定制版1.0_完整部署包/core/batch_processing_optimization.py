@@ -630,7 +630,7 @@ def example_task_processor(task: TaskInfo, progress_callback: Callable[[float], 
     return True
 
 if __name__ == "__main__":
-    print("🔧 Mimi定制版1.0 - 批量处理优化系统测试")
+    print("[CONFIG] Mimi定制版1.0 - 批量处理优化系统测试")
     print("=" * 60)
     
     # 创建批量处理管理器
@@ -639,21 +639,21 @@ if __name__ == "__main__":
     
     # 事件回调
     def on_task_completed(task_id: str, success: bool, message: str):
-        status = "✅ 成功" if success else "❌ 失败"
+        status = "[OK] 成功" if success else "[ERROR] 失败"
         print(f"{status} 任务 {task_id}: {message}")
     
     def on_progress_updated(task_id: str, progress: float):
-        print(f"📊 任务 {task_id} 进度: {progress:.1f}%")
+        print(f"[STATS] 任务 {task_id} 进度: {progress:.1f}%")
     
     def on_batch_completed(success: bool, message: str):
-        print(f"\n🎉 批量处理完成: {message}")
+        print(f"\n[SUCCESS] 批量处理完成: {message}")
         
         # 显示最终统计
         report = manager.get_status_report()
         stats = report["statistics"]
         perf = report["performance"]
         
-        print(f"\n📈 最终统计:")
+        print(f"\n[CHART] 最终统计:")
         print(f"   总任务数: {stats['total_tasks']}")
         print(f"   成功: {stats['completed_tasks']}")
         print(f"   失败: {stats['failed_tasks']}")
@@ -661,7 +661,7 @@ if __name__ == "__main__":
         print(f"   平均耗时: {stats['average_task_time']:.1f}秒")
         print(f"   吞吐量: {stats['throughput']:.1f} 任务/小时")
         
-        print(f"\n💻 性能监控:")
+        print(f"\n[DESKTOP] 性能监控:")
         print(f"   峰值内存: {perf['peak_memory_usage']:.1f}%")
         print(f"   峰值CPU: {perf['peak_cpu_usage']:.1f}%")
         print(f"   总耗时: {report['processing_time']:.1f}秒")
@@ -688,10 +688,10 @@ if __name__ == "__main__":
     
     # 批量添加任务
     added_count = manager.add_batch_tasks(tasks)
-    print(f"📝 已添加 {added_count} 个任务")
+    print(f"[NOTE] 已添加 {added_count} 个任务")
     
     # 开始处理
-    print("🚀 开始批量处理...")
+    print("[START] 开始批量处理...")
     success = manager.start_processing()
     
     if success:
@@ -703,13 +703,13 @@ if __name__ == "__main__":
                 # 显示当前状态
                 report = manager.get_status_report()
                 stats = report["statistics"]
-                print(f"📊 当前状态: 完成 {stats['completed_tasks']}/{stats['total_tasks']}, "
+                print(f"[STATS] 当前状态: 完成 {stats['completed_tasks']}/{stats['total_tasks']}, "
                       f"运行中 {stats['running_tasks']}, 等待中 {stats['pending_tasks']}")
                 
         except KeyboardInterrupt:
             print("\n⏹️ 用户中断，停止处理...")
             manager.stop_processing()
     else:
-        print("❌ 启动批量处理失败")
+        print("[ERROR] 启动批量处理失败")
     
-    print("\n✅ 测试完成！") 
+    print("\n[OK] 测试完成！") 

@@ -11,7 +11,7 @@ from pathlib import Path
 
 def test_correct_language_recognition():
     """使用正确语言设置的识别测试"""
-    print("🔍 开始正确语言识别测试...")
+    print("[SEARCH] 开始正确语言识别测试...")
     
     try:
         # 导入主程序模块
@@ -44,7 +44,7 @@ def test_correct_language_recognition():
         config.current_status = "recognizing"
         config.exit_soft = False
         
-        print("🎯 开始正确语言识别...")
+        print("[AIM] 开始正确语言识别...")
         start_time = time.time()
         
         # 调用识别函数
@@ -64,14 +64,14 @@ def test_correct_language_recognition():
         
         # 检查结果
         if err:
-            print(f"❌ 识别错误: {err}")
+            print(f"[ERROR] 识别错误: {err}")
             return False
         
-        print(f"✅ 识别完成，结果数量: {len(raws)}")
+        print(f"[OK] 识别完成，结果数量: {len(raws)}")
         
         # 分析结果
         for i, raw in enumerate(raws):
-            print(f"\n📝 片段 {i+1}:")
+            print(f"\n[NOTE] 片段 {i+1}:")
             print(f"   文本: '{raw.get('text', '')}'")
             print(f"   单词数: {len(raw.get('words', []))}")
             
@@ -85,14 +85,14 @@ def test_correct_language_recognition():
         return True
         
     except Exception as e:
-        print(f"❌ 正确语言识别测试失败: {e}")
+        print(f"[ERROR] 正确语言识别测试失败: {e}")
         import traceback
         traceback.print_exc()
         return False
 
 def test_main_program_startup():
     """测试主程序启动"""
-    print("\n🔍 测试主程序启动...")
+    print("\n[SEARCH] 测试主程序启动...")
     
     try:
         # 模拟主程序启动
@@ -101,21 +101,21 @@ def test_main_program_startup():
         
         # 创建Qt应用
         app = QApplication(sys.argv)
-        print("✅ Qt应用创建成功")
+        print("[OK] Qt应用创建成功")
         
         # 测试配置加载
         from videotrans.configure import config
-        print("✅ 配置加载成功")
+        print("[OK] 配置加载成功")
         
         # 测试模型检测
         from videotrans.process._overall import check_local_model_exists
         result = check_local_model_exists("tiny", "models")
-        print(f"✅ 模型检测成功: {result}")
+        print(f"[OK] 模型检测成功: {result}")
         
         return True
         
     except Exception as e:
-        print(f"❌ 主程序启动测试失败: {e}")
+        print(f"[ERROR] 主程序启动测试失败: {e}")
         import traceback
         traceback.print_exc()
         return False
@@ -123,30 +123,30 @@ def test_main_program_startup():
 def main():
     """主测试函数"""
     print("=" * 80)
-    print("🚀 开始最终语音识别测试")
+    print("[START] 开始最终语音识别测试")
     print("=" * 80)
     
     # 设置ffmpeg路径
     ffmpeg_path = Path("ffmpeg")
     if ffmpeg_path.exists():
         os.environ['PATH'] = f"{ffmpeg_path.absolute()};{os.environ.get('PATH', '')}"
-        print(f"✅ 设置ffmpeg路径: {ffmpeg_path.absolute()}")
+        print(f"[OK] 设置ffmpeg路径: {ffmpeg_path.absolute()}")
     
     # 测试主程序启动
     if not test_main_program_startup():
-        print("❌ 主程序启动测试失败")
+        print("[ERROR] 主程序启动测试失败")
         return
     
     # 测试正确语言识别
     if not test_correct_language_recognition():
-        print("❌ 正确语言识别测试失败")
+        print("[ERROR] 正确语言识别测试失败")
         return
     
     print("=" * 80)
-    print("✅ 所有测试通过！")
+    print("[OK] 所有测试通过！")
     print("=" * 80)
-    print("🎉 语音识别功能正常工作！")
-    print("💡 问题已解决：使用正确的语言设置（auto）可以正常识别音频")
+    print("[SUCCESS] 语音识别功能正常工作！")
+    print("[TIP] 问题已解决：使用正确的语言设置（auto）可以正常识别音频")
 
 if __name__ == "__main__":
     main() 

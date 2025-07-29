@@ -8,14 +8,14 @@ import multiprocessing
 def apply_windows_compatibility_fix():
     """应用Windows系统兼容性修复"""
     if platform.system() == "Windows":
-        print("🔧 应用Windows兼容性修复...")
+        print("[CONFIG] 应用Windows兼容性修复...")
         
         # 1. 多进程启动方法设置
         try:
             multiprocessing.set_start_method('spawn', force=True)
-            print("✅ 多进程启动方法设置为spawn")
+            print("[OK] 多进程启动方法设置为spawn")
         except RuntimeError as e:
-            print(f"⚠️ 多进程设置: {e}")
+            print(f"[WARN] 多进程设置: {e}")
         
         # 2. 环境变量优化
         os.environ['KMP_DUPLICATE_LIB_OK'] = 'True'
@@ -36,7 +36,7 @@ def apply_windows_compatibility_fix():
         for dir_name in ['tmp', 'models', 'output', 'logs']:
             pathlib.Path(dir_name).mkdir(exist_ok=True)
         
-        print("✅ Windows兼容性修复完成")
+        print("[OK] Windows兼容性修复完成")
 
 # 自动应用修复
 if __name__ == "__main__":

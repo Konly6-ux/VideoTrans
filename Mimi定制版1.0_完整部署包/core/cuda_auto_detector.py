@@ -29,7 +29,7 @@ class CUDAAutoDetector:
         
     def detect_gpu(self):
         """检测GPU信息"""
-        print("🔍 正在检测GPU信息...")
+        print("[SEARCH] 正在检测GPU信息...")
         
         try:
             if self.is_windows:
@@ -57,15 +57,15 @@ class CUDAAutoDetector:
                     
                     if gpu_info:
                         self.gpu_info = gpu_info
-                        print(f"✅ 检测到 {len(gpu_info)} 个NVIDIA GPU:")
+                        print(f"[OK] 检测到 {len(gpu_info)} 个NVIDIA GPU:")
                         for i, gpu in enumerate(gpu_info):
                             print(f"   GPU {i+1}: {gpu['name']} ({gpu['memory']}MB, 驱动: {gpu['driver']})")
                         return True
                     else:
-                        print("❌ 未检测到NVIDIA GPU")
+                        print("[ERROR] 未检测到NVIDIA GPU")
                         return False
                 else:
-                    print("❌ nvidia-smi命令执行失败")
+                    print("[ERROR] nvidia-smi命令执行失败")
                     return False
             else:
                 # Linux/macOS系统
@@ -93,35 +93,35 @@ class CUDAAutoDetector:
                     
                     if gpu_info:
                         self.gpu_info = gpu_info
-                        print(f"✅ 检测到 {len(gpu_info)} 个NVIDIA GPU:")
+                        print(f"[OK] 检测到 {len(gpu_info)} 个NVIDIA GPU:")
                         for i, gpu in enumerate(gpu_info):
                             print(f"   GPU {i+1}: {gpu['name']} ({gpu['memory']}MB, 驱动: {gpu['driver']})")
                         return True
                     else:
-                        print("❌ 未检测到NVIDIA GPU")
+                        print("[ERROR] 未检测到NVIDIA GPU")
                         return False
                 else:
-                    print("❌ nvidia-smi命令执行失败")
+                    print("[ERROR] nvidia-smi命令执行失败")
                     return False
                     
         except FileNotFoundError:
-            print("❌ nvidia-smi未安装，无法检测GPU")
+            print("[ERROR] nvidia-smi未安装，无法检测GPU")
             return False
         except subprocess.TimeoutExpired:
-            print("❌ GPU检测超时")
+            print("[ERROR] GPU检测超时")
             return False
         except Exception as e:
-            print(f"❌ GPU检测失败: {e}")
+            print(f"[ERROR] GPU检测失败: {e}")
             return False
     
     def detect_cuda(self):
         """检测CUDA环境"""
-        print("🔍 正在检测CUDA环境...")
+        print("[SEARCH] 正在检测CUDA环境...")
         
         # 检查环境变量
         cuda_home = os.environ.get('CUDA_HOME') or os.environ.get('CUDA_PATH')
         if cuda_home:
-            print(f"✅ 检测到CUDA环境变量: {cuda_home}")
+            print(f"[OK] 检测到CUDA环境变量: {cuda_home}")
             self.cuda_available = True
             return True
         
@@ -135,7 +135,7 @@ class CUDAAutoDetector:
         
         for cuda_path in cuda_paths:
             if os.path.exists(cuda_path):
-                print(f"✅ 检测到CUDA安装: {cuda_path}")
+                print(f"[OK] 检测到CUDA安装: {cuda_path}")
                 self.cuda_available = True
                 return True
         
@@ -143,19 +143,19 @@ class CUDAAutoDetector:
         try:
             import torch
             if torch.cuda.is_available():
-                print("✅ 检测到PyTorch CUDA支持")
+                print("[OK] 检测到PyTorch CUDA支持")
                 self.cuda_available = True
                 return True
         except ImportError:
             pass
         
-        print("❌ 未检测到CUDA环境")
+        print("[ERROR] 未检测到CUDA环境")
         return False
     
     def get_cuda_download_url(self):
         """获取CUDA下载URL"""
         if not self.is_windows:
-            print("⚠️ 非Windows系统，跳过CUDA下载")
+            print("[WARN] 非Windows系统，跳过CUDA下载")
             return None
         
         # CUDA下载URL配置
@@ -196,7 +196,7 @@ class CUDAAutoDetector:
     
     def download_cuda(self, version, url_info):
         """下载CUDA安装包"""
-        print(f"📥 开始下载CUDA {version}...")
+        print(f"[DOWNLOAD] 开始下载CUDA {version}...")
         print(f"📋 描述: {url_info['description']}")
         print(f"💾 大小: {url_info['size']}")
         print(f"🔗 URL: {url_info['url']}")
@@ -211,7 +211,7 @@ class CUDAAutoDetector:
         try:
             # 检查是否已存在
             if filepath.exists():
-                print(f"✅ 发现已存在的安装包: {filepath}")
+                print(f"[OK] 发现已存在的安装包: {filepath}")
                 return str(filepath)
             
             # 开始下载
@@ -233,49 +233,49 @@ class CUDAAutoDetector:
                         # 显示下载进度
                         if total_size > 0:
                             progress = (downloaded_size / total_size) * 100
-                            print(f"\r📥 下载进度: {progress:.1f}% ({downloaded_size}/{total_size} bytes)", end='')
+                            print(f"\r[DOWNLOAD] 下载进度: {progress:.1f}% ({downloaded_size}/{total_size} bytes)", end='')
             
-            print(f"\n✅ 下载完成: {filepath}")
+            print(f"\n[OK] 下载完成: {filepath}")
             return str(filepath)
             
         except requests.exceptions.RequestException as e:
-            print(f"❌ 下载失败: {e}")
+            print(f"[ERROR] 下载失败: {e}")
             return None
         except Exception as e:
-            print(f"❌ 下载过程中出错: {e}")
+            print(f"[ERROR] 下载过程中出错: {e}")
             return None
     
     def install_cuda(self, installer_path):
         """安装CUDA"""
-        print(f"🔧 开始安装CUDA...")
+        print(f"[CONFIG] 开始安装CUDA...")
         print(f"📁 安装包: {installer_path}")
         
         try:
             # 检查安装包是否存在
             if not os.path.exists(installer_path):
-                print("❌ 安装包不存在")
+                print("[ERROR] 安装包不存在")
                 return False
             
             # 运行安装程序
             print("⏳ 正在启动安装程序...")
-            print("💡 请按照安装向导完成CUDA安装")
-            print("💡 建议选择自定义安装，只安装CUDA Toolkit")
+            print("[TIP] 请按照安装向导完成CUDA安装")
+            print("[TIP] 建议选择自定义安装，只安装CUDA Toolkit")
             
             # 使用subprocess启动安装程序
             subprocess.Popen([installer_path], shell=True)
             
-            print("✅ 安装程序已启动")
-            print("💡 安装完成后，请重启程序以应用CUDA环境")
+            print("[OK] 安装程序已启动")
+            print("[TIP] 安装完成后，请重启程序以应用CUDA环境")
             
             return True
             
         except Exception as e:
-            print(f"❌ 启动安装程序失败: {e}")
+            print(f"[ERROR] 启动安装程序失败: {e}")
             return False
     
     def create_cuda_environment(self):
         """创建CUDA环境配置"""
-        print("🔧 创建CUDA环境配置...")
+        print("[CONFIG] 创建CUDA环境配置...")
         
         # 创建环境配置文件
         env_config = {
@@ -290,33 +290,33 @@ class CUDAAutoDetector:
         with open(config_file, 'w', encoding='utf-8') as f:
             json.dump(env_config, f, indent=2, ensure_ascii=False)
         
-        print(f"✅ CUDA配置已保存: {config_file}")
+        print(f"[OK] CUDA配置已保存: {config_file}")
     
     def setup_pytorch_cuda(self):
         """设置PyTorch CUDA支持"""
-        print("🔧 设置PyTorch CUDA支持...")
+        print("[CONFIG] 设置PyTorch CUDA支持...")
         
         try:
             import torch
             if torch.cuda.is_available():
-                print(f"✅ PyTorch CUDA可用")
-                print(f"📊 CUDA设备数量: {torch.cuda.device_count()}")
+                print(f"[OK] PyTorch CUDA可用")
+                print(f"[STATS] CUDA设备数量: {torch.cuda.device_count()}")
                 for i in range(torch.cuda.device_count()):
                     print(f"   GPU {i}: {torch.cuda.get_device_name(i)}")
                 return True
             else:
-                print("❌ PyTorch CUDA不可用")
+                print("[ERROR] PyTorch CUDA不可用")
                 return False
         except ImportError:
-            print("❌ PyTorch未安装")
+            print("[ERROR] PyTorch未安装")
             return False
         except Exception as e:
-            print(f"❌ PyTorch CUDA检测失败: {e}")
+            print(f"[ERROR] PyTorch CUDA检测失败: {e}")
             return False
     
     def run(self):
         """运行CUDA检测和安装流程"""
-        print("🚀 CUDA智能检测和自动下载系统")
+        print("[START] CUDA智能检测和自动下载系统")
         print("=" * 50)
         
         # 1. 检测GPU
@@ -327,24 +327,24 @@ class CUDAAutoDetector:
         
         # 3. 如果已有CUDA，直接返回
         if has_cuda:
-            print("✅ CUDA环境已就绪")
+            print("[OK] CUDA环境已就绪")
             self.create_cuda_environment()
             return True
         
         # 4. 如果没有GPU，跳过CUDA安装
         if not has_gpu:
-            print("⚠️ 未检测到NVIDIA GPU，跳过CUDA安装")
+            print("[WARN] 未检测到NVIDIA GPU，跳过CUDA安装")
             self.create_cuda_environment()
             return False
         
         # 5. 如果有GPU但没有CUDA，询问是否下载
         if has_gpu and not has_cuda:
-            print("💡 检测到NVIDIA GPU，但未安装CUDA")
+            print("[TIP] 检测到NVIDIA GPU，但未安装CUDA")
             
             # 获取下载信息
             download_result = self.get_cuda_download_url()
             if download_result is None:
-                print("❌ 无法获取CUDA下载信息")
+                print("[ERROR] 无法获取CUDA下载信息")
                 self.create_cuda_environment()
                 return False
             
@@ -360,7 +360,7 @@ class CUDAAutoDetector:
                 if choice in ['y', 'yes', '是']:
                     break
                 elif choice in ['n', 'no', '否']:
-                    print("✅ 跳过CUDA安装，程序将继续运行")
+                    print("[OK] 跳过CUDA安装，程序将继续运行")
                     self.create_cuda_environment()
                     return False
                 else:
@@ -375,7 +375,7 @@ class CUDAAutoDetector:
                 self.create_cuda_environment()
                 return True
             else:
-                print("❌ CUDA下载失败")
+                print("[ERROR] CUDA下载失败")
                 self.create_cuda_environment()
                 return False
         
@@ -388,11 +388,11 @@ def main():
     
     print("\n" + "=" * 50)
     if success:
-        print("✅ CUDA环境配置完成")
+        print("[OK] CUDA环境配置完成")
     else:
-        print("⚠️ CUDA环境配置未完成，程序将继续运行")
+        print("[WARN] CUDA环境配置未完成，程序将继续运行")
     
-    print("💡 提示:")
+    print("[TIP] 提示:")
     print("   - 如果下载了CUDA，请完成安装后重启程序")
     print("   - 如果跳过CUDA安装，程序将使用CPU模式运行")
     print("   - 可以在程序设置中手动配置CUDA路径")

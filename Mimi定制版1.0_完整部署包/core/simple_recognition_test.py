@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 
 def setup_environment():
     """设置环境"""
-    print("🔧 设置测试环境...")
+    print("[CONFIG] 设置测试环境...")
     
     # 设置环境变量
     os.environ['KMP_DUPLICATE_LIB_OK'] = 'True'
@@ -36,15 +36,15 @@ def setup_environment():
     ffmpeg_path = Path("ffmpeg")
     if ffmpeg_path.exists():
         os.environ['PATH'] = f"{ffmpeg_path.absolute()};{os.environ.get('PATH', '')}"
-        print(f"✅ 设置ffmpeg路径: {ffmpeg_path.absolute()}")
+        print(f"[OK] 设置ffmpeg路径: {ffmpeg_path.absolute()}")
     else:
-        print("⚠️ ffmpeg路径不存在")
+        print("[WARN] ffmpeg路径不存在")
     
-    print("✅ 环境设置完成")
+    print("[OK] 环境设置完成")
 
 def test_direct_recognition():
     """直接测试语音识别"""
-    print("🔍 开始直接语音识别测试...")
+    print("[SEARCH] 开始直接语音识别测试...")
     
     try:
         # 导入必要的模块
@@ -55,7 +55,7 @@ def test_direct_recognition():
         # 创建测试音频文件路径
         test_audio = Path("test_files/test_speech.wav")
         if not test_audio.exists():
-            print(f"⚠️ 测试音频文件不存在: {test_audio}")
+            print(f"[WARN] 测试音频文件不存在: {test_audio}")
             return False
         
         print(f"📁 使用测试音频: {test_audio}")
@@ -85,7 +85,7 @@ def test_direct_recognition():
         config.current_status = "recognizing"
         config.exit_soft = False
         
-        print("🎯 开始语音识别...")
+        print("[AIM] 开始语音识别...")
         start_time = time.time()
         
         # 设置超时
@@ -105,10 +105,10 @@ def test_direct_recognition():
                     settings=settings,
                     defaulelang=defaulelang)
                 
-                print(f"✅ 识别完成，结果数量: {len(raws)}")
+                print(f"[OK] 识别完成，结果数量: {len(raws)}")
                 return True
             except Exception as e:
-                print(f"❌ 识别过程异常: {e}")
+                print(f"[ERROR] 识别过程异常: {e}")
                 traceback.print_exc()
                 return False
         
@@ -121,7 +121,7 @@ def test_direct_recognition():
         result_thread.join(timeout)
         
         if result_thread.is_alive():
-            print(f"⏰ 识别超时 ({timeout}秒)")
+            print(f"[TIME] 识别超时 ({timeout}秒)")
             return False
         
         elapsed = time.time() - start_time
@@ -129,48 +129,48 @@ def test_direct_recognition():
         
         # 检查结果
         if err:
-            print(f"❌ 识别错误: {err}")
+            print(f"[ERROR] 识别错误: {err}")
             return False
         
         if raws:
-            print(f"✅ 识别成功，获得 {len(raws)} 个片段")
+            print(f"[OK] 识别成功，获得 {len(raws)} 个片段")
             for i, raw in enumerate(raws[:3]):  # 只显示前3个
                 print(f"  片段 {i+1}: {raw.get('text', '')[:50]}...")
         else:
-            print("⚠️ 识别完成但无结果")
+            print("[WARN] 识别完成但无结果")
         
         return True
         
     except Exception as e:
-        print(f"❌ 语音识别测试失败: {e}")
+        print(f"[ERROR] 语音识别测试失败: {e}")
         traceback.print_exc()
         return False
 
 def test_whisper_model():
     """测试Whisper模型加载"""
-    print("🔍 测试Whisper模型加载...")
+    print("[SEARCH] 测试Whisper模型加载...")
     
     try:
         import whisper
         
         # 测试加载小模型
-        print("📦 尝试加载whisper模型...")
+        print("[PACKAGE] 尝试加载whisper模型...")
         start_time = time.time()
         
         model = whisper.load_model("tiny")
         
         elapsed = time.time() - start_time
-        print(f"✅ 模型加载成功，耗时: {elapsed:.2f}秒")
+        print(f"[OK] 模型加载成功，耗时: {elapsed:.2f}秒")
         
         return True
         
     except Exception as e:
-        print(f"❌ Whisper模型加载失败: {e}")
+        print(f"[ERROR] Whisper模型加载失败: {e}")
         return False
 
 def test_ffmpeg():
     """测试ffmpeg可用性"""
-    print("🔍 测试ffmpeg可用性...")
+    print("[SEARCH] 测试ffmpeg可用性...")
     
     try:
         import subprocess
@@ -184,20 +184,20 @@ def test_ffmpeg():
         )
         
         if result.returncode == 0:
-            print("✅ ffmpeg可用")
+            print("[OK] ffmpeg可用")
             return True
         else:
-            print(f"❌ ffmpeg不可用: {result.stderr}")
+            print(f"[ERROR] ffmpeg不可用: {result.stderr}")
             return False
             
     except Exception as e:
-        print(f"❌ ffmpeg测试失败: {e}")
+        print(f"[ERROR] ffmpeg测试失败: {e}")
         return False
 
 def main():
     """主测试函数"""
     print("=" * 80)
-    print("🚀 开始简化语音识别测试")
+    print("[START] 开始简化语音识别测试")
     print("=" * 80)
     
     # 设置环境
@@ -205,21 +205,21 @@ def main():
     
     # 测试ffmpeg
     if not test_ffmpeg():
-        print("❌ ffmpeg测试失败，停止测试")
+        print("[ERROR] ffmpeg测试失败，停止测试")
         return
     
     # 测试Whisper模型加载
     if not test_whisper_model():
-        print("❌ Whisper模型加载失败，停止测试")
+        print("[ERROR] Whisper模型加载失败，停止测试")
         return
     
     # 测试直接语音识别
     if not test_direct_recognition():
-        print("❌ 直接语音识别测试失败")
+        print("[ERROR] 直接语音识别测试失败")
         return
     
     print("=" * 80)
-    print("✅ 所有测试通过！")
+    print("[OK] 所有测试通过！")
     print("=" * 80)
 
 if __name__ == "__main__":

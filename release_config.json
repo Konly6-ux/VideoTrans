@@ -1,0 +1,33 @@
+{
+    "current_version": "1.1",
+    "next_version": "1.4",
+    "server_url": "http://localhost:8080",
+    "auto_increment": true,
+    "backup_enabled": true,
+    "release_history": [
+        {
+            "version": "1.5",
+            "date": "2025-07-29T02:37:41.393006",
+            "description": "重大安全更新\n修复关键安全漏洞\n增强系统稳定性\n必须立即更新",
+            "is_force_update": true,
+            "file_path": "C:\\Users\\mac\\Desktop\\VideoTrans\\test_update_server\\updates\\VideoTrans_v1.5.zip",
+            "file_size": 133859
+        },
+        {
+            "version": "1.4",
+            "date": "2025-07-29T02:37:38.358983",
+            "description": "新增智能语音识别功能\n优化性能监控系统\n修复已知问题\n提升用户体验",
+            "is_force_update": false,
+            "file_path": "C:\\Users\\mac\\Desktop\\VideoTrans\\test_update_server\\updates\\VideoTrans_v1.4.zip",
+            "file_size": 133861
+        },
+        {
+            "version": "1.1.1",
+            "date": "2025-07-29T02:36:18.232825",
+            "description": "测试更新",
+            "is_force_update": false,
+            "file_path": "C:\\Users\\mac\\Desktop\\VideoTrans\\test_update_server\\updates\\VideoTrans_v1.1.1.zip",
+            "file_size": 133762
+        }
+    ]
+}

@@ -40,7 +40,7 @@ class BatchProcessingOptimizer:
             
             for name, files in files_by_name.items():
                 if len(files) > 2:
-                    errors.append(f"❌ {name}: 同名文件超过2个")
+                    errors.append(f"[ERROR] {name}: 同名文件超过2个")
                     continue
                 
                 video_file = None
@@ -51,13 +51,13 @@ class BatchProcessingOptimizer:
                         if video_file is None:
                             video_file = file_path
                         else:
-                            errors.append(f"❌ {name}: 多个视频文件")
+                            errors.append(f"[ERROR] {name}: 多个视频文件")
                             break
                     elif ext in self.supported_subtitle_extensions:
                         if subtitle_file is None:
                             subtitle_file = file_path
                         else:
-                            errors.append(f"❌ {name}: 多个字幕文件")
+                            errors.append(f"[ERROR] {name}: 多个字幕文件")
                             break
                 else:
                     # 只有视频文件才创建任务
@@ -71,14 +71,14 @@ class BatchProcessingOptimizer:
                         batch_tasks.append(task)
                         valid_tasks += 1
             
-            print(f"✅ 扫描完成: 发现 {valid_tasks} 个有效任务")
+            print(f"[OK] 扫描完成: 发现 {valid_tasks} 个有效任务")
             for error in errors:
                 print(error)
             
             return batch_tasks
             
         except Exception as e:
-            print(f"❌ 扫描文件夹失败: {e}")
+            print(f"[ERROR] 扫描文件夹失败: {e}")
             return []
     
     def validate_task_content(self, task: Dict) -> bool:
@@ -89,12 +89,12 @@ class BatchProcessingOptimizer:
             
             # 检查视频文件
             if not os.path.exists(video_path):
-                print(f"❌ 视频文件不存在: {video_path}")
+                print(f"[ERROR] 视频文件不存在: {video_path}")
                 return False
             
             # 检查字幕文件（如果存在）
             if subtitle_path and not os.path.exists(subtitle_path):
-                print(f"❌ 字幕文件不存在: {subtitle_path}")
+                print(f"[ERROR] 字幕文件不存在: {subtitle_path}")
                 return False
             
             # 检查字幕内容（如果存在）
@@ -104,7 +104,7 @@ class BatchProcessingOptimizer:
                     subs = tools.get_subtitle_from_srt(subtitle_path)
                     
                     if not subs:
-                        print(f"⚠️ 字幕文件为空: {subtitle_path}")
+                        print(f"[WARN] 字幕文件为空: {subtitle_path}")
                         return False
                     
                     # 检查字幕文本内容
@@ -114,16 +114,16 @@ class BatchProcessingOptimizer:
                             empty_count += 1
                     
                     if empty_count > 0:
-                        print(f"⚠️ 字幕文件包含 {empty_count} 条空内容: {subtitle_path}")
+                        print(f"[WARN] 字幕文件包含 {empty_count} 条空内容: {subtitle_path}")
                     
                 except Exception as e:
-                    print(f"❌ 字幕文件解析失败: {e}")
+                    print(f"[ERROR] 字幕文件解析失败: {e}")
                     return False
             
             return True
             
         except Exception as e:
-            print(f"❌ 验证任务失败: {e}")
+            print(f"[ERROR] 验证任务失败: {e}")
             return False
     
     def optimize_batch_settings(self, tasks: List[Dict]) -> Dict:
@@ -149,4 +149,4 @@ class BatchProcessingOptimizer:
 # 使用示例
 if __name__ == "__main__":
     optimizer = BatchProcessingOptimizer()
-    print("✅ 批量处理优化器创建完成")
+    print("[OK] 批量处理优化器创建完成")

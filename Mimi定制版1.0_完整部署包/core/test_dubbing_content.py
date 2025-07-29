@@ -19,7 +19,7 @@ def test_subtitle_content():
         "output/*.srt"
     ]
     
-    print("🔍 检查字幕内容完整性...")
+    print("[SEARCH] 检查字幕内容完整性...")
     
     for pattern in test_files:
         if '*' in pattern:
@@ -56,23 +56,23 @@ def test_subtitle_content():
                         
                         if len(text.strip()) < 2:
                             empty_subtitles += 1
-                            print(f"  ⚠️ 第{subtitle_count}条字幕内容过短: '{text}'")
+                            print(f"  [WARN] 第{subtitle_count}条字幕内容过短: '{text}'")
                 
-                print(f"  📊 统计信息:")
+                print(f"  [STATS] 统计信息:")
                 print(f"    - 字幕条数: {subtitle_count}")
                 print(f"    - 总文本长度: {total_text_length} 字符")
                 print(f"    - 平均每条字幕: {total_text_length/subtitle_count if subtitle_count > 0 else 0:.1f} 字符")
                 print(f"    - 空字幕条数: {empty_subtitles}")
                 
                 if empty_subtitles > 0:
-                    print(f"  ❌ 发现问题: {empty_subtitles} 条字幕内容过短")
+                    print(f"  [ERROR] 发现问题: {empty_subtitles} 条字幕内容过短")
                 else:
-                    print(f"  ✅ 字幕内容正常")
+                    print(f"  [OK] 字幕内容正常")
 
 def test_dubbing_output():
     """测试配音输出文件"""
     
-    print("\n🔍 检查配音输出文件...")
+    print("\n[SEARCH] 检查配音输出文件...")
     
     # 查找配音输出文件
     output_dirs = ["output", "real_test_output"]
@@ -92,16 +92,16 @@ def test_dubbing_output():
                     
                     if result.returncode == 0:
                         duration = float(result.stdout.strip())
-                        print(f"  📊 视频时长: {duration:.2f} 秒")
+                        print(f"  [STATS] 视频时长: {duration:.2f} 秒")
                         
                         if duration < 10:
-                            print(f"  ⚠️ 视频时长过短，可能配音内容缺失")
+                            print(f"  [WARN] 视频时长过短，可能配音内容缺失")
                         else:
-                            print(f"  ✅ 视频时长正常")
+                            print(f"  [OK] 视频时长正常")
                     else:
-                        print(f"  ❌ 无法获取视频时长")
+                        print(f"  [ERROR] 无法获取视频时长")
                 except Exception as e:
-                    print(f"  ❌ 检查视频时长失败: {e}")
+                    print(f"  [ERROR] 检查视频时长失败: {e}")
 
 if __name__ == "__main__":
     test_subtitle_content()

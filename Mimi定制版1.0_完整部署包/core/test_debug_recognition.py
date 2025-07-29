@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 def debug_recognition():
     """调试语音识别"""
-    print("🔧 调试语音识别...")
+    print("[CONFIG] 调试语音识别...")
     
     try:
         from videotrans.process._overall import run
@@ -23,7 +23,7 @@ def debug_recognition():
         # 创建测试音频文件
         test_audio = "test_files/test_speech.wav"
         if not os.path.exists(test_audio):
-            print(f"❌ 测试音频文件不存在: {test_audio}")
+            print(f"[ERROR] 测试音频文件不存在: {test_audio}")
             return False
         
         # 设置测试参数
@@ -56,7 +56,7 @@ def debug_recognition():
             'defaulelang': 'zh'
         }
         
-        print("🚀 开始调试语音识别...")
+        print("[START] 开始调试语音识别...")
         print(f"📁 音频文件: {test_audio}")
         print(f"📁 音频文件存在: {os.path.exists(test_audio)}")
         print(f"📁 音频文件大小: {os.path.getsize(test_audio)} bytes")
@@ -70,8 +70,8 @@ def debug_recognition():
         processing_time = end_time - start_time
         
         print(f"⏱️ 处理时间: {processing_time:.2f}秒")
-        print(f"📝 错误信息: {err['msg']}")
-        print(f"📝 识别结果数量: {len(raws)}")
+        print(f"[NOTE] 错误信息: {err['msg']}")
+        print(f"[NOTE] 识别结果数量: {len(raws)}")
         
         # 检查队列中的消息
         queue_messages = []
@@ -87,16 +87,16 @@ def debug_recognition():
         
         # 显示识别结果
         if raws:
-            print(f"✅ 成功识别 {len(raws)} 个片段")
+            print(f"[OK] 成功识别 {len(raws)} 个片段")
             for i, raw in enumerate(raws[:3]):
-                print(f"📝 片段 {i+1}: {raw['text'][:50]}...")
+                print(f"[NOTE] 片段 {i+1}: {raw['text'][:50]}...")
         else:
-            print("❌ 没有识别结果")
+            print("[ERROR] 没有识别结果")
         
         return len(raws) > 0
         
     except Exception as e:
-        print(f"❌ 调试失败: {e}")
+        print(f"[ERROR] 调试失败: {e}")
         import traceback
         traceback.print_exc()
         return False
@@ -111,13 +111,13 @@ def test_direct_whisper():
         # 创建测试音频
         test_audio = "test_files/test_speech.wav"
         if not os.path.exists(test_audio):
-            print(f"❌ 测试音频文件不存在: {test_audio}")
+            print(f"[ERROR] 测试音频文件不存在: {test_audio}")
             return False
         
-        print("🔄 加载OpenAI Whisper模型...")
+        print("[REFRESH] 加载OpenAI Whisper模型...")
         model = whisper.load_model("base")
         
-        print("🔄 开始转录...")
+        print("[REFRESH] 开始转录...")
         result = model.transcribe(
             test_audio,
             language='zh',
@@ -125,38 +125,38 @@ def test_direct_whisper():
             temperature=0.0
         )
         
-        print(f"✅ 转录完成，获得 {len(result['segments'])} 个片段")
+        print(f"[OK] 转录完成，获得 {len(result['segments'])} 个片段")
         
         # 显示第一个片段
         if result['segments']:
             first_segment = result['segments'][0]
-            print(f"📝 第一个片段: {first_segment['text']}")
-            print(f"⏰ 时间: {first_segment['start']:.2f}s - {first_segment['end']:.2f}s")
+            print(f"[NOTE] 第一个片段: {first_segment['text']}")
+            print(f"[TIME] 时间: {first_segment['start']:.2f}s - {first_segment['end']:.2f}s")
         
         return True
         
     except Exception as e:
-        print(f"❌ 直接Whisper测试失败: {e}")
+        print(f"[ERROR] 直接Whisper测试失败: {e}")
         import traceback
         traceback.print_exc()
         return False
 
 def main():
     """主调试函数"""
-    print("🔧 语音识别调试")
+    print("[CONFIG] 语音识别调试")
     print("=" * 30)
     
     # 调试语音识别
     if debug_recognition():
-        print("✅ 语音识别调试成功")
+        print("[OK] 语音识别调试成功")
     else:
-        print("❌ 语音识别调试失败")
+        print("[ERROR] 语音识别调试失败")
     
     # 直接测试Whisper
     if test_direct_whisper():
-        print("✅ 直接Whisper测试成功")
+        print("[OK] 直接Whisper测试成功")
     else:
-        print("❌ 直接Whisper测试失败")
+        print("[ERROR] 直接Whisper测试失败")
 
 if __name__ == "__main__":
     main() 

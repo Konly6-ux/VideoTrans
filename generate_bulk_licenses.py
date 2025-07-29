@@ -17,13 +17,13 @@ def generate_bulk_licenses():
     try:
         response = requests.get(f'{server_url}/', timeout=5)
         if response.status_code != 200:
-            print("❌ 服务器未运行，请先启动: python deployment/server/app_local.py")
+            print("[ERROR] 服务器未运行，请先启动: python deployment/server/app_local.py")
             return False
     except:
-        print("❌ 服务器连接失败，请先启动: python deployment/server/app_local.py")
+        print("[ERROR] 服务器连接失败，请先启动: python deployment/server/app_local.py")
         return False
     
-    print("🎯 开始批量生成卡密...")
+    print("[AIM] 开始批量生成卡密...")
     
     # 生成不同类型的卡密
     types = [
@@ -49,7 +49,7 @@ def generate_bulk_licenses():
                 generated_count = len(licenses)
                 total_generated += generated_count
                 
-                print(f'✅ 成功生成 {generated_count} 个 {key_type} 卡密')
+                print(f'[OK] 成功生成 {generated_count} 个 {key_type} 卡密')
                 
                 # 显示前3个卡密作为示例
                 if licenses:
@@ -60,18 +60,18 @@ def generate_bulk_licenses():
                         print(f"     ... 还有 {len(licenses)-3} 个")
                         
             else:
-                print(f'❌ 生成 {key_type} 失败: {response.text}')
+                print(f'[ERROR] 生成 {key_type} 失败: {response.text}')
                 
         except Exception as e:
-            print(f'❌ 请求失败: {e}')
+            print(f'[ERROR] 请求失败: {e}')
         
         # 稍作延迟避免服务器压力
         time.sleep(0.5)
     
-    print(f'\n🎉 批量生成完成！总共生成 {total_generated} 个卡密')
+    print(f'\n[SUCCESS] 批量生成完成！总共生成 {total_generated} 个卡密')
     
     # 获取最新统计
-    print(f'\n📊 获取最新系统统计...')
+    print(f'\n[STATS] 获取最新系统统计...')
     try:
         response = requests.get(f'{server_url}/api/v1/stats',
                               headers={'Authorization': admin_token})
@@ -85,7 +85,7 @@ def generate_bulk_licenses():
             print(f"   未使用: {license_stats.get('unused', 0)}")
             print(f"   已过期: {license_stats.get('expired', 0)}")
     except:
-        print("⚠️ 无法获取统计信息")
+        print("[WARN] 无法获取统计信息")
     
     return True
 

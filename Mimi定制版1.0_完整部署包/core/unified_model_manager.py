@@ -76,14 +76,14 @@ class UnifiedModelManager:
             'download_required': False
         }
         
-        print(f"🔍 统一模型检查: {model_name} (类型: {model_type})")
+        print(f"[SEARCH] 统一模型检查: {model_name} (类型: {model_type})")
         
         # 1. 检查 OpenAI Whisper .pt 文件
         openai_result = self._check_openai_whisper(model_name)
         if openai_result['exists']:
             result.update(openai_result)
             result['type'] = 'openai_whisper'
-            print(f"✅ 找到OpenAI Whisper模型: {result['path']} ({result['size_mb']:.1f} MB)")
+            print(f"[OK] 找到OpenAI Whisper模型: {result['path']} ({result['size_mb']:.1f} MB)")
             return result
             
         # 2. 检查 Faster-Whisper 模型
@@ -91,11 +91,11 @@ class UnifiedModelManager:
         if faster_result['exists']:
             result.update(faster_result)
             result['type'] = 'faster_whisper'
-            print(f"✅ 找到Faster-Whisper模型: {result['path']} ({result['size_mb']:.1f} MB)")
+            print(f"[OK] 找到Faster-Whisper模型: {result['path']} ({result['size_mb']:.1f} MB)")
             return result
             
         # 3. 模型不存在，标记需要下载
-        print(f"⚠️ 模型不存在: {model_name}")
+        print(f"[WARN] 模型不存在: {model_name}")
         result['download_required'] = True
         result['can_download'] = self._can_download_model(model_name)
         
@@ -175,23 +175,23 @@ class UnifiedModelManager:
         智能模型下载 - 根据用户选择动态下载
         """
         try:
-            print(f"🔄 开始下载模型: {model_name}")
+            print(f"[REFRESH] 开始下载模型: {model_name}")
             
             # 优先尝试 Faster-Whisper 下载（通常更快）
             if self._download_faster_whisper(model_name, progress_callback):
-                print(f"✅ Faster-Whisper模型下载成功: {model_name}")
+                print(f"[OK] Faster-Whisper模型下载成功: {model_name}")
                 return True
                 
             # 回退到 OpenAI Whisper 下载
             if self._download_openai_whisper(model_name, progress_callback):
-                print(f"✅ OpenAI Whisper模型下载成功: {model_name}")
+                print(f"[OK] OpenAI Whisper模型下载成功: {model_name}")
                 return True
                 
-            print(f"❌ 模型下载失败: {model_name}")
+            print(f"[ERROR] 模型下载失败: {model_name}")
             return False
             
         except Exception as e:
-            print(f"❌ 模型下载异常: {model_name} - {e}")
+            print(f"[ERROR] 模型下载异常: {model_name} - {e}")
             return False
     
     def _download_faster_whisper(self, model_name: str, progress_callback=None) -> bool:
@@ -208,7 +208,7 @@ class UnifiedModelManager:
             else:
                 repo_id = f"Systran/faster-whisper-{model_name}"
             
-            print(f"📦 从 {repo_id} 下载模型...")
+            print(f"[PACKAGE] 从 {repo_id} 下载模型...")
             
             download_path = snapshot_download(
                 repo_id=repo_id,
@@ -216,14 +216,14 @@ class UnifiedModelManager:
                 local_files_only=False
             )
             
-            print(f"✅ 下载完成: {download_path}")
+            print(f"[OK] 下载完成: {download_path}")
             return True
             
         except ImportError:
-            print("⚠️ 缺少 huggingface_hub，尝试 whisper 自动下载...")
+            print("[WARN] 缺少 huggingface_hub，尝试 whisper 自动下载...")
             return False
         except Exception as e:
-            print(f"⚠️ Faster-Whisper下载失败: {e}")
+            print(f"[WARN] Faster-Whisper下载失败: {e}")
             return False
     
     def _download_openai_whisper(self, model_name: str, progress_callback=None) -> bool:
@@ -231,7 +231,7 @@ class UnifiedModelManager:
         try:
             import whisper
             
-            print(f"📦 使用 whisper 库下载模型: {model_name}")
+            print(f"[PACKAGE] 使用 whisper 库下载模型: {model_name}")
             
             # 加载模型会自动下载
             model = whisper.load_model(
@@ -239,19 +239,19 @@ class UnifiedModelManager:
                 download_root=str(self.models_dir)
             )
             
-            print(f"✅ OpenAI Whisper模型下载成功: {model_name}")
+            print(f"[OK] OpenAI Whisper模型下载成功: {model_name}")
             return True
             
         except ImportError:
-            print("⚠️ 缺少 openai-whisper 库")
+            print("[WARN] 缺少 openai-whisper 库")
             return False
         except Exception as e:
-            print(f"⚠️ OpenAI Whisper下载失败: {e}")
+            print(f"[WARN] OpenAI Whisper下载失败: {e}")
             return False
     
     def fix_model_logic_conflicts(self):
         """修复现有代码中的模型逻辑冲突"""
-        print("🔧 开始修复模型逻辑冲突...")
+        print("[CONFIG] 开始修复模型逻辑冲突...")
         
         # 1. 统一 check_local_model_exists 函数
         self._patch_overall_process()
@@ -262,7 +262,7 @@ class UnifiedModelManager:
         # 3. 更新任务创建逻辑
         self._patch_task_creation()
         
-        print("✅ 模型逻辑冲突修复完成!")
+        print("[OK] 模型逻辑冲突修复完成!")
     
     def _patch_overall_process(self):
         """修补 videotrans/process/_overall.py 的逻辑"""
@@ -284,7 +284,7 @@ def check_local_model_exists(model_name, down_root):
         result = manager.unified_check_model(model_name)
         return result['exists']
     except Exception as e:
-        print(f"⚠️ 统一模型检查失败，使用原始方法: {e}")
+        print(f"[WARN] 统一模型检查失败，使用原始方法: {e}")
         # 回退到原始逻辑
         models_dir = Path(down_root)
         if not models_dir.exists():
@@ -318,22 +318,22 @@ def check_local_model_exists(model_name, down_root):
         
         # 写入文件
         file_path.write_text(content, encoding='utf-8')
-        print(f"✅ 已修补: {file_path}")
+        print(f"[OK] 已修补: {file_path}")
     
     def _patch_gui_model_check(self):
         """修补GUI界面的模型检查逻辑"""
         # 这个已经比较完善了，主要是确保一致性
-        print("✅ GUI模型检查逻辑已经相对完善")
+        print("[OK] GUI模型检查逻辑已经相对完善")
     
     def _patch_task_creation(self):
         """修补任务创建的模型检查逻辑"""
-        print("✅ 任务创建逻辑将使用统一的模型管理器")
+        print("[OK] 任务创建逻辑将使用统一的模型管理器")
 
 def main():
     """测试和修复模型逻辑"""
     manager = UnifiedModelManager()
     
-    print("🔧 Mimi定制版1.0 - 统一模型管理系统")
+    print("[CONFIG] Mimi定制版1.0 - 统一模型管理系统")
     print("="*50)
     
     # 修复逻辑冲突
@@ -343,7 +343,7 @@ def main():
     test_models = ["large-v3-turbo", "large-v3", "base", "small"]
     
     for model in test_models:
-        print(f"\n🔍 测试模型: {model}")
+        print(f"\n[SEARCH] 测试模型: {model}")
         result = manager.unified_check_model(model)
         print(f"   存在: {result['exists']}")
         print(f"   路径: {result['path']}")

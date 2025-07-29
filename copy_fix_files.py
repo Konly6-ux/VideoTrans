@@ -42,7 +42,7 @@ def copy_fix_files():
         "unified_model_manager.py"
     ]
     
-    print("🚀 开始复制修复文件...")
+    print("[START] 开始复制修复文件...")
     print(f"📁 源目录: {source_dir}")
     print(f"📁 目标目录: {target_dir}")
     print("-" * 50)
@@ -57,25 +57,25 @@ def copy_fix_files():
         try:
             if source_file.exists():
                 shutil.copy2(source_file, target_file)
-                print(f"✅ 已复制: {file_name}")
+                print(f"[OK] 已复制: {file_name}")
                 success_count += 1
             else:
-                print(f"❌ 文件不存在: {file_name}")
+                print(f"[ERROR] 文件不存在: {file_name}")
                 error_count += 1
         except Exception as e:
-            print(f"❌ 复制失败 {file_name}: {e}")
+            print(f"[ERROR] 复制失败 {file_name}: {e}")
             error_count += 1
     
     print("-" * 50)
-    print(f"📊 复制完成统计:")
-    print(f"   ✅ 成功: {success_count} 个文件")
-    print(f"   ❌ 失败: {error_count} 个文件")
+    print(f"[STATS] 复制完成统计:")
+    print(f"   [OK] 成功: {success_count} 个文件")
+    print(f"   [ERROR] 失败: {error_count} 个文件")
     
     if success_count > 0:
-        print("\n🎉 修复文件复制完成！")
-        print("🔧 现在可以运行程序进行测试了")
+        print("\n[SUCCESS] 修复文件复制完成！")
+        print("[CONFIG] 现在可以运行程序进行测试了")
     else:
-        print("\n⚠️ 没有成功复制任何文件，请检查源目录路径")
+        print("\n[WARN] 没有成功复制任何文件，请检查源目录路径")
 
 if __name__ == "__main__":
     copy_fix_files() 

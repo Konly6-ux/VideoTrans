@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 
 def setup_environment():
     """设置环境"""
-    print("🔧 设置测试环境...")
+    print("[CONFIG] 设置测试环境...")
     
     # 设置环境变量
     os.environ['KMP_DUPLICATE_LIB_OK'] = 'True'
@@ -36,64 +36,64 @@ def setup_environment():
     ffmpeg_path = Path("ffmpeg")
     if ffmpeg_path.exists():
         os.environ['PATH'] = f"{ffmpeg_path.absolute()};{os.environ.get('PATH', '')}"
-        print(f"✅ 设置ffmpeg路径: {ffmpeg_path.absolute()}")
+        print(f"[OK] 设置ffmpeg路径: {ffmpeg_path.absolute()}")
     else:
-        print("⚠️ ffmpeg路径不存在")
+        print("[WARN] ffmpeg路径不存在")
     
-    print("✅ 环境设置完成")
+    print("[OK] 环境设置完成")
 
 def test_imports():
     """测试关键模块导入"""
-    print("🔍 测试模块导入...")
+    print("[SEARCH] 测试模块导入...")
     
     try:
         from videotrans import recognition, translator, tts
-        print("✅ videotrans模块导入成功")
+        print("[OK] videotrans模块导入成功")
     except Exception as e:
-        print(f"❌ videotrans模块导入失败: {e}")
+        print(f"[ERROR] videotrans模块导入失败: {e}")
         return False
     
     try:
         from videotrans.configure import config
-        print("✅ config模块导入成功")
+        print("[OK] config模块导入成功")
     except Exception as e:
-        print(f"❌ config模块导入失败: {e}")
+        print(f"[ERROR] config模块导入失败: {e}")
         return False
     
     try:
         from videotrans.process import _overall
-        print("✅ process._overall模块导入成功")
+        print("[OK] process._overall模块导入成功")
     except Exception as e:
-        print(f"❌ process._overall模块导入失败: {e}")
+        print(f"[ERROR] process._overall模块导入失败: {e}")
         return False
     
     try:
         from videotrans.recognition import _overall as recognition_overall
-        print("✅ recognition._overall模块导入成功")
+        print("[OK] recognition._overall模块导入成功")
     except Exception as e:
-        print(f"❌ recognition._overall模块导入失败: {e}")
+        print(f"[ERROR] recognition._overall模块导入失败: {e}")
         return False
     
     return True
 
 def test_whisper_wrapper():
     """测试Whisper包装器"""
-    print("🔍 测试Whisper包装器...")
+    print("[SEARCH] 测试Whisper包装器...")
     
     try:
         from videotrans.process._overall import SimpleWhisperWrapper
         import whisper
         model = whisper.load_model("tiny")
         wrapper = SimpleWhisperWrapper(model)
-        print("✅ Whisper包装器创建成功")
+        print("[OK] Whisper包装器创建成功")
         return wrapper
     except Exception as e:
-        print(f"❌ Whisper包装器创建失败: {e}")
+        print(f"[ERROR] Whisper包装器创建失败: {e}")
         return None
 
 def test_recognition_process():
     """测试语音识别过程"""
-    print("🔍 测试语音识别过程...")
+    print("[SEARCH] 测试语音识别过程...")
     
     try:
         from videotrans.process._overall import OpenAIWhisperWrapper
@@ -102,7 +102,7 @@ def test_recognition_process():
         # 创建测试音频文件路径
         test_audio = Path("test_files/test_speech.wav")
         if not test_audio.exists():
-            print(f"⚠️ 测试音频文件不存在: {test_audio}")
+            print(f"[WARN] 测试音频文件不存在: {test_audio}")
             return False
         
         print(f"📁 使用测试音频: {test_audio}")
@@ -118,7 +118,7 @@ def test_recognition_process():
         config.exit_soft = False
         
         # 开始识别测试
-        print("🎯 开始语音识别测试...")
+        print("[AIM] 开始语音识别测试...")
         start_time = time.time()
         
         # 设置超时
@@ -128,12 +128,12 @@ def test_recognition_process():
             try:
                 # 调用识别方法
                 result = wrapper.recognize(str(test_audio))
-                print(f"✅ 识别完成，结果: {type(result)}")
+                print(f"[OK] 识别完成，结果: {type(result)}")
                 if result:
-                    print(f"📝 识别文本: {result}")
+                    print(f"[NOTE] 识别文本: {result}")
                 return result
             except Exception as e:
-                print(f"❌ 识别过程异常: {e}")
+                print(f"[ERROR] 识别过程异常: {e}")
                 return None
         
         # 在单独线程中运行识别
@@ -145,7 +145,7 @@ def test_recognition_process():
         result_thread.join(timeout)
         
         if result_thread.is_alive():
-            print(f"⏰ 识别超时 ({timeout}秒)")
+            print(f"[TIME] 识别超时 ({timeout}秒)")
             return False
         
         elapsed = time.time() - start_time
@@ -154,13 +154,13 @@ def test_recognition_process():
         return True
         
     except Exception as e:
-        print(f"❌ 语音识别测试失败: {e}")
+        print(f"[ERROR] 语音识别测试失败: {e}")
         traceback.print_exc()
         return False
 
 def test_main_program_startup():
     """测试主程序启动"""
-    print("🔍 测试主程序启动...")
+    print("[SEARCH] 测试主程序启动...")
     
     try:
         # 模拟主程序启动过程
@@ -169,49 +169,49 @@ def test_main_program_startup():
         
         # 创建Qt应用
         app = QApplication(sys.argv)
-        print("✅ Qt应用创建成功")
+        print("[OK] Qt应用创建成功")
         
         # 测试配置加载
         from videotrans.configure import config
-        print("✅ 配置加载成功")
+        print("[OK] 配置加载成功")
         
         # 测试模型检测
         from sp import detect_local_models
         local_models, model_info = detect_local_models()
-        print(f"📦 检测到本地模型: {len(local_models)} 个")
+        print(f"[PACKAGE] 检测到本地模型: {len(local_models)} 个")
         
         return True
         
     except Exception as e:
-        print(f"❌ 主程序启动测试失败: {e}")
+        print(f"[ERROR] 主程序启动测试失败: {e}")
         traceback.print_exc()
         return False
 
 def test_whisper_model_loading():
     """测试Whisper模型加载"""
-    print("🔍 测试Whisper模型加载...")
+    print("[SEARCH] 测试Whisper模型加载...")
     
     try:
         import whisper
         
         # 测试加载小模型
-        print("📦 尝试加载whisper模型...")
+        print("[PACKAGE] 尝试加载whisper模型...")
         start_time = time.time()
         
         model = whisper.load_model("tiny")
         
         elapsed = time.time() - start_time
-        print(f"✅ 模型加载成功，耗时: {elapsed:.2f}秒")
+        print(f"[OK] 模型加载成功，耗时: {elapsed:.2f}秒")
         
         return True
         
     except Exception as e:
-        print(f"❌ Whisper模型加载失败: {e}")
+        print(f"[ERROR] Whisper模型加载失败: {e}")
         return False
 
 def test_ffmpeg_availability():
     """测试ffmpeg可用性"""
-    print("🔍 测试ffmpeg可用性...")
+    print("[SEARCH] 测试ffmpeg可用性...")
     
     try:
         import subprocess
@@ -225,20 +225,20 @@ def test_ffmpeg_availability():
         )
         
         if result.returncode == 0:
-            print("✅ ffmpeg可用")
+            print("[OK] ffmpeg可用")
             return True
         else:
-            print(f"❌ ffmpeg不可用: {result.stderr}")
+            print(f"[ERROR] ffmpeg不可用: {result.stderr}")
             return False
             
     except Exception as e:
-        print(f"❌ ffmpeg测试失败: {e}")
+        print(f"[ERROR] ffmpeg测试失败: {e}")
         return False
 
 def main():
     """主测试函数"""
     print("=" * 80)
-    print("🚀 开始直接主程序测试")
+    print("[START] 开始直接主程序测试")
     print("=" * 80)
     
     # 设置环境
@@ -246,37 +246,37 @@ def main():
     
     # 测试ffmpeg
     if not test_ffmpeg_availability():
-        print("❌ ffmpeg测试失败，停止测试")
+        print("[ERROR] ffmpeg测试失败，停止测试")
         return
     
     # 测试模块导入
     if not test_imports():
-        print("❌ 模块导入测试失败，停止测试")
+        print("[ERROR] 模块导入测试失败，停止测试")
         return
     
     # 测试Whisper模型加载
     if not test_whisper_model_loading():
-        print("❌ Whisper模型加载失败，停止测试")
+        print("[ERROR] Whisper模型加载失败，停止测试")
         return
     
     # 测试主程序启动
     if not test_main_program_startup():
-        print("❌ 主程序启动测试失败")
+        print("[ERROR] 主程序启动测试失败")
         return
     
     # 测试Whisper包装器
     wrapper = test_whisper_wrapper()
     if not wrapper:
-        print("❌ Whisper包装器测试失败")
+        print("[ERROR] Whisper包装器测试失败")
         return
     
     # 测试语音识别过程
     if not test_recognition_process():
-        print("❌ 语音识别过程测试失败")
+        print("[ERROR] 语音识别过程测试失败")
         return
     
     print("=" * 80)
-    print("✅ 所有测试通过！")
+    print("[OK] 所有测试通过！")
     print("=" * 80)
 
 if __name__ == "__main__":

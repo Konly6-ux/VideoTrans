@@ -74,8 +74,8 @@ class SmartModelManager:
     def log(self, message: str, level: str = "INFO"):
         """日志输出"""
         timestamp = time.strftime("%H:%M:%S")
-        icons = {"INFO": "ℹ️", "SUCCESS": "✅", "WARNING": "⚠️", "ERROR": "❌", "DOWNLOAD": "⬇️"}
-        icon = icons.get(level, "📝")
+        icons = {"INFO": "[INFO]", "SUCCESS": "[OK]", "WARNING": "[WARN]", "ERROR": "[ERROR]", "DOWNLOAD": "⬇️"}
+        icon = icons.get(level, "[NOTE]")
         print(f"[{timestamp}] {icon} {message}")
         
     def check_model_exists(self, model_type: str, model_name: str) -> bool:
@@ -149,13 +149,13 @@ class SmartModelManager:
             if expected_md5:
                 self.log(f"验证文件完整性: {model_name}")
                 if self.verify_file_md5(output_path, expected_md5):
-                    self.log(f"✅ 文件验证成功: {model_name}", "SUCCESS")
+                    self.log(f"[OK] 文件验证成功: {model_name}", "SUCCESS")
                 else:
-                    self.log(f"❌ 文件验证失败: {model_name}", "ERROR")
+                    self.log(f"[ERROR] 文件验证失败: {model_name}", "ERROR")
                     output_path.unlink()  # 删除损坏的文件
                     return False
                     
-            self.log(f"✅ 模型下载完成: {model_name}", "SUCCESS")
+            self.log(f"[OK] 模型下载完成: {model_name}", "SUCCESS")
             
             # 清理下载记录
             if model_name in self.current_downloads:
@@ -164,7 +164,7 @@ class SmartModelManager:
             return True
             
         except Exception as e:
-            self.log(f"❌ 下载失败 {model_name}: {e}", "ERROR")
+            self.log(f"[ERROR] 下载失败 {model_name}: {e}", "ERROR")
             if output_path.exists():
                 output_path.unlink()
             return False
@@ -225,11 +225,11 @@ class SmartModelManager:
                 try:
                     success = future.result(timeout=1800)  # 30分钟超时
                     if success:
-                        self.log(f"✅ {model_type}/{model_name} 下载成功")
+                        self.log(f"[OK] {model_type}/{model_name} 下载成功")
                     else:
-                        self.log(f"❌ {model_type}/{model_name} 下载失败", "ERROR")
+                        self.log(f"[ERROR] {model_type}/{model_name} 下载失败", "ERROR")
                 except Exception as e:
-                    self.log(f"❌ {model_type}/{model_name} 下载异常: {e}", "ERROR")
+                    self.log(f"[ERROR] {model_type}/{model_name} 下载异常: {e}", "ERROR")
                     
     def create_model_selection_gui(self):
         """创建模型选择GUI"""
@@ -267,7 +267,7 @@ class ModelManagerDialog(QDialog):
         # 按钮区域
         button_layout = QHBoxLayout()
         
-        self.refresh_btn = QPushButton("🔄 刷新状态")
+        self.refresh_btn = QPushButton("[REFRESH] 刷新状态")
         self.download_all_btn = QPushButton("⬇️ 下载推荐模型")
         self.clean_btn = QPushButton("🗑️ 清理无用模型")
         
@@ -293,7 +293,7 @@ if __name__ == "__main__":
         with open(self.project_root / "model_manager_gui.py", "w", encoding="utf-8") as f:
             f.write(gui_content)
             
-        self.log("✅ 模型管理界面创建完成")
+        self.log("[OK] 模型管理界面创建完成")
         
     def optimize_model_performance(self):
         """优化模型性能"""
@@ -313,7 +313,7 @@ if __name__ == "__main__":
         with open(config_file, "w", encoding="utf-8") as f:
             json.dump(performance_config, f, indent=4, ensure_ascii=False)
             
-        self.log("✅ 模型性能优化配置完成")
+        self.log("[OK] 模型性能优化配置完成")
         
     def run_model_management(self):
         """运行模型管理"""
@@ -327,7 +327,7 @@ if __name__ == "__main__":
         for model_type, models in self.MODEL_CONFIGS.items():
             for model_name, config in models.items():
                 exists = self.check_model_exists(model_type, model_name)
-                status = "✅ 已安装" if exists else "❌ 未安装"
+                status = "[OK] 已安装" if exists else "[ERROR] 未安装"
                 size = config.get('size', 'Unknown')
                 desc = config.get('description', 'No description')
                 self.log(f"{model_type}/{model_name}: {status} ({size}) - {desc}")

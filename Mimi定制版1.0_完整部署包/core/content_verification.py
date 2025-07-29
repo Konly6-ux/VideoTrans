@@ -103,7 +103,7 @@ def verify_dubbing_output(video_file: str) -> Dict:
 
 def generate_verification_report():
     """生成验证报告"""
-    print("🔍 开始内容验证...")
+    print("[SEARCH] 开始内容验证...")
     
     # 检查字幕文件
     subtitle_files = [
@@ -127,7 +127,7 @@ def generate_verification_report():
                 for issue in result['issues']:
                     print(f"    - {issue}")
             else:
-                print("  ✅ 内容正常")
+                print("  [OK] 内容正常")
     
     # 检查视频文件
     print("\n📹 配音输出验证:")
@@ -145,7 +145,7 @@ def generate_verification_report():
             for issue in result['issues']:
                 print(f"    - {issue}")
         else:
-            print("  ✅ 输出正常")
+            print("  [OK] 输出正常")
 
 if __name__ == "__main__":
     generate_verification_report()

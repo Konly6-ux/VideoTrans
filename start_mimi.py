@@ -28,9 +28,9 @@ try:
     sys.exit(app.exec_())
     
 except ImportError as e:
-    print(f"❌ 导入错误: {e}")
+    print(f"[ERROR] 导入错误: {e}")
     print("请确保所有依赖已正确安装")
     input("按回车键退出...")
 except Exception as e:
-    print(f"❌ 启动错误: {e}")
+    print(f"[ERROR] 启动错误: {e}")
     input("按回车键退出...")

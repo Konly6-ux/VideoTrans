@@ -15,7 +15,7 @@ from typing import List, Dict, Optional
 
 def analyze_subtitle_content(srt_file: str) -> Dict:
     """分析字幕文件内容"""
-    print(f"🔍 分析字幕文件: {srt_file}")
+    print(f"[SEARCH] 分析字幕文件: {srt_file}")
     
     if not Path(srt_file).exists():
         return {"error": f"字幕文件不存在: {srt_file}"}
@@ -100,7 +100,7 @@ def time_to_ms(time_str: str) -> int:
 
 def analyze_audio_file(audio_file: str) -> Dict:
     """分析音频文件"""
-    print(f"🔍 分析音频文件: {audio_file}")
+    print(f"[SEARCH] 分析音频文件: {audio_file}")
     
     if not Path(audio_file).exists():
         return {"error": f"音频文件不存在: {audio_file}"}
@@ -145,7 +145,7 @@ def analyze_audio_file(audio_file: str) -> Dict:
 
 def compare_subtitle_and_audio(subtitle_info: Dict, audio_info: Dict) -> Dict:
     """比较字幕和音频的匹配度"""
-    print("🔍 比较字幕和音频匹配度...")
+    print("[SEARCH] 比较字幕和音频匹配度...")
     
     if "error" in subtitle_info:
         return {"error": subtitle_info["error"]}
@@ -175,7 +175,7 @@ def compare_subtitle_and_audio(subtitle_info: Dict, audio_info: Dict) -> Dict:
 
 def check_tts_output_files(cache_dir: str) -> Dict:
     """检查TTS输出文件"""
-    print(f"🔍 检查TTS输出文件: {cache_dir}")
+    print(f"[SEARCH] 检查TTS输出文件: {cache_dir}")
     
     cache_path = Path(cache_dir)
     if not cache_path.exists():
@@ -215,7 +215,7 @@ def check_tts_output_files(cache_dir: str) -> Dict:
 
 def verify_dubbing_process(video_path: str, output_dir: str) -> Dict:
     """验证配音处理过程"""
-    print(f"🔍 验证配音处理过程...")
+    print(f"[SEARCH] 验证配音处理过程...")
     
     video_path = Path(video_path)
     output_path = Path(output_dir)
@@ -297,11 +297,11 @@ def verify_dubbing_process(video_path: str, output_dir: str) -> Dict:
 
 def generate_verification_report(results: Dict) -> str:
     """生成验证报告"""
-    print("📊 生成验证报告...")
+    print("[STATS] 生成验证报告...")
     
     report = []
     report.append("=" * 60)
-    report.append("🎬 配音内容验证报告")
+    report.append("[CINEMA] 配音内容验证报告")
     report.append("=" * 60)
     
     # 基本信息
@@ -321,16 +321,16 @@ def generate_verification_report(results: Dict) -> str:
     
     for name, path in files_to_check:
         if path and Path(path).exists():
-            report.append(f"   ✅ {name}: {path}")
+            report.append(f"   [OK] {name}: {path}")
         else:
-            report.append(f"   ❌ {name}: {path or 'N/A'}")
+            report.append(f"   [ERROR] {name}: {path or 'N/A'}")
     
     report.append("")
     
     # 字幕分析
     if "source_subtitle" in results and "error" not in results["source_subtitle"]:
         sub = results["source_subtitle"]
-        report.append("📝 源字幕分析:")
+        report.append("[NOTE] 源字幕分析:")
         report.append(f"   总字幕数: {sub.get('total_subtitles', 0)}")
         report.append(f"   总时长: {sub.get('total_duration_seconds', 0):.2f}秒")
         report.append(f"   总文本长度: {sub.get('total_text_length', 0)}字符")
@@ -339,7 +339,7 @@ def generate_verification_report(results: Dict) -> str:
     
     if "target_subtitle" in results and "error" not in results["target_subtitle"]:
         sub = results["target_subtitle"]
-        report.append("📝 目标字幕分析:")
+        report.append("[NOTE] 目标字幕分析:")
         report.append(f"   总字幕数: {sub.get('total_subtitles', 0)}")
         report.append(f"   总时长: {sub.get('total_duration_seconds', 0):.2f}秒")
         report.append(f"   总文本长度: {sub.get('total_text_length', 0)}字符")
@@ -349,7 +349,7 @@ def generate_verification_report(results: Dict) -> str:
     # 音频分析
     if "target_audio_info" in results and "error" not in results["target_audio_info"]:
         audio = results["target_audio_info"]
-        report.append("🎵 目标音频分析:")
+        report.append("[MELODY] 目标音频分析:")
         report.append(f"   时长: {audio.get('duration_seconds', 0):.2f}秒")
         report.append(f"   大小: {audio.get('size_mb', 0):.2f}MB")
         report.append(f"   格式: {audio.get('format', 'N/A')}")
@@ -359,22 +359,22 @@ def generate_verification_report(results: Dict) -> str:
     # 匹配度分析
     if "matching_analysis" in results and "error" not in results["matching_analysis"]:
         match = results["matching_analysis"]
-        report.append("🔍 匹配度分析:")
+        report.append("[SEARCH] 匹配度分析:")
         report.append(f"   字幕时长: {match.get('subtitle_seconds', 0):.2f}秒")
         report.append(f"   音频时长: {match.get('audio_seconds', 0):.2f}秒")
         report.append(f"   时长差异: {match.get('duration_difference_ms', 0)}毫秒")
         report.append(f"   覆盖率: {match.get('coverage_percentage', 0):.1f}%")
         
         if match.get('is_matched', False):
-            report.append("   ✅ 字幕和音频匹配良好")
+            report.append("   [OK] 字幕和音频匹配良好")
         else:
-            report.append("   ❌ 字幕和音频不匹配")
+            report.append("   [ERROR] 字幕和音频不匹配")
         report.append("")
     
     # TTS输出分析
     if "tts_output" in results and "error" not in results["tts_output"]:
         tts = results["tts_output"]
-        report.append("🔊 TTS输出分析:")
+        report.append("[SOUND] TTS输出分析:")
         report.append(f"   TTS文件数: {tts.get('total_tts_files', 0)}")
         if tts.get('concat_file'):
             concat = tts['concat_file']
@@ -385,7 +385,7 @@ def generate_verification_report(results: Dict) -> str:
         report.append("")
     
     # 问题诊断
-    report.append("🔧 问题诊断:")
+    report.append("[CONFIG] 问题诊断:")
     
     issues = []
     
@@ -416,9 +416,9 @@ def generate_verification_report(results: Dict) -> str:
     
     if issues:
         for issue in issues:
-            report.append(f"   ❌ {issue}")
+            report.append(f"   [ERROR] {issue}")
     else:
-        report.append("   ✅ 未发现明显问题")
+        report.append("   [OK] 未发现明显问题")
     
     report.append("")
     report.append("=" * 60)
@@ -427,7 +427,7 @@ def generate_verification_report(results: Dict) -> str:
 
 def main():
     """主函数"""
-    print("🚀 配音内容验证脚本启动")
+    print("[START] 配音内容验证脚本启动")
     
     # 检查命令行参数
     if len(sys.argv) < 2:
@@ -451,9 +451,9 @@ def main():
         
         if possible_outputs:
             output_dir = possible_outputs[0]
-            print(f"🔍 自动检测到输出目录: {output_dir}")
+            print(f"[SEARCH] 自动检测到输出目录: {output_dir}")
         else:
-            print("❌ 未找到输出目录，请手动指定")
+            print("[ERROR] 未找到输出目录，请手动指定")
             return
     
     # 执行验证
@@ -472,7 +472,7 @@ def main():
     
     # 返回结果
     if "error" in results:
-        print(f"❌ 验证失败: {results['error']}")
+        print(f"[ERROR] 验证失败: {results['error']}")
         return False
     
     # 检查是否有严重问题
@@ -482,10 +482,10 @@ def main():
             has_issues = True
     
     if has_issues:
-        print("⚠️ 发现配音内容问题，建议检查处理流程")
+        print("[WARN] 发现配音内容问题，建议检查处理流程")
         return False
     else:
-        print("✅ 配音内容验证通过")
+        print("[OK] 配音内容验证通过")
         return True
 
 if __name__ == "__main__":

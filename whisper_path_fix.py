@@ -53,17 +53,17 @@ def fix_whisper_paths():
                     print(f"找到whisper库: {whisper_in_path}")
         
         if not whisper_paths:
-            print("❌ 未找到whisper库")
+            print("[ERROR] 未找到whisper库")
             return False
         
         # 修复每个找到的whisper库
         for whisper_path in whisper_paths:
-            print(f"\n🔧 修复whisper库: {whisper_path}")
+            print(f"\n[CONFIG] 修复whisper库: {whisper_path}")
             
             # 检查assets目录
             assets_path = whisper_path / "assets"
             if not assets_path.exists():
-                print(f"  ❌ assets目录不存在: {assets_path}")
+                print(f"  [ERROR] assets目录不存在: {assets_path}")
                 continue
             
             # 检查关键文件
@@ -74,26 +74,26 @@ def fix_whisper_paths():
                 file_path = assets_path / file_name
                 if not file_path.exists():
                     missing_files.append(file_name)
-                    print(f"  ❌ 缺少文件: {file_name}")
+                    print(f"  [ERROR] 缺少文件: {file_name}")
                 else:
-                    print(f"  ✅ 文件存在: {file_name}")
+                    print(f"  [OK] 文件存在: {file_name}")
             
             if missing_files:
-                print(f"  ⚠️ 缺少文件: {missing_files}")
+                print(f"  [WARN] 缺少文件: {missing_files}")
                 continue
             
             # 修改whisper库的__init__.py文件来修复路径问题
             init_file = whisper_path / "__init__.py"
             if init_file.exists():
-                print(f"  📝 修复__init__.py文件")
+                print(f"  [NOTE] 修复__init__.py文件")
                 fix_whisper_init_file(init_file, assets_path)
             
-            print(f"  ✅ whisper库修复完成")
+            print(f"  [OK] whisper库修复完成")
         
         return True
         
     except Exception as e:
-        print(f"❌ 修复过程中出错: {e}")
+        print(f"[ERROR] 修复过程中出错: {e}")
         return False
 
 def fix_whisper_init_file(init_file_path, assets_path):
@@ -107,7 +107,7 @@ def fix_whisper_init_file(init_file_path, assets_path):
         
         # 检查是否已经修复过
         if "WHISPER_ASSETS_PATH_FIX" in content:
-            print("    ⚠️ 文件已经修复过，跳过")
+            print("    [WARN] 文件已经修复过，跳过")
             return
         
         # 添加路径修复代码
@@ -160,10 +160,10 @@ os.environ["WHISPER_ASSETS_PATH"] = _get_assets_path()
         with open(init_file_path, 'w', encoding='utf-8') as f:
             f.write('\n'.join(lines))
         
-        print(f"    ✅ __init__.py文件修复完成")
+        print(f"    [OK] __init__.py文件修复完成")
         
     except Exception as e:
-        print(f"    ❌ 修复__init__.py文件失败: {e}")
+        print(f"    [ERROR] 修复__init__.py文件失败: {e}")
 
 def create_whisper_patch():
     """
@@ -195,14 +195,14 @@ def patch_whisper_paths():
             if assets_path.exists() and (assets_path / "mel_filters.npz").exists():
                 # 设置环境变量
                 os.environ["WHISPER_ASSETS_PATH"] = str(assets_path)
-                print(f"✅ 设置whisper资源路径: {assets_path}")
+                print(f"[OK] 设置whisper资源路径: {assets_path}")
                 return True
         
-        print("❌ 未找到whisper资源文件")
+        print("[ERROR] 未找到whisper资源文件")
         return False
         
     except Exception as e:
-        print(f"❌ 补丁函数执行失败: {e}")
+        print(f"[ERROR] 补丁函数执行失败: {e}")
         return False
 
 # 自动执行补丁
@@ -215,10 +215,10 @@ if __name__ != "__main__":
     with open(patch_file, 'w', encoding='utf-8') as f:
         f.write(patch_code)
     
-    print(f"✅ 创建whisper补丁文件: {patch_file}")
+    print(f"[OK] 创建whisper补丁文件: {patch_file}")
 
 if __name__ == "__main__":
-    print("🔧 开始修复whisper路径问题...")
+    print("[CONFIG] 开始修复whisper路径问题...")
     
     # 创建补丁文件
     create_whisper_patch()
@@ -227,6 +227,6 @@ if __name__ == "__main__":
     success = fix_whisper_paths()
     
     if success:
-        print("\n✅ whisper路径修复完成！")
+        print("\n[OK] whisper路径修复完成！")
     else:
-        print("\n❌ whisper路径修复失败！") 
+        print("\n[ERROR] whisper路径修复失败！") 

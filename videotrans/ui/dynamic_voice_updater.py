@@ -24,7 +24,7 @@ class VoiceListUpdater(QThread):
     def run(self):
         """运行角色列表更新"""
         try:
-            self.update_progress.emit("🔍 正在更新Edge TTS角色列表...")
+            self.update_progress.emit("[SEARCH] 正在更新Edge TTS角色列表...")
             
             # 在新的事件循环中更新角色
             loop = asyncio.new_event_loop()
@@ -34,7 +34,7 @@ class VoiceListUpdater(QThread):
                 success = loop.run_until_complete(edge_voice_manager.update_voices_cache())
                 
                 if success:
-                    self.update_progress.emit("✅ 角色列表更新成功")
+                    self.update_progress.emit("[OK] 角色列表更新成功")
                     
                     # 获取推荐的角色列表
                     recommended_voices = edge_voice_manager.get_recommended_voices()
@@ -44,14 +44,14 @@ class VoiceListUpdater(QThread):
                     
                     self.voices_updated.emit(gui_voices)
                 else:
-                    self.update_progress.emit("❌ 角色列表更新失败")
+                    self.update_progress.emit("[ERROR] 角色列表更新失败")
                     
             finally:
                 loop.close()
                 
         except Exception as e:
-            config.logger.error(f"❌ 角色列表更新出错: {e}")
-            self.update_progress.emit(f"❌ 更新出错: {str(e)}")
+            config.logger.error(f"[ERROR] 角色列表更新出错: {e}")
+            self.update_progress.emit(f"[ERROR] 更新出错: {str(e)}")
     
     def convert_to_gui_format(self, recommended_voices: Dict[str, List[str]]) -> Dict[str, List[str]]:
         """转换为GUI可用的格式"""
@@ -92,7 +92,7 @@ def get_current_edge_voices() -> Dict[str, List[str]]:
         recommended_voices = edge_voice_manager.get_recommended_voices()
         
         if not recommended_voices:
-            config.logger.warning("⚠️ 未找到缓存的角色，使用默认角色列表")
+            config.logger.warning("[WARN] 未找到缓存的角色，使用默认角色列表")
             return get_fallback_voices()
         
         # 转换为GUI格式
@@ -100,7 +100,7 @@ def get_current_edge_voices() -> Dict[str, List[str]]:
         return updater.convert_to_gui_format(recommended_voices)
         
     except Exception as e:
-        config.logger.error(f"❌ 获取角色列表失败: {e}")
+        config.logger.error(f"[ERROR] 获取角色列表失败: {e}")
         return get_fallback_voices()
 
 def get_fallback_voices() -> Dict[str, List[str]]:

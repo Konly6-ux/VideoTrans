@@ -11,7 +11,7 @@ import platform
 
 def setup_basic_environment():
     """设置基础环境"""
-    print("🔧 设置基础环境...")
+    print("[CONFIG] 设置基础环境...")
     
     # 设置环境变量
     os.environ['KMP_DUPLICATE_LIB_OK'] = 'True'
@@ -23,27 +23,27 @@ def setup_basic_environment():
         os.environ["CUDA_LAUNCH_BLOCKING"] = "1"
         os.environ["TORCH_USE_CUDA_DSA"] = "1"
     
-    print("✅ 环境设置完成")
+    print("[OK] 环境设置完成")
 
 def detect_cuda_simple():
     """简单检测CUDA"""
-    print("🔍 检测CUDA环境...")
+    print("[SEARCH] 检测CUDA环境...")
     
     try:
         import torch
         if torch.cuda.is_available():
-            print("✅ 检测到PyTorch CUDA支持")
+            print("[OK] 检测到PyTorch CUDA支持")
             return True
         else:
-            print("❌ PyTorch CUDA不可用")
+            print("[ERROR] PyTorch CUDA不可用")
             return False
     except ImportError:
-        print("❌ PyTorch未安装")
+        print("[ERROR] PyTorch未安装")
         return False
 
 def main():
     """主函数"""
-    print("🚀 Mimi定制版1.0 快速启动器")
+    print("[START] Mimi定制版1.0 快速启动器")
     print("=" * 50)
     
     # 设置环境
@@ -52,13 +52,13 @@ def main():
     # 检测CUDA
     cuda_available = detect_cuda_simple()
     if cuda_available:
-        print("✅ CUDA环境已就绪，将使用GPU加速")
+        print("[OK] CUDA环境已就绪，将使用GPU加速")
         os.environ['CUDA_VISIBLE_DEVICES'] = '0'
     else:
-        print("⚠️ 未检测到CUDA环境，将使用CPU模式")
+        print("[WARN] 未检测到CUDA环境，将使用CPU模式")
     
     # 直接启动主程序
-    print("🚀 启动主程序...")
+    print("[START] 启动主程序...")
     
     try:
         # 导入并运行主程序
@@ -69,18 +69,18 @@ def main():
         start_window = StartWindow()
         start_window.show()
         
-        print("✅ 主程序启动成功")
+        print("[OK] 主程序启动成功")
         sys.exit(app.exec())
         
     except Exception as e:
-        print(f"❌ 主程序启动失败: {e}")
-        print("💡 尝试使用备用启动方式...")
+        print(f"[ERROR] 主程序启动失败: {e}")
+        print("[TIP] 尝试使用备用启动方式...")
         
         try:
             # 备用启动方式
             exec(open('sp.py').read())
         except Exception as e2:
-            print(f"❌ 备用启动也失败: {e2}")
+            print(f"[ERROR] 备用启动也失败: {e2}")
             return False
     
     return True
@@ -89,7 +89,7 @@ if __name__ == "__main__":
     try:
         main()
     except KeyboardInterrupt:
-        print("\n⚠️ 用户中断程序")
+        print("\n[WARN] 用户中断程序")
     except Exception as e:
-        print(f"❌ 程序异常: {e}")
+        print(f"[ERROR] 程序异常: {e}")
         input("按回车键退出...") 

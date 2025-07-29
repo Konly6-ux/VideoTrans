@@ -9,7 +9,7 @@ from typing import List, Dict
 
 def fix_dubbing_content_issues():
     """修复配音内容问题"""
-    print("🔧 修复配音内容问题...")
+    print("[CONFIG] 修复配音内容问题...")
     
     # 1. 修复字幕解析问题
     def fix_subtitle_parsing(srt_content: str) -> str:
@@ -78,7 +78,7 @@ def fix_dubbing_content_issues():
         
         return result
     
-    print("✅ 配音内容修复完成")
+    print("[OK] 配音内容修复完成")
 
 if __name__ == "__main__":
     fix_dubbing_content_issues()

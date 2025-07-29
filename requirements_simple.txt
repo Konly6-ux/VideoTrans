@@ -1,0 +1,84 @@
+# 简化版依赖文件 - 跳过有问题的包
+# 核心GUI框架
+PySide6>=6.7.0
+shiboken6
+
+# 音频处理
+pydub==0.25.1
+soundfile>=0.12.0
+librosa>=0.10.0
+
+# 视频处理
+opencv-python>=4.9.0
+pillow>=10.4.0
+moviepy>=1.0.3
+imageio>=2.34.0
+
+# 科学计算
+numpy>=1.26.0
+scipy>=1.13.0
+scikit-learn>=1.5.0
+
+# 机器学习和AI
+torch>=2.3.0
+torchaudio>=2.3.0
+faster-whisper>=1.0.0
+openai-whisper>=20240930
+ctranslate2>=4.3.0
+
+# 语言处理
+zhconv==1.4.3
+tiktoken>=0.7.0
+
+# 网络请求
+requests>=2.32.0
+aiohttp>=3.9.0
+httpx>=0.27.0
+urllib3>=2.2.0
+certifi>=2024.7.0
+
+# 字幕处理
+srt==3.5.3
+chardet>=5.2.0
+
+# 进度显示和工具
+tabulate==0.9.0
+psutil>=6.0.0
+tqdm>=4.66.0
+plyer>=2.1.0
+
+# AI服务SDK
+openai>=1.40.0
+google-generativeai>=0.7.0
+gtts>=2.5.0
+anthropic>=0.34.0
+
+# 云服务SDK
+azure-cognitiveservices-speech>=1.38.0
+baidu-aip>=4.16.0
+tencentcloud-sdk-python>=3.0.1190
+
+# TTS服务
+edge-tts>=6.1.0
+
+# 语音识别
+SpeechRecognition>=3.10.0
+
+# 数据处理
+pandas>=2.2.0
+pydantic>=2.8.0
+
+# 压缩和解压
+py7zr>=0.21.0
+
+# Web服务
+flask>=3.0.0
+waitress>=3.0.0
+
+# 系统工具
+packaging>=24.1
+setuptools>=72.1.0
+wheel>=0.43.0
+
+# 开发工具
+pyinstaller>=6.9.0 

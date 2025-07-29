@@ -123,7 +123,7 @@ class BaseTTS(BaseCon):
             msg = (self.error if self.error else '')+ config.transobj["peiyindayu31"]
             self._signal(text= msg, type="error")
             raise Exception(msg)
-        # 🔥 字幕模式检查：如果禁用配音间隔，则不进行静音处理
+        # [HOT] 字幕模式检查：如果禁用配音间隔，则不进行静音处理
         disable_voice_interval = getattr(config, 'disable_voice_interval', False)
         
         # 去除末尾静音（仅在非字幕模式或未禁用配音间隔时执行）
@@ -132,7 +132,7 @@ class BaseTTS(BaseCon):
                 if tools.vail_file(it['filename']):
                     tools.remove_silence_from_end(it['filename'])
         elif disable_voice_interval:
-            config.logger.info("🎯 字幕模式：跳过静音处理，保持原始音频完整性")
+            config.logger.info("[AIM] 字幕模式：跳过静音处理，保持原始音频完整性")
     # 实际业务逻辑 子类实现 在此创建线程池，或单线程时直接创建逻辑
     # 抛出异常则停止
     def _exec(self) -> None:

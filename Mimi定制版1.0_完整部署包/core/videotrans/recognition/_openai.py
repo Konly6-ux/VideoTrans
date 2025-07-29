@@ -25,11 +25,11 @@ class OpenaiWhisperRecogn(BaseRecogn):
         self.model = None
     def get_srtlist(self,alllist):
         jianfan=config.settings.get('zh_hant_s')
-        print(f"🔧 处理识别结果: {len(alllist)} 个片段")
+        print(f"[CONFIG] 处理识别结果: {len(alllist)} 个片段")
         for i in alllist:
-            print(f"🔧 处理片段: {i.get('text', 'N/A')}")
+            print(f"[CONFIG] 处理片段: {i.get('text', 'N/A')}")
             if len(i.get('words', []))<1:
-                print(f"⚠️ 片段无词级时间戳，跳过")
+                print(f"[WARN] 片段无词级时间戳，跳过")
                 continue
             tmp = {
                 'text': zhconv.convert(i['text'], 'zh-hans') if jianfan and self.detect_language[:2]=='zh' else i['text'],
@@ -40,7 +40,7 @@ class OpenaiWhisperRecogn(BaseRecogn):
             tmp['endraw'] = tools.ms_to_time_string(ms=tmp['end_time'])
             tmp['time'] = f"{tmp['startraw']} --> {tmp['endraw']}"
             self.raws.append(tmp)
-            print(f"✅ 添加片段: {tmp['text']}")    
+            print(f"[OK] 添加片段: {tmp['text']}")    
     def _exec(self) -> Union[List[Dict], None]:
         import traceback
         import tempfile
@@ -49,8 +49,8 @@ class OpenaiWhisperRecogn(BaseRecogn):
         if self.model_name.find('/')>-1:
             raise Exception('huggingface上的自定义模型只可用于faster-whisper模式' if config.defaulelang=='zh' else 'The model only use when faster-whisper')
         
-        # 🔥 【性能优化】- 直接处理整个音频文件，避免分块
-        print(f"🔥 【性能优化】开始直接处理音频文件: {self.audio_file}")
+        # [HOT] 【性能优化】- 直接处理整个音频文件，避免分块
+        print(f"[HOT] 【性能优化】开始直接处理音频文件: {self.audio_file}")
         
         msg = f'[{self.model_name}]若不存在将从 hf-mirror.com 下载到 models 目录内' if config.defaulelang == 'zh' else f'If [{self.model_name}] not exists, download model from huggingface'
         if self.inst and self.inst.status_text:
@@ -59,20 +59,20 @@ class OpenaiWhisperRecogn(BaseRecogn):
         prompt = config.settings.get(f'initial_prompt_{self.detect_language}') if self.detect_language!='auto' else None
         
         try:
-            # 🔥 【紧急修复】- 直接调用whisper，不使用子进程
-            print(f"🔥 【紧急修复】直接调用whisper处理: {self.audio_file}")
+            # [HOT] 【紧急修复】- 直接调用whisper，不使用子进程
+            print(f"[HOT] 【紧急修复】直接调用whisper处理: {self.audio_file}")
             
             # 直接加载模型
             import whisper
             model_path = os.path.join("models", f"{self.model_name}.pt")
             if os.path.exists(model_path):
-                print(f"🔥 【紧急修复】加载本地模型: {model_path}")
+                print(f"[HOT] 【紧急修复】加载本地模型: {model_path}")
                 model = whisper.load_model(model_path, device='cuda' if self.is_cuda else 'cpu')
             else:
-                print(f"🔥 【紧急修复】加载模型: {self.model_name}")
+                print(f"[HOT] 【紧急修复】加载模型: {self.model_name}")
                 model = whisper.load_model(self.model_name, device='cuda' if self.is_cuda else 'cpu')
             
-            print(f"🔥 【紧急修复】模型加载完成，开始识别...")
+            print(f"[HOT] 【紧急修复】模型加载完成，开始识别...")
             
             # 直接调用transcribe
             transcribe_kwargs = {
@@ -85,10 +85,10 @@ class OpenaiWhisperRecogn(BaseRecogn):
             # 移除None值
             transcribe_kwargs = {k: v for k, v in transcribe_kwargs.items() if v is not None}
             
-            print(f"🔥 【紧急修复】开始transcribe调用...")
+            print(f"[HOT] 【紧急修复】开始transcribe调用...")
             result = model.transcribe(self.audio_file, **transcribe_kwargs)
             
-            print(f"🔥 【紧急修复】识别完成，片段数: {len(result.get('segments', []))}")
+            print(f"[HOT] 【紧急修复】识别完成，片段数: {len(result.get('segments', []))}")
             
             # 处理识别结果
             result_json = result
@@ -116,11 +116,11 @@ class OpenaiWhisperRecogn(BaseRecogn):
                 )
             
             if len(alllist)>0:
-                print(f"🔧 准备处理 {len(alllist)} 个识别片段")
+                print(f"[CONFIG] 准备处理 {len(alllist)} 个识别片段")
                 self.get_srtlist(alllist)
-                print(f"🔧 处理完成，raws长度: {len(self.raws)}")
+                print(f"[CONFIG] 处理完成，raws长度: {len(self.raws)}")
             else:
-                print(f"⚠️ 没有识别片段需要处理")
+                print(f"[WARN] 没有识别片段需要处理")
                 
         except Exception as e:
             raise

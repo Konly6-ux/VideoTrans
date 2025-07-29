@@ -24,7 +24,7 @@ def add_missing_methods():
             for module in modules_to_check:
                 try:
                     __import__(module)
-                    self.log(f"✅ {module} 导入成功")
+                    self.log(f"[OK] {module} 导入成功")
                 except ImportError as e:
                     issues.append(f"模块 {module} 导入失败: {e}")
             
@@ -84,50 +84,50 @@ def add_missing_methods():
         try:
             # 重新初始化模型管理器
             if not hasattr(self, 'model_manager') or not self.model_manager:
-                self.log("🔧 重新初始化模型管理器...")
+                self.log("[CONFIG] 重新初始化模型管理器...")
                 self.model_manager = ModelManager()
-                self.log("✅ 模型管理器重新初始化成功")
+                self.log("[OK] 模型管理器重新初始化成功")
             
             # 自动创建输出目录
             if not self.current_output_dir:
-                self.log("🔧 自动设置输出目录...")
+                self.log("[CONFIG] 自动设置输出目录...")
                 output_dir = os.path.join(os.getcwd(), "output")
                 os.makedirs(output_dir, exist_ok=True)
                 self.current_output_dir = output_dir
                 self.output_dir_label.setText(f"输出目录: {output_dir}")
-                self.log(f"✅ 已自动设置输出目录: {output_dir}")
+                self.log(f"[OK] 已自动设置输出目录: {output_dir}")
             
             # 确保输出目录存在
             if not os.path.exists(self.current_output_dir):
-                self.log(f"🔧 创建输出目录: {self.current_output_dir}")
+                self.log(f"[CONFIG] 创建输出目录: {self.current_output_dir}")
                 os.makedirs(self.current_output_dir, exist_ok=True)
-                self.log("✅ 输出目录创建成功")
+                self.log("[OK] 输出目录创建成功")
             
             # 自动选择模型
             if not self.recognition_combo.currentText():
-                self.log("🔧 自动选择识别模型...")
+                self.log("[CONFIG] 自动选择识别模型...")
                 if self.recognition_combo.count() > 0:
                     self.recognition_combo.setCurrentIndex(0)
                     self.on_recognition_model_changed()
-                    self.log("✅ 已自动选择第一个识别模型")
+                    self.log("[OK] 已自动选择第一个识别模型")
             
             if not self.tts_combo.currentText():
-                self.log("🔧 自动选择TTS模型...")
+                self.log("[CONFIG] 自动选择TTS模型...")
                 if self.tts_combo.count() > 0:
                     self.tts_combo.setCurrentIndex(0)
                     self.on_tts_model_changed()
-                    self.log("✅ 已自动选择第一个TTS模型")
+                    self.log("[OK] 已自动选择第一个TTS模型")
             
             if not self.voice_combo.currentText():
-                self.log("🔧 自动选择配音角色...")
+                self.log("[CONFIG] 自动选择配音角色...")
                 if self.voice_combo.count() > 0:
                     self.voice_combo.setCurrentIndex(0)
-                    self.log("✅ 已自动选择第一个配音角色")
+                    self.log("[OK] 已自动选择第一个配音角色")
             
             return True
             
         except Exception as e:
-            self.log(f"❌ 自动修复失败: {e}")
+            self.log(f"[ERROR] 自动修复失败: {e}")
             return False
 '''
     
@@ -138,7 +138,7 @@ def add_missing_methods():
     # 找到start_processing方法的位置
     start_processing_pos = content.find('def start_processing(self):')
     if start_processing_pos == -1:
-        print("❌ 未找到start_processing方法")
+        print("[ERROR] 未找到start_processing方法")
         return False
     
     # 在start_processing方法之前插入新方法
@@ -148,7 +148,7 @@ def add_missing_methods():
     with open('sp.py', 'w', encoding='utf-8') as f:
         f.write(new_content)
     
-    print("✅ 成功添加缺失的方法")
+    print("[OK] 成功添加缺失的方法")
     return True
 
 if __name__ == "__main__":

@@ -15,7 +15,7 @@ def setup_local_model_config():
     models_dir = Path("models")
     if models_dir.exists():
         os.environ['WHISPER_MODEL_PATH'] = str(models_dir)
-        print(f"✅ 模型路径已设置: {models_dir}")
+        print(f"[OK] 模型路径已设置: {models_dir}")
     
     return True
 

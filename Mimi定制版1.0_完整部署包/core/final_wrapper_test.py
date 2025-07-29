@@ -19,7 +19,7 @@ def test_final_wrapper():
     ffmpeg_path = os.path.join(os.getcwd(), "ffmpeg", "ffmpeg.exe")
     if os.path.exists(ffmpeg_path):
         os.environ["PATH"] = os.path.dirname(ffmpeg_path) + os.pathsep + os.environ.get("PATH", "")
-        print(f"✅ 已设置ffmpeg路径: {ffmpeg_path}")
+        print(f"[OK] 已设置ffmpeg路径: {ffmpeg_path}")
     
     try:
         from videotrans.process._overall import run
@@ -34,7 +34,7 @@ def test_final_wrapper():
         
         test_audio = "test_files/test_speech.wav"
         if not os.path.exists(test_audio):
-            print(f"❌ 测试音频不存在: {test_audio}")
+            print(f"[ERROR] 测试音频不存在: {test_audio}")
             return False
         
         test_params = {
@@ -60,25 +60,25 @@ def test_final_wrapper():
             'defaulelang': 'en'
         }
         
-        print("🚀 开始最终包装器测试...")
+        print("[START] 开始最终包装器测试...")
         
         # 运行语音识别
         run(raws, err, detect, q=q, **test_params)
         
-        print(f"📝 错误信息: {err['msg']}")
-        print(f"📝 识别结果数量: {len(raws)}")
+        print(f"[NOTE] 错误信息: {err['msg']}")
+        print(f"[NOTE] 识别结果数量: {len(raws)}")
         
         if raws:
-            print(f"✅ 成功识别 {len(raws)} 个片段")
+            print(f"[OK] 成功识别 {len(raws)} 个片段")
             for i, raw in enumerate(raws[:3]):
-                print(f"📝 片段 {i+1}: '{raw['text']}'")
+                print(f"[NOTE] 片段 {i+1}: '{raw['text']}'")
             return True
         else:
-            print("❌ 没有识别结果")
+            print("[ERROR] 没有识别结果")
             return False
             
     except Exception as e:
-        print(f"❌ 最终包装器测试异常: {e}")
+        print(f"[ERROR] 最终包装器测试异常: {e}")
         import traceback
         traceback.print_exc()
         return False

@@ -16,7 +16,7 @@ if os.getcwd() not in sys.path:
 
 def test_video_processing():
     """测试视频处理功能"""
-    print("🚀 开始测试视频处理功能...")
+    print("[START] 开始测试视频处理功能...")
     
     try:
         # 导入必要的模块
@@ -29,7 +29,7 @@ def test_video_processing():
             app = QApplication([])
         
         # 创建主窗口
-        print("📱 创建主窗口...")
+        print("[MOBILE] 创建主窗口...")
         window = EnhancedMainWindow()
         
         # 设置测试参数
@@ -38,7 +38,7 @@ def test_video_processing():
         # 设置输入视频
         test_video = Path("test_video.mp4")
         if not test_video.exists():
-            print("❌ 测试视频不存在，请先创建 test_video.mp4")
+            print("[ERROR] 测试视频不存在，请先创建 test_video.mp4")
             return False
         
         # 直接设置属性，模拟选择文件
@@ -79,20 +79,20 @@ def test_video_processing():
             }
         }
         
-        print("✅ 参数设置完成")
+        print("[OK] 参数设置完成")
         
         # 测试环境检查功能
-        print("\n🔍 测试环境检查功能...")
+        print("\n[SEARCH] 测试环境检查功能...")
         if hasattr(window, 'check_and_fix_environment'):
             env_ok, errors = window.check_and_fix_environment()
             if env_ok:
-                print("✅ 环境检查通过")
+                print("[OK] 环境检查通过")
             else:
-                print(f"❌ 环境检查失败: {errors}")
+                print(f"[ERROR] 环境检查失败: {errors}")
                 # 不要停止，继续测试
         
         # 创建处理配置
-        print("\n📦 创建处理配置...")
+        print("\n[PACKAGE] 创建处理配置...")
         
         # 模拟单文件处理
         tasks = [{
@@ -102,7 +102,7 @@ def test_video_processing():
         }]
         
         # 创建处理线程
-        print("\n🎬 创建处理线程...")
+        print("\n[CINEMA] 创建处理线程...")
         from sp import MultiTaskProcessingThread
         
         processing_thread = MultiTaskProcessingThread(
@@ -116,13 +116,13 @@ def test_video_processing():
             print(f"   {msg}")
         
         def on_finished(success, msg):
-            print(f"\n{'✅' if success else '❌'} 处理完成: {msg}")
+            print(f"\n{'[OK]' if success else '[ERROR]'} 处理完成: {msg}")
         
         processing_thread.progress_updated.connect(on_progress)
         processing_thread.all_finished.connect(on_finished)
         
         # 启动处理
-        print("\n🚀 启动视频处理...")
+        print("\n[START] 启动视频处理...")
         processing_thread.start()
         
         # 等待处理完成（最多30秒）
@@ -140,16 +140,16 @@ def test_video_processing():
         print("\n📂 检查输出文件...")
         output_files = list(output_dir.glob("**/*"))
         if output_files:
-            print(f"✅ 找到 {len(output_files)} 个输出文件:")
+            print(f"[OK] 找到 {len(output_files)} 个输出文件:")
             for file in output_files[:5]:  # 只显示前5个
                 print(f"   - {file.relative_to(output_dir)}")
             return True
         else:
-            print("❌ 没有生成输出文件")
+            print("[ERROR] 没有生成输出文件")
             return False
         
     except Exception as e:
-        print(f"❌ 测试失败: {e}")
+        print(f"[ERROR] 测试失败: {e}")
         import traceback
         traceback.print_exc()
         return False
@@ -162,7 +162,7 @@ def main():
     
     # 检查测试视频
     if not Path("test_video.mp4").exists():
-        print("⚠️ 测试视频不存在，创建测试视频...")
+        print("[WARN] 测试视频不存在，创建测试视频...")
         os.system("ffmpeg -f lavfi -i testsrc=duration=5:size=320x240:rate=30 -c:v libx264 -preset ultrafast test_video.mp4 -y")
     
     # 运行测试
@@ -170,10 +170,10 @@ def main():
     
     print("\n" + "="*60)
     if success:
-        print("🎉 视频处理功能测试通过！")
-        print("✅ 程序可以正常处理视频")
+        print("[SUCCESS] 视频处理功能测试通过！")
+        print("[OK] 程序可以正常处理视频")
     else:
-        print("❌ 视频处理功能测试失败")
+        print("[ERROR] 视频处理功能测试失败")
         print("📋 请检查错误信息并修复")
     print("="*60)
 

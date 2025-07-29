@@ -19,16 +19,16 @@ def test_wrapper_directly():
         import whisper
         
         # 加载模型
-        print("🔄 加载模型...")
+        print("[REFRESH] 加载模型...")
         model = whisper.load_model("base")
         
         # 创建测试音频
         test_audio = "test_files/test_speech.wav"
         if not os.path.exists(test_audio):
-            print(f"❌ 测试音频不存在: {test_audio}")
+            print(f"[ERROR] 测试音频不存在: {test_audio}")
             return False
         
-        print("🔄 开始转录...")
+        print("[REFRESH] 开始转录...")
         result = model.transcribe(
             test_audio,
             language='en',
@@ -36,14 +36,14 @@ def test_wrapper_directly():
             temperature=0.0
         )
         
-        print(f"🔧 原始结果: {result}")
-        print(f"🔧 片段数量: {len(result['segments'])}")
+        print(f"[CONFIG] 原始结果: {result}")
+        print(f"[CONFIG] 片段数量: {len(result['segments'])}")
         
         if result['segments']:
             first_segment = result['segments'][0]
-            print(f"🔧 第一个片段: {first_segment}")
-            print(f"🔧 片段文本: '{first_segment['text']}'")
-            print(f"🔧 片段单词数: {len(first_segment.get('words', []))}")
+            print(f"[CONFIG] 第一个片段: {first_segment}")
+            print(f"[CONFIG] 片段文本: '{first_segment['text']}'")
+            print(f"[CONFIG] 片段单词数: {len(first_segment.get('words', []))}")
             
             # 测试包装器逻辑
             words = []
@@ -62,25 +62,25 @@ def test_wrapper_directly():
                 'words': words
             }
             
-            print(f"🔧 处理后的片段: {processed_segment}")
+            print(f"[CONFIG] 处理后的片段: {processed_segment}")
             
             # 测试cleartext
             from videotrans.util.tools import cleartext
             cleaned_text = cleartext(processed_segment['text'], remove_start_end=False)
-            print(f"🔧 清理后文本: '{cleaned_text}'")
+            print(f"[CONFIG] 清理后文本: '{cleaned_text}'")
             
             if cleaned_text:
-                print("✅ 包装器测试成功")
+                print("[OK] 包装器测试成功")
                 return True
             else:
-                print("❌ 清理后文本为空")
+                print("[ERROR] 清理后文本为空")
                 return False
         else:
-            print("❌ 没有识别结果")
+            print("[ERROR] 没有识别结果")
             return False
             
     except Exception as e:
-        print(f"❌ 包装器测试异常: {e}")
+        print(f"[ERROR] 包装器测试异常: {e}")
         import traceback
         traceback.print_exc()
         return False

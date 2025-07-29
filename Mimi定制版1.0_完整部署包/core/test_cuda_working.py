@@ -10,14 +10,14 @@ import platform
 
 def test_cuda_availability():
     """测试CUDA可用性"""
-    print("🔍 测试CUDA可用性...")
+    print("[SEARCH] 测试CUDA可用性...")
     
     try:
         import torch
-        print(f"✅ PyTorch版本: {torch.__version__}")
+        print(f"[OK] PyTorch版本: {torch.__version__}")
         
         if torch.cuda.is_available():
-            print("✅ PyTorch CUDA可用")
+            print("[OK] PyTorch CUDA可用")
             print(f"🎮 GPU数量: {torch.cuda.device_count()}")
             
             for i in range(torch.cuda.device_count()):
@@ -31,71 +31,71 @@ def test_cuda_availability():
             x = torch.randn(1000, 1000).to(device)
             y = torch.randn(1000, 1000).to(device)
             z = torch.mm(x, y)
-            print("✅ CUDA矩阵乘法测试通过")
+            print("[OK] CUDA矩阵乘法测试通过")
             
             return True
         else:
-            print("❌ PyTorch CUDA不可用")
+            print("[ERROR] PyTorch CUDA不可用")
             return False
             
     except ImportError:
-        print("❌ PyTorch未安装")
+        print("[ERROR] PyTorch未安装")
         return False
     except Exception as e:
-        print(f"❌ CUDA测试失败: {e}")
+        print(f"[ERROR] CUDA测试失败: {e}")
         return False
 
 def test_whisper_cuda():
     """测试Whisper CUDA支持"""
-    print("\n🔍 测试Whisper CUDA支持...")
+    print("\n[SEARCH] 测试Whisper CUDA支持...")
     
     try:
         import whisper
-        print(f"✅ Whisper版本: {whisper.__version__}")
+        print(f"[OK] Whisper版本: {whisper.__version__}")
         
         # 检查是否有CUDA支持的模型
         models = whisper.available_models()
-        print(f"📦 可用模型: {models}")
+        print(f"[PACKAGE] 可用模型: {models}")
         
         # 尝试加载小模型测试
         print("🧪 测试模型加载...")
         model = whisper.load_model("tiny")
-        print("✅ Whisper模型加载成功")
+        print("[OK] Whisper模型加载成功")
         
         return True
         
     except ImportError:
-        print("❌ Whisper未安装")
+        print("[ERROR] Whisper未安装")
         return False
     except Exception as e:
-        print(f"❌ Whisper测试失败: {e}")
+        print(f"[ERROR] Whisper测试失败: {e}")
         return False
 
 def test_faster_whisper():
     """测试Faster-Whisper CUDA支持"""
-    print("\n🔍 测试Faster-Whisper CUDA支持...")
+    print("\n[SEARCH] 测试Faster-Whisper CUDA支持...")
     
     try:
         from faster_whisper import WhisperModel
-        print("✅ Faster-Whisper已安装")
+        print("[OK] Faster-Whisper已安装")
         
         # 测试模型加载
         print("🧪 测试Faster-Whisper模型加载...")
         model = WhisperModel("tiny", device="cuda", compute_type="float16")
-        print("✅ Faster-Whisper CUDA模型加载成功")
+        print("[OK] Faster-Whisper CUDA模型加载成功")
         
         return True
         
     except ImportError:
-        print("❌ Faster-Whisper未安装")
+        print("[ERROR] Faster-Whisper未安装")
         return False
     except Exception as e:
-        print(f"❌ Faster-Whisper测试失败: {e}")
+        print(f"[ERROR] Faster-Whisper测试失败: {e}")
         return False
 
 def main():
     """主函数"""
-    print("🚀 CUDA功能测试")
+    print("[START] CUDA功能测试")
     print("=" * 50)
     
     # 设置环境变量
@@ -118,15 +118,15 @@ def main():
     
     # 总结
     print("\n" + "=" * 50)
-    print("📊 测试结果总结:")
-    print(f"   CUDA可用性: {'✅' if cuda_ok else '❌'}")
-    print(f"   Whisper支持: {'✅' if whisper_ok else '❌'}")
-    print(f"   Faster-Whisper支持: {'✅' if faster_whisper_ok else '❌'}")
+    print("[STATS] 测试结果总结:")
+    print(f"   CUDA可用性: {'[OK]' if cuda_ok else '[ERROR]'}")
+    print(f"   Whisper支持: {'[OK]' if whisper_ok else '[ERROR]'}")
+    print(f"   Faster-Whisper支持: {'[OK]' if faster_whisper_ok else '[ERROR]'}")
     
     if cuda_ok and (whisper_ok or faster_whisper_ok):
-        print("\n🎉 CUDA环境配置成功！程序将使用GPU加速")
+        print("\n[SUCCESS] CUDA环境配置成功！程序将使用GPU加速")
     else:
-        print("\n⚠️ CUDA环境配置不完整，程序将使用CPU模式")
+        print("\n[WARN] CUDA环境配置不完整，程序将使用CPU模式")
     
     return cuda_ok and (whisper_ok or faster_whisper_ok)
 
@@ -134,8 +134,8 @@ if __name__ == "__main__":
     try:
         success = main()
         if success:
-            print("\n✅ 所有测试通过")
+            print("\n[OK] 所有测试通过")
         else:
-            print("\n❌ 部分测试失败")
+            print("\n[ERROR] 部分测试失败")
     except Exception as e:
-        print(f"\n❌ 测试异常: {e}") 
+        print(f"\n[ERROR] 测试异常: {e}") 

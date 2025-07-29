@@ -27,7 +27,7 @@ def test_whisper_wrapper():
         # 创建测试音频文件
         test_audio = "test_files/test_speech.wav"
         if not os.path.exists(test_audio):
-            print(f"❌ 测试音频文件不存在: {test_audio}")
+            print(f"[ERROR] 测试音频文件不存在: {test_audio}")
             return False
         
         # 设置测试参数
@@ -60,7 +60,7 @@ def test_whisper_wrapper():
             'defaulelang': 'zh'
         }
         
-        print("🚀 开始测试语音识别...")
+        print("[START] 开始测试语音识别...")
         start_time = time.time()
         
         # 运行语音识别
@@ -73,23 +73,23 @@ def test_whisper_wrapper():
         
         # 检查结果
         if err['msg']:
-            print(f"❌ 错误: {err['msg']}")
+            print(f"[ERROR] 错误: {err['msg']}")
             return False
         
         if not raws:
-            print("❌ 没有识别结果")
+            print("[ERROR] 没有识别结果")
             return False
         
-        print(f"✅ 成功识别 {len(raws)} 个片段")
+        print(f"[OK] 成功识别 {len(raws)} 个片段")
         
         # 显示前几个结果
         for i, raw in enumerate(raws[:3]):
-            print(f"📝 片段 {i+1}: {raw['text'][:50]}...")
+            print(f"[NOTE] 片段 {i+1}: {raw['text'][:50]}...")
         
         return True
         
     except Exception as e:
-        print(f"❌ 测试失败: {e}")
+        print(f"[ERROR] 测试失败: {e}")
         import traceback
         traceback.print_exc()
         return False
@@ -107,14 +107,14 @@ def test_model_loading():
         
         if model_info['exists']:
             is_compatible = verify_model_compatibility(model_info)
-            print(f"✅ 模型兼容性: {is_compatible}")
+            print(f"[OK] 模型兼容性: {is_compatible}")
             return True
         else:
-            print("⚠️ 未找到本地模型，将尝试下载")
+            print("[WARN] 未找到本地模型，将尝试下载")
             return True
             
     except Exception as e:
-        print(f"❌ 模型加载测试失败: {e}")
+        print(f"[ERROR] 模型加载测试失败: {e}")
         return False
 
 def test_simple_whisper():
@@ -127,13 +127,13 @@ def test_simple_whisper():
         # 创建测试音频
         test_audio = "test_files/test_speech.wav"
         if not os.path.exists(test_audio):
-            print(f"❌ 测试音频文件不存在: {test_audio}")
+            print(f"[ERROR] 测试音频文件不存在: {test_audio}")
             return False
         
-        print("🔄 加载OpenAI Whisper模型...")
+        print("[REFRESH] 加载OpenAI Whisper模型...")
         model = whisper.load_model("base")
         
-        print("🔄 开始转录...")
+        print("[REFRESH] 开始转录...")
         result = model.transcribe(
             test_audio,
             language='zh',
@@ -141,7 +141,7 @@ def test_simple_whisper():
             temperature=0.0
         )
         
-        print(f"✅ 转录完成，获得 {len(result['segments'])} 个片段")
+        print(f"[OK] 转录完成，获得 {len(result['segments'])} 个片段")
         
         # 测试包装器
         class SimpleWhisperWrapper:
@@ -185,20 +185,20 @@ def test_simple_whisper():
         wrapper = SimpleWhisperWrapper(model)
         segments, info = wrapper.transcribe(test_audio, language='zh')
         
-        print(f"✅ 包装器测试成功，获得 {len(segments)} 个片段")
-        print(f"📝 语言: {info.get('language', 'unknown')}")
+        print(f"[OK] 包装器测试成功，获得 {len(segments)} 个片段")
+        print(f"[NOTE] 语言: {info.get('language', 'unknown')}")
         
         return True
         
     except Exception as e:
-        print(f"❌ 简化Whisper测试失败: {e}")
+        print(f"[ERROR] 简化Whisper测试失败: {e}")
         import traceback
         traceback.print_exc()
         return False
 
 def main():
     """主测试函数"""
-    print("🔧 语音识别修复测试 v2")
+    print("[CONFIG] 语音识别修复测试 v2")
     print("=" * 50)
     
     tests = [
@@ -216,20 +216,20 @@ def main():
         
         try:
             if test_func():
-                print(f"✅ {test_name} 通过")
+                print(f"[OK] {test_name} 通过")
                 passed += 1
             else:
-                print(f"❌ {test_name} 失败")
+                print(f"[ERROR] {test_name} 失败")
         except Exception as e:
-            print(f"❌ {test_name} 异常: {e}")
+            print(f"[ERROR] {test_name} 异常: {e}")
     
-    print(f"\n📊 测试结果: {passed}/{total} 通过")
+    print(f"\n[STATS] 测试结果: {passed}/{total} 通过")
     
     if passed == total:
-        print("🎉 所有测试通过！语音识别修复成功")
+        print("[SUCCESS] 所有测试通过！语音识别修复成功")
         return True
     else:
-        print("⚠️ 部分测试失败，需要进一步检查")
+        print("[WARN] 部分测试失败，需要进一步检查")
         return False
 
 if __name__ == "__main__":

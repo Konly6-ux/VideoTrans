@@ -27,7 +27,7 @@ def detect_platform():
 def setup_environment():
     """设置环境变量"""
     platform_type = detect_platform()
-    print(f"🔍 检测到平台: {platform_type}")
+    print(f"[SEARCH] 检测到平台: {platform_type}")
     
     # 设置通用环境变量
     os.environ['PYTHONHTTPSVERIFY'] = '0'
@@ -40,11 +40,11 @@ def setup_environment():
     elif platform_type == "linux":
         setup_linux_environment()
     
-    print("✅ 环境变量设置完成")
+    print("[OK] 环境变量设置完成")
 
 def setup_macos_environment():
     """设置macOS环境"""
-    print("🍎 设置macOS环境...")
+    print("[MACOS] 设置macOS环境...")
     
     # macOS特定的环境变量
     os.environ['DYLD_LIBRARY_PATH'] = os.environ.get('DYLD_LIBRARY_PATH', '')
@@ -55,7 +55,7 @@ def setup_macos_environment():
     if python_path:
         os.environ['PYTHON_EXECUTABLE'] = python_path
     
-    print("✅ macOS环境设置完成")
+    print("[OK] macOS环境设置完成")
 
 def setup_windows_environment():
     """设置Windows环境"""
@@ -69,16 +69,16 @@ def setup_windows_environment():
     if python_path:
         os.environ['PYTHON_EXECUTABLE'] = python_path
     
-    print("✅ Windows环境设置完成")
+    print("[OK] Windows环境设置完成")
 
 def setup_linux_environment():
     """设置Linux环境"""
-    print("🐧 设置Linux环境...")
+    print("[LINUX] 设置Linux环境...")
     
     # Linux特定的环境变量
     os.environ['LD_LIBRARY_PATH'] = os.environ.get('LD_LIBRARY_PATH', '')
     
-    print("✅ Linux环境设置完成")
+    print("[OK] Linux环境设置完成")
 
 def check_ffmpeg():
     """检查ffmpeg是否可用"""
@@ -86,13 +86,13 @@ def check_ffmpeg():
         result = subprocess.run(['ffmpeg', '-version'], 
                               capture_output=True, text=True, timeout=10)
         if result.returncode == 0:
-            print("✅ ffmpeg可用")
+            print("[OK] ffmpeg可用")
             return True
         else:
-            print("❌ ffmpeg不可用")
+            print("[ERROR] ffmpeg不可用")
             return False
     except Exception as e:
-        print(f"❌ ffmpeg检查失败: {e}")
+        print(f"[ERROR] ffmpeg检查失败: {e}")
         return False
 
 def check_python_packages():
@@ -110,16 +110,16 @@ def check_python_packages():
     for package in required_packages:
         try:
             __import__(package)
-            print(f"✅ {package} 已安装")
+            print(f"[OK] {package} 已安装")
         except ImportError:
-            print(f"❌ {package} 未安装")
+            print(f"[ERROR] {package} 未安装")
             missing_packages.append(package)
     
     if missing_packages:
-        print(f"⚠️ 缺少包: {', '.join(missing_packages)}")
+        print(f"[WARN] 缺少包: {', '.join(missing_packages)}")
         return False
     else:
-        print("✅ 所有必要的Python包都已安装")
+        print("[OK] 所有必要的Python包都已安装")
         return True
 
 def create_platform_config():
@@ -147,17 +147,17 @@ if PLATFORM == "macos":
 elif PLATFORM == "windows":
     os.environ['PYTHONIOENCODING'] = 'utf-8'
 
-print(f"✅ 平台配置已加载: {{PLATFORM}}")
+print(f"[OK] 平台配置已加载: {{PLATFORM}}")
 """
     
     config_file = Path("platform_config.py")
     try:
         with open(config_file, 'w', encoding='utf-8') as f:
             f.write(config_content)
-        print(f"✅ 平台配置文件已创建: {config_file}")
+        print(f"[OK] 平台配置文件已创建: {config_file}")
         return True
     except Exception as e:
-        print(f"❌ 创建平台配置文件失败: {e}")
+        print(f"[ERROR] 创建平台配置文件失败: {e}")
         return False
 
 def fix_path_issues():
@@ -169,14 +169,14 @@ def fix_path_issues():
         current_dir = os.getcwd()
         if current_dir not in os.environ['PATH']:
             os.environ['PATH'] = current_dir + os.pathsep + os.environ['PATH']
-            print("✅ Windows PATH已修复")
+            print("[OK] Windows PATH已修复")
     
     elif platform_type == "macos":
         # macOS路径修复
         current_dir = os.getcwd()
         if current_dir not in os.environ['PATH']:
             os.environ['PATH'] = current_dir + os.pathsep + os.environ['PATH']
-            print("✅ macOS PATH已修复")
+            print("[OK] macOS PATH已修复")
 
 def setup_ssl_for_platform():
     """根据平台设置SSL"""
@@ -195,20 +195,20 @@ def setup_ssl_for_platform():
             # macOS可能需要特殊的证书处理
             os.environ['REQUESTS_CA_BUNDLE'] = '/System/Library/Frameworks/Security.framework/Versions/A/Resources/certificates'
         
-        print(f"✅ {platform_type} SSL设置完成")
+        print(f"[OK] {platform_type} SSL设置完成")
         return True
     except Exception as e:
-        print(f"❌ SSL设置失败: {e}")
+        print(f"[ERROR] SSL设置失败: {e}")
         return False
 
 def main():
     """主函数"""
-    print("🚀 跨平台兼容性修复工具")
+    print("[START] 跨平台兼容性修复工具")
     print("=" * 50)
     
     # 检测平台
     platform_type = detect_platform()
-    print(f"🎯 目标平台: {platform_type}")
+    print(f"[AIM] 目标平台: {platform_type}")
     
     # 设置环境
     setup_environment()
@@ -229,8 +229,8 @@ def main():
     create_platform_config()
     
     print("=" * 50)
-    print("✅ 跨平台兼容性修复完成！")
-    print(f"💡 现在可以在 {platform_type} 平台上正常使用")
+    print("[OK] 跨平台兼容性修复完成！")
+    print(f"[TIP] 现在可以在 {platform_type} 平台上正常使用")
 
 if __name__ == "__main__":
     main() 

@@ -12,18 +12,18 @@ from pathlib import Path
 
 def analyze_log_errors():
     """分析日志中的错误"""
-    print("🔍 分析日志错误...")
+    print("[SEARCH] 分析日志错误...")
     print("=" * 60)
     
     # 查找最新的日志文件
     log_dir = Path("logs")
     if not log_dir.exists():
-        print("❌ logs目录不存在")
+        print("[ERROR] logs目录不存在")
         return
     
     log_files = list(log_dir.glob("*.log"))
     if not log_files:
-        print("❌ 未找到日志文件")
+        print("[ERROR] 未找到日志文件")
         return
     
     latest_log = max(log_files, key=lambda x: x.stat().st_mtime)
@@ -47,7 +47,7 @@ def analyze_log_errors():
         for pattern in error_patterns:
             count = content.count(pattern)
             if count > 0:
-                print(f"⚠️ {pattern}: {count}次")
+                print(f"[WARN] {pattern}: {count}次")
                 
         # 检查智能调速相关日志
         smart_speed_patterns = [
@@ -58,20 +58,20 @@ def analyze_log_errors():
             "精确调速处理成功"
         ]
         
-        print("\n🎯 智能调速系统检查:")
+        print("\n[AIM] 智能调速系统检查:")
         for pattern in smart_speed_patterns:
             count = content.count(pattern)
             if count > 0:
-                print(f"✅ {pattern}: {count}次")
+                print(f"[OK] {pattern}: {count}次")
             else:
-                print(f"❌ {pattern}: 未找到")
+                print(f"[ERROR] {pattern}: 未找到")
                 
     except Exception as e:
-        print(f"❌ 日志分析失败: {e}")
+        print(f"[ERROR] 日志分析失败: {e}")
 
 def check_configuration():
     """检查配置设置"""
-    print("\n🔧 检查配置设置...")
+    print("\n[CONFIG] 检查配置设置...")
     print("=" * 60)
     
     try:
@@ -88,11 +88,11 @@ def check_configuration():
         print(f"   - disable_voice_interval: {getattr(config, 'disable_voice_interval', 'Not Set')}")
         
     except Exception as e:
-        print(f"❌ 配置检查失败: {e}")
+        print(f"[ERROR] 配置检查失败: {e}")
 
 def test_precise_speed_rate():
     """测试PreciseSpeedRate功能"""
-    print("\n🎯 测试PreciseSpeedRate功能...")
+    print("\n[AIM] 测试PreciseSpeedRate功能...")
     print("=" * 60)
     
     try:
@@ -124,8 +124,8 @@ def test_precise_speed_rate():
             }
         ]
         
-        print("✅ PreciseSpeedRate类导入成功")
-        print(f"📊 测试TTS队列长度: {len(test_queue)}")
+        print("[OK] PreciseSpeedRate类导入成功")
+        print(f"[STATS] 测试TTS队列长度: {len(test_queue)}")
         
         # 检查关键方法
         methods_to_check = [
@@ -136,20 +136,20 @@ def test_precise_speed_rate():
             'run'
         ]
         
-        print("\n🔍 检查关键方法:")
+        print("\n[SEARCH] 检查关键方法:")
         for method in methods_to_check:
             if hasattr(PreciseSpeedRate, method):
-                print(f"✅ {method}: 存在")
+                print(f"[OK] {method}: 存在")
             else:
-                print(f"❌ {method}: 缺失")
+                print(f"[ERROR] {method}: 缺失")
                 
     except Exception as e:
-        print(f"❌ PreciseSpeedRate测试失败: {e}")
+        print(f"[ERROR] PreciseSpeedRate测试失败: {e}")
         print(f"📋 错误详情:\n{traceback.format_exc()}")
 
 def check_ffmpeg_installation():
     """检查FFmpeg安装"""
-    print("\n🎬 检查FFmpeg安装...")
+    print("\n[CINEMA] 检查FFmpeg安装...")
     print("=" * 60)
     
     try:
@@ -168,29 +168,29 @@ def check_ffmpeg_installation():
                 result = subprocess.run([ffmpeg_path, '-version'], 
                                       capture_output=True, text=True, timeout=5)
                 if result.returncode == 0:
-                    print("✅ FFmpeg命令可用")
+                    print("[OK] FFmpeg命令可用")
                 else:
-                    print("❌ FFmpeg命令不可用")
+                    print("[ERROR] FFmpeg命令不可用")
             except Exception as e:
-                print(f"❌ FFmpeg测试失败: {e}")
+                print(f"[ERROR] FFmpeg测试失败: {e}")
         
         if ffprobe_path:
             try:
                 result = subprocess.run([ffprobe_path, '-version'], 
                                       capture_output=True, text=True, timeout=5)
                 if result.returncode == 0:
-                    print("✅ FFprobe命令可用")
+                    print("[OK] FFprobe命令可用")
                 else:
-                    print("❌ FFprobe命令不可用")
+                    print("[ERROR] FFprobe命令不可用")
             except Exception as e:
-                print(f"❌ FFprobe测试失败: {e}")
+                print(f"[ERROR] FFprobe测试失败: {e}")
                 
     except Exception as e:
-        print(f"❌ FFmpeg检查失败: {e}")
+        print(f"[ERROR] FFmpeg检查失败: {e}")
 
 def analyze_voice_rate_settings():
     """分析配音速度设置"""
-    print("\n🎵 分析配音速度设置...")
+    print("\n[MELODY] 分析配音速度设置...")
     print("=" * 60)
     
     try:
@@ -215,9 +215,9 @@ def analyze_voice_rate_settings():
         
         # 检查默认1.2倍速设置
         if "'voice_rate': '+20%'" in content:
-            print("✅ 找到默认1.2倍速设置")
+            print("[OK] 找到默认1.2倍速设置")
         else:
-            print("❌ 未找到默认1.2倍速设置")
+            print("[ERROR] 未找到默认1.2倍速设置")
             
         # 检查智能调速配置
         smart_configs = [
@@ -227,19 +227,19 @@ def analyze_voice_rate_settings():
             "disable_voice_interval"
         ]
         
-        print("\n🔧 智能调速配置:")
+        print("\n[CONFIG] 智能调速配置:")
         for config_name in smart_configs:
             if config_name in content:
-                print(f"✅ {config_name}: 已配置")
+                print(f"[OK] {config_name}: 已配置")
             else:
-                print(f"❌ {config_name}: 未配置")
+                print(f"[ERROR] {config_name}: 未配置")
                 
     except Exception as e:
-        print(f"❌ 配音速度分析失败: {e}")
+        print(f"[ERROR] 配音速度分析失败: {e}")
 
 def check_video_speed_logic():
     """检查视频速度调整逻辑"""
-    print("\n🎬 检查视频速度调整逻辑...")
+    print("\n[CINEMA] 检查视频速度调整逻辑...")
     print("=" * 60)
     
     try:
@@ -257,9 +257,9 @@ def check_video_speed_logic():
         
         for check_name, pattern in key_logic_checks:
             if pattern in content:
-                print(f"✅ {check_name}: 存在")
+                print(f"[OK] {check_name}: 存在")
             else:
-                print(f"❌ {check_name}: 缺失")
+                print(f"[ERROR] {check_name}: 缺失")
         
         # 检查具体的方法实现
         methods_to_check = [
@@ -268,35 +268,35 @@ def check_video_speed_logic():
             "_extract_video_segment"
         ]
         
-        print("\n🔍 关键方法检查:")
+        print("\n[SEARCH] 关键方法检查:")
         for method in methods_to_check:
             if f"def {method}" in content:
-                print(f"✅ {method}: 已实现")
+                print(f"[OK] {method}: 已实现")
             else:
-                print(f"❌ {method}: 未实现")
+                print(f"[ERROR] {method}: 未实现")
                 
     except Exception as e:
-        print(f"❌ 视频速度逻辑检查失败: {e}")
+        print(f"[ERROR] 视频速度逻辑检查失败: {e}")
 
 def generate_recommendations():
     """生成修复建议"""
-    print("\n💡 修复建议...")
+    print("\n[TIP] 修复建议...")
     print("=" * 60)
     
-    print("🔧 主要问题分析:")
+    print("[CONFIG] 主要问题分析:")
     print("1. TTS音频文件不存在 - 导致智能调速系统无法正常工作")
     print("2. 视频时长解析失败 - 影响速度比例计算")
     print("3. 原始视频文件不存在 - 无法提取背景音频")
     print("4. 智能调速系统可能未被正确调用")
     
-    print("\n🎯 修复步骤:")
+    print("\n[AIM] 修复步骤:")
     print("1. 确保TTS音频文件正确生成")
     print("2. 修复视频时长解析问题")
     print("3. 确保原始视频文件路径正确")
     print("4. 验证智能调速系统调用流程")
     print("5. 检查FFmpeg命令执行")
     
-    print("\n🚀 立即行动:")
+    print("\n[START] 立即行动:")
     print("1. 检查TTS音频生成过程")
     print("2. 验证视频文件路径和格式")
     print("3. 测试智能调速系统独立运行")
@@ -304,7 +304,7 @@ def generate_recommendations():
 
 def main():
     """主函数"""
-    print("🚀 开始全面诊断...")
+    print("[START] 开始全面诊断...")
     print("=" * 80)
     
     # 执行各项检查
@@ -317,8 +317,8 @@ def main():
     generate_recommendations()
     
     print("\n" + "=" * 80)
-    print("🎉 诊断完成！")
-    print("💡 请根据上述分析结果进行针对性修复")
+    print("[SUCCESS] 诊断完成！")
+    print("[TIP] 请根据上述分析结果进行针对性修复")
 
 if __name__ == "__main__":
     main() 

@@ -77,9 +77,9 @@ for model in LOCAL_MODELS:
     if model not in OPTIMAL_MODEL_LIST:
         OPTIMAL_MODEL_LIST.append(model)
 
-print(f"🎯 本地可用模型: {LOCAL_MODELS}")
-print(f"⚡ 推荐使用顺序: {OPTIMAL_MODEL_LIST}")
+print(f"[AIM] 本地可用模型: {LOCAL_MODELS}")
+print(f"[FAST] 推荐使用顺序: {OPTIMAL_MODEL_LIST}")
 
 # 设置默认模型为最优选择
 DEFAULT_MODEL = OPTIMAL_MODEL_LIST[0] if OPTIMAL_MODEL_LIST else "large-v3-turbo"
-print(f"🚀 默认推荐模型: {DEFAULT_MODEL}")
+print(f"[START] 默认推荐模型: {DEFAULT_MODEL}")

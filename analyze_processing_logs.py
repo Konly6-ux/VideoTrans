@@ -25,11 +25,11 @@ class ProcessingLogAnalyzer:
         
     def analyze_trans_create_file(self):
         """分析trans_create.py文件"""
-        print("🔍 分析trans_create.py文件...")
+        print("[SEARCH] 分析trans_create.py文件...")
         
         trans_create_path = Path("videotrans/task/trans_create.py")
         if not trans_create_path.exists():
-            print(f"❌ trans_create.py文件不存在: {trans_create_path}")
+            print(f"[ERROR] trans_create.py文件不存在: {trans_create_path}")
             return False
         
         with open(trans_create_path, 'r', encoding='utf-8') as f:
@@ -45,7 +45,7 @@ class ProcessingLogAnalyzer:
         smart_rate_pattern = r'SmartSpeedRate\s*\([^)]*\)'
         smart_rate_calls = re.findall(smart_rate_pattern, content)
         
-        print(f"🎯 SmartSpeedRate调用次数: {len(smart_rate_calls)}")
+        print(f"[AIM] SmartSpeedRate调用次数: {len(smart_rate_calls)}")
         for i, call in enumerate(smart_rate_calls):
             print(f"  调用 {i+1}: {call[:100]}...")
         
@@ -65,7 +65,7 @@ class ProcessingLogAnalyzer:
     
     def _analyze_method_logic(self, content: str, methods: List[str]):
         """分析方法中的处理逻辑"""
-        print("\n🔍 分析方法处理逻辑...")
+        print("\n[SEARCH] 分析方法处理逻辑...")
         
         # 查找可能重复的处理逻辑
         duplicate_patterns = [
@@ -80,7 +80,7 @@ class ProcessingLogAnalyzer:
         for pattern in duplicate_patterns:
             matches = re.findall(pattern, content)
             if len(matches) > 1:
-                print(f"⚠️ 发现重复逻辑: {pattern} - {len(matches)}次")
+                print(f"[WARN] 发现重复逻辑: {pattern} - {len(matches)}次")
                 self.duplicate_logic.append(pattern)
         
         # 分析处理流程
@@ -119,11 +119,11 @@ class ProcessingLogAnalyzer:
         for pattern_name, pattern in key_patterns.items():
             matches = re.findall(pattern, content)
             if matches:
-                print(f"  ✅ {pattern_name}: {len(matches)}次")
+                print(f"  [OK] {pattern_name}: {len(matches)}次")
     
     def analyze_processing_flow(self):
         """分析处理流程"""
-        print("\n🔄 分析处理流程...")
+        print("\n[REFRESH] 分析处理流程...")
         
         # 标准处理流程
         standard_flow = [
@@ -138,22 +138,22 @@ class ProcessingLogAnalyzer:
         
         print("📋 标准处理流程:")
         for i, step in enumerate(standard_flow):
-            status = "✅" if step in self.processing_methods else "❌"
+            status = "[OK]" if step in self.processing_methods else "[ERROR]"
             print(f"  {i+1}. {step} {status}")
         
         # 检查流程顺序
-        print("\n🔍 检查流程顺序...")
+        print("\n[SEARCH] 检查流程顺序...")
         for i in range(len(standard_flow) - 1):
             current = standard_flow[i]
             next_step = standard_flow[i + 1]
             if current in self.processing_methods and next_step in self.processing_methods:
-                print(f"  ✅ {current} -> {next_step}")
+                print(f"  [OK] {current} -> {next_step}")
             else:
-                print(f"  ⚠️ {current} -> {next_step} (可能缺失)")
+                print(f"  [WARN] {current} -> {next_step} (可能缺失)")
     
     def analyze_smart_speed_rate_integration(self):
         """分析SmartSpeedRate集成"""
-        print("\n🎯 分析SmartSpeedRate集成...")
+        print("\n[AIM] 分析SmartSpeedRate集成...")
         
         # 检查SmartSpeedRate的调用位置
         trans_create_path = Path("videotrans/task/trans_create.py")
@@ -174,7 +174,7 @@ class ProcessingLogAnalyzer:
                     'content': line.strip()
                 })
         
-        print(f"📊 SmartSpeedRate调用详情:")
+        print(f"[STATS] SmartSpeedRate调用详情:")
         for call in smart_rate_calls:
             print(f"  行 {call['line']}: {call['method']} - {call['content'][:80]}...")
         
@@ -182,9 +182,9 @@ class ProcessingLogAnalyzer:
         correct_methods = ['align']
         for call in smart_rate_calls:
             if call['method'] in correct_methods:
-                print(f"  ✅ 正确位置: {call['method']}")
+                print(f"  [OK] 正确位置: {call['method']}")
             else:
-                print(f"  ⚠️ 可能错误位置: {call['method']}")
+                print(f"  [WARN] 可能错误位置: {call['method']}")
     
     def _find_method_name(self, lines: List[str], line_index: int) -> str:
         """查找方法名"""
@@ -220,43 +220,43 @@ class ProcessingLogAnalyzer:
         for param in config_params:
             count = content.count(param)
             if count > 0:
-                print(f"  ✅ {param}: {count}次使用")
+                print(f"  [OK] {param}: {count}次使用")
             else:
-                print(f"  ⚠️ {param}: 未使用")
+                print(f"  [WARN] {param}: 未使用")
     
     def generate_report(self):
         """生成分析报告"""
         print("\n" + "=" * 80)
-        print("📊 处理日志分析报告")
+        print("[STATS] 处理日志分析报告")
         print("=" * 80)
         
-        print(f"\n🎯 SmartSpeedRate集成状态:")
+        print(f"\n[AIM] SmartSpeedRate集成状态:")
         if len(self.smart_speed_rate_calls) == 1:
-            print("  ✅ 集成正确 - 只有一次调用")
+            print("  [OK] 集成正确 - 只有一次调用")
         else:
-            print(f"  ⚠️ 集成问题 - {len(self.smart_speed_rate_calls)}次调用")
+            print(f"  [WARN] 集成问题 - {len(self.smart_speed_rate_calls)}次调用")
         
-        print(f"\n🔄 处理流程状态:")
+        print(f"\n[REFRESH] 处理流程状态:")
         expected_methods = {'prepare', 'recogn', 'trans', 'dubbing', 'align', 'assembling', 'task_done'}
         missing_methods = expected_methods - self.processing_methods
         if missing_methods:
-            print(f"  ⚠️ 缺失方法: {missing_methods}")
+            print(f"  [WARN] 缺失方法: {missing_methods}")
         else:
-            print("  ✅ 处理流程完整")
+            print("  [OK] 处理流程完整")
         
         print(f"\n🛡️ 重复逻辑检查:")
         if self.duplicate_logic:
-            print(f"  ⚠️ 发现重复逻辑: {self.duplicate_logic}")
+            print(f"  [WARN] 发现重复逻辑: {self.duplicate_logic}")
         else:
-            print("  ✅ 无重复逻辑")
+            print("  [OK] 无重复逻辑")
         
         print(f"\n📋 处理流程:")
         flow = ['prepare', 'recogn', 'trans', 'dubbing', 'align', 'assembling', 'task_done']
         for step in flow:
-            status = "✅" if step in self.processing_methods else "❌"
+            status = "[OK]" if step in self.processing_methods else "[ERROR]"
             print(f"  {step}: {status}")
         
-        print("\n🎯 建议:")
+        print("\n[AIM] 建议:")
         if len(self.smart_speed_rate_calls) > 1:
             print("  - 检查是否有重复的SmartSpeedRate调用")
         if missing_methods:
@@ -269,14 +269,14 @@ class ProcessingLogAnalyzer:
 
 def main():
     """主函数"""
-    print("🚀 开始处理日志分析")
+    print("[START] 开始处理日志分析")
     print("=" * 80)
     
     analyzer = ProcessingLogAnalyzer()
     
     # 分析trans_create.py文件
     if not analyzer.analyze_trans_create_file():
-        print("❌ 文件分析失败")
+        print("[ERROR] 文件分析失败")
         return False
     
     # 分析处理流程
@@ -291,7 +291,7 @@ def main():
     # 生成报告
     analyzer.generate_report()
     
-    print("\n✅ 处理日志分析完成")
+    print("\n[OK] 处理日志分析完成")
     return True
 
 if __name__ == "__main__":

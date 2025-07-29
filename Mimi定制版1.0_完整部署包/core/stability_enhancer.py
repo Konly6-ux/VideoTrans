@@ -23,8 +23,8 @@ class StabilityEnhancer:
     def log(self, message: str, level: str = "INFO"):
         """日志输出"""
         timestamp = time.strftime("%H:%M:%S")
-        icons = {"INFO": "ℹ️", "SUCCESS": "✅", "WARNING": "⚠️", "ERROR": "❌"}
-        icon = icons.get(level, "📝")
+        icons = {"INFO": "[INFO]", "SUCCESS": "[OK]", "WARNING": "[WARN]", "ERROR": "[ERROR]"}
+        icon = icons.get(level, "[NOTE]")
         print(f"[{timestamp}] {icon} {message}")
         
     def fix_windows_com_issues(self):
@@ -48,9 +48,9 @@ class StabilityEnhancer:
                 try:
                     subprocess.run(['regsvr32', '/s', dll], check=True, 
                                  capture_output=True, timeout=30)
-                    self.log(f"✅ 重新注册 {dll}")
+                    self.log(f"[OK] 重新注册 {dll}")
                 except:
-                    self.log(f"⚠️ 跳过 {dll} (系统保护)", "WARNING")
+                    self.log(f"[WARN] 跳过 {dll} (系统保护)", "WARNING")
                     
             # 2. 清理COM缓存
             cache_paths = [
@@ -65,7 +65,7 @@ class StabilityEnhancer:
                         # 清理临时文件
                         subprocess.run(['del', '/q', '/s', f'{cache_path}\\*.tmp'], 
                                      shell=True, capture_output=True)
-                        self.log(f"✅ 清理缓存: {cache_path}")
+                        self.log(f"[OK] 清理缓存: {cache_path}")
                     except:
                         pass
                         
@@ -76,9 +76,9 @@ class StabilityEnhancer:
                     r'SOFTWARE\Microsoft\Ole', 0, winreg.KEY_SET_VALUE)
                 winreg.SetValueEx(key, 'EnableDCOMHTTPS', 0, winreg.REG_DWORD, 0)
                 winreg.CloseKey(key)
-                self.log("✅ 调整COM安全设置")
+                self.log("[OK] 调整COM安全设置")
             except:
-                self.log("⚠️ 无法修改注册表 (需要管理员权限)", "WARNING")
+                self.log("[WARN] 无法修改注册表 (需要管理员权限)", "WARNING")
                 
             return True
             
@@ -115,7 +115,7 @@ class StabilityEnhancer:
                 
         sys.excepthook = global_exception_handler
         
-        self.log("✅ Python环境优化完成")
+        self.log("[OK] Python环境优化完成")
         
     def create_safe_launcher(self):
         """创建安全启动器"""
@@ -125,7 +125,7 @@ class StabilityEnhancer:
 chcp 65001 > nul
 title Mimi定制版1.0 - 安全启动器
 
-echo 🚀 Mimi定制版1.0 安全启动器
+echo [START] Mimi定制版1.0 安全启动器
 echo ======================================
 echo.
 
@@ -137,23 +137,23 @@ set TF_CPP_MIN_LOG_LEVEL=2
 REM 检查管理员权限
 net session >nul 2>&1
 if %errorlevel% == 0 (
-    echo ✅ 检测到管理员权限，启用COM修复
+    echo [OK] 检测到管理员权限，启用COM修复
     python stability_enhancer.py --fix-com
 ) else (
-    echo ⚠️ 非管理员权限，跳过COM修复
+    echo [WARN] 非管理员权限，跳过COM修复
 )
 
 REM 优化启动参数
-echo 🔍 优化Python环境...
+echo [SEARCH] 优化Python环境...
 python stability_enhancer.py --optimize-env
 
 REM 启动主程序
-echo ✅ 启动主程序...
+echo [OK] 启动主程序...
 python sp.py --safe-mode
 
 if %errorlevel% neq 0 (
     echo.
-    echo ❌ 程序异常退出，启动调试模式...
+    echo [ERROR] 程序异常退出，启动调试模式...
     python sp.py --debug
 )
 
@@ -165,7 +165,7 @@ pause > nul
         with open(self.project_root / "安全启动器.bat", "w", encoding="utf-8") as f:
             f.write(launcher_content)
             
-        self.log("✅ 安全启动器创建完成")
+        self.log("[OK] 安全启动器创建完成")
         
     def enhance_error_handling(self):
         """增强错误处理"""
@@ -185,12 +185,12 @@ pause > nul
         with open(self.project_root / "error_handling_config.json", "w", encoding="utf-8") as f:
             json.dump(error_config, f, indent=4, ensure_ascii=False)
             
-        self.log("✅ 错误处理配置完成")
+        self.log("[OK] 错误处理配置完成")
         
     def run_all_optimizations(self):
         """运行所有优化"""
         print("="*60)
-        print("🔧 Mimi定制版1.0 稳定性增强器")
+        print("[CONFIG] Mimi定制版1.0 稳定性增强器")
         print("="*60)
         
         self.optimize_python_environment()
@@ -199,8 +199,8 @@ pause > nul
         self.enhance_error_handling()
         
         print("\n" + "="*60)
-        print("✅ 所有优化完成！")
-        print("💡 建议使用 '安全启动器.bat' 启动程序")
+        print("[OK] 所有优化完成！")
+        print("[TIP] 建议使用 '安全启动器.bat' 启动程序")
         print("="*60)
 
 if __name__ == "__main__":

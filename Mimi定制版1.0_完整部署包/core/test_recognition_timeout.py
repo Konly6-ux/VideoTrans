@@ -27,18 +27,18 @@ def timeout_handler(signum, frame):
 
 def create_test_video():
     """创建测试视频文件"""
-    print("🎬 创建测试视频...")
+    print("[CINEMA] 创建测试视频...")
     
     # 检查是否已有测试视频
     test_video = "test_files/test_recognition_video.mp4"
     if os.path.exists(test_video):
-        print(f"✅ 测试视频已存在: {test_video}")
+        print(f"[OK] 测试视频已存在: {test_video}")
         return test_video
     
     # 创建测试音频
     test_audio = "test_files/test_speech.wav"
     if not os.path.exists(test_audio):
-        print(f"❌ 测试音频不存在: {test_audio}")
+        print(f"[ERROR] 测试音频不存在: {test_audio}")
         return None
     
     # 使用ffmpeg创建测试视频
@@ -54,13 +54,13 @@ def create_test_video():
         
         result = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
         if result.returncode == 0:
-            print(f"✅ 测试视频创建成功: {test_video}")
+            print(f"[OK] 测试视频创建成功: {test_video}")
             return test_video
         else:
-            print(f"❌ 测试视频创建失败: {result.stderr}")
+            print(f"[ERROR] 测试视频创建失败: {result.stderr}")
             return None
     except Exception as e:
-        print(f"❌ 创建测试视频异常: {e}")
+        print(f"[ERROR] 创建测试视频异常: {e}")
         return None
 
 def test_recognition_with_timeout(model_name="base", timeout_seconds=90):
@@ -70,7 +70,7 @@ def test_recognition_with_timeout(model_name="base", timeout_seconds=90):
     # 创建测试视频
     test_video = create_test_video()
     if not test_video:
-        print("❌ 无法创建测试视频")
+        print("[ERROR] 无法创建测试视频")
         return False
     
     # 提取音频
@@ -85,10 +85,10 @@ def test_recognition_with_timeout(model_name="base", timeout_seconds=90):
         
         result = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
         if result.returncode != 0:
-            print(f"❌ 音频提取失败: {result.stderr}")
+            print(f"[ERROR] 音频提取失败: {result.stderr}")
             return False
     except Exception as e:
-        print(f"❌ 音频提取异常: {e}")
+        print(f"[ERROR] 音频提取异常: {e}")
         return False
     
     # 测试识别
@@ -127,7 +127,7 @@ def test_recognition_with_timeout(model_name="base", timeout_seconds=90):
                 'defaulelang': 'en'
             }
             
-            print(f"🚀 开始识别测试 (模型: {model_name})...")
+            print(f"[START] 开始识别测试 (模型: {model_name})...")
             start_time = time.time()
             
             # 运行语音识别
@@ -137,20 +137,20 @@ def test_recognition_with_timeout(model_name="base", timeout_seconds=90):
             processing_time = end_time - start_time
             
             print(f"⏱️ 识别完成，耗时: {processing_time:.2f}秒")
-            print(f"📝 错误信息: {err['msg']}")
-            print(f"📝 识别结果数量: {len(raws)}")
+            print(f"[NOTE] 错误信息: {err['msg']}")
+            print(f"[NOTE] 识别结果数量: {len(raws)}")
             
             if raws:
-                print(f"✅ 成功识别 {len(raws)} 个片段")
+                print(f"[OK] 成功识别 {len(raws)} 个片段")
                 for i, raw in enumerate(raws[:3]):
-                    print(f"📝 片段 {i+1}: {raw['text'][:50]}...")
+                    print(f"[NOTE] 片段 {i+1}: {raw['text'][:50]}...")
                 return True
             else:
-                print("❌ 没有识别结果")
+                print("[ERROR] 没有识别结果")
                 return False
                 
         except Exception as e:
-            print(f"❌ 识别任务异常: {e}")
+            print(f"[ERROR] 识别任务异常: {e}")
             import traceback
             traceback.print_exc()
             return False
@@ -174,11 +174,11 @@ def test_recognition_with_timeout(model_name="base", timeout_seconds=90):
     thread.join(timeout_seconds)
     
     if thread.is_alive():
-        print(f"⏰ 识别超时 ({timeout_seconds}秒)，认为程序卡住")
+        print(f"[TIME] 识别超时 ({timeout_seconds}秒)，认为程序卡住")
         return False
     
     if exception[0]:
-        print(f"❌ 识别异常: {exception[0]}")
+        print(f"[ERROR] 识别异常: {exception[0]}")
         return False
     
     return result[0]
@@ -190,17 +190,17 @@ def test_direct_whisper_timeout(model_name="base", timeout_seconds=90):
     # 创建测试音频
     test_audio = "test_files/test_speech.wav"
     if not os.path.exists(test_audio):
-        print(f"❌ 测试音频不存在: {test_audio}")
+        print(f"[ERROR] 测试音频不存在: {test_audio}")
         return False
     
     def whisper_task():
         try:
             import whisper
             
-            print(f"🔄 加载OpenAI Whisper模型: {model_name}")
+            print(f"[REFRESH] 加载OpenAI Whisper模型: {model_name}")
             model = whisper.load_model(model_name)
             
-            print("🔄 开始转录...")
+            print("[REFRESH] 开始转录...")
             start_time = time.time()
             
             result = model.transcribe(
@@ -213,19 +213,19 @@ def test_direct_whisper_timeout(model_name="base", timeout_seconds=90):
             end_time = time.time()
             processing_time = end_time - start_time
             
-            print(f"✅ 转录完成，耗时: {processing_time:.2f}秒")
-            print(f"📝 获得 {len(result['segments'])} 个片段")
+            print(f"[OK] 转录完成，耗时: {processing_time:.2f}秒")
+            print(f"[NOTE] 获得 {len(result['segments'])} 个片段")
             
             if result['segments']:
                 first_segment = result['segments'][0]
-                print(f"📝 第一个片段: {first_segment['text'][:50]}...")
+                print(f"[NOTE] 第一个片段: {first_segment['text'][:50]}...")
                 return True
             else:
-                print("❌ 没有识别结果")
+                print("[ERROR] 没有识别结果")
                 return False
                 
         except Exception as e:
-            print(f"❌ Whisper任务异常: {e}")
+            print(f"[ERROR] Whisper任务异常: {e}")
             import traceback
             traceback.print_exc()
             return False
@@ -249,18 +249,18 @@ def test_direct_whisper_timeout(model_name="base", timeout_seconds=90):
     thread.join(timeout_seconds)
     
     if thread.is_alive():
-        print(f"⏰ Whisper超时 ({timeout_seconds}秒)，认为程序卡住")
+        print(f"[TIME] Whisper超时 ({timeout_seconds}秒)，认为程序卡住")
         return False
     
     if exception[0]:
-        print(f"❌ Whisper异常: {exception[0]}")
+        print(f"[ERROR] Whisper异常: {exception[0]}")
         return False
     
     return result[0]
 
 def optimize_wrapper():
     """优化包装器"""
-    print("🔧 优化语音识别包装器...")
+    print("[CONFIG] 优化语音识别包装器...")
     
     try:
         # 读取当前包装器代码
@@ -270,16 +270,16 @@ def optimize_wrapper():
         
         # 查找并优化包装器
         if "class SimpleWhisperWrapper" in content:
-            print("✅ 找到包装器，开始优化...")
+            print("[OK] 找到包装器，开始优化...")
             
             # 创建优化版本
             optimized_wrapper = '''                        class SimpleWhisperWrapper:
                             def __init__(self, model):
                                 self.model = model
-                                print(f"🔧 优化版包装器初始化完成")
+                                print(f"[CONFIG] 优化版包装器初始化完成")
                             
                             def transcribe(self, audio_file, **kwargs):
-                                print(f"🔧 优化版包装器开始处理...")
+                                print(f"[CONFIG] 优化版包装器开始处理...")
                                 
                                 # 只传递OpenAI Whisper支持的参数
                                 whisper_kwargs = {}
@@ -295,7 +295,7 @@ def optimize_wrapper():
                                 if 'temperature' not in whisper_kwargs:
                                     whisper_kwargs['temperature'] = 0.0
                                 
-                                print(f"🔧 传递给Whisper的参数: {whisper_kwargs}")
+                                print(f"[CONFIG] 传递给Whisper的参数: {whisper_kwargs}")
                                 
                                 # 添加超时保护
                                 import signal
@@ -310,7 +310,7 @@ def optimize_wrapper():
                                     result = self.model.transcribe(audio_file, **whisper_kwargs)
                                     signal.alarm(0)  # 取消超时
                                     
-                                    print(f"🔧 Whisper返回 {len(result['segments'])} 个片段")
+                                    print(f"[CONFIG] Whisper返回 {len(result['segments'])} 个片段")
                                     
                                     # 简化结果处理
                                     segments = []
@@ -335,16 +335,16 @@ def optimize_wrapper():
                                         'language': result.get('language', 'unknown')
                                     }
                                     
-                                    print(f"🔧 优化版包装器处理完成")
+                                    print(f"[CONFIG] 优化版包装器处理完成")
                                     return segments, info
                                     
                                 except TimeoutError:
                                     signal.alarm(0)
-                                    print("⏰ Whisper处理超时")
+                                    print("[TIME] Whisper处理超时")
                                     raise
                                 except Exception as e:
                                     signal.alarm(0)
-                                    print(f"❌ Whisper处理异常: {e}")
+                                    print(f"[ERROR] Whisper处理异常: {e}")
                                     raise'''
             
             # 替换包装器
@@ -364,20 +364,20 @@ def optimize_wrapper():
             with open(wrapper_file, 'w', encoding='utf-8') as f:
                 f.write(new_content)
             
-            print("✅ 包装器优化完成")
+            print("[OK] 包装器优化完成")
             return True
             
         else:
-            print("❌ 未找到包装器")
+            print("[ERROR] 未找到包装器")
             return False
             
     except Exception as e:
-        print(f"❌ 优化包装器失败: {e}")
+        print(f"[ERROR] 优化包装器失败: {e}")
         return False
 
 def main():
     """主测试函数"""
-    print("🔧 语音识别超时测试")
+    print("[CONFIG] 语音识别超时测试")
     print("=" * 50)
     
     # 测试模型列表
@@ -388,30 +388,30 @@ def main():
         print("-" * 30)
         
         # 测试直接Whisper
-        print("📝 测试直接OpenAI Whisper...")
+        print("[NOTE] 测试直接OpenAI Whisper...")
         if test_direct_whisper_timeout(model, 90):
-            print("✅ 直接Whisper测试通过")
+            print("[OK] 直接Whisper测试通过")
         else:
-            print("❌ 直接Whisper测试失败")
+            print("[ERROR] 直接Whisper测试失败")
         
         # 测试包装器
-        print("📝 测试包装器...")
+        print("[NOTE] 测试包装器...")
         if test_recognition_with_timeout(model, 90):
-            print("✅ 包装器测试通过")
+            print("[OK] 包装器测试通过")
         else:
-            print("❌ 包装器测试失败，需要优化")
+            print("[ERROR] 包装器测试失败，需要优化")
             
             # 优化包装器
             if optimize_wrapper():
-                print("🔄 重新测试优化后的包装器...")
+                print("[REFRESH] 重新测试优化后的包装器...")
                 if test_recognition_with_timeout(model, 90):
-                    print("✅ 优化后包装器测试通过")
+                    print("[OK] 优化后包装器测试通过")
                 else:
-                    print("❌ 优化后包装器仍然失败")
+                    print("[ERROR] 优化后包装器仍然失败")
     
-    print("\n📊 测试总结:")
-    print("✅ 如果所有测试通过，说明语音识别已优化")
-    print("❌ 如果仍有超时，需要进一步优化包装器")
+    print("\n[STATS] 测试总结:")
+    print("[OK] 如果所有测试通过，说明语音识别已优化")
+    print("[ERROR] 如果仍有超时，需要进一步优化包装器")
 
 if __name__ == "__main__":
     main() 

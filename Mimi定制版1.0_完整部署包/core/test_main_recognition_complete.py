@@ -17,22 +17,22 @@ def test_main_recognition():
     ffmpeg_path = "ffmpeg/ffmpeg.exe"
     if os.path.exists(ffmpeg_path):
         os.environ['PATH'] = os.path.dirname(os.path.abspath(ffmpeg_path)) + os.pathsep + os.environ.get('PATH', '')
-        print(f"✅ 已设置ffmpeg路径: {os.path.abspath(ffmpeg_path)}")
+        print(f"[OK] 已设置ffmpeg路径: {os.path.abspath(ffmpeg_path)}")
     
     # 测试音频文件
     test_audio = "test_files/test_speech.wav"
     if not os.path.exists(test_audio):
-        print(f"❌ 测试音频文件不存在: {test_audio}")
+        print(f"[ERROR] 测试音频文件不存在: {test_audio}")
         return False
     
-    print(f"🎵 测试音频文件: {test_audio}")
+    print(f"[MELODY] 测试音频文件: {test_audio}")
     print(f"📄 文件大小: {os.path.getsize(test_audio)} bytes")
     
     try:
         # 导入主程序的识别模块
         from videotrans.recognition import run as run_recogn
         
-        print("🔧 开始调用主程序识别...")
+        print("[CONFIG] 开始调用主程序识别...")
         start_time = time.time()
         
         # 设置配置，避免提前退出
@@ -61,20 +61,20 @@ def test_main_recognition():
         print(f"⏱️ 识别耗时: {duration:.2f}秒")
         
         if result and len(result) > 0:
-            print(f"✅ 识别成功，返回 {len(result)} 个片段")
+            print(f"[OK] 识别成功，返回 {len(result)} 个片段")
             
             # 显示第一个片段
             first_segment = result[0]
-            print(f"📝 第一个片段: {first_segment.get('text', 'N/A')}")
-            print(f"⏰ 时间范围: {first_segment.get('startraw', 'N/A')} --> {first_segment.get('endraw', 'N/A')}")
+            print(f"[NOTE] 第一个片段: {first_segment.get('text', 'N/A')}")
+            print(f"[TIME] 时间范围: {first_segment.get('startraw', 'N/A')} --> {first_segment.get('endraw', 'N/A')}")
             
             return True
         else:
-            print("❌ 识别结果为空")
+            print("[ERROR] 识别结果为空")
             return False
             
     except Exception as e:
-        print(f"❌ 识别异常: {e}")
+        print(f"[ERROR] 识别异常: {e}")
         import traceback
         traceback.print_exc()
         return False
@@ -86,7 +86,7 @@ def test_worker_integration():
     
     test_audio = "test_files/test_speech.wav"
     if not os.path.exists(test_audio):
-        print(f"❌ 测试音频文件不存在: {test_audio}")
+        print(f"[ERROR] 测试音频文件不存在: {test_audio}")
         return False
     
     with tempfile.NamedTemporaryFile(suffix='.json', delete=False) as tf:
@@ -104,7 +104,7 @@ def test_worker_integration():
             '--word_timestamps',
         ]
         
-        print(f"🔧 执行worker命令: {' '.join(worker_cmd)}")
+        print(f"[CONFIG] 执行worker命令: {' '.join(worker_cmd)}")
         
         start_time = time.time()
         result = subprocess.run(worker_cmd, capture_output=True, text=True, timeout=60)
@@ -113,34 +113,34 @@ def test_worker_integration():
         print(f"⏱️ worker执行时间: {end_time - start_time:.2f}秒")
         
         if result.returncode == 0:
-            print("✅ worker执行成功")
+            print("[OK] worker执行成功")
             
             if os.path.exists(output_json):
                 with open(output_json, 'r', encoding='utf-8') as f:
                     result_data = json.load(f)
                 
                 print(f"📄 worker输出文件大小: {os.path.getsize(output_json)} bytes")
-                print(f"📝 worker识别片段数: {len(result_data.get('segments', []))}")
+                print(f"[NOTE] worker识别片段数: {len(result_data.get('segments', []))}")
                 
                 if 'segments' in result_data and len(result_data['segments']) > 0:
                     first_segment = result_data['segments'][0]
-                    print(f"🎯 worker第一个片段: {first_segment.get('text', 'N/A')}")
+                    print(f"[AIM] worker第一个片段: {first_segment.get('text', 'N/A')}")
                     return True
                 else:
-                    print("⚠️ worker识别结果为空")
+                    print("[WARN] worker识别结果为空")
                     return False
             else:
-                print("❌ worker输出文件不存在")
+                print("[ERROR] worker输出文件不存在")
                 return False
         else:
-            print(f"❌ worker执行失败: {result.stderr}")
+            print(f"[ERROR] worker执行失败: {result.stderr}")
             return False
             
     except subprocess.TimeoutExpired:
-        print("⏰ worker执行超时")
+        print("[TIME] worker执行超时")
         return False
     except Exception as e:
-        print(f"❌ worker测试异常: {e}")
+        print(f"[ERROR] worker测试异常: {e}")
         return False
     finally:
         if os.path.exists(output_json):
@@ -153,7 +153,7 @@ def test_timeout_detection():
     
     test_audio = "test_files/test_speech.wav"
     if not os.path.exists(test_audio):
-        print(f"❌ 测试音频文件不存在: {test_audio}")
+        print(f"[ERROR] 测试音频文件不存在: {test_audio}")
         return False
     
     with tempfile.NamedTemporaryFile(suffix='.json', delete=False) as tf:
@@ -171,7 +171,7 @@ def test_timeout_detection():
             '--word_timestamps',
         ]
         
-        print(f"🔧 测试超时检测 (5秒超时): {' '.join(worker_cmd)}")
+        print(f"[CONFIG] 测试超时检测 (5秒超时): {' '.join(worker_cmd)}")
         
         start_time = time.time()
         result = subprocess.run(worker_cmd, capture_output=True, text=True, timeout=5)  # 5秒超时
@@ -180,24 +180,24 @@ def test_timeout_detection():
         print(f"⏱️ 执行时间: {end_time - start_time:.2f}秒")
         
         if result.returncode != 0 and "超时" in result.stderr:
-            print("✅ 超时检测正常工作")
+            print("[OK] 超时检测正常工作")
             return True
         else:
-            print("⚠️ 超时检测可能有问题")
+            print("[WARN] 超时检测可能有问题")
             return False
             
     except subprocess.TimeoutExpired:
-        print("✅ 超时检测正常工作 (subprocess.TimeoutExpired)")
+        print("[OK] 超时检测正常工作 (subprocess.TimeoutExpired)")
         return True
     except Exception as e:
-        print(f"❌ 超时测试异常: {e}")
+        print(f"[ERROR] 超时测试异常: {e}")
         return False
     finally:
         if os.path.exists(output_json):
             os.unlink(output_json)
 
 if __name__ == "__main__":
-    print("🚀 开始测试主程序语音识别修复")
+    print("[START] 开始测试主程序语音识别修复")
     
     # 测试1: 主程序识别
     success1 = test_main_recognition()
@@ -208,14 +208,14 @@ if __name__ == "__main__":
     # 测试3: 超时检测
     success3 = test_timeout_detection()
     
-    print(f"\n📊 测试结果:")
-    print(f"  主程序识别: {'✅ 通过' if success1 else '❌ 失败'}")
-    print(f"  worker集成: {'✅ 通过' if success2 else '❌ 失败'}")
-    print(f"  超时检测: {'✅ 通过' if success3 else '❌ 失败'}")
+    print(f"\n[STATS] 测试结果:")
+    print(f"  主程序识别: {'[OK] 通过' if success1 else '[ERROR] 失败'}")
+    print(f"  worker集成: {'[OK] 通过' if success2 else '[ERROR] 失败'}")
+    print(f"  超时检测: {'[OK] 通过' if success3 else '[ERROR] 失败'}")
     
     if success1 and success2 and success3:
-        print("🎉 所有测试通过！主程序语音识别修复成功！")
+        print("[SUCCESS] 所有测试通过！主程序语音识别修复成功！")
         sys.exit(0)
     else:
-        print("❌ 部分测试失败，需要进一步修复")
+        print("[ERROR] 部分测试失败，需要进一步修复")
         sys.exit(1) 

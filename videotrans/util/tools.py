@@ -81,7 +81,7 @@ def get_fishtts_role():
 
 def get_f5tts_role():
     if not config.params['f5tts_role'].strip():
-        return
+        return None
     rolelist = {}
     for it in config.params['f5tts_role'].strip().split("\n"):
         tmp = it.strip().split('#')
@@ -1268,7 +1268,7 @@ def get_current_time_as_yymmddhhmmss(format='hms'):
 
 # 从 字幕 对象中获取 srt 字幕串
 def get_srt_from_list(srt_list):
-    # 🔧 修复：添加None检查，防止NoneType错误
+    # [CONFIG] 修复：添加None检查，防止NoneType错误
     if srt_list is None:
         return ""
     
@@ -1467,7 +1467,7 @@ def send_notification(title, message):
         return
     try:
         from plyer import notification
-        # 🔧 修复：检查图标文件是否存在
+        # [CONFIG] 修复：检查图标文件是否存在
         icon_path = config.ROOT_DIR + '/mimi_custom/styles/icon.ico'
         if not os.path.exists(icon_path):
             icon_path = None  # 不使用图标
@@ -1482,7 +1482,7 @@ def send_notification(title, message):
         )
     except Exception as e:
         # 如果plyer模块不存在或通知失败，静默处理
-        print(f"⚠️ 通知发送失败: {e}")
+        print(f"[WARN] 通知发送失败: {e}")
         pass
 
 

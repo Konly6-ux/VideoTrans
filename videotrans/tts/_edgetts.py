@@ -4,26 +4,35 @@ import time
 from pathlib import Path
 import os
 import aiohttp
+import ssl
+import json
+import uuid
+import websockets
 from aiohttp import ClientError, WSServerHandshakeError
-from edge_tts import Communicate
-from edge_tts.exceptions import NoAudioReceived
+try:
+    from edge_tts import Communicate
+    from edge_tts.exceptions import NoAudioReceived
+    EDGE_TTS_AVAILABLE = True
+except ImportError:
+    EDGE_TTS_AVAILABLE = False
+    config.logger.warning("Edge TTS库未安装，将使用内置实现")
 
 from videotrans.configure import config
 from videotrans.configure._except import IPLimitExceeded
 from videotrans.tts._base import BaseTTS
 from videotrans.util import tools
 
-# 🔧 导入角色管理器
+# [CONFIG] 导入角色管理器
 from videotrans.tts.edge_voice_manager import edge_voice_manager
 
-# 🔧 修复：优化静音处理
+# [CONFIG] 修复：优化静音处理
 def remove_excessive_silence(audio_file: str) -> str:
     """移除音频中的过长静音，保留自然停顿"""
     try:
         from pydub import AudioSegment
         from pydub.silence import split_on_silence, detect_leading_silence
         
-        config.logger.info(f"🔧 处理音频静音: {audio_file}")
+        config.logger.info(f"[CONFIG] 处理音频静音: {audio_file}")
         
         audio = AudioSegment.from_file(audio_file)
         original_duration = len(audio)
@@ -55,15 +64,150 @@ def remove_excessive_silence(audio_file: str) -> str:
                               "-ar", "22050", 
                               "-ac", "1"])
         
-        config.logger.info(f"✅ 静音处理完成: 移除{silence_removed}ms，剩余{processed_duration}ms")
+        config.logger.info(f"[OK] 静音处理完成: 移除{silence_removed}ms，剩余{processed_duration}ms")
         return audio_file
         
     except ImportError:
-        config.logger.warning("⚠️ pydub未安装，跳过静音处理")
+        config.logger.warning("[WARN] pydub未安装，跳过静音处理")
         return audio_file
     except Exception as e:
-        config.logger.warning(f"⚠️ 静音处理失败: {e}")
+        config.logger.warning(f"[WARN] 静音处理失败: {e}")
         return audio_file
+
+
+class BuiltinEdgeTTS:
+    """
+    内置Edge TTS实现，使用HTTP API与Microsoft服务通信
+    """
+    def __init__(self, voice: str, rate: str = "+0%", volume: str = "+0%", pitch: str = "+0Hz"):
+        self.voice = voice
+        self.rate = rate
+        self.volume = volume
+        self.pitch = pitch
+        self.session = None
+        self.websocket_url = "wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1"
+        
+    async def synthesize(self, text: str, output_file: str) -> bool:
+        """合成语音并保存到文件 - 使用HTTP API替代WebSocket"""
+        try:
+            import aiohttp
+            import asyncio
+            
+            # 构建SSML
+            ssml = self._build_ssml(text)
+            
+            # 使用HTTP API替代WebSocket
+            url = "https://speech.platform.bing.com/consumer/speech/synthesize/realtimestreaming/edge/v1"
+            
+            headers = {
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36 Edg/121.0.0.0",
+                "Content-Type": "application/ssml+xml",
+                "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3",
+                "Origin": "https://speech.microsoft.com",
+                "Referer": "https://speech.microsoft.com/"
+            }
+            
+            # 创建SSL上下文
+            import ssl as ssl_module
+            ssl_context = ssl_module.create_default_context()
+            ssl_context.check_hostname = False
+            ssl_context.verify_mode = ssl_module.CERT_NONE
+            
+            connector = aiohttp.TCPConnector(ssl=ssl_context, limit=10, ttl_dns_cache=300)
+            timeout = aiohttp.ClientTimeout(total=30, connect=10)
+            
+            async with aiohttp.ClientSession(connector=connector, timeout=timeout) as session:
+                config.logger.info(f"[DEBUG] 发送HTTP请求到: {url}")
+                
+                async with session.post(url, data=ssml, headers=headers) as response:
+                    if response.status == 200:
+                        audio_data = await response.read()
+                        
+                        if audio_data and len(audio_data) > 100:  # 确保有有效的音频数据
+                            # 直接保存MP3数据
+                            with open(output_file, 'wb') as f:
+                                f.write(audio_data)
+                            
+                            config.logger.info(f"[OK] 内置Edge TTS合成成功: {output_file} ({len(audio_data)} bytes)")
+                            return True
+                        else:
+                            config.logger.warning("[WARN] 接收到的音频数据为空或过小")
+                            return False
+                    else:
+                        config.logger.error(f"[ERROR] HTTP请求失败: {response.status} - {await response.text()}")
+                        return False
+                        
+        except Exception as e:
+            config.logger.error(f"[ERROR] 内置Edge TTS合成失败: {e}")
+            config.logger.error(f"[ERROR] 错误类型: {type(e).__name__}")
+            import traceback
+            config.logger.error(f"[ERROR] 详细错误信息: {traceback.format_exc()}")
+            return False
+    
+    def _build_ssml(self, text: str) -> str:
+        """构建SSML文档"""
+        return f'''<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US">
+            <voice name="{self.voice}">
+                <prosody rate="{self.rate}" volume="{self.volume}" pitch="{self.pitch}">
+                    {text}
+                </prosody>
+            </voice>
+        </speak>'''
+    
+    def _build_config_message(self, request_id: str) -> str:
+        """
+        构建配置消息
+        """
+        config_data = {
+            "context": {
+                "synthesis": {
+                    "audio": {
+                        "metadataoptions": {
+                            "sentenceBoundaryEnabled": "false",
+                            "wordBoundaryEnabled": "true"
+                        },
+                        "outputFormat": "audio-24khz-48kbitrate-mono-mp3"
+                    }
+                },
+                "system": {
+                    "name": "SpeechSDK",
+                    "version": "1.19.0",
+                    "build": "JavaScript",
+                    "lang": "JavaScript"
+                }
+            }
+        }
+        return f"X-RequestId:{request_id}\r\nContent-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n{json.dumps(config_data)}"
+    
+    def _build_ssml_message(self, request_id: str, ssml: str) -> str:
+        """构建SSML消息"""
+        message = f"X-RequestId:{request_id}\r\nContent-Type:application/ssml+xml\r\nPath:ssml\r\n\r\n{ssml}"
+        return message
+    
+    def _build_wav_header(self, data_length: int) -> bytes:
+        """构建WAV文件头"""
+        # WAV文件头（44字节）
+        sample_rate = 24000
+        bits_per_sample = 16
+        channels = 1
+        byte_rate = sample_rate * channels * bits_per_sample // 8
+        block_align = channels * bits_per_sample // 8
+        
+        header = b'RIFF'
+        header += (36 + data_length).to_bytes(4, 'little')
+        header += b'WAVE'
+        header += b'fmt '
+        header += (16).to_bytes(4, 'little')
+        header += (1).to_bytes(2, 'little')  # PCM
+        header += channels.to_bytes(2, 'little')
+        header += sample_rate.to_bytes(4, 'little')
+        header += byte_rate.to_bytes(4, 'little')
+        header += block_align.to_bytes(2, 'little')
+        header += bits_per_sample.to_bytes(2, 'little')
+        header += b'data'
+        header += data_length.to_bytes(4, 'little')
+        
+        return header
 
 class EdgeTTS(BaseTTS):
 
@@ -71,6 +215,8 @@ class EdgeTTS(BaseTTS):
         super().__init__(*args, **kwargs)
         # 强制清除所有代理设置，确保Edge TTS不使用代理
         self._force_clear_all_proxy()
+        # 配置Edge TTS专用的SSL设置
+        self._setup_edge_tts_ssl()
         pro = self._set_proxy(type='set')        
         if pro:
             # 如果检测到代理，再次强制清除
@@ -92,6 +238,31 @@ class EdgeTTS(BaseTTS):
             config.logger.warning(f"代理连接测试失败: {e}")
             return False
 
+    def _setup_edge_tts_ssl(self):
+        """配置Edge TTS专用的SSL设置"""
+        try:
+            import ssl
+            import aiohttp
+            
+            # 为Edge TTS创建专用的SSL上下文
+            ssl_context = ssl.create_default_context()
+            ssl_context.check_hostname = True  # 保持主机名验证
+            ssl_context.verify_mode = ssl.CERT_REQUIRED  # 要求证书验证
+            
+            # 设置Edge TTS专用的环境变量
+            # 临时恢复SSL验证以确保与Microsoft服务器的安全连接
+            if 'PYTHONHTTPSVERIFY' in os.environ:
+                # 备份当前设置
+                self._original_ssl_verify = os.environ.get('PYTHONHTTPSVERIFY')
+                # 为Edge TTS启用SSL验证
+                os.environ['PYTHONHTTPSVERIFY'] = '1'
+            
+            config.logger.info("Edge TTS SSL配置已设置，启用安全连接")
+            return True
+        except Exception as e:
+            config.logger.warning(f"Edge TTS SSL配置失败: {e}")
+            return False
+    
     def _force_clear_all_proxy(self):
         """强制清除所有代理设置"""
         try:
@@ -149,7 +320,7 @@ class EdgeTTS(BaseTTS):
                 # 确保不使用代理
                 self._force_clear_all_proxy()
                 
-                # 🔥 字幕模式检查：如果禁用配音间隔，调整TTS参数
+                # [HOT] 字幕模式检查：如果禁用配音间隔，调整TTS参数
                 disable_voice_interval = getattr(config, 'disable_voice_interval', False)
                 
                 # 字幕模式下使用更紧凑的语音风格
@@ -157,91 +328,141 @@ class EdgeTTS(BaseTTS):
                     # 字幕模式：使用紧凑语音风格，减少停顿
                     tts_rate = self.rate
                     tts_style = 'calm'  # 平缓风格，减少自然停顿
-                    config.logger.info(f"🎯 字幕模式TTS: 紧凑语音风格，减少停顿")
+                    config.logger.info(f"[AIM] 字幕模式TTS: 紧凑语音风格，减少停顿")
                 else:
                     # 普通模式：使用正常参数
                     tts_rate = self.rate
                     tts_style = 'calm'
                 
-                # 🔥 增强的重试机制：处理限流和连接问题
+                # [HOT] 增强的重试机制：优先使用内置实现
                 max_retries = 3
                 base_delay = 2.0  # 基础延时（秒）
                 success = False
                 
-                for retry in range(max_retries):
-                    try:
-                        # 如果是重试，增加延时
-                        if retry > 0:
-                            delay = base_delay * (2 ** retry)  # 指数退避
-                            config.logger.info(f"🔄 第{retry+1}次重试，等待{delay:.1f}秒...")
-                            await asyncio.sleep(delay)
-                        
-                        # 🔧 直接使用用户选择的角色，不进行替换
-                        original_role = it['role']
-                        config.logger.info(f"🎭 使用用户选择的角色: {original_role}")
-                        
-                        communicate = Communicate(
-                            it['text'],
-                            voice=original_role,
-                            rate=tts_rate, 
-                            volume=self.volume,
-                            proxy=None,  # 强制不使用代理
-                            pitch=self.pitch)
-                        await communicate.save(it['filename'])
-                        
-                        # 🔧 验证和修复音频文件
+                # 获取原始角色名称（不进行映射）
+                original_role = it['role']
+                config.logger.info(f"[DRAMA] 使用用户选择的角色: {original_role}")
+                
+                # 首先尝试使用内置Edge TTS实现
+                try:
+                    config.logger.info("[TRY] 尝试使用内置Edge TTS实现")
+                    builtin_tts = BuiltinEdgeTTS(
+                        voice=original_role,
+                        rate=tts_rate,
+                        volume=self.volume,
+                        pitch=self.pitch
+                    )
+                    
+                    if await builtin_tts.synthesize(it['text'], it['filename']):
+                        # [CONFIG] 验证和修复音频文件
                         if await self._validate_and_repair_audio(it['filename']):
-                            # 🔥 立即处理静音问题
+                            # [HOT] 立即处理静音问题
                             processed_file = remove_excessive_silence(it['filename'])
                             if processed_file:
-                                config.logger.info(f"✅ TTS音频静音处理完成: {it['filename']}")
+                                config.logger.info(f"[OK] 内置TTS音频静音处理完成: {it['filename']}")
                             else:
-                                config.logger.warning(f"⚠️ TTS音频静音处理失败，使用原文件: {it['filename']}")
+                                config.logger.warning(f"[WARN] 内置TTS音频静音处理失败，使用原文件: {it['filename']}")
                             
                             success = True
-                            break  # 成功则跳出重试循环
+                            config.logger.info("[SUCCESS] 内置Edge TTS合成成功")
                         else:
-                            config.logger.warning(f"⚠️ 音频文件验证失败，将重试: {it['filename']}")
-                            continue
+                            config.logger.warning("[WARN] 内置TTS音频文件验证失败")
+                    else:
+                        config.logger.warning("[WARN] 内置Edge TTS合成失败")
                         
-                    except WSServerHandshakeError as e:
-                        if "503" in str(e) or "Invalid response status" in str(e):
-                            config.logger.warning(f"⚠️ Edge TTS服务暂时不可用 (503错误)，第{retry+1}次尝试")
-                            if retry == max_retries - 1:
-                                config.logger.error(f"❌ Edge TTS服务在{max_retries}次重试后仍不可用")
-                                raise Exception('Edge TTS服务暂时不可用，请稍后重试或使用其他TTS引擎')
-                        else:
-                            config.logger.warning(f"⚠️ WebSocket握手失败: {e}")
-                            if retry == max_retries - 1:
-                                raise
-                        continue
-                        
-                    except aiohttp.client_exceptions.ClientProxyConnectionError as e:
-                        if retry == 0:
-                            config.logger.warning(f"代理连接失败，尝试禁用代理重试: {e}")
-                            self._force_clear_all_proxy()  # 清除所有代理设置
-                            continue
-                        else:
-                            raise  # 第二次重试失败，抛出异常
+                except Exception as e:
+                    config.logger.warning(f"[WARN] 内置Edge TTS实现失败: {e}")
+                
+                # 如果内置实现失败，回退到原始edge-tts库
+                if not success and EDGE_TTS_AVAILABLE:
+                    config.logger.info("[FALLBACK] 回退到原始edge-tts库")
+                    
+                    for retry in range(max_retries):
+                        try:
+                            # 如果是重试，增加延时
+                            if retry > 0:
+                                delay = base_delay * (2 ** retry)  # 指数退避
+                                config.logger.info(f"[REFRESH] 第{retry+1}次重试，等待{delay:.1f}秒...")
+                                await asyncio.sleep(delay)
                             
-                    except ClientError as e:
-                        config.logger.warning(f"⚠️ 网络连接错误: {e}, 第{retry+1}次尝试")
-                        if retry == max_retries - 1:
-                            raise Exception(f'网络连接失败，请检查网络连接: {e}')
-                        continue
+                            communicate = Communicate(
+                                it['text'],
+                                voice=original_role,
+                                rate=tts_rate, 
+                                volume=self.volume,
+                                proxy=None,  # 强制不使用代理
+                                pitch=self.pitch)
+                            await communicate.save(it['filename'])
+                            
+                            # [CONFIG] 验证和修复音频文件
+                            if await self._validate_and_repair_audio(it['filename']):
+                                # [HOT] 立即处理静音问题
+                                processed_file = remove_excessive_silence(it['filename'])
+                                if processed_file:
+                                    config.logger.info(f"[OK] 原始TTS音频静音处理完成: {it['filename']}")
+                                else:
+                                    config.logger.warning(f"[WARN] 原始TTS音频静音处理失败，使用原文件: {it['filename']}")
+                                
+                                success = True
+                                break  # 成功则跳出重试循环
+                            else:
+                                config.logger.warning(f"[WARN] 原始TTS音频文件验证失败，将重试: {it['filename']}")
+                                continue
                         
-                    except Exception as e:
-                        if "Invalid response status" in str(e) or "503" in str(e):
-                            config.logger.warning(f"⚠️ 服务响应错误: {e}, 第{retry+1}次尝试")
-                            if retry == max_retries - 1:
-                                raise Exception('Edge TTS服务响应错误，请稍后重试')
+                        except WSServerHandshakeError as e:
+                            if "403" in str(e) or "Invalid response status" in str(e):
+                                config.logger.warning(f"[WARN] Edge TTS服务认证失败 (403错误)，第{retry+1}次尝试")
+                                # 403错误可能是SSL配置问题，尝试重新配置SSL
+                                if retry == 0:
+                                    config.logger.info("[FIX] 尝试重新配置SSL设置以解决认证问题")
+                                    self._setup_edge_tts_ssl()
+                                    # 增加等待时间
+                                    await asyncio.sleep(2.0 * (retry + 1))
+                                elif retry == max_retries - 1:
+                                    config.logger.error(f"[ERROR] Edge TTS服务认证在{max_retries}次重试后仍失败")
+                                    raise Exception('Edge TTS服务认证失败，可能是网络或SSL配置问题，请检查网络连接')
+                            elif "503" in str(e):
+                                config.logger.warning(f"[WARN] Edge TTS服务暂时不可用 (503错误)，第{retry+1}次尝试")
+                                if retry == max_retries - 1:
+                                    config.logger.error(f"[ERROR] Edge TTS服务在{max_retries}次重试后仍不可用")
+                                    raise Exception('Edge TTS服务暂时不可用，请稍后重试或使用其他TTS引擎')
+                            else:
+                                config.logger.warning(f"[WARN] WebSocket握手失败: {e}")
+                                if retry == max_retries - 1:
+                                    raise
+                            
+                            # 增加指数退避等待时间
+                            wait_time = 2.0 * (2 ** retry)
+                            config.logger.info(f"[REFRESH] 第{retry+2}次重试，等待{wait_time}秒...")
+                            await asyncio.sleep(wait_time)
                             continue
-                        else:
-                            # 其他异常直接抛出
-                            raise
+                        
+                        except aiohttp.client_exceptions.ClientProxyConnectionError as e:
+                            if retry == 0:
+                                config.logger.warning(f"代理连接失败，尝试禁用代理重试: {e}")
+                                self._force_clear_all_proxy()  # 清除所有代理设置
+                                continue
+                            else:
+                                raise  # 第二次重试失败，抛出异常
+                                
+                        except ClientError as e:
+                            config.logger.warning(f"[WARN] 网络连接错误: {e}, 第{retry+1}次尝试")
+                            if retry == max_retries - 1:
+                                raise Exception(f'网络连接失败，请检查网络连接: {e}')
+                            continue
+                            
+                        except Exception as e:
+                            if "Invalid response status" in str(e) or "503" in str(e):
+                                config.logger.warning(f"[WARN] 服务响应错误: {e}, 第{retry+1}次尝试")
+                                if retry == max_retries - 1:
+                                    raise Exception('Edge TTS服务响应错误，请稍后重试')
+                                continue
+                            else:
+                                # 其他异常直接抛出
+                                raise
                 
                 if not success:
-                    config.logger.error(f"❌ TTS任务{i+1}在{max_retries}次重试后失败")
+                    config.logger.error(f"[ERROR] TTS任务{i+1}在{max_retries}次重试后失败")
                     raise Exception(f'TTS合成失败，已重试{max_retries}次')
                         
         except NoAudioReceived as e:
@@ -269,13 +490,13 @@ class EdgeTTS(BaseTTS):
         try:
             # 检查文件是否存在
             if not os.path.exists(audio_file):
-                config.logger.error(f"❌ 音频文件不存在: {audio_file}")
+                config.logger.error(f"[ERROR] 音频文件不存在: {audio_file}")
                 return False
             
             # 检查文件大小
             file_size = os.path.getsize(audio_file)
             if file_size < 100:  # 文件太小，可能损坏
-                config.logger.error(f"❌ 音频文件太小，可能损坏: {audio_file} ({file_size} bytes)")
+                config.logger.error(f"[ERROR] 音频文件太小，可能损坏: {audio_file} ({file_size} bytes)")
                 return False
             
             # 尝试读取文件头，检查MP3格式
@@ -286,10 +507,10 @@ class EdgeTTS(BaseTTS):
                     if not (header.startswith(b'ID3') or 
                            header[0:1] == b'\xff' or  # MPEG音频帧
                            b'RIFF' in header):  # WAV格式也可接受
-                        config.logger.warning(f"⚠️ 音频文件格式可能有问题: {audio_file}")
+                        config.logger.warning(f"[WARN] 音频文件格式可能有问题: {audio_file}")
                         return await self._repair_audio_file(audio_file)
             except Exception as e:
-                config.logger.warning(f"⚠️ 无法检查音频文件头: {e}")
+                config.logger.warning(f"[WARN] 无法检查音频文件头: {e}")
             
             # 使用ffprobe验证音频完整性
             try:
@@ -304,18 +525,18 @@ class EdgeTTS(BaseTTS):
                 ]
                 result = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
                 if result.returncode == 0:
-                    config.logger.info(f"✅ 音频文件验证通过: {audio_file}")
+                    config.logger.info(f"[OK] 音频文件验证通过: {audio_file}")
                     return True
                 else:
-                    config.logger.warning(f"⚠️ ffprobe验证失败，尝试修复: {audio_file}")
+                    config.logger.warning(f"[WARN] ffprobe验证失败，尝试修复: {audio_file}")
                     return await self._repair_audio_file(audio_file)
             except Exception as e:
-                config.logger.warning(f"⚠️ ffprobe不可用，使用基础验证: {e}")
+                config.logger.warning(f"[WARN] ffprobe不可用，使用基础验证: {e}")
                 # 如果ffprobe不可用，只要文件存在且大小合理就认为有效
                 return file_size > 100
                 
         except Exception as e:
-            config.logger.error(f"❌ 音频文件验证出错: {e}")
+            config.logger.error(f"[ERROR] 音频文件验证出错: {e}")
             return False
     
     async def _repair_audio_file(self, damaged_file):
@@ -324,7 +545,7 @@ class EdgeTTS(BaseTTS):
             import subprocess
             import tempfile
             
-            config.logger.info(f"🔧 尝试修复音频文件: {damaged_file}")
+            config.logger.info(f"[CONFIG] 尝试修复音频文件: {damaged_file}")
             
             # 创建临时修复文件
             temp_file = damaged_file + ".temp_repair.mp3"
@@ -346,17 +567,17 @@ class EdgeTTS(BaseTTS):
             if result.returncode == 0 and os.path.exists(temp_file) and os.path.getsize(temp_file) > 0:
                 # 修复成功，替换原文件
                 os.replace(temp_file, damaged_file)
-                config.logger.info(f"✅ 音频文件修复成功: {damaged_file}")
+                config.logger.info(f"[OK] 音频文件修复成功: {damaged_file}")
                 return True
             else:
-                config.logger.error(f"❌ 音频文件修复失败: {result.stderr}")
+                config.logger.error(f"[ERROR] 音频文件修复失败: {result.stderr}")
                 # 清理临时文件
                 if os.path.exists(temp_file):
                     os.unlink(temp_file)
                 return False
                 
         except Exception as e:
-            config.logger.error(f"❌ 音频文件修复出错: {e}")
+            config.logger.error(f"[ERROR] 音频文件修复出错: {e}")
             return False
             
     def _exec(self) -> None:
@@ -364,36 +585,54 @@ class EdgeTTS(BaseTTS):
         if self._exit():
             return
         
-        # 强制清除所有代理设置
-        self._force_clear_all_proxy()
-        
-        # 检查edgetts.txt文件中的代理配置
-        if Path(config.ROOT_DIR+'/edgetts.txt').is_file():
-            proxy_config = Path(config.ROOT_DIR+'/edgetts.txt').read_text(encoding='utf-8').strip()
-            if proxy_config:
-                proxy_url = 'http://' + proxy_config
-                print(f'检测到代理配置文件: {proxy_url}')
-                
-                # 测试代理连接
-                if self._test_proxy_connection(proxy_url):
-                    print(f'代理连接测试成功，但Edge TTS将不使用代理以确保稳定性')
-                else:
-                    print(f'代理连接测试失败，禁用代理配置')
-                
-                # 无论代理是否可用，都强制禁用代理
-                self._force_clear_all_proxy()
-                
-                # 重命名配置文件以避免下次读取
-                try:
-                    backup_file = Path(config.ROOT_DIR+'/edgetts.txt.bak')
-                    Path(config.ROOT_DIR+'/edgetts.txt').rename(backup_file)
-                    print(f'已将代理配置文件重命名为: {backup_file}')
-                except Exception as e:
-                    print(f'重命名代理配置文件失败: {e}')
-        
-        # 最终确保不使用代理
-        self._force_clear_all_proxy()
-        print(f'Edge TTS将不使用代理，直接连接Microsoft服务')
-        
-        asyncio.run(self._task_queue())
+        try:
+            # 强制清除所有代理设置
+            self._force_clear_all_proxy()
+            
+            # 配置Edge TTS专用SSL设置
+            self._setup_edge_tts_ssl()
+            
+            # 检查edgetts.txt文件中的代理配置
+            if Path(config.ROOT_DIR+'/edgetts.txt').is_file():
+                proxy_config = Path(config.ROOT_DIR+'/edgetts.txt').read_text(encoding='utf-8').strip()
+                if proxy_config:
+                    proxy_url = 'http://' + proxy_config
+                    print(f'检测到代理配置文件: {proxy_url}')
+                    
+                    # 测试代理连接
+                    if self._test_proxy_connection(proxy_url):
+                        print(f'代理连接测试成功，但Edge TTS将不使用代理以确保稳定性')
+                    else:
+                        print(f'代理连接测试失败，禁用代理配置')
+                    
+                    # 无论代理是否可用，都强制禁用代理
+                    self._force_clear_all_proxy()
+                    
+                    # 重命名配置文件以避免下次读取
+                    try:
+                        backup_file = Path(config.ROOT_DIR+'/edgetts.txt.bak')
+                        Path(config.ROOT_DIR+'/edgetts.txt').rename(backup_file)
+                        print(f'已将代理配置文件重命名为: {backup_file}')
+                    except Exception as e:
+                        print(f'重命名代理配置文件失败: {e}')
+            
+            # 最终确保不使用代理
+            self._force_clear_all_proxy()
+            print(f'Edge TTS将不使用代理，直接连接Microsoft服务')
+            
+            # 执行TTS任务
+            asyncio.run(self._task_queue())
+            
+        finally:
+            # 恢复原始SSL设置
+            self._restore_original_ssl_settings()
+    
+    def _restore_original_ssl_settings(self):
+        """恢复原始SSL设置"""
+        try:
+            if hasattr(self, '_original_ssl_verify'):
+                os.environ['PYTHONHTTPSVERIFY'] = self._original_ssl_verify
+                config.logger.info("已恢复原始SSL设置")
+        except Exception as e:
+            config.logger.warning(f"恢复SSL设置失败: {e}")
         

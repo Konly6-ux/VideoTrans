@@ -17,7 +17,7 @@ def fix_subtitle_order():
     base_file = "videotrans/task/_base.py"
     
     if not os.path.exists(base_file):
-        print(f"❌ 文件不存在: {base_file}")
+        print(f"[ERROR] 文件不存在: {base_file}")
         return False
     
     # 读取原文件
@@ -75,7 +75,7 @@ def fix_subtitle_order():
             target_srt_list[0]['line']=1
             return target_srt_list[:1]
         
-        # 🔧 修复：确保按时间顺序排序
+        # [CONFIG] 修复：确保按时间顺序排序
         def sort_by_time(srt_list):
             """按开始时间排序字幕列表"""
             try:
@@ -129,9 +129,9 @@ def fix_subtitle_order():
     
     if old_function in content:
         content = content.replace(old_function, new_function)
-        print("✅ 已修复字幕语序问题")
+        print("[OK] 已修复字幕语序问题")
     else:
-        print("⚠️ 未找到需要修复的函数")
+        print("[WARN] 未找到需要修复的函数")
     
     # 保存修复后的文件
     with open(base_file, 'w', encoding='utf-8') as f:
@@ -145,7 +145,7 @@ def fix_trans_create_logic():
     trans_file = "videotrans/task/trans_create.py"
     
     if not os.path.exists(trans_file):
-        print(f"❌ 文件不存在: {trans_file}")
+        print(f"[ERROR] 文件不存在: {trans_file}")
         return False
     
     # 读取原文件
@@ -154,21 +154,21 @@ def fix_trans_create_logic():
     
     # 修复翻译逻辑，直接使用翻译结果，不进行时间轴对齐
     old_logic = '''            if use_external_srt and not has_speed_adjustment:
-                print("✅ 满足条件：使用外部字幕时间轴对齐")
+                print("[OK] 满足条件：使用外部字幕时间轴对齐")
                 self._save_srt_target(self._check_target_sub(rawsrt, target_srt), self.cfg['target_sub'])
             else:
                 print("🚫 不满足条件：直接使用翻译结果，不进行时间轴对齐")
                 self._save_srt_target(target_srt, self.cfg['target_sub'])'''
     
-    new_logic = '''            # 🔧 修复：直接使用翻译结果，避免语序问题
-            print("✅ 直接使用翻译结果，保持正确语序")
+    new_logic = '''            # [CONFIG] 修复：直接使用翻译结果，避免语序问题
+            print("[OK] 直接使用翻译结果，保持正确语序")
             self._save_srt_target(target_srt, self.cfg['target_sub'])'''
     
     if old_logic in content:
         content = content.replace(old_logic, new_logic)
-        print("✅ 已修复翻译逻辑")
+        print("[OK] 已修复翻译逻辑")
     else:
-        print("⚠️ 未找到需要修复的逻辑")
+        print("[WARN] 未找到需要修复的逻辑")
     
     # 保存修复后的文件
     with open(trans_file, 'w', encoding='utf-8') as f:
@@ -193,7 +193,7 @@ from pathlib import Path
 def test_subtitle_order(srt_file):
     """测试字幕文件的语序"""
     if not os.path.exists(srt_file):
-        print(f"❌ 字幕文件不存在: {srt_file}")
+        print(f"[ERROR] 字幕文件不存在: {srt_file}")
         return False
     
     with open(srt_file, 'r', encoding='utf-8') as f:
@@ -204,11 +204,11 @@ def test_subtitle_order(srt_file):
     matches = re.findall(time_pattern, content)
     
     if not matches:
-        print("❌ 未找到时间戳")
+        print("[ERROR] 未找到时间戳")
         return False
     
-    print(f"📊 字幕文件: {srt_file}")
-    print(f"📝 总段落数: {len(matches)}")
+    print(f"[STATS] 字幕文件: {srt_file}")
+    print(f"[NOTE] 总段落数: {len(matches)}")
     
     # 检查时间顺序
     prev_end_time = 0
@@ -227,24 +227,24 @@ def test_subtitle_order(srt_file):
         prev_end_time = end_time
     
     if order_issues:
-        print("❌ 发现语序问题:")
+        print("[ERROR] 发现语序问题:")
         for issue in order_issues:
             print(f"   段落 {issue[0]}: 前一段结束时间 {issue[1]:.3f}s > 当前开始时间 {issue[2]:.3f}s")
         return False
     else:
-        print("✅ 字幕语序正确")
+        print("[OK] 字幕语序正确")
         return True
 
 def main():
     """主函数"""
-    print("🔍 字幕语序测试")
+    print("[SEARCH] 字幕语序测试")
     print("=" * 50)
     
     # 测试当前目录下的字幕文件
     srt_files = list(Path(".").glob("*.srt"))
     
     if not srt_files:
-        print("⚠️ 当前目录下没有找到.srt文件")
+        print("[WARN] 当前目录下没有找到.srt文件")
         return
     
     for srt_file in srt_files:
@@ -258,34 +258,34 @@ if __name__ == '__main__':
     with open("test_subtitle_order.py", 'w', encoding='utf-8') as f:
         f.write(test_script)
     
-    print("✅ 已创建字幕语序测试脚本: test_subtitle_order.py")
+    print("[OK] 已创建字幕语序测试脚本: test_subtitle_order.py")
     return True
 
 def main():
     """主函数"""
-    print("🔧 修复字幕语序问题")
+    print("[CONFIG] 修复字幕语序问题")
     print("=" * 50)
     
     # 1. 修复基础函数
     if fix_subtitle_order():
-        print("✅ 基础函数修复完成")
+        print("[OK] 基础函数修复完成")
     else:
-        print("❌ 基础函数修复失败")
+        print("[ERROR] 基础函数修复失败")
     
     # 2. 修复翻译逻辑
     if fix_trans_create_logic():
-        print("✅ 翻译逻辑修复完成")
+        print("[OK] 翻译逻辑修复完成")
     else:
-        print("❌ 翻译逻辑修复失败")
+        print("[ERROR] 翻译逻辑修复失败")
     
     # 3. 创建测试脚本
     if create_subtitle_order_test():
-        print("✅ 测试脚本创建完成")
+        print("[OK] 测试脚本创建完成")
     else:
-        print("❌ 测试脚本创建失败")
+        print("[ERROR] 测试脚本创建失败")
     
-    print("\\n🎉 修复完成！")
-    print("💡 建议运行 test_subtitle_order.py 来测试字幕语序")
+    print("\\n[SUCCESS] 修复完成！")
+    print("[TIP] 建议运行 test_subtitle_order.py 来测试字幕语序")
 
 if __name__ == '__main__':
     main() 

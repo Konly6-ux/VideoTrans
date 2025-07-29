@@ -17,13 +17,13 @@ from pathlib import Path
 def apply_windows_startup_optimizations():
     """应用Windows系统启动优化"""
     if platform.system() != "Windows":
-        print("⚠️ 此脚本仅适用于Windows系统")
+        print("[WARN] 此脚本仅适用于Windows系统")
         return False
     
     print("🪟 应用Windows系统启动优化...")
     
     # 1. 环境变量优化
-    print("🔧 设置环境变量...")
+    print("[CONFIG] 设置环境变量...")
     os.environ['KMP_DUPLICATE_LIB_OK'] = 'True'
     os.environ["PYTORCH_ENABLE_MPS_FALLBACK"] = "1"
     os.environ['TOKENIZERS_PARALLELISM'] = 'false'
@@ -34,15 +34,15 @@ def apply_windows_startup_optimizations():
     os.environ['PYTHONWARNINGS'] = 'ignore'
     
     # 2. 多进程设置
-    print("🔄 设置多进程...")
+    print("[REFRESH] 设置多进程...")
     try:
         multiprocessing.set_start_method('spawn', force=True)
-        print("✅ 多进程启动方法设置为spawn")
+        print("[OK] 多进程启动方法设置为spawn")
     except RuntimeError as e:
-        print(f"⚠️ 多进程设置: {e}")
+        print(f"[WARN] 多进程设置: {e}")
     
     # 3. CPU线程优化
-    print("⚡ 优化CPU线程...")
+    print("[FAST] 优化CPU线程...")
     cpu_count = os.cpu_count() or 4
     os.environ["OMP_NUM_THREADS"] = str(max(1, cpu_count // 2))
     os.environ['MKL_NUM_THREADS'] = '1'
@@ -52,10 +52,10 @@ def apply_windows_startup_optimizations():
     import pathlib
     for dir_name in ['tmp', 'models', 'output', 'logs', 'cache']:
         pathlib.Path(dir_name).mkdir(exist_ok=True)
-        print(f"✅ 创建目录: {dir_name}")
+        print(f"[OK] 创建目录: {dir_name}")
     
     # 5. SSL证书修复
-    print("🔒 修复SSL证书...")
+    print("[LOCK] 修复SSL证书...")
     try:
         import ssl
         import urllib3
@@ -68,35 +68,35 @@ def apply_windows_startup_optimizations():
         ssl_context.check_hostname = False
         ssl_context.verify_mode = ssl.CERT_NONE
         
-        print("✅ SSL证书修复完成")
+        print("[OK] SSL证书修复完成")
     except Exception as e:
-        print(f"⚠️ SSL修复失败: {e}")
+        print(f"[WARN] SSL修复失败: {e}")
     
     # 6. 检查并修复Python环境
     print("🐍 检查Python环境...")
     python_version = sys.version_info
-    print(f"✅ Python版本: {python_version}")
+    print(f"[OK] Python版本: {python_version}")
     
     if python_version < (3, 8):
-        print("❌ Python版本过低，建议升级到3.8+")
+        print("[ERROR] Python版本过低，建议升级到3.8+")
         return False
     
     # 7. 检查关键依赖
-    print("📦 检查关键依赖...")
+    print("[PACKAGE] 检查关键依赖...")
     critical_packages = ['torch', 'numpy', 'requests']
     missing_packages = []
     
     for package in critical_packages:
         try:
             importlib.import_module(package)
-            print(f"✅ {package} 已安装")
+            print(f"[OK] {package} 已安装")
         except ImportError:
-            print(f"❌ {package} 未安装")
+            print(f"[ERROR] {package} 未安装")
             missing_packages.append(package)
     
     if missing_packages:
-        print(f"⚠️ 缺少关键依赖: {missing_packages}")
-        print("💡 建议运行: python -m pip install " + " ".join(missing_packages))
+        print(f"[WARN] 缺少关键依赖: {missing_packages}")
+        print("[TIP] 建议运行: python -m pip install " + " ".join(missing_packages))
     
     # 8. Windows特定优化
     print("🪟 Windows特定优化...")
@@ -110,20 +110,20 @@ def apply_windows_startup_optimizations():
                 r'SOFTWARE\Microsoft\Ole', 0, winreg.KEY_SET_VALUE)
             winreg.SetValueEx(key, 'EnableDCOMHTTPS', 0, winreg.REG_DWORD, 0)
             winreg.CloseKey(key)
-            print("✅ COM安全设置完成")
+            print("[OK] COM安全设置完成")
         except:
-            print("⚠️ 无法修改COM设置（需要管理员权限）")
+            print("[WARN] 无法修改COM设置（需要管理员权限）")
     except ImportError:
-        print("⚠️ 无法导入winreg模块")
+        print("[WARN] 无法导入winreg模块")
     
     # 9. 内存优化
     print("💾 内存优化...")
     try:
         import gc
         gc.set_threshold(700, 10, 10)  # 更积极的垃圾回收
-        print("✅ 内存优化完成")
+        print("[OK] 内存优化完成")
     except Exception as e:
-        print(f"⚠️ 内存优化失败: {e}")
+        print(f"[WARN] 内存优化失败: {e}")
     
     # 10. 异常处理设置
     print("🛡️ 设置异常处理...")
@@ -134,14 +134,14 @@ def apply_windows_startup_optimizations():
             print(f"全局异常: {exc_type.__name__}: {exc_value}")
     
     sys.excepthook = global_exception_handler
-    print("✅ 异常处理设置完成")
+    print("[OK] 异常处理设置完成")
     
-    print("✅ Windows系统启动优化完成")
+    print("[OK] Windows系统启动优化完成")
     return True
 
 def check_windows_compatibility():
     """检查Windows兼容性"""
-    print("🔍 检查Windows兼容性...")
+    print("[SEARCH] 检查Windows兼容性...")
     
     issues = []
     
@@ -149,10 +149,10 @@ def check_windows_compatibility():
     try:
         import platform
         system_info = platform.platform()
-        print(f"✅ 系统信息: {system_info}")
+        print(f"[OK] 系统信息: {system_info}")
         
         if "Windows-10" in system_info or "Windows-11" in system_info:
-            print("✅ 系统版本兼容")
+            print("[OK] 系统版本兼容")
         else:
             issues.append("系统版本可能不兼容")
     except Exception as e:
@@ -163,7 +163,7 @@ def check_windows_compatibility():
     if python_version < (3, 8):
         issues.append(f"Python版本过低: {python_version}")
     else:
-        print(f"✅ Python版本: {python_version}")
+        print(f"[OK] Python版本: {python_version}")
     
     # 检查磁盘空间
     try:
@@ -173,7 +173,7 @@ def check_windows_compatibility():
         if free_gb < 5:
             issues.append(f"磁盘空间不足: {free_gb:.1f}GB")
         else:
-            print(f"✅ 磁盘空间充足: {free_gb:.1f}GB")
+            print(f"[OK] 磁盘空间充足: {free_gb:.1f}GB")
     except Exception as e:
         issues.append(f"无法检查磁盘空间: {e}")
     
@@ -184,19 +184,19 @@ def check_windows_compatibility():
         if memory.available < 2 * 1024 * 1024 * 1024:  # 2GB
             issues.append(f"可用内存不足: {memory.available // (1024**3)}GB")
         else:
-            print(f"✅ 内存充足: {memory.available // (1024**3)}GB可用")
+            print(f"[OK] 内存充足: {memory.available // (1024**3)}GB可用")
     except ImportError:
         issues.append("无法检查内存（psutil未安装）")
     except Exception as e:
         issues.append(f"内存检查失败: {e}")
     
     if issues:
-        print("⚠️ 发现兼容性问题:")
+        print("[WARN] 发现兼容性问题:")
         for issue in issues:
             print(f"  - {issue}")
         return False
     else:
-        print("✅ Windows兼容性检查通过")
+        print("[OK] Windows兼容性检查通过")
         return True
 
 def create_windows_launcher():
@@ -205,7 +205,7 @@ def create_windows_launcher():
 chcp 65001 > nul
 title Mimi定制版1.0 - Windows启动器
 
-echo 🚀 Mimi定制版1.0 Windows启动器
+echo [START] Mimi定制版1.0 Windows启动器
 echo ======================================
 echo.
 
@@ -215,16 +215,16 @@ set PYGAME_HIDE_SUPPORT_PROMPT=1
 set TF_CPP_MIN_LOG_LEVEL=2
 
 REM 运行Windows优化
-echo 🔧 应用Windows优化...
+echo [CONFIG] 应用Windows优化...
 python windows_startup_optimizer.py
 
 REM 启动主程序
-echo ✅ 启动主程序...
+echo [OK] 启动主程序...
 python sp.py
 
 if %errorlevel% neq 0 (
     echo.
-    echo ❌ 程序异常退出，启动调试模式...
+    echo [ERROR] 程序异常退出，启动调试模式...
     python sp.py --debug
 )
 
@@ -237,40 +237,40 @@ pause > nul
     try:
         with open(launcher_file, 'w', encoding='utf-8') as f:
             f.write(launcher_content)
-        print(f"✅ 创建Windows启动器: {launcher_file}")
+        print(f"[OK] 创建Windows启动器: {launcher_file}")
         return True
     except Exception as e:
-        print(f"❌ 创建启动器失败: {e}")
+        print(f"[ERROR] 创建启动器失败: {e}")
         return False
 
 def main():
     """主函数"""
-    print("🚀 Windows系统启动优化脚本")
+    print("[START] Windows系统启动优化脚本")
     print("=" * 50)
     
     if not platform.system() == "Windows":
-        print("⚠️ 此脚本仅适用于Windows系统")
+        print("[WARN] 此脚本仅适用于Windows系统")
         return
     
-    print(f"✅ 检测到Windows系统: {platform.system()}")
+    print(f"[OK] 检测到Windows系统: {platform.system()}")
     
     # 1. 检查兼容性
-    print("\n🔍 检查Windows兼容性...")
+    print("\n[SEARCH] 检查Windows兼容性...")
     if not check_windows_compatibility():
-        print("⚠️ 发现兼容性问题，但继续尝试优化...")
+        print("[WARN] 发现兼容性问题，但继续尝试优化...")
     
     # 2. 应用启动优化
-    print("\n🔧 应用启动优化...")
+    print("\n[CONFIG] 应用启动优化...")
     if not apply_windows_startup_optimizations():
-        print("❌ 启动优化失败")
+        print("[ERROR] 启动优化失败")
         return
     
     # 3. 创建启动器
-    print("\n🚀 创建Windows启动器...")
+    print("\n[START] 创建Windows启动器...")
     create_windows_launcher()
     
-    print("\n✅ Windows系统启动优化完成！")
-    print("💡 建议使用 '启动Mimi定制版.bat' 启动程序")
+    print("\n[OK] Windows系统启动优化完成！")
+    print("[TIP] 建议使用 '启动Mimi定制版.bat' 启动程序")
 
 if __name__ == "__main__":
     main() 

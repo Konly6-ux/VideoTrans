@@ -11,7 +11,7 @@ import base64
 
 def create_logo():
     """创建Mimi定制版Logo"""
-    print("🎨 开始创建Mimi定制版Logo...")
+    print("[DESIGN] 开始创建Mimi定制版Logo...")
     
     # 创建不同尺寸的Logo
     sizes = {
@@ -31,7 +31,7 @@ def create_logo():
     # 创建启动画面
     create_splash_screen()
     
-    print("✅ Logo创建完成！")
+    print("[OK] Logo创建完成！")
 
 def create_logo_image(name, size):
     """创建指定尺寸的Logo"""
@@ -121,11 +121,11 @@ def create_logo_image(name, size):
     # 保存文件
     filename = f"logo_{name}.png"
     img.save(filename, "PNG")
-    print(f"✅ 已创建 {filename} ({width}x{height})")
+    print(f"[OK] 已创建 {filename} ({width}x{height})")
 
 def create_ico_file():
     """创建ico文件"""
-    print("🎯 创建ico文件...")
+    print("[AIM] 创建ico文件...")
     
     # 创建不同尺寸的图标
     sizes = [16, 32, 48, 64, 128, 256]
@@ -168,7 +168,7 @@ def create_ico_file():
     
     # 保存为ico文件
     images[0].save("icon.ico", format='ICO', sizes=[(size, size) for size in sizes])
-    print("✅ 已创建 icon.ico")
+    print("[OK] 已创建 icon.ico")
 
 def create_splash_screen():
     """创建启动画面"""
@@ -252,11 +252,11 @@ def create_splash_screen():
     
     # 保存启动画面
     img.save("splash_screen.png", "PNG")
-    print("✅ 已创建 splash_screen.png")
+    print("[OK] 已创建 splash_screen.png")
 
 def create_base64_logo():
     """创建Base64编码的Logo（用于嵌入代码）"""
-    print("🔧 创建Base64编码Logo...")
+    print("[CONFIG] 创建Base64编码Logo...")
     
     # 读取小图标
     with open("logo_small.png", "rb") as f:
@@ -288,11 +288,11 @@ def save_logo_to_file(filename):
     with open("logo_data.py", 'w', encoding='utf-8') as f:
         f.write(logo_code)
     
-    print("✅ 已创建 logo_data.py")
+    print("[OK] 已创建 logo_data.py")
 
 def main():
     """主函数"""
-    print("🎨 开始创建Mimi定制版Logo")
+    print("[DESIGN] 开始创建Mimi定制版Logo")
     print("=" * 50)
     
     # 1. 创建不同尺寸的Logo
@@ -307,17 +307,17 @@ def main():
     # 4. 创建Base64编码Logo
     create_base64_logo()
     
-    print("\n🎉 Logo创建完成！")
+    print("\n[SUCCESS] Logo创建完成！")
     print("📋 创建的文件：")
-    print("   ✅ logo_icon.png (32x32)")
-    print("   ✅ logo_small.png (64x64)")
-    print("   ✅ logo_medium.png (128x128)")
-    print("   ✅ logo_large.png (256x256)")
-    print("   ✅ logo_banner.png (512x128)")
-    print("   ✅ icon.ico (多尺寸)")
-    print("   ✅ splash_screen.png (启动画面)")
-    print("   ✅ logo_data.py (Base64编码)")
-    print("\n💡 下一步：")
+    print("   [OK] logo_icon.png (32x32)")
+    print("   [OK] logo_small.png (64x64)")
+    print("   [OK] logo_medium.png (128x128)")
+    print("   [OK] logo_large.png (256x256)")
+    print("   [OK] logo_banner.png (512x128)")
+    print("   [OK] icon.ico (多尺寸)")
+    print("   [OK] splash_screen.png (启动画面)")
+    print("   [OK] logo_data.py (Base64编码)")
+    print("\n[TIP] 下一步：")
     print("   1. 运行exe打包脚本")
     print("   2. 创建安装程序")
     print("   3. 测试软件功能")

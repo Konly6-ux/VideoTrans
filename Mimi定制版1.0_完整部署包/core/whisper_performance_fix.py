@@ -15,7 +15,7 @@ def setup_performance_optimization():
     """
     设置性能优化配置，解决Numba JIT编译导致的延迟问题
     """
-    print("🔧 正在设置语音识别性能优化...")
+    print("[CONFIG] 正在设置语音识别性能优化...")
     
     # 1. 禁用所有警告输出
     warnings.filterwarnings('ignore')
@@ -34,9 +34,9 @@ def setup_performance_optimization():
         os.environ['NUMBA_LOGGING_LEVEL'] = '30'
         os.environ['NUMBA_CAPTURED_ERRORS'] = 'new_style'
         
-        print("✅ Numba优化配置完成")
+        print("[OK] Numba优化配置完成")
     except ImportError:
-        print("⚠️ Numba未安装，跳过Numba优化")
+        print("[WARN] Numba未安装，跳过Numba优化")
     
     # 3. 设置PyTorch优化
     try:
@@ -46,9 +46,9 @@ def setup_performance_optimization():
         os.environ['OMP_NUM_THREADS'] = str(min(os.cpu_count() or 4, 8))
         os.environ['MKL_NUM_THREADS'] = str(min(os.cpu_count() or 4, 8))
         
-        print("✅ PyTorch优化配置完成")
+        print("[OK] PyTorch优化配置完成")
     except ImportError:
-        print("⚠️ PyTorch未安装，跳过PyTorch优化")
+        print("[WARN] PyTorch未安装，跳过PyTorch优化")
     
     # 4. 设置日志级别
     logging.basicConfig(
@@ -60,13 +60,13 @@ def setup_performance_optimization():
     for logger_name in ['urllib3', 'requests', 'faster_whisper', 'ctranslate2']:
         logging.getLogger(logger_name).setLevel(logging.ERROR)
     
-    print("✅ 性能优化配置完成")
+    print("[OK] 性能优化配置完成")
 
 def optimize_whisper_settings():
     """
     优化Whisper模型设置
     """
-    print("⚡ 优化Whisper模型参数...")
+    print("[FAST] 优化Whisper模型参数...")
     
     # 返回优化的设置
     optimized_settings = {
@@ -84,7 +84,7 @@ def optimize_whisper_settings():
         'cuda_com_type': 'float32' if os.name == 'nt' else 'default'
     }
     
-    print("✅ Whisper参数优化完成")
+    print("[OK] Whisper参数优化完成")
     return optimized_settings
 
 def create_performance_patch():
@@ -122,13 +122,13 @@ os.environ['MKL_NUM_THREADS'] = str(min(os.cpu_count() or 4, 8))
     with open(patch_file, 'w', encoding='utf-8') as f:
         f.write(patch_content)
     
-    print(f"✅ 性能补丁文件已创建: {patch_file}")
+    print(f"[OK] 性能补丁文件已创建: {patch_file}")
 
 def main():
     """
     主函数
     """
-    print("🚀 语音识别性能优化修复工具")
+    print("[START] 语音识别性能优化修复工具")
     print("=" * 50)
     
     # 设置性能优化
@@ -141,10 +141,10 @@ def main():
     create_performance_patch()
     
     print("=" * 50)
-    print("✅ 性能优化完成！")
-    print("💡 建议在运行语音识别前导入性能补丁:")
+    print("[OK] 性能优化完成！")
+    print("[TIP] 建议在运行语音识别前导入性能补丁:")
     print("   import whisper_performance_patch")
-    print("💡 或者直接运行此脚本进行优化")
+    print("[TIP] 或者直接运行此脚本进行优化")
 
 if __name__ == "__main__":
     main() 

@@ -12,10 +12,10 @@ def unified_check_model_exists(model_name: str, recogn_type: int) -> bool:
         # 检查 .pt 文件
         pt_file = Path(config.ROOT_DIR) / "models" / f"{model_name}.pt"
         if pt_file.exists() and pt_file.stat().st_size > 1024:
-            print(f"✅ 找到OpenAI Whisper模型: {pt_file}")
+            print(f"[OK] 找到OpenAI Whisper模型: {pt_file}")
             return True
         else:
-            print(f"⚠️ OpenAI Whisper模型不存在: {pt_file}")
+            print(f"[WARN] OpenAI Whisper模型不存在: {pt_file}")
             return False
             
     elif recogn_type == FASTER_WHISPER:
@@ -40,10 +40,10 @@ def unified_check_model_exists(model_name: str, recogn_type: int) -> bool:
             if model_dir.exists():
                 snapshots_dir = model_dir / "snapshots"
                 if snapshots_dir.exists() and list(snapshots_dir.iterdir()):
-                    print(f"✅ 找到Faster-Whisper模型: {model_dir}")
+                    print(f"[OK] 找到Faster-Whisper模型: {model_dir}")
                     return True
                     
-        print(f"⚠️ 未找到Faster-Whisper模型: {model_name}")
+        print(f"[WARN] 未找到Faster-Whisper模型: {model_name}")
         return False
     
     return False

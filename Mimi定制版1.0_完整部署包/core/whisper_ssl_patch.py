@@ -61,7 +61,7 @@ def apply_whisper_ssl_patch():
                     
                     # 如果文件已存在且大小合理，跳过下载
                     if target_path.exists() and target_path.stat().st_size > 1024*1024:
-                        print(f"✅ 模型文件已存在: {target_path}")
+                        print(f"[OK] 模型文件已存在: {target_path}")
                         return str(target_path)
                     
                     print(f"🔽 开始下载模型: {filename}")
@@ -89,29 +89,29 @@ def apply_whisper_ssl_patch():
                                 # 显示下载进度
                                 if total_size > 0:
                                     percent = (downloaded / total_size) * 100
-                                    print(f"\r📥 下载进度: {percent:.1f}% ({downloaded}/{total_size} bytes)", end='')
+                                    print(f"\r[DOWNLOAD] 下载进度: {percent:.1f}% ({downloaded}/{total_size} bytes)", end='')
                     
-                    print(f"\n✅ 下载完成: {target_path}")
+                    print(f"\n[OK] 下载完成: {target_path}")
                     return str(target_path)
                     
                 except Exception as e:
-                    print(f"❌ 下载失败: {e}")
+                    print(f"[ERROR] 下载失败: {e}")
                     # 如果修补的下载失败，回退到原始方法
                     return original_download(url, download_root, in_memory)
             
             # 替换whisper的_download函数
             whisper._download = patched_download
-            print("✅ Whisper下载SSL补丁已应用")
+            print("[OK] Whisper下载SSL补丁已应用")
             
         except ImportError:
-            print("⚠️ Whisper模块未安装，跳过SSL补丁")
+            print("[WARN] Whisper模块未安装，跳过SSL补丁")
         except Exception as e:
-            print(f"⚠️ Whisper SSL补丁应用失败: {e}")
+            print(f"[WARN] Whisper SSL补丁应用失败: {e}")
         
         return True
         
     except Exception as e:
-        print(f"❌ Whisper SSL补丁应用失败: {e}")
+        print(f"[ERROR] Whisper SSL补丁应用失败: {e}")
         return False
 
 def setup_whisper_environment():
@@ -125,24 +125,24 @@ def setup_whisper_environment():
         models_dir = Path("models")
         models_dir.mkdir(exist_ok=True)
         
-        print("✅ Whisper环境设置完成")
+        print("[OK] Whisper环境设置完成")
         return True
     except Exception as e:
-        print(f"❌ Whisper环境设置失败: {e}")
+        print(f"[ERROR] Whisper环境设置失败: {e}")
         return False
 
 def main():
     """主函数"""
-    print("🔧 应用Whisper SSL补丁...")
+    print("[CONFIG] 应用Whisper SSL补丁...")
     
     # 设置环境
     setup_whisper_environment()
     
     # 应用SSL补丁
     if apply_whisper_ssl_patch():
-        print("✅ Whisper SSL补丁应用成功")
+        print("[OK] Whisper SSL补丁应用成功")
     else:
-        print("❌ Whisper SSL补丁应用失败")
+        print("[ERROR] Whisper SSL补丁应用失败")
 
 if __name__ == "__main__":
     main()

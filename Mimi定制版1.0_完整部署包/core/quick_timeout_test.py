@@ -20,7 +20,7 @@ def test_wrapper_timeout():
     # 创建测试音频
     test_audio = "test_files/test_speech.wav"
     if not os.path.exists(test_audio):
-        print(f"❌ 测试音频不存在: {test_audio}")
+        print(f"[ERROR] 测试音频不存在: {test_audio}")
         return False
     
     def wrapper_task():
@@ -58,7 +58,7 @@ def test_wrapper_timeout():
                 'defaulelang': 'en'
             }
             
-            print("🚀 开始包装器测试...")
+            print("[START] 开始包装器测试...")
             start_time = time.time()
             
             # 运行语音识别
@@ -68,17 +68,17 @@ def test_wrapper_timeout():
             processing_time = end_time - start_time
             
             print(f"⏱️ 包装器测试完成，耗时: {processing_time:.2f}秒")
-            print(f"📝 识别结果数量: {len(raws)}")
+            print(f"[NOTE] 识别结果数量: {len(raws)}")
             
             if raws:
-                print("✅ 包装器测试成功")
+                print("[OK] 包装器测试成功")
                 return True
             else:
-                print("❌ 包装器测试失败")
+                print("[ERROR] 包装器测试失败")
                 return False
                 
         except Exception as e:
-            print(f"❌ 包装器任务异常: {e}")
+            print(f"[ERROR] 包装器任务异常: {e}")
             import traceback
             traceback.print_exc()
             return False
@@ -102,11 +102,11 @@ def test_wrapper_timeout():
     thread.join(90)
     
     if thread.is_alive():
-        print("⏰ 包装器测试超时 (90秒)，认为程序卡住")
+        print("[TIME] 包装器测试超时 (90秒)，认为程序卡住")
         return False
     
     if exception[0]:
-        print(f"❌ 包装器异常: {exception[0]}")
+        print(f"[ERROR] 包装器异常: {exception[0]}")
         return False
     
     return result[0]
@@ -118,17 +118,17 @@ def test_direct_whisper():
     # 创建测试音频
     test_audio = "test_files/test_speech.wav"
     if not os.path.exists(test_audio):
-        print(f"❌ 测试音频不存在: {test_audio}")
+        print(f"[ERROR] 测试音频不存在: {test_audio}")
         return False
     
     def whisper_task():
         try:
             import whisper
             
-            print("🔄 加载OpenAI Whisper模型...")
+            print("[REFRESH] 加载OpenAI Whisper模型...")
             model = whisper.load_model("base")
             
-            print("🔄 开始转录...")
+            print("[REFRESH] 开始转录...")
             start_time = time.time()
             
             result = model.transcribe(
@@ -141,18 +141,18 @@ def test_direct_whisper():
             end_time = time.time()
             processing_time = end_time - start_time
             
-            print(f"✅ 直接Whisper完成，耗时: {processing_time:.2f}秒")
-            print(f"📝 获得 {len(result['segments'])} 个片段")
+            print(f"[OK] 直接Whisper完成，耗时: {processing_time:.2f}秒")
+            print(f"[NOTE] 获得 {len(result['segments'])} 个片段")
             
             if result['segments']:
-                print("✅ 直接Whisper测试成功")
+                print("[OK] 直接Whisper测试成功")
                 return True
             else:
-                print("❌ 直接Whisper测试失败")
+                print("[ERROR] 直接Whisper测试失败")
                 return False
                 
         except Exception as e:
-            print(f"❌ Whisper任务异常: {e}")
+            print(f"[ERROR] Whisper任务异常: {e}")
             import traceback
             traceback.print_exc()
             return False
@@ -176,33 +176,33 @@ def test_direct_whisper():
     thread.join(90)
     
     if thread.is_alive():
-        print("⏰ 直接Whisper测试超时 (90秒)，认为程序卡住")
+        print("[TIME] 直接Whisper测试超时 (90秒)，认为程序卡住")
         return False
     
     if exception[0]:
-        print(f"❌ 直接Whisper异常: {exception[0]}")
+        print(f"[ERROR] 直接Whisper异常: {exception[0]}")
         return False
     
     return result[0]
 
 def main():
     """主测试函数"""
-    print("🔧 快速超时测试")
+    print("[CONFIG] 快速超时测试")
     print("=" * 30)
     
     # 测试直接Whisper
     print("\n🧪 测试直接OpenAI Whisper...")
     if test_direct_whisper():
-        print("✅ 直接Whisper测试通过")
+        print("[OK] 直接Whisper测试通过")
     else:
-        print("❌ 直接Whisper测试失败")
+        print("[ERROR] 直接Whisper测试失败")
     
     # 测试包装器
     print("\n🧪 测试包装器...")
     if test_wrapper_timeout():
-        print("✅ 包装器测试通过")
+        print("[OK] 包装器测试通过")
     else:
-        print("❌ 包装器测试失败，需要优化")
+        print("[ERROR] 包装器测试失败，需要优化")
 
 if __name__ == "__main__":
     main() 

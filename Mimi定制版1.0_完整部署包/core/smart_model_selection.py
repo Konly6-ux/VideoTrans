@@ -795,17 +795,17 @@ class SmartModelSelector:
         return reasoning
 
 if __name__ == "__main__":
-    print("🔧 Mimi定制版1.0 - 智能模型选择系统测试")
+    print("[CONFIG] Mimi定制版1.0 - 智能模型选择系统测试")
     print("=" * 60)
     
     # 创建智能模型选择器
     selector = SmartModelSelector()
     
     # 获取系统配置
-    print("🔍 正在分析系统配置...")
+    print("[SEARCH] 正在分析系统配置...")
     system_profile = selector.system_profiler.get_system_profile()
     
-    print(f"💻 系统配置:")
+    print(f"[DESKTOP] 系统配置:")
     print(f"   CPU: {system_profile.cpu_cores}核心 @ {system_profile.cpu_freq:.1f}GHz")
     print(f"   内存: {system_profile.memory_available}GB / {system_profile.memory_total}GB")
     if system_profile.gpu_available:
@@ -817,7 +817,7 @@ if __name__ == "__main__":
     print(f"   性能评分: {system_profile.estimated_performance:.2f}")
     
     # 模拟视频分析（如果没有实际视频文件）
-    print(f"\n🎬 模拟视频分析...")
+    print(f"\n[CINEMA] 模拟视频分析...")
     
     # 创建测试视频分析结果
     test_videos = [
@@ -872,7 +872,7 @@ if __name__ == "__main__":
         print(f"   复杂度: {video_analysis.estimated_complexity:.2f}")
         
         for mode in modes:
-            print(f"\n   🎯 {mode.value.title()}模式推荐:")
+            print(f"\n   [AIM] {mode.value.title()}模式推荐:")
             
             # 模拟推荐过程
             recommendation = selector._calculate_recommendation(
@@ -883,15 +883,15 @@ if __name__ == "__main__":
             print(f"      预估时间: {recommendation['estimated_time']/60:.1f}分钟")
             print(f"      内存需求: {selector.model_specs[list(selector.model_specs.keys())[0]]['memory_requirement']}MB")
     
-    print(f"\n📊 模型对比:")
+    print(f"\n[STATS] 模型对比:")
     print(f"{'模型':<12} {'内存需求':<8} {'相对速度':<8} {'质量评分':<8} {'模型大小':<8}")
     print("-" * 50)
     
     for model_size, spec in selector.model_specs.items():
         print(f"{model_size.value:<12} {spec['memory_requirement']:<8} {spec['relative_speed']:<8.1f} {spec['quality_score']:<8.2f} {spec['model_size_mb']:<8}MB")
     
-    print(f"\n✅ 智能模型选择系统测试完成！")
-    print(f"\n💡 使用建议:")
+    print(f"\n[OK] 智能模型选择系统测试完成！")
+    print(f"\n[TIP] 使用建议:")
     print(f"   • 速度优先：适合实时处理和快速预览")
     print(f"   • 平衡模式：日常使用的最佳选择")
     print(f"   • 质量优先：重要内容的精确处理") 

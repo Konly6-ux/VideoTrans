@@ -4,13 +4,13 @@
 
 本指南详细说明如何将卡密验证系统集成到Mimi定制版软件中，实现商业级的授权保护。
 
-## 🎯 集成目标
+## [AIM] 集成目标
 
-- ✅ 在软件启动时进行卡密验证
-- ✅ 实现硬件绑定保护
-- ✅ 支持离线验证
-- ✅ 提供友好的用户界面
-- ✅ 自动检查软件更新
+- [OK] 在软件启动时进行卡密验证
+- [OK] 实现硬件绑定保护
+- [OK] 支持离线验证
+- [OK] 提供友好的用户界面
+- [OK] 自动检查软件更新
 
 ## 📂 文件结构
 
@@ -27,7 +27,7 @@ videotrans/
 └── requirements.txt           # 修改：添加新依赖
 ```
 
-## 🔧 步骤1：添加依赖包
+## [CONFIG] 步骤1：添加依赖包
 
 修改 `requirements.txt`，添加以下依赖：
 
@@ -44,7 +44,7 @@ requests>=2.31.0
 pip install cryptography requests
 ```
 
-## 📝 步骤2：创建授权验证模块
+## [NOTE] 步骤2：创建授权验证模块
 
 ### 创建 `videotrans/license/__init__.py`：
 
@@ -66,7 +66,7 @@ __all__ = ['LicenseManager', 'show_license_dialog']
 1. 将 `deployment/client/license_manager.py` 复制到 `videotrans/license/`
 2. 将 `deployment/client/license_dialog.py` 复制到 `videotrans/license/`
 
-## 🎨 步骤3：修改主程序
+## [DESIGN] 步骤3：修改主程序
 
 ### 在 `sp.py` 开头添加导入：
 
@@ -77,7 +77,7 @@ try:
     LICENSE_ENABLED = True
 except ImportError:
     LICENSE_ENABLED = False
-    print("⚠️ 授权验证模块未安装")
+    print("[WARN] 授权验证模块未安装")
 ```
 
 ### 在主程序启动处添加验证：
@@ -89,13 +89,13 @@ def main():
     # 授权验证（在GUI初始化之前）
     if LICENSE_ENABLED:
         try:
-            print("🔐 正在进行授权验证...")
+            print("[SECURE] 正在进行授权验证...")
             if not verify_license():
-                print("❌ 授权验证失败，程序退出")
+                print("[ERROR] 授权验证失败，程序退出")
                 sys.exit(1)
-            print("✅ 授权验证通过")
+            print("[OK] 授权验证通过")
         except Exception as e:
-            print(f"❌ 授权验证异常: {e}")
+            print(f"[ERROR] 授权验证异常: {e}")
             sys.exit(1)
     
     # 原有的程序初始化代码...
@@ -135,7 +135,7 @@ def check_update_background():
         
         if update_info.get('has_update'):
             # 这里可以显示更新提示
-            print(f"🔄 发现新版本: {update_info.get('latest_version')}")
+            print(f"[REFRESH] 发现新版本: {update_info.get('latest_version')}")
             
             if update_info.get('is_force_update'):
                 # 强制更新逻辑
@@ -147,7 +147,7 @@ if __name__ == "__main__":
     main()
 ```
 
-## 🎯 步骤4：集成到现有EnhancedMainWindow
+## [AIM] 步骤4：集成到现有EnhancedMainWindow
 
 在 `EnhancedMainWindow` 类中添加授权信息显示：
 
@@ -175,9 +175,9 @@ class EnhancedMainWindow(QMainWindow):
                 
                 # 在状态栏显示授权信息
                 if hasattr(self, 'statusbar'):
-                    license_text = f"🔐 已授权 | 剩余{days_remaining}天"
+                    license_text = f"[SECURE] 已授权 | 剩余{days_remaining}天"
                     if days_remaining <= 7:
-                        license_text += " ⚠️"
+                        license_text += " [WARN]"
                     
                     license_label = QLabel(license_text)
                     self.statusbar.addPermanentWidget(license_label)
@@ -205,7 +205,7 @@ class EnhancedMainWindow(QMainWindow):
             QMessageBox.warning(self, "错误", f"获取授权信息失败: {e}")
 ```
 
-## 🔄 步骤5：添加菜单选项
+## [REFRESH] 步骤5：添加菜单选项
 
 在主窗口菜单中添加授权相关选项：
 
@@ -280,7 +280,7 @@ def check_update_manual(self):
         QMessageBox.warning(self, "错误", f"检查更新失败: {e}")
 ```
 
-## 📱 步骤6：测试集成
+## [MOBILE] 步骤6：测试集成
 
 ### 基本测试：
 
@@ -305,7 +305,7 @@ Kun-TEST-0003-DEMO
 Kun-TEST-0004-DEMO
 ```
 
-## 🚀 步骤7：构建发布版本
+## [START] 步骤7：构建发布版本
 
 ### 修改构建脚本：
 
@@ -339,7 +339,7 @@ pyinstaller --clean --noconfirm your_spec_file.spec
 3. **网络加密**：所有API通信使用HTTPS
 4. **错误处理**：不要在错误信息中暴露敏感信息
 
-## 🔧 常见问题
+## [CONFIG] 常见问题
 
 ### Q1: 导入模块失败
 **A**: 确保已安装所有依赖包，特别是 `cryptography` 和 `requests`

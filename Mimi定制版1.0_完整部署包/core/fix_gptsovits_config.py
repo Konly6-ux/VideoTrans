@@ -24,6 +24,6 @@ if old_code in content:
     with open('sp.py', 'w', encoding='utf-8') as f:
         f.write(content)
     
-    print("✅ 修复成功！已将gptsovits_config改为条件执行")
+    print("[OK] 修复成功！已将gptsovits_config改为条件执行")
 else:
-    print("⚠️ 未找到需要修复的代码，可能已经修复过了") 
+    print("[WARN] 未找到需要修复的代码，可能已经修复过了") 

@@ -93,19 +93,19 @@ class AutoDependencyHandler:
             pip_name = package_name
         
         try:
-            print(f"📦 正在安装 {pip_name}...")
+            print(f"[PACKAGE] 正在安装 {pip_name}...")
             subprocess.check_call([
                 sys.executable, "-m", "pip", "install", pip_name
             ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            print(f"✅ {pip_name} 安装成功")
+            print(f"[OK] {pip_name} 安装成功")
             return True
         except subprocess.CalledProcessError as e:
-            print(f"❌ {pip_name} 安装失败: {e}")
+            print(f"[ERROR] {pip_name} 安装失败: {e}")
             return False
     
     def handle_dependencies(self):
         """处理依赖项"""
-        print("🔍 检查依赖项...")
+        print("[SEARCH] 检查依赖项...")
         
         missing_required = []
         missing_optional = []
@@ -114,52 +114,52 @@ class AutoDependencyHandler:
         for package, pip_name in self.required_packages.items():
             if not self.check_package(package):
                 missing_required.append((package, pip_name))
-                print(f"❌ 缺少必需包: {package}")
+                print(f"[ERROR] 缺少必需包: {package}")
             else:
-                print(f"✅ 必需包已安装: {package}")
+                print(f"[OK] 必需包已安装: {package}")
         
         # 检查可选包
         for package, pip_name in self.optional_packages.items():
             if not self.check_package(package):
                 missing_optional.append((package, pip_name))
-                print(f"⚠️  缺少可选包: {package}")
+                print(f"[WARN]  缺少可选包: {package}")
             else:
-                print(f"✅ 可选包已安装: {package}")
+                print(f"[OK] 可选包已安装: {package}")
         
         # 安装缺失的必需包
         if missing_required:
-            print(f"\n🔧 安装 {len(missing_required)} 个必需包...")
+            print(f"\n[CONFIG] 安装 {len(missing_required)} 个必需包...")
             for package, pip_name in missing_required:
                 if not self.install_package(package, pip_name):
-                    print(f"❌ 无法安装必需包: {package}")
+                    print(f"[ERROR] 无法安装必需包: {package}")
                     return False
         
         # 安装缺失的可选包（可选）
         if missing_optional:
-            print(f"\n🔧 安装 {len(missing_optional)} 个可选包...")
+            print(f"\n[CONFIG] 安装 {len(missing_optional)} 个可选包...")
             for package, pip_name in missing_optional:
                 self.install_package(package, pip_name)
         
-        print("✅ 依赖项处理完成")
+        print("[OK] 依赖项处理完成")
         return True
     
     def check_system_requirements(self):
         """检查系统要求"""
-        print("🔍 检查系统要求...")
+        print("[SEARCH] 检查系统要求...")
         
         # 检查Python版本
         python_version = sys.version_info
         if python_version < (3, 8):
-            print(f"❌ Python版本过低: {python_version}")
+            print(f"[ERROR] Python版本过低: {python_version}")
             print("   需要Python 3.8或更高版本")
             return False
         else:
-            print(f"✅ Python版本: {python_version}")
+            print(f"[OK] Python版本: {python_version}")
         
         # 检查操作系统
         import platform
         system = platform.system()
-        print(f"✅ 操作系统: {system}")
+        print(f"[OK] 操作系统: {system}")
         
         # 检查磁盘空间
         try:
@@ -167,30 +167,30 @@ class AutoDependencyHandler:
             disk_usage = shutil.disk_usage('.')
             free_gb = disk_usage.free / (1024**3)
             if free_gb < 5:
-                print(f"⚠️  磁盘空间不足: {free_gb:.1f}GB")
+                print(f"[WARN]  磁盘空间不足: {free_gb:.1f}GB")
                 print("   建议至少5GB可用空间")
             else:
-                print(f"✅ 磁盘空间充足: {free_gb:.1f}GB")
+                print(f"[OK] 磁盘空间充足: {free_gb:.1f}GB")
         except Exception as e:
-            print(f"⚠️  无法检查磁盘空间: {e}")
+            print(f"[WARN]  无法检查磁盘空间: {e}")
         
         return True
     
     def setup_environment(self):
         """设置环境"""
-        print("🔧 设置环境...")
+        print("[CONFIG] 设置环境...")
         
         # 创建必要的目录
         directories = ['models', 'output', 'logs', 'tmp', 'cache']
         for directory in directories:
             Path(directory).mkdir(exist_ok=True)
-            print(f"✅ 创建目录: {directory}")
+            print(f"[OK] 创建目录: {directory}")
         
         # 设置环境变量
         os.environ['PYTHONHTTPSVERIFY'] = '0'
         os.environ['PYTHONWARNINGS'] = 'ignore'
         
-        print("✅ 环境设置完成")
+        print("[OK] 环境设置完成")
         return True
 
 def main():
@@ -199,20 +199,20 @@ def main():
     
     # 检查系统要求
     if not handler.check_system_requirements():
-        print("❌ 系统要求检查失败")
+        print("[ERROR] 系统要求检查失败")
         return False
     
     # 设置环境
     if not handler.setup_environment():
-        print("❌ 环境设置失败")
+        print("[ERROR] 环境设置失败")
         return False
     
     # 处理依赖项
     if not handler.handle_dependencies():
-        print("❌ 依赖项处理失败")
+        print("[ERROR] 依赖项处理失败")
         return False
     
-    print("✅ 所有依赖项处理完成")
+    print("[OK] 所有依赖项处理完成")
     return True
 
 if __name__ == "__main__":

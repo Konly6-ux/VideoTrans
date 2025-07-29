@@ -94,11 +94,11 @@ BUILTIN_CONFIG = {
 # 用户指南配置
 USER_GUIDE = {
     "quick_start_tips": [
-        "🎬 支持常见视频格式：MP4、AVI、MOV、MKV等",
-        "🔊 Edge TTS免费可用，无需配置API",
-        "🌐 建议配置翻译API以获得更好效果",
-        "⚡ 启用CUDA可大幅提升处理速度",
-        "📱 首次使用会自动下载语音识别模型"
+        "[CINEMA] 支持常见视频格式：MP4、AVI、MOV、MKV等",
+        "[SOUND] Edge TTS免费可用，无需配置API",
+        "[WEB] 建议配置翻译API以获得更好效果",
+        "[FAST] 启用CUDA可大幅提升处理速度",
+        "[MOBILE] 首次使用会自动下载语音识别模型"
     ],
     
     "api_setup_guide": {

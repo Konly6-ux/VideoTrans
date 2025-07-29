@@ -31,34 +31,34 @@ class DeploymentPackageGenerator:
         
     def check_prerequisites(self) -> bool:
         """检查前置条件"""
-        self.log("🔍 检查前置条件...")
+        self.log("[SEARCH] 检查前置条件...")
         
         # 检查exe文件
         exe_file = self.dist_dir / "sp.exe"
         if not exe_file.exists():
-            self.log("❌ 未找到主程序文件: dist/sp.exe")
-            self.log("💡 请先运行PyInstaller打包程序")
+            self.log("[ERROR] 未找到主程序文件: dist/sp.exe")
+            self.log("[TIP] 请先运行PyInstaller打包程序")
             return False
             
         # 检查图标文件
         icon_file = self.project_root / "videotrans" / "styles" / "icon.ico"
         if not icon_file.exists():
-            self.log("❌ 未找到图标文件: videotrans/styles/icon.ico")
+            self.log("[ERROR] 未找到图标文件: videotrans/styles/icon.ico")
             return False
             
         # 检查logo文件
         logo_file = self.project_root / "videotrans" / "styles" / "logo.png"
         if not logo_file.exists():
-            self.log("❌ 未找到Logo文件: videotrans/styles/logo.png")
+            self.log("[ERROR] 未找到Logo文件: videotrans/styles/logo.png")
             return False
             
         # 检查许可证文件
         license_file = self.project_root / "LICENSE.txt"
         if not license_file.exists():
-            self.log("❌ 未找到许可证文件: LICENSE.txt")
+            self.log("[ERROR] 未找到许可证文件: LICENSE.txt")
             return False
             
-        self.log("✅ 所有前置条件已满足")
+        self.log("[OK] 所有前置条件已满足")
         return True
         
     def create_deployment_structure(self):
@@ -78,43 +78,43 @@ class DeploymentPackageGenerator:
         (self.deployment_dir / "scripts").mkdir(exist_ok=True)
         (self.deployment_dir / "tools").mkdir(exist_ok=True)
         
-        self.log("✅ 目录结构创建完成")
+        self.log("[OK] 目录结构创建完成")
         
     def copy_core_files(self):
         """复制核心文件"""
-        self.log("📦 复制核心文件...")
+        self.log("[PACKAGE] 复制核心文件...")
         
         # 复制exe文件
         exe_source = self.dist_dir / "sp.exe"
         exe_dest = self.deployment_dir / "core" / "sp.exe"
         shutil.copy2(exe_source, exe_dest)
-        self.log(f"  ✅ 复制主程序: {exe_dest}")
+        self.log(f"  [OK] 复制主程序: {exe_dest}")
         
         # 复制videotrans目录
         videotrans_source = self.project_root / "videotrans"
         videotrans_dest = self.deployment_dir / "core" / "videotrans"
         if videotrans_source.exists():
             shutil.copytree(videotrans_source, videotrans_dest, dirs_exist_ok=True)
-            self.log(f"  ✅ 复制videotrans模块: {videotrans_dest}")
+            self.log(f"  [OK] 复制videotrans模块: {videotrans_dest}")
             
         # 复制其他Python文件
         for py_file in self.project_root.glob("*.py"):
             if py_file.name != "sp.py":  # 排除主程序文件
                 shutil.copy2(py_file, self.deployment_dir / "core" / py_file.name)
-                self.log(f"  ✅ 复制Python文件: {py_file.name}")
+                self.log(f"  [OK] 复制Python文件: {py_file.name}")
                 
         # 复制配置文件
         for config_file in self.project_root.glob("*.json"):
             shutil.copy2(config_file, self.deployment_dir / "core" / config_file.name)
-            self.log(f"  ✅ 复制配置文件: {config_file.name}")
+            self.log(f"  [OK] 复制配置文件: {config_file.name}")
             
         # 复制requirements文件
         req_file = self.project_root / "requirements.txt"
         if req_file.exists():
             shutil.copy2(req_file, self.deployment_dir / "core" / "requirements.txt")
-            self.log("  ✅ 复制依赖文件: requirements.txt")
+            self.log("  [OK] 复制依赖文件: requirements.txt")
             
-        self.log("✅ 核心文件复制完成")
+        self.log("[OK] 核心文件复制完成")
         
     def copy_documentation(self):
         """复制文档"""
@@ -123,35 +123,35 @@ class DeploymentPackageGenerator:
         docs_source = self.project_root / "docs"
         if docs_source.exists():
             shutil.copytree(docs_source, self.deployment_dir / "docs", dirs_exist_ok=True)
-            self.log("  ✅ 复制文档目录")
+            self.log("  [OK] 复制文档目录")
             
         # 复制许可证
         license_source = self.project_root / "LICENSE.txt"
         if license_source.exists():
             shutil.copy2(license_source, self.deployment_dir / "LICENSE.txt")
-            self.log("  ✅ 复制许可证文件")
+            self.log("  [OK] 复制许可证文件")
             
         # 复制README
         readme_source = self.project_root / "README.md"
         if readme_source.exists():
             shutil.copy2(readme_source, self.deployment_dir / "README.md")
-            self.log("  ✅ 复制README文件")
+            self.log("  [OK] 复制README文件")
             
-        self.log("✅ 文档复制完成")
+        self.log("[OK] 文档复制完成")
         
     def copy_scripts(self):
         """复制脚本文件"""
-        self.log("🔧 复制脚本文件...")
+        self.log("[CONFIG] 复制脚本文件...")
         
         # 复制批处理脚本
         for bat_file in self.project_root.glob("*.bat"):
             shutil.copy2(bat_file, self.deployment_dir / "scripts" / bat_file.name)
-            self.log(f"  ✅ 复制批处理脚本: {bat_file.name}")
+            self.log(f"  [OK] 复制批处理脚本: {bat_file.name}")
             
         # 复制shell脚本
         for sh_file in self.project_root.glob("*.sh"):
             shutil.copy2(sh_file, self.deployment_dir / "scripts" / sh_file.name)
-            self.log(f"  ✅ 复制Shell脚本: {sh_file.name}")
+            self.log(f"  [OK] 复制Shell脚本: {sh_file.name}")
             
         # 复制工具脚本
         tool_scripts = [
@@ -164,9 +164,9 @@ class DeploymentPackageGenerator:
             script_path = self.project_root / script
             if script_path.exists():
                 shutil.copy2(script_path, self.deployment_dir / "tools" / script)
-                self.log(f"  ✅ 复制工具脚本: {script}")
+                self.log(f"  [OK] 复制工具脚本: {script}")
                 
-        self.log("✅ 脚本文件复制完成")
+        self.log("[OK] 脚本文件复制完成")
         
     def create_installer(self):
         """创建安装程序"""
@@ -177,19 +177,19 @@ class DeploymentPackageGenerator:
             result = subprocess.run(["iscc", "--version"], 
                                   capture_output=True, text=True, timeout=10)
             if result.returncode == 0:
-                self.log("  ✅ Inno Setup编译器已找到")
+                self.log("  [OK] Inno Setup编译器已找到")
             else:
-                self.log("  ⚠️ Inno Setup编译器可能未正确安装")
+                self.log("  [WARN] Inno Setup编译器可能未正确安装")
                 return False
         except (subprocess.TimeoutExpired, FileNotFoundError):
-            self.log("  ❌ 未找到Inno Setup编译器")
-            self.log("  💡 请安装Inno Setup: https://jrsoftware.org/isdl.php")
+            self.log("  [ERROR] 未找到Inno Setup编译器")
+            self.log("  [TIP] 请安装Inno Setup: https://jrsoftware.org/isdl.php")
             return False
             
         # 编译安装程序
         installer_script = self.project_root / "installer_script.iss"
         if not installer_script.exists():
-            self.log("  ❌ 未找到安装程序脚本: installer_script.iss")
+            self.log("  [ERROR] 未找到安装程序脚本: installer_script.iss")
             return False
             
         try:
@@ -198,31 +198,31 @@ class DeploymentPackageGenerator:
                                   capture_output=True, text=True, timeout=300)
             
             if result.returncode == 0:
-                self.log("  ✅ 安装程序编译成功")
+                self.log("  [OK] 安装程序编译成功")
                 
                 # 复制安装程序到部署包
                 installer_file = self.installer_dir / f"{self.app_name}{self.version}安装程序.exe"
                 if installer_file.exists():
                     shutil.copy2(installer_file, self.deployment_dir / installer_file.name)
-                    self.log(f"  ✅ 复制安装程序: {installer_file.name}")
+                    self.log(f"  [OK] 复制安装程序: {installer_file.name}")
                     return True
                 else:
-                    self.log("  ❌ 安装程序文件未找到")
+                    self.log("  [ERROR] 安装程序文件未找到")
                     return False
             else:
-                self.log(f"  ❌ 安装程序编译失败: {result.stderr}")
+                self.log(f"  [ERROR] 安装程序编译失败: {result.stderr}")
                 return False
                 
         except subprocess.TimeoutExpired:
-            self.log("  ❌ 安装程序编译超时")
+            self.log("  [ERROR] 安装程序编译超时")
             return False
         except Exception as e:
-            self.log(f"  ❌ 安装程序编译异常: {e}")
+            self.log(f"  [ERROR] 安装程序编译异常: {e}")
             return False
             
     def create_version_info(self):
         """创建版本信息文件"""
-        self.log("📝 创建版本信息...")
+        self.log("[NOTE] 创建版本信息...")
         
         version_info = {
             "app_name": self.app_name,
@@ -247,7 +247,7 @@ class DeploymentPackageGenerator:
         with open(version_file, 'w', encoding='utf-8') as f:
             json.dump(version_info, f, ensure_ascii=False, indent=2)
             
-        self.log("✅ 版本信息创建完成")
+        self.log("[OK] 版本信息创建完成")
         
     def create_quick_start_guide(self):
         """创建快速开始指南"""
@@ -255,7 +255,7 @@ class DeploymentPackageGenerator:
         
         guide_content = f"""# {self.app_name} {self.version} 快速开始指南
 
-## 🚀 快速开始
+## [START] 快速开始
 
 ### 方法一：使用安装程序（推荐）
 1. 运行 `{self.app_name}{self.version}安装程序.exe`
@@ -273,7 +273,7 @@ class DeploymentPackageGenerator:
 - 至少 2GB 可用磁盘空间
 - 推荐：NVIDIA GPU（支持CUDA）
 
-## 🎯 主要功能
+## [AIM] 主要功能
 - 视频语音识别
 - 多语言翻译
 - 智能配音
@@ -281,7 +281,7 @@ class DeploymentPackageGenerator:
 - 批量处理
 - 音色克隆
 
-## 🔧 首次使用
+## [CONFIG] 首次使用
 1. 启动程序
 2. 选择视频文件
 3. 配置识别和翻译参数
@@ -304,11 +304,11 @@ class DeploymentPackageGenerator:
         with open(guide_file, 'w', encoding='utf-8') as f:
             f.write(guide_content)
             
-        self.log("✅ 快速开始指南创建完成")
+        self.log("[OK] 快速开始指南创建完成")
         
     def create_zip_package(self):
         """创建ZIP压缩包"""
-        self.log("📦 创建ZIP压缩包...")
+        self.log("[PACKAGE] 创建ZIP压缩包...")
         
         zip_filename = f"{self.app_name}{self.version}_完整部署包.zip"
         zip_path = self.project_root / zip_filename
@@ -319,14 +319,14 @@ class DeploymentPackageGenerator:
                     file_path = Path(root) / file
                     arc_name = file_path.relative_to(self.deployment_dir)
                     zipf.write(file_path, arc_name)
-                    self.log(f"  📝 添加文件: {arc_name}")
+                    self.log(f"  [NOTE] 添加文件: {arc_name}")
                     
-        self.log(f"✅ ZIP压缩包创建完成: {zip_filename}")
+        self.log(f"[OK] ZIP压缩包创建完成: {zip_filename}")
         return zip_path
         
     def generate(self):
         """生成完整部署包"""
-        self.log("🎉 开始生成Mimi定制版1.0完整部署包")
+        self.log("[SUCCESS] 开始生成Mimi定制版1.0完整部署包")
         self.log("=" * 50)
         
         # 检查前置条件
@@ -343,7 +343,7 @@ class DeploymentPackageGenerator:
         
         # 创建安装程序
         if not self.create_installer():
-            self.log("⚠️ 安装程序创建失败，继续生成其他文件")
+            self.log("[WARN] 安装程序创建失败，继续生成其他文件")
             
         # 创建额外文件
         self.create_version_info()
@@ -354,11 +354,11 @@ class DeploymentPackageGenerator:
         
         # 输出总结
         self.log("=" * 50)
-        self.log("🎉 部署包生成完成！")
+        self.log("[SUCCESS] 部署包生成完成！")
         self.log(f"📁 部署包目录: {self.deployment_dir}")
-        self.log(f"📦 ZIP压缩包: {zip_path}")
-        self.log(f"📊 部署包大小: {self.get_dir_size(self.deployment_dir):,} 字节")
-        self.log(f"📊 ZIP包大小: {zip_path.stat().st_size:,} 字节")
+        self.log(f"[PACKAGE] ZIP压缩包: {zip_path}")
+        self.log(f"[STATS] 部署包大小: {self.get_dir_size(self.deployment_dir):,} 字节")
+        self.log(f"[STATS] ZIP包大小: {zip_path.stat().st_size:,} 字节")
         
         return True
         
@@ -377,10 +377,10 @@ def main():
     success = generator.generate()
     
     if success:
-        print("\n🎉 部署包生成成功！")
+        print("\n[SUCCESS] 部署包生成成功！")
         print("您现在可以分发这个完整的部署包了。")
     else:
-        print("\n❌ 部署包生成失败！")
+        print("\n[ERROR] 部署包生成失败！")
         print("请检查错误信息并修复问题。")
         
     input("\n按回车键退出...")

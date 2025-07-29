@@ -43,27 +43,27 @@ def check_module(display_name: str, import_name: str) -> bool:
 
 def check_dependencies():
     """检查所有依赖的安装状态"""
-    print("🔍 完整依赖检查报告")
+    print("[SEARCH] 完整依赖检查报告")
     print("=" * 50)
     
     # 检查核心依赖
-    print("\n📦 核心依赖检查:")
+    print("\n[PACKAGE] 核心依赖检查:")
     core_missing = []
     for display_name, import_name in CORE_DEPENDENCIES:
         if check_module(display_name, import_name):
-            print(f"  ✅ {display_name}")
+            print(f"  [OK] {display_name}")
         else:
-            print(f"  ❌ {display_name}")
+            print(f"  [ERROR] {display_name}")
             core_missing.append(display_name)
     
     # 检查可选依赖
-    print("\n🔧 可选依赖检查:")
+    print("\n[CONFIG] 可选依赖检查:")
     optional_missing = []
     for display_name, import_name in OPTIONAL_DEPENDENCIES:
         if check_module(display_name, import_name):
-            print(f"  ✅ {display_name}")
+            print(f"  [OK] {display_name}")
         else:
-            print(f"  ⚠️ {display_name} (可选)")
+            print(f"  [WARN] {display_name} (可选)")
             optional_missing.append(display_name)
     
     # 检查模型文件
@@ -74,22 +74,22 @@ def check_dependencies():
         if model_files:
             for model_file in model_files:
                 size_mb = model_file.stat().st_size / (1024 * 1024)
-                print(f"  ✅ {model_file.name} ({size_mb:.1f} MB)")
+                print(f"  [OK] {model_file.name} ({size_mb:.1f} MB)")
         else:
-            print("  ⚠️ models目录存在但无.pt文件")
+            print("  [WARN] models目录存在但无.pt文件")
     else:
-        print("  ❌ models目录不存在")
+        print("  [ERROR] models目录不存在")
     
     # 总结
-    print("\n📊 检查总结:")
+    print("\n[STATS] 检查总结:")
     if not core_missing:
-        print("  ✅ 所有核心依赖已安装")
+        print("  [OK] 所有核心依赖已安装")
     else:
-        print(f"  ❌ 缺少核心依赖: {', '.join(core_missing)}")
-        print("  💡 请运行: pip install " + " ".join(core_missing))
+        print(f"  [ERROR] 缺少核心依赖: {', '.join(core_missing)}")
+        print("  [TIP] 请运行: pip install " + " ".join(core_missing))
     
     if optional_missing:
-        print(f"  ⚠️ 缺少可选依赖: {', '.join(optional_missing)}")
+        print(f"  [WARN] 缺少可选依赖: {', '.join(optional_missing)}")
     
     return len(core_missing) == 0
 
@@ -98,9 +98,9 @@ def main():
     success = check_dependencies()
     
     if success:
-        print("\n🎉 依赖检查通过！程序应该可以正常运行")
+        print("\n[SUCCESS] 依赖检查通过！程序应该可以正常运行")
     else:
-        print("\n⚠️ 依赖检查失败，请安装缺失的模块")
+        print("\n[WARN] 依赖检查失败，请安装缺失的模块")
     
     return success
 

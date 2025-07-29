@@ -30,8 +30,8 @@ def test_segment_processing():
         ]
     }
     
-    print(f"🔍 原始片段: {segment}")
-    print(f"🔍 片段类型: {type(segment)}")
+    print(f"[SEARCH] 原始片段: {segment}")
+    print(f"[SEARCH] 片段类型: {type(segment)}")
     
     # 测试获取文本
     try:
@@ -42,20 +42,20 @@ def test_segment_processing():
             segment_words = segment.get('words', [])
             segment_text = segment.get('text', '')
     except Exception as e:
-        print(f"❌ 获取segment属性时出错: {e}")
+        print(f"[ERROR] 获取segment属性时出错: {e}")
         segment_words = []
         segment_text = ''
     
-    print(f"🔍 获取的文本: '{segment_text}'")
-    print(f"🔍 获取的单词数: {len(segment_words)}")
+    print(f"[SEARCH] 获取的文本: '{segment_text}'")
+    print(f"[SEARCH] 获取的单词数: {len(segment_words)}")
     
     # 测试cleartext函数
     try:
         from videotrans.util.tools import cleartext
         cleaned_text = cleartext(segment_text, remove_start_end=False)
-        print(f"🔍 清理后文本: '{cleaned_text}'")
+        print(f"[SEARCH] 清理后文本: '{cleaned_text}'")
     except Exception as e:
-        print(f"❌ cleartext函数出错: {e}")
+        print(f"[ERROR] cleartext函数出错: {e}")
     
     # 测试处理单词
     new_seg = []
@@ -84,17 +84,17 @@ def test_segment_processing():
                     "word": getattr(word, 'word', '')
                 })
     
-    print(f"🔍 处理后的单词: {new_seg}")
+    print(f"[SEARCH] 处理后的单词: {new_seg}")
     
     # 最终结果
     final_result = {"words": new_seg, "text": cleaned_text}
-    print(f"🔍 最终结果: {final_result}")
+    print(f"[SEARCH] 最终结果: {final_result}")
     
     return final_result
 
 if __name__ == "__main__":
     result = test_segment_processing()
     if result['text']:
-        print("✅ 片段处理成功")
+        print("[OK] 片段处理成功")
     else:
-        print("❌ 片段处理失败") 
+        print("[ERROR] 片段处理失败") 

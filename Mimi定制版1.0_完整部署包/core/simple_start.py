@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 
 def setup_environment():
     """设置基础环境"""
-    print("🔧 设置基础环境...")
+    print("[CONFIG] 设置基础环境...")
     
     # 设置环境变量
     os.environ['KMP_DUPLICATE_LIB_OK'] = 'True'
@@ -34,11 +34,11 @@ def setup_environment():
         os.environ["CUDA_LAUNCH_BLOCKING"] = "1"
         os.environ["TORCH_USE_CUDA_DSA"] = "1"
     
-    print("✅ 环境设置完成")
+    print("[OK] 环境设置完成")
 
 def check_core_dependencies():
     """检查核心依赖"""
-    print("🔍 检查核心依赖...")
+    print("[SEARCH] 检查核心依赖...")
     
     core_packages = [
         ('requests', 'requests'),
@@ -54,21 +54,21 @@ def check_core_dependencies():
     for package_name, import_name in core_packages:
         try:
             __import__(import_name)
-            print(f"✅ {package_name} 已安装")
+            print(f"[OK] {package_name} 已安装")
         except ImportError:
             missing_packages.append(package_name)
-            print(f"❌ {package_name} 缺失")
+            print(f"[ERROR] {package_name} 缺失")
     
     if missing_packages:
-        print(f"⚠️ 缺少核心包: {', '.join(missing_packages)}")
+        print(f"[WARN] 缺少核心包: {', '.join(missing_packages)}")
         return False
     else:
-        print("✅ 所有核心依赖已满足")
+        print("[OK] 所有核心依赖已满足")
         return True
 
 def detect_cuda_environment():
     """检测CUDA环境"""
-    print("🔍 检测CUDA环境...")
+    print("[SEARCH] 检测CUDA环境...")
     
     try:
         # 检测GPU
@@ -94,41 +94,41 @@ def detect_cuda_environment():
                         })
             
             if gpu_info:
-                print(f"✅ 检测到 {len(gpu_info)} 个NVIDIA GPU:")
+                print(f"[OK] 检测到 {len(gpu_info)} 个NVIDIA GPU:")
                 for i, gpu in enumerate(gpu_info):
                     print(f"   GPU {i+1}: {gpu['name']} ({gpu['memory']}MB, 驱动: {gpu['driver']})")
                 
                 # 检测CUDA
                 cuda_home = os.environ.get('CUDA_HOME') or os.environ.get('CUDA_PATH')
                 if cuda_home:
-                    print(f"✅ 检测到CUDA环境变量: {cuda_home}")
+                    print(f"[OK] 检测到CUDA环境变量: {cuda_home}")
                     return True
                 
                 # 检查PyTorch CUDA
                 try:
                     import torch
                     if torch.cuda.is_available():
-                        print("✅ 检测到PyTorch CUDA支持")
+                        print("[OK] 检测到PyTorch CUDA支持")
                         return True
                 except ImportError:
                     pass
                 
-                print("❌ 未检测到CUDA环境")
+                print("[ERROR] 未检测到CUDA环境")
                 return False
             else:
-                print("❌ 未检测到NVIDIA GPU")
+                print("[ERROR] 未检测到NVIDIA GPU")
                 return False
         else:
-            print("❌ nvidia-smi命令执行失败")
+            print("[ERROR] nvidia-smi命令执行失败")
             return False
             
     except Exception as e:
-        print(f"❌ CUDA检测失败: {e}")
+        print(f"[ERROR] CUDA检测失败: {e}")
         return False
 
 def start_main_application():
     """启动主应用程序"""
-    print("🚀 启动主应用程序...")
+    print("[START] 启动主应用程序...")
     
     try:
         # 导入主程序模块
@@ -143,19 +143,19 @@ def start_main_application():
         start_window = StartWindow()
         start_window.show()
         
-        print("✅ 主应用程序启动成功")
+        print("[OK] 主应用程序启动成功")
         
         # 进入事件循环
         sys.exit(app.exec())
         
     except Exception as e:
-        print(f"❌ 主应用程序启动失败: {e}")
+        print(f"[ERROR] 主应用程序启动失败: {e}")
         logger.error(f"启动失败: {e}")
         return False
 
 def main():
     """主函数"""
-    print("🚀 Mimi定制版1.0 简化启动器")
+    print("[START] Mimi定制版1.0 简化启动器")
     print("=" * 50)
     
     # 1. 设置环境
@@ -163,16 +163,16 @@ def main():
     
     # 2. 检查依赖
     if not check_core_dependencies():
-        print("❌ 核心依赖检查失败，程序无法启动")
+        print("[ERROR] 核心依赖检查失败，程序无法启动")
         return False
     
     # 3. 检测CUDA
     cuda_available = detect_cuda_environment()
     if cuda_available:
-        print("✅ CUDA环境已就绪，将使用GPU加速")
+        print("[OK] CUDA环境已就绪，将使用GPU加速")
         os.environ['CUDA_VISIBLE_DEVICES'] = '0'
     else:
-        print("⚠️ 未检测到CUDA环境，将使用CPU模式")
+        print("[WARN] 未检测到CUDA环境，将使用CPU模式")
     
     # 4. 启动主程序
     return start_main_application()
@@ -181,12 +181,12 @@ if __name__ == "__main__":
     try:
         success = main()
         if not success:
-            print("❌ 程序启动失败")
+            print("[ERROR] 程序启动失败")
             sys.exit(1)
     except KeyboardInterrupt:
-        print("\n⚠️ 用户中断程序")
+        print("\n[WARN] 用户中断程序")
         sys.exit(0)
     except Exception as e:
-        print(f"❌ 程序异常: {e}")
+        print(f"[ERROR] 程序异常: {e}")
         logger.error(f"程序异常: {e}")
         sys.exit(1) 

@@ -7,7 +7,7 @@ import traceback
 import argparse
 import os
 
-# 🔧 应用SSL证书验证修复
+# [CONFIG] 应用SSL证书验证修复
 def apply_ssl_fixes():
     """应用SSL证书验证修复"""
     try:
@@ -34,10 +34,10 @@ def apply_ssl_fixes():
         
         requests.Session = CustomSession
         
-        print("✅ SSL证书验证修复已应用", file=sys.stderr)
+        print("[OK] SSL证书验证修复已应用", file=sys.stderr)
         return True
     except Exception as e:
-        print(f"⚠️ SSL修复失败: {e}", file=sys.stderr)
+        print(f"[WARN] SSL修复失败: {e}", file=sys.stderr)
         return False
 
 # 在导入whisper之前应用SSL修复
@@ -77,7 +77,7 @@ def main():
     try:
         print(f"[worker] 加载模型: {args.model}", file=sys.stderr)
         
-        # 🔧 使用新的模型加载函数
+        # [CONFIG] 使用新的模型加载函数
         model = load_whisper_model(args.model, device=args.device, download_root="models")
         
         print(f"[worker] 模型加载成功", file=sys.stderr)

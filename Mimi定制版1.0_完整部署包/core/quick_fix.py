@@ -34,19 +34,19 @@ class QuickFixTool:
         self.models_dir.mkdir(exist_ok=True)
         self.ffmpeg_dir.mkdir(exist_ok=True)
         
-        self.log("🔧 QuickFix 初始化完成")
+        self.log("[CONFIG] QuickFix 初始化完成")
 
     def log(self, message: str, level: str = "INFO"):
         """记录日志信息"""
         timestamp = time.strftime("%H:%M:%S")
         icons = {
-            "INFO": "ℹ️",
-            "SUCCESS": "✅", 
-            "WARNING": "⚠️",
-            "ERROR": "❌",
+            "INFO": "[INFO]",
+            "SUCCESS": "[OK]", 
+            "WARNING": "[WARN]",
+            "ERROR": "[ERROR]",
             "PROGRESS": "⏳"
         }
-        icon = icons.get(level, "📝")
+        icon = icons.get(level, "[NOTE]")
         full_message = f"[{timestamp}] {icon} {message}"
         print(full_message)
 
@@ -65,12 +65,12 @@ class QuickFixTool:
             
             urllib.request.urlretrieve(url, local_filename, show_progress)
             print()  # 换行
-            self.log(f"✅ {description or local_filename} 下载完成", "SUCCESS")
+            self.log(f"[OK] {description or local_filename} 下载完成", "SUCCESS")
             return True
             
         except Exception as e:
             print()  # 换行
-            self.log(f"❌ 下载失败: {e}", "ERROR")
+            self.log(f"[ERROR] 下载失败: {e}", "ERROR")
             return False
 
     def check_whisper_models(self) -> List[str]:
@@ -83,17 +83,17 @@ class QuickFixTool:
             if not model_path.exists():
                 missing_models.append(model)
             else:
-                self.log(f"✅ 模型文件 {model} 已存在", "SUCCESS")
+                self.log(f"[OK] 模型文件 {model} 已存在", "SUCCESS")
         
         return missing_models
 
     def download_whisper_models(self, models_to_download: List[str]) -> bool:
         """下载Whisper模型文件"""
         if not models_to_download:
-            self.log("✅ 所有必需的Whisper模型已存在", "SUCCESS")
+            self.log("[OK] 所有必需的Whisper模型已存在", "SUCCESS")
             return True
         
-        self.log(f"📦 需要下载 {len(models_to_download)} 个模型文件", "INFO")
+        self.log(f"[PACKAGE] 需要下载 {len(models_to_download)} 个模型文件", "INFO")
         
         # 使用openai/whisper的模型URL
         model_urls = {
@@ -112,14 +112,14 @@ class QuickFixTool:
                 if self.download_with_progress(url, str(model_path), f"Whisper {model}"):
                     success_count += 1
                 else:
-                    self.log(f"❌ {model} 下载失败，尝试使用备用源...", "WARNING")
+                    self.log(f"[ERROR] {model} 下载失败，尝试使用备用源...", "WARNING")
                     # 这里可以添加备用下载源
         
         if success_count == len(models_to_download):
-            self.log("🎉 所有模型下载成功！", "SUCCESS")
+            self.log("[SUCCESS] 所有模型下载成功！", "SUCCESS")
             return True
         else:
-            self.log(f"⚠️ {success_count}/{len(models_to_download)} 个模型下载成功", "WARNING")
+            self.log(f"[WARN] {success_count}/{len(models_to_download)} 个模型下载成功", "WARNING")
             return False
 
     def check_ffmpeg(self) -> bool:
@@ -129,7 +129,7 @@ class QuickFixTool:
             result = subprocess.run(['ffmpeg', '-version'], 
                                   capture_output=True, text=True, timeout=5)
             if result.returncode == 0:
-                self.log("✅ 系统FFmpeg可用", "SUCCESS")
+                self.log("[OK] 系统FFmpeg可用", "SUCCESS")
                 return True
         except (subprocess.TimeoutExpired, FileNotFoundError):
             pass
@@ -137,10 +137,10 @@ class QuickFixTool:
         # 检查本地FFmpeg
         local_ffmpeg = self.ffmpeg_dir / ("ffmpeg.exe" if platform.system() == "Windows" else "ffmpeg")
         if local_ffmpeg.exists():
-            self.log("✅ 本地FFmpeg可用", "SUCCESS")
+            self.log("[OK] 本地FFmpeg可用", "SUCCESS")
             return True
         
-        self.log("⚠️ FFmpeg不可用", "WARNING")
+        self.log("[WARN] FFmpeg不可用", "WARNING")
         return False
 
     def download_ffmpeg(self) -> bool:
@@ -152,7 +152,7 @@ class QuickFixTool:
             ffmpeg_url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
             zip_filename = self.ffmpeg_dir / "ffmpeg_windows.zip"
             
-            self.log("📦 下载Windows版FFmpeg...", "INFO")
+            self.log("[PACKAGE] 下载Windows版FFmpeg...", "INFO")
             
             if self.download_with_progress(ffmpeg_url, str(zip_filename), "FFmpeg for Windows"):
                 try:
@@ -171,11 +171,11 @@ class QuickFixTool:
                     
                     # 清理临时文件
                     zip_filename.unlink()
-                    self.log("✅ FFmpeg安装完成", "SUCCESS")
+                    self.log("[OK] FFmpeg安装完成", "SUCCESS")
                     return True
                     
                 except Exception as e:
-                    self.log(f"❌ FFmpeg解压失败: {e}", "ERROR")
+                    self.log(f"[ERROR] FFmpeg解压失败: {e}", "ERROR")
                     return False
             else:
                 return False
@@ -184,10 +184,10 @@ class QuickFixTool:
             # 尝试使用Homebrew安装
             try:
                 subprocess.run(['brew', 'install', 'ffmpeg'], check=True, capture_output=True)
-                self.log("✅ 通过Homebrew安装FFmpeg成功", "SUCCESS")
+                self.log("[OK] 通过Homebrew安装FFmpeg成功", "SUCCESS")
                 return True
             except (subprocess.CalledProcessError, FileNotFoundError):
-                self.log("❌ Homebrew安装FFmpeg失败", "ERROR")
+                self.log("[ERROR] Homebrew安装FFmpeg失败", "ERROR")
                 return False
         
         elif system == "Linux":
@@ -202,16 +202,16 @@ class QuickFixTool:
                 try:
                     for cmd in commands:
                         subprocess.run(cmd, check=True, capture_output=True)
-                    self.log("✅ 通过包管理器安装FFmpeg成功", "SUCCESS")
+                    self.log("[OK] 通过包管理器安装FFmpeg成功", "SUCCESS")
                     return True
                 except (subprocess.CalledProcessError, FileNotFoundError):
                     continue
             
-            self.log("❌ 无法通过包管理器安装FFmpeg", "ERROR")
+            self.log("[ERROR] 无法通过包管理器安装FFmpeg", "ERROR")
             return False
         
         else:
-            self.log(f"❌ 不支持的操作系统: {system}", "ERROR")
+            self.log(f"[ERROR] 不支持的操作系统: {system}", "ERROR")
             return False
 
     def check_critical_packages(self) -> List[str]:
@@ -235,20 +235,20 @@ class QuickFixTool:
                     __import__('whisper')
                 else:
                     __import__(package.replace('-', '_'))
-                self.log(f"✅ {package} 已安装", "SUCCESS")
+                self.log(f"[OK] {package} 已安装", "SUCCESS")
             except ImportError:
                 missing_packages.append(package)
-                self.log(f"❌ {package} 缺失", "ERROR")
+                self.log(f"[ERROR] {package} 缺失", "ERROR")
         
         return missing_packages
 
     def install_packages(self, packages: List[str]) -> bool:
         """安装Python包"""
         if not packages:
-            self.log("✅ 所有关键包已安装", "SUCCESS")
+            self.log("[OK] 所有关键包已安装", "SUCCESS")
             return True
         
-        self.log(f"📦 安装 {len(packages)} 个关键包...", "INFO")
+        self.log(f"[PACKAGE] 安装 {len(packages)} 个关键包...", "INFO")
         
         success_count = 0
         for package in packages:
@@ -263,19 +263,19 @@ class QuickFixTool:
                 result = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
                 
                 if result.returncode == 0:
-                    self.log(f"✅ {package} 安装成功", "SUCCESS")
+                    self.log(f"[OK] {package} 安装成功", "SUCCESS")
                     success_count += 1
                 else:
-                    self.log(f"❌ {package} 安装失败: {result.stderr}", "ERROR")
+                    self.log(f"[ERROR] {package} 安装失败: {result.stderr}", "ERROR")
                     
             except Exception as e:
-                self.log(f"❌ {package} 安装异常: {e}", "ERROR")
+                self.log(f"[ERROR] {package} 安装异常: {e}", "ERROR")
         
         if success_count == len(packages):
-            self.log("🎉 所有包安装成功！", "SUCCESS")
+            self.log("[SUCCESS] 所有包安装成功！", "SUCCESS")
             return True
         else:
-            self.log(f"⚠️ {success_count}/{len(packages)} 个包安装成功", "WARNING")
+            self.log(f"[WARN] {success_count}/{len(packages)} 个包安装成功", "WARNING")
             return False
 
     def create_startup_config(self):
@@ -293,13 +293,13 @@ class QuickFixTool:
         try:
             with open(config_file, 'w', encoding='utf-8') as f:
                 json.dump(config, f, indent=2, ensure_ascii=False)
-            self.log("✅ 启动配置已保存", "SUCCESS")
+            self.log("[OK] 启动配置已保存", "SUCCESS")
         except Exception as e:
-            self.log(f"⚠️ 配置保存失败: {e}", "WARNING")
+            self.log(f"[WARN] 配置保存失败: {e}", "WARNING")
 
     def run_quick_fix(self) -> Dict[str, bool]:
         """运行快速修复"""
-        self.log("🚀 开始快速修复检查...", "INFO")
+        self.log("[START] 开始快速修复检查...", "INFO")
         
         results = {
             'packages_fixed': False,
@@ -340,7 +340,7 @@ class QuickFixTool:
         success_count = sum(results.values())
         total_count = len(results)
         
-        self.log(f"🎯 快速修复完成: {success_count}/{total_count} 项成功", 
+        self.log(f"[AIM] 快速修复完成: {success_count}/{total_count} 项成功", 
                 "SUCCESS" if success_count == total_count else "WARNING")
         
         return results
@@ -370,7 +370,7 @@ def run_startup_quickfix(silent: bool = True) -> Dict[str, bool]:
         return fix_tool.run_quick_fix()
         
     except Exception as e:
-        print(f"❌ 快速修复失败: {e}")
+        print(f"[ERROR] 快速修复失败: {e}")
         return {'error': True}
 
 if __name__ == "__main__":
@@ -382,7 +382,7 @@ if __name__ == "__main__":
     
     args = parser.parse_args()
     
-    print("🔧 Mimi定制版1.0 快速修复工具")
+    print("[CONFIG] Mimi定制版1.0 快速修复工具")
     print("=" * 60)
     
     if args.force:
@@ -393,12 +393,12 @@ if __name__ == "__main__":
     
     results = run_startup_quickfix(silent=args.silent)
     
-    print("\n📊 修复结果:")
+    print("\n[STATS] 修复结果:")
     for key, value in results.items():
-        status = "✅" if value else "❌"
+        status = "[OK]" if value else "[ERROR]"
         print(f"  {status} {key}: {value}")
     
     if all(results.values()):
-        print("\n🎉 所有问题已修复！程序可以正常运行。")
+        print("\n[SUCCESS] 所有问题已修复！程序可以正常运行。")
     else:
-        print("\n⚠️ 部分问题未能修复，程序可能功能受限。") 
+        print("\n[WARN] 部分问题未能修复，程序可能功能受限。") 

@@ -39,7 +39,7 @@ class CUDAAutoInstaller:
     
     def detect_gpu_and_cuda(self):
         """检测GPU和CUDA环境"""
-        print("🔍 正在检测GPU和CUDA环境...")
+        print("[SEARCH] 正在检测GPU和CUDA环境...")
         
         # 检测GPU
         try:
@@ -65,7 +65,7 @@ class CUDAAutoInstaller:
                             })
                 
                 if gpu_info:
-                    print(f"✅ 检测到 {len(gpu_info)} 个NVIDIA GPU:")
+                    print(f"[OK] 检测到 {len(gpu_info)} 个NVIDIA GPU:")
                     for i, gpu in enumerate(gpu_info):
                         print(f"   GPU {i+1}: {gpu['name']} ({gpu['memory']}MB, 驱动: {gpu['driver']})")
                     
@@ -87,11 +87,11 @@ class CUDAAutoInstaller:
                             'driver_version': driver_version
                         }
                 
-            print("❌ 未检测到NVIDIA GPU")
+            print("[ERROR] 未检测到NVIDIA GPU")
             return {'has_gpu': False}
             
         except Exception as e:
-            print(f"❌ GPU检测失败: {e}")
+            print(f"[ERROR] GPU检测失败: {e}")
             return {'has_gpu': False}
     
     def get_cuda_download_info(self, driver_version):
@@ -142,7 +142,7 @@ class CUDAAutoInstaller:
     
     def download_cuda(self, version, url_info):
         """下载CUDA安装包"""
-        print(f"📥 开始下载CUDA {version}...")
+        print(f"[DOWNLOAD] 开始下载CUDA {version}...")
         print(f"📋 描述: {url_info['description']}")
         print(f"💾 大小: {url_info['size']}")
         print(f"🔗 URL: {url_info['url']}")
@@ -159,16 +159,16 @@ class CUDAAutoInstaller:
             if filepath.exists():
                 file_size = filepath.stat().st_size
                 if file_size > 1000000:  # 至少1MB
-                    print(f"✅ 发现已存在的安装包: {filepath}")
+                    print(f"[OK] 发现已存在的安装包: {filepath}")
                     print(f"   文件大小: {file_size / (1024*1024):.1f}MB")
                     return str(filepath)
                 else:
-                    print(f"⚠️ 已存在的文件过小，重新下载")
+                    print(f"[WARN] 已存在的文件过小，重新下载")
                     filepath.unlink()
             
             # 开始下载
             print("⏳ 正在下载，请稍候...")
-            print("💡 下载时间取决于网络速度，请耐心等待")
+            print("[TIP] 下载时间取决于网络速度，请耐心等待")
             
             # 使用requests下载
             response = requests.get(url_info['url'], stream=True, timeout=30)
@@ -191,60 +191,60 @@ class CUDAAutoInstaller:
                             if elapsed > 0:
                                 speed = downloaded_size / (1024 * 1024 * elapsed)  # MB/s
                                 eta = (total_size - downloaded_size) / (downloaded_size / elapsed) if downloaded_size > 0 else 0
-                                print(f"\r📥 下载进度: {progress:.1f}% ({downloaded_size/(1024*1024):.1f}MB/{total_size/(1024*1024):.1f}MB) "
+                                print(f"\r[DOWNLOAD] 下载进度: {progress:.1f}% ({downloaded_size/(1024*1024):.1f}MB/{total_size/(1024*1024):.1f}MB) "
                                       f"速度: {speed:.1f}MB/s ETA: {eta/60:.1f}分钟", end='')
             
-            print(f"\n✅ 下载完成: {filepath}")
+            print(f"\n[OK] 下载完成: {filepath}")
             print(f"   文件大小: {filepath.stat().st_size / (1024*1024):.1f}MB")
             return str(filepath)
             
         except requests.exceptions.RequestException as e:
-            print(f"❌ 下载失败: {e}")
+            print(f"[ERROR] 下载失败: {e}")
             return None
         except Exception as e:
-            print(f"❌ 下载过程中出错: {e}")
+            print(f"[ERROR] 下载过程中出错: {e}")
             return None
     
     def install_cuda(self, installer_path):
         """安装CUDA"""
-        print(f"🔧 开始安装CUDA...")
+        print(f"[CONFIG] 开始安装CUDA...")
         print(f"📁 安装包: {installer_path}")
         
         try:
             # 检查安装包是否存在
             if not os.path.exists(installer_path):
-                print("❌ 安装包不存在")
+                print("[ERROR] 安装包不存在")
                 return False
             
             # 检查文件大小
             file_size = os.path.getsize(installer_path)
             if file_size < 1000000:  # 小于1MB
-                print("❌ 安装包文件过小，可能下载不完整")
+                print("[ERROR] 安装包文件过小，可能下载不完整")
                 return False
             
-            print(f"✅ 安装包验证通过 (大小: {file_size / (1024*1024):.1f}MB)")
+            print(f"[OK] 安装包验证通过 (大小: {file_size / (1024*1024):.1f}MB)")
             
             # 运行安装程序
             print("⏳ 正在启动安装程序...")
-            print("💡 请按照安装向导完成CUDA安装")
-            print("💡 建议选择自定义安装，只安装CUDA Toolkit")
-            print("💡 安装完成后，请重启程序以应用CUDA环境")
+            print("[TIP] 请按照安装向导完成CUDA安装")
+            print("[TIP] 建议选择自定义安装，只安装CUDA Toolkit")
+            print("[TIP] 安装完成后，请重启程序以应用CUDA环境")
             
             # 使用subprocess启动安装程序
             subprocess.Popen([installer_path], shell=True)
             
-            print("✅ 安装程序已启动")
-            print("💡 安装完成后，请重启程序以应用CUDA环境")
+            print("[OK] 安装程序已启动")
+            print("[TIP] 安装完成后，请重启程序以应用CUDA环境")
             
             return True
             
         except Exception as e:
-            print(f"❌ 启动安装程序失败: {e}")
+            print(f"[ERROR] 启动安装程序失败: {e}")
             return False
     
     def run(self):
         """运行CUDA自动安装流程"""
-        print("🚀 CUDA自动下载和安装系统")
+        print("[START] CUDA自动下载和安装系统")
         print("=" * 50)
         
         # 加载配置
@@ -254,15 +254,15 @@ class CUDAAutoInstaller:
         detection_result = self.detect_gpu_and_cuda()
         
         if not detection_result.get('has_gpu', False):
-            print("❌ 未检测到NVIDIA GPU，跳过CUDA安装")
-            print("💡 程序将使用CPU模式运行")
+            print("[ERROR] 未检测到NVIDIA GPU，跳过CUDA安装")
+            print("[TIP] 程序将使用CPU模式运行")
             return False
         
         # 检查是否已安装CUDA
         try:
             import torch
             if torch.cuda.is_available():
-                print("✅ 检测到PyTorch CUDA支持，无需安装")
+                print("[OK] 检测到PyTorch CUDA支持，无需安装")
                 return True
         except ImportError:
             pass
@@ -270,7 +270,7 @@ class CUDAAutoInstaller:
         # 检查CUDA环境变量
         cuda_home = os.environ.get('CUDA_HOME') or os.environ.get('CUDA_PATH')
         if cuda_home:
-            print(f"✅ 检测到CUDA环境变量: {cuda_home}")
+            print(f"[OK] 检测到CUDA环境变量: {cuda_home}")
             return True
         
         # 检查CUDA安装路径
@@ -281,18 +281,18 @@ class CUDAAutoInstaller:
         
         for cuda_path in cuda_paths:
             if os.path.exists(cuda_path):
-                print(f"✅ 检测到CUDA安装: {cuda_path}")
+                print(f"[OK] 检测到CUDA安装: {cuda_path}")
                 return True
         
         # 如果有GPU但没有CUDA，询问是否下载
-        print("💡 检测到NVIDIA GPU，但未安装CUDA")
+        print("[TIP] 检测到NVIDIA GPU，但未安装CUDA")
         
         # 获取下载信息
         driver_version = detection_result.get('driver_version', '576.80')
         download_info = self.get_cuda_download_info(driver_version)
         
         if not download_info:
-            print("❌ 无法获取CUDA下载信息")
+            print("[ERROR] 无法获取CUDA下载信息")
             return False
         
         print(f"\n📋 建议安装: {download_info['description']}")
@@ -305,7 +305,7 @@ class CUDAAutoInstaller:
             if choice in ['y', 'yes', '是']:
                 break
             elif choice in ['n', 'no', '否']:
-                print("✅ 跳过CUDA安装，程序将继续运行")
+                print("[OK] 跳过CUDA安装，程序将继续运行")
                 return False
             else:
                 print("请输入 y 或 n")
@@ -326,7 +326,7 @@ class CUDAAutoInstaller:
             
             return success
         else:
-            print("❌ CUDA下载失败")
+            print("[ERROR] CUDA下载失败")
             return False
 
 def main():
@@ -336,11 +336,11 @@ def main():
     
     print("\n" + "=" * 50)
     if success:
-        print("✅ CUDA安装流程完成")
+        print("[OK] CUDA安装流程完成")
     else:
-        print("⚠️ CUDA安装流程未完成，程序将继续运行")
+        print("[WARN] CUDA安装流程未完成，程序将继续运行")
     
-    print("💡 提示:")
+    print("[TIP] 提示:")
     print("   - 如果下载了CUDA，请完成安装后重启程序")
     print("   - 如果跳过CUDA安装，程序将使用CPU模式运行")
     print("   - 可以在程序设置中手动配置CUDA路径")

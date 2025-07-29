@@ -18,7 +18,7 @@ def fix_subtitle_parsing():
     tools_file = "videotrans/util/tools.py"
     
     if not os.path.exists(tools_file):
-        print(f"❌ 文件不存在: {tools_file}")
+        print(f"[ERROR] 文件不存在: {tools_file}")
         return False
     
     # 读取原文件
@@ -40,9 +40,9 @@ def fix_subtitle_parsing():
     
     if old_pattern in content:
         content = re.sub(old_pattern, new_text, content)
-        print("✅ 已修复字幕解析函数")
+        print("[OK] 已修复字幕解析函数")
     else:
-        print("⚠️ 未找到需要修复的代码段")
+        print("[WARN] 未找到需要修复的代码段")
     
     # 保存修复后的文件
     with open(tools_file, 'w', encoding='utf-8') as f:
@@ -57,7 +57,7 @@ def fix_dubbing_text_processing():
     dubbing_file = "videotrans/task/_dubbing.py"
     
     if not os.path.exists(dubbing_file):
-        print(f"❌ 文件不存在: {dubbing_file}")
+        print(f"[ERROR] 文件不存在: {dubbing_file}")
         return False
     
     # 读取原文件
@@ -91,9 +91,9 @@ def fix_dubbing_text_processing():
         
         if re.search(pattern, content, re.DOTALL):
             content = re.sub(pattern, replacement, content, flags=re.DOTALL)
-            print("✅ 已添加配音文本完整性检查")
+            print("[OK] 已添加配音文本完整性检查")
         else:
-            print("⚠️ 未找到字幕处理循环")
+            print("[WARN] 未找到字幕处理循环")
     
     # 保存修复后的文件
     with open(dubbing_file, 'w', encoding='utf-8') as f:
@@ -248,7 +248,7 @@ def ms_to_time_string(ms):
     with open("enhanced_subtitle_processor.py", 'w', encoding='utf-8') as f:
         f.write(enhanced_processor)
     
-    print("✅ 已创建增强字幕处理器")
+    print("[OK] 已创建增强字幕处理器")
     return True
 
 def create_dubbing_content_test():
@@ -275,7 +275,7 @@ def test_subtitle_content():
         "output/*.srt"
     ]
     
-    print("🔍 检查字幕内容完整性...")
+    print("[SEARCH] 检查字幕内容完整性...")
     
     for pattern in test_files:
         if '*' in pattern:
@@ -312,23 +312,23 @@ def test_subtitle_content():
                         
                         if len(text.strip()) < 2:
                             empty_subtitles += 1
-                            print(f"  ⚠️ 第{subtitle_count}条字幕内容过短: '{text}'")
+                            print(f"  [WARN] 第{subtitle_count}条字幕内容过短: '{text}'")
                 
-                print(f"  📊 统计信息:")
+                print(f"  [STATS] 统计信息:")
                 print(f"    - 字幕条数: {subtitle_count}")
                 print(f"    - 总文本长度: {total_text_length} 字符")
                 print(f"    - 平均每条字幕: {total_text_length/subtitle_count if subtitle_count > 0 else 0:.1f} 字符")
                 print(f"    - 空字幕条数: {empty_subtitles}")
                 
                 if empty_subtitles > 0:
-                    print(f"  ❌ 发现问题: {empty_subtitles} 条字幕内容过短")
+                    print(f"  [ERROR] 发现问题: {empty_subtitles} 条字幕内容过短")
                 else:
-                    print(f"  ✅ 字幕内容正常")
+                    print(f"  [OK] 字幕内容正常")
 
 def test_dubbing_output():
     """测试配音输出文件"""
     
-    print("\\n🔍 检查配音输出文件...")
+    print("\\n[SEARCH] 检查配音输出文件...")
     
     # 查找配音输出文件
     output_dirs = ["output", "real_test_output"]
@@ -348,16 +348,16 @@ def test_dubbing_output():
                     
                     if result.returncode == 0:
                         duration = float(result.stdout.strip())
-                        print(f"  📊 视频时长: {duration:.2f} 秒")
+                        print(f"  [STATS] 视频时长: {duration:.2f} 秒")
                         
                         if duration < 10:
-                            print(f"  ⚠️ 视频时长过短，可能配音内容缺失")
+                            print(f"  [WARN] 视频时长过短，可能配音内容缺失")
                         else:
-                            print(f"  ✅ 视频时长正常")
+                            print(f"  [OK] 视频时长正常")
                     else:
-                        print(f"  ❌ 无法获取视频时长")
+                        print(f"  [ERROR] 无法获取视频时长")
                 except Exception as e:
-                    print(f"  ❌ 检查视频时长失败: {e}")
+                    print(f"  [ERROR] 检查视频时长失败: {e}")
 
 if __name__ == "__main__":
     test_subtitle_content()
@@ -368,48 +368,48 @@ if __name__ == "__main__":
     with open("test_dubbing_content.py", 'w', encoding='utf-8') as f:
         f.write(test_script)
     
-    print("✅ 已创建配音内容测试脚本")
+    print("[OK] 已创建配音内容测试脚本")
     return True
 
 def main():
     """主函数"""
-    print("🔧 开始修复配音内容缺失问题...")
+    print("[CONFIG] 开始修复配音内容缺失问题...")
     
     # 1. 修复字幕解析函数
     if fix_subtitle_parsing():
-        print("✅ 字幕解析函数修复完成")
+        print("[OK] 字幕解析函数修复完成")
     else:
-        print("❌ 字幕解析函数修复失败")
+        print("[ERROR] 字幕解析函数修复失败")
     
     # 2. 修复配音文本处理
     if fix_dubbing_text_processing():
-        print("✅ 配音文本处理修复完成")
+        print("[OK] 配音文本处理修复完成")
     else:
-        print("❌ 配音文本处理修复失败")
+        print("[ERROR] 配音文本处理修复失败")
     
     # 3. 创建增强字幕处理器
     if create_enhanced_subtitle_processor():
-        print("✅ 增强字幕处理器创建完成")
+        print("[OK] 增强字幕处理器创建完成")
     else:
-        print("❌ 增强字幕处理器创建失败")
+        print("[ERROR] 增强字幕处理器创建失败")
     
     # 4. 创建测试脚本
     if create_dubbing_content_test():
-        print("✅ 测试脚本创建完成")
+        print("[OK] 测试脚本创建完成")
     else:
-        print("❌ 测试脚本创建失败")
+        print("[ERROR] 测试脚本创建失败")
     
     print("\\n📋 修复完成！")
-    print("\\n🔍 建议执行以下步骤验证修复效果:")
+    print("\\n[SEARCH] 建议执行以下步骤验证修复效果:")
     print("1. 运行: python test_dubbing_content.py")
     print("2. 重新处理一个视频文件")
     print("3. 检查配音内容是否完整")
     
     # 关于批量处理功能的说明
     print("\\n📁 关于批量处理功能:")
-    print("✅ 批量处理功能正常工作，没有冲突")
-    print("✅ 文件夹处理功能可以正常使用")
-    print("✅ 单文件和批量处理可以同时使用")
+    print("[OK] 批量处理功能正常工作，没有冲突")
+    print("[OK] 文件夹处理功能可以正常使用")
+    print("[OK] 单文件和批量处理可以同时使用")
 
 if __name__ == "__main__":
     main() 

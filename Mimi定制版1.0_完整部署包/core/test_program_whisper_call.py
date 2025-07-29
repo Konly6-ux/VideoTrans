@@ -16,27 +16,27 @@ def test_program_whisper_call():
         import whisper
         from pydub import AudioSegment
         
-        print("🔍 开始模拟程序中的whisper调用...")
+        print("[SEARCH] 开始模拟程序中的whisper调用...")
         
         # 创建测试音频文件
         test_audio = create_test_audio()
         if not test_audio:
-            print("❌ 无法创建测试音频文件")
+            print("[ERROR] 无法创建测试音频文件")
             return False
         
-        print(f"✅ 测试音频文件创建成功: {test_audio}")
+        print(f"[OK] 测试音频文件创建成功: {test_audio}")
         
         # 模拟程序中的模型加载
-        print("🔍 加载whisper模型...")
+        print("[SEARCH] 加载whisper模型...")
         model = whisper.load_model(
             "tiny",
             device="cpu",
             download_root="models"
         )
-        print("✅ whisper模型加载成功")
+        print("[OK] whisper模型加载成功")
         
         # 模拟程序中的转录调用
-        print("🔍 开始转录...")
+        print("[SEARCH] 开始转录...")
         result = model.transcribe(
             test_audio,
             language="zh",
@@ -45,7 +45,7 @@ def test_program_whisper_call():
             condition_on_previous_text=True
         )
         
-        print("✅ 转录成功")
+        print("[OK] 转录成功")
         print(f"转录结果: {result['text']}")
         
         # 清理测试文件
@@ -55,7 +55,7 @@ def test_program_whisper_call():
         return True
         
     except Exception as e:
-        print(f"❌ 程序whisper调用失败: {e}")
+        print(f"[ERROR] 程序whisper调用失败: {e}")
         import traceback
         traceback.print_exc()
         return False
@@ -77,7 +77,7 @@ def create_test_audio():
         return temp_file.name
         
     except Exception as e:
-        print(f"❌ 创建测试音频失败: {e}")
+        print(f"[ERROR] 创建测试音频失败: {e}")
         return None
 
 def test_with_real_audio():
@@ -99,10 +99,10 @@ def test_with_real_audio():
                 break
         
         if not audio_file:
-            print("⚠️ 未找到测试音频文件，使用模拟音频")
+            print("[WARN] 未找到测试音频文件，使用模拟音频")
             return test_program_whisper_call()
         
-        print(f"🔍 使用真实音频文件: {audio_file}")
+        print(f"[SEARCH] 使用真实音频文件: {audio_file}")
         
         # 加载模型
         model = whisper.load_model(
@@ -120,26 +120,26 @@ def test_with_real_audio():
             condition_on_previous_text=True
         )
         
-        print("✅ 真实音频转录成功")
+        print("[OK] 真实音频转录成功")
         print(f"转录结果: {result['text']}")
         
         return True
         
     except Exception as e:
-        print(f"❌ 真实音频测试失败: {e}")
+        print(f"[ERROR] 真实音频测试失败: {e}")
         import traceback
         traceback.print_exc()
         return False
 
 if __name__ == "__main__":
-    print("🔍 开始程序whisper调用测试...")
+    print("[SEARCH] 开始程序whisper调用测试...")
     
     # 测试1: 使用真实音频
     print("📋 测试1: 使用真实音频文件")
     if test_with_real_audio():
-        print("✅ 真实音频测试通过")
+        print("[OK] 真实音频测试通过")
     else:
-        print("❌ 真实音频测试失败")
+        print("[ERROR] 真实音频测试失败")
         sys.exit(1)
     
-    print("✅ 程序whisper调用测试完成") 
+    print("[OK] 程序whisper调用测试完成") 

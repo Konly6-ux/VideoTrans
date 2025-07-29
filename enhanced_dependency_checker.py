@@ -39,7 +39,7 @@ class DependencyChecker:
             if self._check_completed:
                 return self._check_results
             
-            print("🔍 开始检查系统依赖...")
+            print("[SEARCH] 开始检查系统依赖...")
             
             # 检查系统信息
             self._check_results['system_info'] = self._check_system_info()
@@ -71,26 +71,26 @@ class DependencyChecker:
             python_version = sys.version_info
             cpu_count = os.cpu_count()
             
-            print(f"✅ 系统: {system}")
-            print(f"✅ Python版本: {python_version.major}.{python_version.minor}.{python_version.micro}")
-            print(f"✅ CPU核心数: {cpu_count}")
+            print(f"[OK] 系统: {system}")
+            print(f"[OK] Python版本: {python_version.major}.{python_version.minor}.{python_version.micro}")
+            print(f"[OK] CPU核心数: {cpu_count}")
             
             # 检查内存
             try:
                 import psutil
                 memory = psutil.virtual_memory()
                 memory_gb = memory.total // (1024**3)
-                print(f"✅ 内存: {memory_gb}GB")
+                print(f"[OK] 内存: {memory_gb}GB")
                 
                 if memory_gb < 4:
-                    print("⚠️ 内存不足，建议至少4GB")
+                    print("[WARN] 内存不足，建议至少4GB")
                     return False
             except ImportError:
-                print("⚠️ 无法检查内存信息")
+                print("[WARN] 无法检查内存信息")
             
             return True
         except Exception as e:
-            print(f"❌ 系统信息检查失败: {e}")
+            print(f"[ERROR] 系统信息检查失败: {e}")
             return False
     
     def _check_python_environment(self) -> bool:
@@ -98,12 +98,12 @@ class DependencyChecker:
         try:
             # 检查Python版本
             if sys.version_info < (3, 8):
-                print("❌ Python版本过低，需要3.8或更高版本")
+                print("[ERROR] Python版本过低，需要3.8或更高版本")
                 return False
             
             # 检查工作目录
             work_dir = os.getcwd()
-            print(f"✅ 工作目录: {work_dir}")
+            print(f"[OK] 工作目录: {work_dir}")
             
             # 检查环境变量
             required_env_vars = [
@@ -114,13 +114,13 @@ class DependencyChecker:
             
             for var in required_env_vars:
                 if var in os.environ:
-                    print(f"✅ 环境变量 {var}: {os.environ[var]}")
+                    print(f"[OK] 环境变量 {var}: {os.environ[var]}")
                 else:
-                    print(f"⚠️ 环境变量 {var} 未设置")
+                    print(f"[WARN] 环境变量 {var} 未设置")
             
             return True
         except Exception as e:
-            print(f"❌ Python环境检查失败: {e}")
+            print(f"[ERROR] Python环境检查失败: {e}")
             return False
     
     def _check_core_dependencies(self) -> bool:
@@ -139,13 +139,13 @@ class DependencyChecker:
         for package in core_packages:
             try:
                 __import__(package)
-                print(f"✅ {package} 已安装")
+                print(f"[OK] {package} 已安装")
             except ImportError:
-                print(f"❌ {package} 未安装")
+                print(f"[ERROR] {package} 未安装")
                 missing_packages.append(package)
         
         if missing_packages:
-            print(f"⚠️ 缺少核心包: {', '.join(missing_packages)}")
+            print(f"[WARN] 缺少核心包: {', '.join(missing_packages)}")
             return False
         
         return True
@@ -165,17 +165,17 @@ class DependencyChecker:
         for package in optional_packages:
             try:
                 __import__(package)
-                print(f"✅ {package} 已安装")
+                print(f"[OK] {package} 已安装")
                 available_packages.append(package)
             except ImportError:
-                print(f"⚠️ {package} 未安装 (可选)")
+                print(f"[WARN] {package} 未安装 (可选)")
                 missing_packages.append(package)
         
         if available_packages:
-            print(f"✅ 可选包可用: {', '.join(available_packages)}")
+            print(f"[OK] 可选包可用: {', '.join(available_packages)}")
             return True
         else:
-            print("⚠️ 没有可选包可用")
+            print("[WARN] 没有可选包可用")
             return False
     
     def _check_external_tools(self) -> bool:
@@ -187,16 +187,16 @@ class DependencyChecker:
             result = subprocess.run(['ffmpeg', '-version'], 
                                   capture_output=True, text=True, timeout=10)
             if result.returncode == 0:
-                print("✅ ffmpeg 可用")
+                print("[OK] ffmpeg 可用")
                 tools_status['ffmpeg'] = True
             else:
-                print("❌ ffmpeg 不可用")
+                print("[ERROR] ffmpeg 不可用")
                 tools_status['ffmpeg'] = False
         except FileNotFoundError:
-            print("❌ ffmpeg 未安装")
+            print("[ERROR] ffmpeg 未安装")
             tools_status['ffmpeg'] = False
         except Exception as e:
-            print(f"❌ ffmpeg 检查失败: {e}")
+            print(f"[ERROR] ffmpeg 检查失败: {e}")
             tools_status['ffmpeg'] = False
         
         # 检查git (可选)
@@ -204,13 +204,13 @@ class DependencyChecker:
             result = subprocess.run(['git', '--version'], 
                                   capture_output=True, text=True, timeout=5)
             if result.returncode == 0:
-                print("✅ git 可用")
+                print("[OK] git 可用")
                 tools_status['git'] = True
             else:
-                print("⚠️ git 不可用 (可选)")
+                print("[WARN] git 不可用 (可选)")
                 tools_status['git'] = False
         except FileNotFoundError:
-            print("⚠️ git 未安装 (可选)")
+            print("[WARN] git 未安装 (可选)")
             tools_status['git'] = False
         
         return tools_status.get('ffmpeg', False)
@@ -219,7 +219,7 @@ class DependencyChecker:
         """检查模型文件"""
         models_dir = Path("models")
         if not models_dir.exists():
-            print("⚠️ models目录不存在")
+            print("[WARN] models目录不存在")
             return False
         
         # 检查常见的模型文件
@@ -237,35 +237,35 @@ class DependencyChecker:
             model_path = models_dir / model_file
             if model_path.exists():
                 size_mb = model_path.stat().st_size // (1024 * 1024)
-                print(f"✅ {model_file} ({size_mb}MB)")
+                print(f"[OK] {model_file} ({size_mb}MB)")
                 available_models.append(model_file)
             else:
-                print(f"⚠️ {model_file} 未找到")
+                print(f"[WARN] {model_file} 未找到")
         
         if available_models:
-            print(f"✅ 可用模型: {', '.join(available_models)}")
+            print(f"[OK] 可用模型: {', '.join(available_models)}")
             return True
         else:
-            print("⚠️ 没有找到任何模型文件")
+            print("[WARN] 没有找到任何模型文件")
             return False
     
     def _print_summary(self):
         """打印检查总结"""
         print("\n" + "=" * 50)
-        print("📊 依赖检查总结:")
+        print("[STATS] 依赖检查总结:")
         
         all_passed = True
         for category, result in self._check_results.items():
-            status = "✅ 通过" if result else "❌ 失败"
+            status = "[OK] 通过" if result else "[ERROR] 失败"
             print(f"  {category}: {status}")
             if not result:
                 all_passed = False
         
         print("=" * 50)
         if all_passed:
-            print("🎉 所有依赖检查通过！")
+            print("[SUCCESS] 所有依赖检查通过！")
         else:
-            print("⚠️ 部分依赖检查失败，可能影响功能")
+            print("[WARN] 部分依赖检查失败，可能影响功能")
     
     def get_check_result(self, category: str) -> bool:
         """获取特定类别的检查结果"""
@@ -318,7 +318,7 @@ if __name__ == "__main__":
     check_dependencies_once()
     
     if is_system_ready():
-        print("✅ 系统准备就绪")
+        print("[OK] 系统准备就绪")
     else:
         missing = get_missing_deps()
-        print(f"❌ 系统未准备就绪，缺失: {', '.join(missing)}") 
+        print(f"[ERROR] 系统未准备就绪，缺失: {', '.join(missing)}") 

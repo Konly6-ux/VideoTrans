@@ -17,7 +17,7 @@ from pathlib import Path
 
 def apply_whisper_ssl_fix():
     """应用whisper SSL修复"""
-    print("🔧 应用Whisper SSL修复...")
+    print("[CONFIG] 应用Whisper SSL修复...")
     
     # 禁用SSL警告
     urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
@@ -48,7 +48,7 @@ def apply_whisper_ssl_fix():
     opener = urllib.request.build_opener(CustomHTTPHandler(), CustomHTTPSHandler())
     urllib.request.install_opener(opener)
     
-    print("✅ Whisper SSL修复已应用")
+    print("[OK] Whisper SSL修复已应用")
 
 def force_load_local_model(model_name, download_root="models"):
     """强制加载本地模型，避免下载"""
@@ -58,7 +58,7 @@ def force_load_local_model(model_name, download_root="models"):
         print(f"📁 发现本地模型: {model_path}")
         return str(model_path)
     else:
-        print(f"⚠️ 本地模型不存在: {model_path}")
+        print(f"[WARN] 本地模型不存在: {model_path}")
         return None
 
 def patch_whisper_download():
@@ -73,7 +73,7 @@ def patch_whisper_download():
                 # 尝试使用原始下载
                 return original_download(url, download_root, in_memory)
             except (urllib.error.URLError, ssl.SSLCertVerificationError) as e:
-                print(f"⚠️ SSL下载失败，尝试强制下载: {e}")
+                print(f"[WARN] SSL下载失败，尝试强制下载: {e}")
                 
                 # 强制下载，忽略SSL验证
                 import requests
@@ -101,19 +101,19 @@ def patch_whisper_download():
                     for chunk in response.iter_content(chunk_size=8192):
                         f.write(chunk)
                 
-                print(f"✅ 强制下载完成: {target_path}")
+                print(f"[OK] 强制下载完成: {target_path}")
                 return target_path
         
         # 替换原始下载函数
         whisper._download = patched_download
-        print("✅ Whisper下载函数已修补")
+        print("[OK] Whisper下载函数已修补")
         
     except Exception as e:
-        print(f"⚠️ 修补whisper下载函数失败: {e}")
+        print(f"[WARN] 修补whisper下载函数失败: {e}")
 
 def setup_whisper_environment():
     """设置whisper环境"""
-    print("🔧 设置Whisper环境...")
+    print("[CONFIG] 设置Whisper环境...")
     
     # 应用SSL修复
     apply_whisper_ssl_fix()
@@ -125,7 +125,7 @@ def setup_whisper_environment():
     models_dir = Path("models")
     models_dir.mkdir(exist_ok=True)
     
-    print("✅ Whisper环境设置完成")
+    print("[OK] Whisper环境设置完成")
 
 if __name__ == "__main__":
     setup_whisper_environment()
@@ -135,6 +135,6 @@ if __name__ == "__main__":
         import whisper
         print("🧪 测试large-v3模型加载...")
         model = whisper.load_model('large-v3')
-        print("✅ large-v3模型加载成功！")
+        print("[OK] large-v3模型加载成功！")
     except Exception as e:
-        print(f"❌ large-v3模型加载失败: {e}") 
+        print(f"[ERROR] large-v3模型加载失败: {e}") 

@@ -8,7 +8,7 @@ Mimi定制版视频翻译程序 - 编码兼容版本
 解决Windows GBK编码问题，保留所有表情符号
 """
 
-# 🔥 编码兼容性修复 - 必须在所有其他代码之前
+# [HOT] 编码兼容性修复 - 必须在所有其他代码之前
 import sys
 import os
 import locale
@@ -28,15 +28,15 @@ if sys.platform.startswith('win'):
         if hasattr(sys.stderr, 'reconfigure'):
             sys.stderr.reconfigure(encoding='utf-8', errors='replace')
             
-        print("✅ Windows编码兼容性修复已应用")
+        print("[OK] Windows编码兼容性修复已应用")
     except Exception as e:
-        print(f"⚠️ Windows编码修复警告: {e}")
+        print(f"[WARN] Windows编码修复警告: {e}")
 
 # 设置默认编码
 if hasattr(sys, 'setdefaultencoding'):
     sys.setdefaultencoding('utf-8')
 
-# 🔥 紧急处理启动修复 - 强制立即开始处理
+# [HOT] 紧急处理启动修复 - 强制立即开始处理
 
 # 添加项目路径到sys.path
 from pathlib import Path
@@ -49,12 +49,13 @@ sys.path.insert(0, str(current_dir / "videotrans"))
 # 设置环境变量
 os.environ['PYTHONPATH'] = str(current_dir) + os.pathsep + str(current_dir / "videotrans")
 
-# 导入授权验证模块
+# 导入授权验证模块和服务器管理器
 try:
     from videotrans.license import LicenseManager, show_license_dialog, LICENSE_AVAILABLE
-    print("✅ 授权验证模块加载成功")
+    # 移除本地服务器管理器导入，改为直接连接远程服务器
+    print("[OK] 授权验证模块加载成功")
 except ImportError as e:
-    print(f"⚠️ 授权验证模块加载失败: {e}")
+    print(f"[WARN] 授权验证模块加载失败: {e}")
     LICENSE_AVAILABLE = False
     
     # 创建占位符，避免程序崩溃
@@ -64,6 +65,8 @@ except ImportError as e:
         def check_update(self):
             return {'has_update': False, 'error': '更新模块未安装'}
     def show_license_dialog(*args, **kwargs):
+        return True
+    def start_local_server():
         return True
 
 import os
@@ -76,13 +79,13 @@ def force_processing_start():
     # 设置环境变量，强制立即处理
     os.environ['FORCE_IMMEDIATE_PROCESSING'] = '1'
     os.environ['DISABLE_PROCESSING_DELAY'] = '1'
-    print("✅ 强制处理环境变量已设置")
+    print("[OK] 强制处理环境变量已设置")
 
 # 立即执行强制处理启动
 force_processing_start()
 
 
-# 🔥 紧急CUDA修复 - 强制启用CUDA
+# [HOT] 紧急CUDA修复 - 强制启用CUDA
 import os
 os.environ['CUDA_VISIBLE_DEVICES'] = '0'  # 强制使用第一个GPU
 os.environ['CUDA_LAUNCH_BLOCKING'] = '1'  # 同步CUDA操作
@@ -93,43 +96,43 @@ print("🚨 紧急模式：强制启用CUDA环境变量")
 
 
 
-# 🚀 简化的环境设置
-print("🔧 应用基础环境设置...")
+# [START] 简化的环境设置
+print("[CONFIG] 应用基础环境设置...")
 
-# 🔧 应用SSL证书验证修复
+# [CONFIG] 应用SSL证书验证修复
 try:
     from ssl_certificate_fix import apply_ssl_fixes
     apply_ssl_fixes()
-    print("✅ SSL证书验证修复已应用")
+    print("[OK] SSL证书验证修复已应用")
 except Exception as e:
-    print(f"⚠️  SSL证书验证修复失败: {e}")
+    print(f"[WARN]  SSL证书验证修复失败: {e}")
 
-# 🔧 应用Whisper SSL修复
+# [CONFIG] 应用Whisper SSL修复
 try:
     from whisper_ssl_fix import setup_whisper_environment
     setup_whisper_environment()
-    print("✅ Whisper SSL修复已应用")
+    print("[OK] Whisper SSL修复已应用")
 except Exception as e:
-    print(f"⚠️  Whisper SSL修复失败: {e}")
+    print(f"[WARN]  Whisper SSL修复失败: {e}")
 
-# 🔧 应用跨平台兼容性修复
+# [CONFIG] 应用跨平台兼容性修复
 try:
     from cross_platform_fix import setup_environment, setup_ssl_for_platform
     setup_environment()
     setup_ssl_for_platform()
-    print("✅ 跨平台兼容性修复已应用")
+    print("[OK] 跨平台兼容性修复已应用")
 except Exception as e:
-    print(f"⚠️  跨平台兼容性修复失败: {e}")
+    print(f"[WARN]  跨平台兼容性修复失败: {e}")
 
-# 🔧 应用Whisper SSL补丁
+# [CONFIG] 应用Whisper SSL补丁
 try:
     from whisper_ssl_patch import apply_whisper_ssl_patch
     apply_whisper_ssl_patch()
 except Exception as e:
-    print(f"⚠️  Whisper SSL补丁应用失败: {e}")
+    print(f"[WARN]  Whisper SSL补丁应用失败: {e}")
 
-# 🚀 简化的依赖检查 - 只检查核心包
-print("🔍 快速检查核心依赖...")
+# [START] 简化的依赖检查 - 只检查核心包
+print("[SEARCH] 快速检查核心依赖...")
 core_packages = ['requests', 'numpy', 'PySide6', 'pydub', 'soundfile', 'opencv-python']
 missing_core = []
 
@@ -141,16 +144,16 @@ for package in core_packages:
             import PySide6.QtWidgets
         else:
             __import__(package.replace('-', '_'))
-        print(f"✅ {package} 已安装")
+        print(f"[OK] {package} 已安装")
     except ImportError:
         missing_core.append(package)
-        print(f"❌ {package} 缺失")
+        print(f"[MISSING] {package} 缺失")
 
 if missing_core:
-    print(f"⚠️ 缺少核心包: {', '.join(missing_core)}")
-    print("💡 建议手动安装缺失的包")
+    print(f"[WARN] 缺少核心包: {', '.join(missing_core)}")
+    print("[TIP] 建议手动安装缺失的包")
 else:
-    print("✅ 所有核心依赖已满足")
+    print("[OK] 所有核心依赖已满足")
 
 import logging
 import time
@@ -193,17 +196,17 @@ import logging
 import argparse
 from datetime import datetime
 
-# 🔧 配置常量定义
+# [CONFIG] 配置常量定义
 DEBUG_MODE = True  # 调试模式开关
 LOG_LEVEL = logging.DEBUG if DEBUG_MODE else logging.INFO
 
-# 🔥 跨平台系统兼容性设置 - 必须在其他导入之前
+# [HOT] 跨平台系统兼容性设置 - 必须在其他导入之前
 def auto_system_optimization():
     """自动识别系统并进行优化"""
     import platform
     system = platform.system()
     
-    print(f"🔧 检测到系统: {system}")
+    print(f"[CONFIG] 检测到系统: {system}")
     
     # 通用优化设置
     os.environ['KMP_DUPLICATE_LIB_OK'] = 'True'
@@ -213,9 +216,9 @@ def auto_system_optimization():
     # 多进程启动方法设置
     try:
         multiprocessing.set_start_method('spawn', force=True)
-        print("✅ 多进程启动方法设置为spawn")
+        print("[OK] 多进程启动方法设置为spawn")
     except RuntimeError as e:
-        print(f"⚠️ 多进程设置: {e}")
+        print(f"[WARN] 多进程设置: {e}")
     
     # 系统特定优化
     if system == "Windows":
@@ -234,38 +237,38 @@ def auto_system_optimization():
                 import funasr
                 return True
             except ImportError:
-                print("⚠️ Windows系统：funasr未安装，跳过相关功能")
+                print("[WARN] Windows系统：funasr未安装，跳过相关功能")
                 return False
         
         # 设置funasr检查函数
         globals()['check_funasr_windows'] = check_funasr_windows
         
-        print("✅ Windows系统优化完成")
+        print("[OK] Windows系统优化完成")
         
     elif system == "Darwin":  # macOS
-        print("🍎 macOS系统优化...")
+        print("[MACOS] macOS系统优化...")
         # macOS特定优化
         os.environ["PYTORCH_ENABLE_MPS_FALLBACK"] = "1"
         os.environ['OMP_NUM_THREADS'] = '1'
         os.environ['MKL_NUM_THREADS'] = '1'
-        print("✅ macOS系统优化完成")
+        print("[OK] macOS系统优化完成")
         
     elif system == "Linux":
-        print("🐧 Linux系统优化...")
+        print("[LINUX] Linux系统优化...")
         # Linux特定优化
-        print("✅ Linux系统优化完成")
+        print("[OK] Linux系统优化完成")
     
     # CPU线程优化
     cpu_count = os.cpu_count() or 4
     os.environ["OMP_NUM_THREADS"] = str(max(1, cpu_count // 2))
     os.environ['MKL_NUM_THREADS'] = '1'
     
-    print(f"✅ 系统自动优化完成 ({system})")
+    print(f"[OK] 系统自动优化完成 ({system})")
 
 # 执行自动系统优化
 auto_system_optimization()
 
-# 🔥 关键修复：CUDA环境检测和配置
+# [HOT] 关键修复：CUDA环境检测和配置
 def detect_and_configure_cuda():
     """检测和配置CUDA环境"""
     try:
@@ -274,14 +277,14 @@ def detect_and_configure_cuda():
         
         # 根据CUDA配置设置环境变量
         if cuda_config.get('cuda_available', False):
-            print("✅ CUDA环境已配置，将使用GPU加速")
+            print("[OK] CUDA环境已配置，将使用GPU加速")
             # 设置CUDA相关环境变量
             os.environ['CUDA_VISIBLE_DEVICES'] = '0'
         else:
-            print("⚠️ 未检测到CUDA环境，将使用CPU模式")
+            print("[WARN] 未检测到CUDA环境，将使用CPU模式")
             
     except Exception as e:
-        print(f"⚠️ CUDA检测失败: {e}")
+        print(f"[WARN] CUDA检测失败: {e}")
 
 # 检测CUDA环境
 detect_and_configure_cuda()
@@ -289,7 +292,7 @@ detect_and_configure_cuda()
 # 初始化日志系统
 logger = setup_logging()
 
-# 🔍 调试装饰器
+# [SEARCH] 调试装饰器
 def debug_function(func):
     """函数调试装饰器"""
     def wrapper(*args, **kwargs):
@@ -312,10 +315,10 @@ def debug_function(func):
             raise
     return wrapper
 
-# 🔍 系统状态监控
+# [SEARCH] 系统状态监控
 def log_system_info():
     """记录系统信息"""
-    logger.info("🖥️ 系统信息:")
+    logger.info("[GUI] 系统信息:")
     logger.info(f"   Python版本: {sys.version}")
     logger.info(f"   操作系统: {sys.platform}")
     logger.info(f"   工作目录: {os.getcwd()}")
@@ -360,7 +363,7 @@ from PySide6.QtWidgets import (
     QLineEdit, QScrollArea, QApplication, QDialog, QWizard, QWizardPage, QListWidget
 )
 
-# 🔧 导入无滚轮控件
+# [CONFIG] 导入无滚轮控件
 from videotrans.ui.no_wheel_widgets import NoWheelComboBox, NoWheelSpinBox, NoWheelDoubleSpinBox
 
 # from videotrans import VERSION
@@ -429,10 +432,10 @@ def detect_local_models():
         model_info = []
         
         if not models_dir.exists():
-            print("⚠️ models目录不存在")
+            print("[WARN] models目录不存在")
             return [], []
         
-        print("🔍 检测本地模型文件...")
+        print("[SEARCH] 检测本地模型文件...")
         
         # 检查 OpenAI Whisper .pt 文件
         pt_files = {
@@ -449,8 +452,8 @@ def detect_local_models():
             if pt_path.exists() and pt_path.stat().st_size > 1024 * 100:  # 至少100KB
                 size_mb = pt_path.stat().st_size / (1024*1024)
                 local_models.append(model_name)
-                model_info.append(f"   ✅ {model_name} (OpenAI格式, {size_mb:.1f} MB)")
-                print(f"✅ 检测到OpenAI Whisper模型: {model_name}")
+                model_info.append(f"   [OK] {model_name} (OpenAI格式, {size_mb:.1f} MB)")
+                print(f"[OK] 检测到OpenAI Whisper模型: {model_name}")
         
         # 检查 Faster-Whisper 模型目录 - 更全面的检测
         faster_models = {
@@ -506,34 +509,34 @@ def detect_local_models():
                                         size_mb = total_size / (1024 * 1024)
                                         
                                         local_models.append(model_name)
-                                        model_info.append(f"   ⚡ {model_name} (Faster-Whisper格式, {size_mb:.1f} MB)")
-                                        print(f"✅ 检测到Faster-Whisper模型: {model_name}")
+                                        model_info.append(f"   [FAST] {model_name} (Faster-Whisper格式, {size_mb:.1f} MB)")
+                                        print(f"[OK] 检测到Faster-Whisper模型: {model_name}")
                                     break
                 else:
                     continue
                 break
         
         if local_models:
-            print(f"📦 本地可用模型总数: {len(local_models)}")
+            print(f"[PACKAGE] 本地可用模型总数: {len(local_models)}")
             for info in model_info:
                 print(info)
             
             # 推荐使用顺序
             if "large-v3-turbo" in local_models:
-                print("🎯 推荐使用: large-v3-turbo (精度高且速度快)")
+                print("[AIM] 推荐使用: large-v3-turbo (精度高且速度快)")
             elif "large-v3" in local_models:
-                print("🎯 推荐使用: large-v3 (精度最高)")
+                print("[AIM] 推荐使用: large-v3 (精度最高)")
             
-            print("💡 建议在程序中选择对应的识别方式:")
+            print("[TIP] 建议在程序中选择对应的识别方式:")
             print("   - OpenAI格式模型 → 选择 'OpenAI-Whisper(本地)'")
             print("   - Faster-Whisper格式模型 → 选择 'Faster-Whisper(本地)'")
         else:
-            print("⚠️ 没有检测到可用的本地模型")
+            print("[WARN] 没有检测到可用的本地模型")
             
         return local_models, model_info
         
     except Exception as e:
-        print(f"❌ 检测本地模型时出错: {e}")
+        print(f"[ERROR] 检测本地模型时出错: {e}")
         return [], []
 
 
@@ -552,10 +555,10 @@ def enhanced_local_model_check(model_name: str, models_dir: str = "models") -> d
     try:
         models_path = Path(models_dir)
         if not models_path.exists():
-            print(f"❌ 模型目录不存在: {models_dir}")
+            print(f"[ERROR] 模型目录不存在: {models_dir}")
             return result
             
-        print(f"🔍 检查本地模型: {model_name}")
+        print(f"[SEARCH] 检查本地模型: {model_name}")
         
         # 1. 检查 OpenAI Whisper .pt 文件
         pt_file = models_path / f"{model_name}.pt"
@@ -568,7 +571,7 @@ def enhanced_local_model_check(model_name: str, models_dir: str = "models") -> d
                 'size_mb': size_mb,
                 'local_files_only': True
             })
-            print(f"✅ 找到OpenAI Whisper模型: {pt_file} ({size_mb:.1f} MB)")
+            print(f"[OK] 找到OpenAI Whisper模型: {pt_file} ({size_mb:.1f} MB)")
             return result
         
         # 2. 检查 Faster-Whisper 模型目录 - 支持更多命名格式
@@ -611,14 +614,14 @@ def enhanced_local_model_check(model_name: str, models_dir: str = "models") -> d
                                 'size_mb': size_mb,
                                 'local_files_only': True
                             })
-                            print(f"✅ 找到Faster-Whisper模型: {model_dir} ({size_mb:.1f} MB)")
+                            print(f"[OK] 找到Faster-Whisper模型: {model_dir} ({size_mb:.1f} MB)")
                             return result
         
-        print(f"⚠️ 未找到本地模型: {model_name}")
+        print(f"[WARN] 未找到本地模型: {model_name}")
         return result
         
     except Exception as e:
-        print(f"❌ 检查本地模型时出错: {e}")
+        print(f"[ERROR] 检查本地模型时出错: {e}")
         return result
 
 def force_local_model_usage():
@@ -637,21 +640,21 @@ def force_local_model_usage():
             if hasattr(config, 'params'):
                 config.params['local_models_only'] = True
                 config.params['force_local_models'] = True
-            print("✅ 已设置mimi_custom使用本地模型")
+            print("[OK] 已设置mimi_custom使用本地模型")
         except Exception as e:
-            print(f"⚠️ 设置mimi_custom配置失败: {e}")
+            print(f"[WARN] 设置mimi_custom配置失败: {e}")
         
-        print("✅ 已强制启用本地模型优先模式")
+        print("[OK] 已强制启用本地模型优先模式")
         return True
         
     except Exception as e:
-        print(f"❌ 强制本地模型失败: {e}")
+        print(f"[ERROR] 强制本地模型失败: {e}")
         return False
 
 def optimize_model_settings():
     """优化模型设置，确保优先使用本地模型"""
     try:
-        # 🔥 新增：强制启用本地模型优先模式
+        # [HOT] 新增：强制启用本地模型优先模式
         force_local_model_usage()
         
         # 设置环境变量强制使用本地模型
@@ -661,7 +664,7 @@ def optimize_model_settings():
         local_models, model_info = detect_local_models()
         
         if local_models:
-            print("\n🎯 本地模型优化设置:")
+            print("\n[AIM] 本地模型优化设置:")
             print("   - 已启用本地模型优先模式")
             print("   - 程序将优先使用已下载的模型文件")
             print("   - 建议使用 Faster-Whisper(本地) 识别方式")
@@ -672,7 +675,7 @@ def optimize_model_settings():
         return True
         
     except Exception as e:
-        print(f"⚠️ 模型优化设置失败: {e}")
+        print(f"[WARN] 模型优化设置失败: {e}")
         return False
 
 
@@ -967,7 +970,7 @@ class ModelManager:
             for model_name, pt_file in pt_files.items():
                 if (models_dir / pt_file).exists():
                     self.local_models.append(model_name)
-                    print(f"✅ 检测到OpenAI Whisper模型: {model_name}")
+                    print(f"[OK] 检测到OpenAI Whisper模型: {model_name}")
             
             # 检查 Faster-Whisper 模型目录
             faster_models = {
@@ -994,13 +997,13 @@ class ModelManager:
                         if snapshots_dir.exists() and list(snapshots_dir.iterdir()):
                             if model_name not in self.local_models:
                                 self.local_models.append(model_name)
-                                print(f"✅ 检测到Faster-Whisper模型: {model_name}")
+                                print(f"[OK] 检测到Faster-Whisper模型: {model_name}")
                             break
             
-            print(f"🎯 总共检测到 {len(self.local_models)} 个本地模型: {self.local_models}")
+            print(f"[AIM] 总共检测到 {len(self.local_models)} 个本地模型: {self.local_models}")
             
         except Exception as e:
-            print(f"⚠️ 检测本地模型时出错: {e}")
+            print(f"[WARN] 检测本地模型时出错: {e}")
             self.local_models = []
 
 
@@ -1018,27 +1021,27 @@ class PyTorchInstaller(QThread):
             import subprocess
             import sys
             
-            self.progress_updated.emit("📦 准备安装GPU版PyTorch...")
+            self.progress_updated.emit("[PACKAGE] 准备安装GPU版PyTorch...")
             
             # 检测CUDA版本，选择合适的PyTorch版本
             cuda_version = self.detect_cuda_version()
             
             if cuda_version:
-                self.progress_updated.emit(f"🔍 检测到CUDA版本: {cuda_version}")
+                self.progress_updated.emit(f"[SEARCH] 检测到CUDA版本: {cuda_version}")
                 
                 # 根据CUDA版本选择PyTorch下载链接
                 if cuda_version.startswith("12"):
                     torch_url = "https://download.pytorch.org/whl/cu121"
-                    self.progress_updated.emit("🎯 选择CUDA 12.x版本的PyTorch")
+                    self.progress_updated.emit("[AIM] 选择CUDA 12.x版本的PyTorch")
                 elif cuda_version.startswith("11"):
                     torch_url = "https://download.pytorch.org/whl/cu118" 
-                    self.progress_updated.emit("🎯 选择CUDA 11.x版本的PyTorch")
+                    self.progress_updated.emit("[AIM] 选择CUDA 11.x版本的PyTorch")
                 else:
                     torch_url = "https://download.pytorch.org/whl/cu118"  # 默认
-                    self.progress_updated.emit("🎯 使用默认CUDA 11.8版本的PyTorch")
+                    self.progress_updated.emit("[AIM] 使用默认CUDA 11.8版本的PyTorch")
             else:
                 torch_url = "https://download.pytorch.org/whl/cu118"  # 默认
-                self.progress_updated.emit("⚠️ 无法检测CUDA版本，使用默认配置")
+                self.progress_updated.emit("[WARN] 无法检测CUDA版本，使用默认配置")
             
             self.progress_updated.emit("⏬ 开始下载和安装，请耐心等待...")
             
@@ -1053,7 +1056,7 @@ class PyTorchInstaller(QThread):
             # 尝试不同的镜像源
             for mirror_name, mirror_url in mirrors:
                 try:
-                    self.progress_updated.emit(f"🌐 尝试使用{mirror_name}...")
+                    self.progress_updated.emit(f"[WEB] 尝试使用{mirror_name}...")
                 
                     # 构建pip安装命令
                     if mirror_name == "官方源":
@@ -1106,9 +1109,9 @@ class PyTorchInstaller(QThread):
                                     if "Downloading" in line:
                                         self.progress_updated.emit(f"⏬ {line}")
                                     elif "Installing" in line:
-                                        self.progress_updated.emit(f"📦 {line}")
+                                        self.progress_updated.emit(f"[PACKAGE] {line}")
                                     elif "Successfully installed" in line:
-                                        self.progress_updated.emit(f"✅ {line}")
+                                        self.progress_updated.emit(f"[OK] {line}")
                         else:
                             break
                     
@@ -1116,8 +1119,8 @@ class PyTorchInstaller(QThread):
                     return_code = process.poll()
                     
                     if return_code == 0:
-                        self.progress_updated.emit(f"✅ 使用{mirror_name}安装成功！")
-                        self.progress_updated.emit("🔍 验证安装结果...")
+                        self.progress_updated.emit(f"[OK] 使用{mirror_name}安装成功！")
+                        self.progress_updated.emit("[SEARCH] 验证安装结果...")
                         
                         # 验证安装是否成功
                         try:
@@ -1128,25 +1131,25 @@ class PyTorchInstaller(QThread):
                             import torch
                             
                             if torch.cuda.is_available():
-                                self.progress_updated.emit("✅ 验证成功：CUDA加速可用")
+                                self.progress_updated.emit("[OK] 验证成功：CUDA加速可用")
                                 self.installation_finished.emit(True, "GPU版PyTorch安装成功，CUDA加速已可用")
                                 return  # 成功，退出循环
                             else:
-                                self.progress_updated.emit("⚠️ 安装完成，但CUDA不可用")
+                                self.progress_updated.emit("[WARN] 安装完成，但CUDA不可用")
                                 self.installation_finished.emit(True, "安装完成，请重启程序以启用CUDA加速")
                                 return
                                 
                         except Exception as e:
-                            self.progress_updated.emit(f"⚠️ 验证失败: {str(e)}")
+                            self.progress_updated.emit(f"[WARN] 验证失败: {str(e)}")
                             self.installation_finished.emit(True, f"安装完成，验证失败: {str(e)}")
                             return
                     else:
                         # 这个镜像源失败，尝试下一个
-                        self.progress_updated.emit(f"❌ {mirror_name}安装失败，尝试下一个镜像源...")
+                        self.progress_updated.emit(f"[ERROR] {mirror_name}安装失败，尝试下一个镜像源...")
                         continue
                         
                 except Exception as e:
-                    self.progress_updated.emit(f"❌ {mirror_name}出错: {str(e)}")
+                    self.progress_updated.emit(f"[ERROR] {mirror_name}出错: {str(e)}")
                     continue
             
             # 所有镜像源都失败了
@@ -1207,7 +1210,7 @@ class PreviewGenerateThread(QThread):
     
     def run(self):
         try:
-            self.progress_updated.emit("🔧 准备TTS引擎...")
+            self.progress_updated.emit("[CONFIG] 准备TTS引擎...")
             
             # 创建预览音频文件名
             import tempfile
@@ -1216,23 +1219,23 @@ class PreviewGenerateThread(QThread):
             
             # 根据不同的TTS模型生成音频
             if "Edge-TTS" in self.tts_model:
-                self.progress_updated.emit("🎵 使用Edge-TTS生成音频...")
+                self.progress_updated.emit("[MELODY] 使用Edge-TTS生成音频...")
                 success = self.generate_edge_tts_preview(audio_file)
             # GPT-SoVITS功能已移除
             elif "系统" in self.tts_model or "System" in self.tts_model:
-                self.progress_updated.emit("🔊 使用系统TTS生成音频...")
+                self.progress_updated.emit("[SOUND] 使用系统TTS生成音频...")
                 success = self.generate_system_tts_preview(audio_file)
             elif "SoVITS音色克隆" in self.tts_model:
-                self.progress_updated.emit("🎤 使用SoVITS音色克隆生成音频...")
+                self.progress_updated.emit("[MICROPHONE] 使用SoVITS音色克隆生成音频...")
                 success = self.generate_sovits_preview(audio_file)
             elif "RVC音色克隆" in self.tts_model:
-                self.progress_updated.emit("🎤 使用RVC音色克隆生成音频...")
+                self.progress_updated.emit("[MICROPHONE] 使用RVC音色克隆生成音频...")
                 success = self.generate_rvc_preview(audio_file)
             elif "GPT-SoVITS" in self.tts_model:
-                self.progress_updated.emit("🎤 使用GPT-SoVITS音色克隆生成音频...")
+                self.progress_updated.emit("[MICROPHONE] 使用GPT-SoVITS音色克隆生成音频...")
                 success = self.generate_gptsovits_preview(audio_file)
             elif "Google" in self.tts_model:
-                self.progress_updated.emit("🌐 使用Google TTS生成音频...")
+                self.progress_updated.emit("[WEB] 使用Google TTS生成音频...")
                 success = self.generate_google_tts_preview(audio_file)
             else:
                 success = False
@@ -1540,7 +1543,7 @@ class MultiTaskProcessingThread(QThread):
             
             # 停止当前处理器
             if self.current_processor:
-                print(f"🔧 停止当前处理器: {self.current_processor}")
+                print(f"[CONFIG] 停止当前处理器: {self.current_processor}")
                 self.current_processor.hasend = True
                 
                 # 如果有stop方法，调用它
@@ -1548,7 +1551,7 @@ class MultiTaskProcessingThread(QThread):
                     try:
                         self.current_processor.stop()
                     except Exception as e:
-                        self.log(f"⚠️ 停止处理器时出错: {e}")
+                        self.log(f"[WARN] 停止处理器时出错: {e}")
             
             # 清空处理队列
             if hasattr(config, 'prepare_queue'):
@@ -1558,9 +1561,9 @@ class MultiTaskProcessingThread(QThread):
             # 发送停止信号
             self.progress_updated.emit("🛑 用户请求停止处理...")
             
-            print("✅ MultiTaskProcessingThread.stop() 完成")
+            print("[OK] MultiTaskProcessingThread.stop() 完成")
         except Exception as e:
-            print(f"⚠️ 停止线程时出错: {e}")
+            print(f"[WARN] 停止线程时出错: {e}")
         
         # 请求线程终止
         self.requestInterruption()
@@ -1573,91 +1576,91 @@ class MultiTaskProcessingThread(QThread):
             import sys
             import traceback
             
-            self.progress_updated.emit("🚀 MultiTaskProcessingThread.run() 开始执行...")
-            self.progress_updated.emit(f"🔍 线程信息:")
+            self.progress_updated.emit("[START] MultiTaskProcessingThread.run() 开始执行...")
+            self.progress_updated.emit(f"[SEARCH] 线程信息:")
             self.progress_updated.emit(f"   线程对象: {self}")
             self.progress_updated.emit(f"   Python版本: {sys.version.split()[0]}")
             self.progress_updated.emit(f"   工作目录: {os.getcwd()}")
             self.progress_updated.emit(f"   PID: {os.getpid()}")
             
-            self.progress_updated.emit(f"🎯 任务参数验证:")
+            self.progress_updated.emit(f"[AIM] 任务参数验证:")
             self.progress_updated.emit(f"   任务数量: {len(self.tasks) if self.tasks else 0}")
             self.progress_updated.emit(f"   输出目录: {self.output_dir}")
             self.progress_updated.emit(f"   设置对象: {type(self.settings)}")
             
             if not self.tasks:
-                error_msg = "❌ 任务列表为空或None"
+                error_msg = "[ERROR] 任务列表为空或None"
                 self.progress_updated.emit(error_msg)
                 self.all_finished.emit(False, error_msg)
                 return
             
             if not self.output_dir:
-                error_msg = "❌ 输出目录为空"
+                error_msg = "[ERROR] 输出目录为空"
                 self.progress_updated.emit(error_msg)
                 self.all_finished.emit(False, error_msg)
                 return
                 
             if not self.settings:
-                error_msg = "❌ 设置参数为空"
+                error_msg = "[ERROR] 设置参数为空"
                 self.progress_updated.emit(error_msg)
                 self.all_finished.emit(False, error_msg)
                 return
             
-            self.progress_updated.emit("🔍 开始模块导入检查...")
+            self.progress_updated.emit("[SEARCH] 开始模块导入检查...")
             
             # 逐个导入模块并检查
             try:
-                self.progress_updated.emit("📦 正在导入videotrans.configure.config...")
+                self.progress_updated.emit("[PACKAGE] 正在导入videotrans.configure.config...")
                 from videotrans.configure import config
-                self.progress_updated.emit("✅ config模块导入成功")
+                self.progress_updated.emit("[OK] config模块导入成功")
                 self.progress_updated.emit(f"   config对象类型: {type(config)}")
                 
             except ImportError as e:
                 error_msg = f"config模块导入失败: {str(e)}"
-                self.progress_updated.emit(f"❌ {error_msg}")
-                self.progress_updated.emit(f"🔍 详细错误: {traceback.format_exc()}")
+                self.progress_updated.emit(f"[ERROR] {error_msg}")
+                self.progress_updated.emit(f"[SEARCH] 详细错误: {traceback.format_exc()}")
                 self.all_finished.emit(False, error_msg)
                 return
             except Exception as e:
                 error_msg = f"config模块导入异常: {str(e)}"
-                self.progress_updated.emit(f"❌ {error_msg}")
-                self.progress_updated.emit(f"🔍 详细错误: {traceback.format_exc()}")
+                self.progress_updated.emit(f"[ERROR] {error_msg}")
+                self.progress_updated.emit(f"[SEARCH] 详细错误: {traceback.format_exc()}")
                 self.all_finished.emit(False, error_msg)
                 return
             
             try:
                 from videotrans.task.trans_create import TransCreate
-                self.progress_updated.emit("✅ TransCreate模块导入成功")
+                self.progress_updated.emit("[OK] TransCreate模块导入成功")
             except ImportError as e:
                 error_msg = f"TransCreate模块导入失败: {str(e)}"
-                self.progress_updated.emit(f"❌ {error_msg}")
+                self.progress_updated.emit(f"[ERROR] {error_msg}")
                 self.all_finished.emit(False, error_msg)
                 return
             
             try:
                 from videotrans.task.job import start_thread
-                self.progress_updated.emit("✅ job模块导入成功")
+                self.progress_updated.emit("[OK] job模块导入成功")
             except ImportError as e:
                 error_msg = f"job模块导入失败: {str(e)}"
-                self.progress_updated.emit(f"❌ {error_msg}")
+                self.progress_updated.emit(f"[ERROR] {error_msg}")
                 self.all_finished.emit(False, error_msg)
                 return
             
             try:
                 from videotrans.util import tools
-                self.progress_updated.emit("✅ tools模块导入成功")
+                self.progress_updated.emit("[OK] tools模块导入成功")
             except ImportError as e:
                 error_msg = f"tools模块导入失败: {str(e)}"
-                self.progress_updated.emit(f"❌ {error_msg}")
+                self.progress_updated.emit(f"[ERROR] {error_msg}")
                 self.all_finished.emit(False, error_msg)
                 return
             
             try:
                 from videotrans import recognition, translator, tts
-                self.progress_updated.emit("✅ 模型模块导入成功")
+                self.progress_updated.emit("[OK] 模型模块导入成功")
             except ImportError as e:
                 error_msg = f"模型模块导入失败: {str(e)}"
-                self.progress_updated.emit(f"❌ {error_msg}")
+                self.progress_updated.emit(f"[ERROR] {error_msg}")
                 self.all_finished.emit(False, error_msg)
                 return
             
@@ -1665,26 +1668,26 @@ class MultiTaskProcessingThread(QThread):
             from pathlib import Path
             import os  # 添加os模块导入，用于文件存在性验证
             
-            self.progress_updated.emit(f"🚀 开始处理 {len(self.tasks)} 个任务...")
+            self.progress_updated.emit(f"[START] 开始处理 {len(self.tasks)} 个任务...")
             
             # 启动后台处理线程
             try:
-                self.progress_updated.emit("🔧 正在启动后台处理线程...")
+                self.progress_updated.emit("[CONFIG] 正在启动后台处理线程...")
                 start_thread()
-                self.progress_updated.emit("✅ 后台处理线程已启动")
+                self.progress_updated.emit("[OK] 后台处理线程已启动")
             except Exception as e:
-                self.progress_updated.emit(f"⚠️ 后台线程启动警告: {str(e)}")
+                self.progress_updated.emit(f"[WARN] 后台线程启动警告: {str(e)}")
                 # 不要因为这个警告就停止处理，继续执行
             
             # 检查任务列表
             if not self.tasks:
                 error_msg = "任务列表为空"
-                self.progress_updated.emit(f"❌ {error_msg}")
+                self.progress_updated.emit(f"[ERROR] {error_msg}")
                 self.all_finished.emit(False, error_msg)
                 return
             
             total_tasks = len(self.tasks)
-            self.progress_updated.emit(f"📊 准备处理 {total_tasks} 个任务")
+            self.progress_updated.emit(f"[STATS] 准备处理 {total_tasks} 个任务")
             
             for i, task in enumerate(self.tasks, 1):
                 if self.should_stop:
@@ -1698,20 +1701,20 @@ class MultiTaskProcessingThread(QThread):
                 self.progress_updated.emit(f"📋 [{i}/{total_tasks}] 开始处理: {task_name}")
                 self.progress_updated.emit(f"📹 视频文件: {video_path}")
                 if subtitle_path:
-                    self.progress_updated.emit(f"📝 字幕文件: {subtitle_path}")
+                    self.progress_updated.emit(f"[NOTE] 字幕文件: {subtitle_path}")
                 else:
-                    self.progress_updated.emit(f"📝 字幕文件: 无（将进行语音识别）")
+                    self.progress_updated.emit(f"[NOTE] 字幕文件: 无（将进行语音识别）")
                 
                 # 验证文件存在
                 if not video_path or not os.path.exists(video_path):
                     error_msg = f"视频文件不存在: {video_path}"
-                    self.progress_updated.emit(f"❌ [{i}/{total_tasks}] {error_msg}")
+                    self.progress_updated.emit(f"[ERROR] [{i}/{total_tasks}] {error_msg}")
                     self.failed_tasks += 1
                     self.task_finished.emit(task_name, False, error_msg)
                     continue
                 
                 if subtitle_path and not os.path.exists(subtitle_path):
-                    self.progress_updated.emit(f"⚠️ [{i}/{total_tasks}] 字幕文件不存在，将忽略: {subtitle_path}")
+                    self.progress_updated.emit(f"[WARN] [{i}/{total_tasks}] 字幕文件不存在，将忽略: {subtitle_path}")
                     task['subtitle_path'] = None
                     subtitle_path = None
                 
@@ -1724,17 +1727,17 @@ class MultiTaskProcessingThread(QThread):
                         self.completed_tasks += 1
                         result_msg = f"任务完成: {task_name}"
                         self.task_finished.emit(task_name, True, result_msg)
-                        self.progress_updated.emit(f"✅ [{i}/{total_tasks}] {task_name} 处理完成")
+                        self.progress_updated.emit(f"[OK] [{i}/{total_tasks}] {task_name} 处理完成")
                     else:
                         self.failed_tasks += 1
                         result_msg = f"任务失败: {task_name}"
                         self.task_finished.emit(task_name, False, result_msg)
-                        self.progress_updated.emit(f"❌ [{i}/{total_tasks}] {task_name} 处理失败")
+                        self.progress_updated.emit(f"[ERROR] [{i}/{total_tasks}] {task_name} 处理失败")
                         
                 except Exception as e:
                     self.failed_tasks += 1
                     error_msg = f"任务异常: {task_name} - {str(e)}"
-                    self.progress_updated.emit(f"❌ [{i}/{total_tasks}] {error_msg}")
+                    self.progress_updated.emit(f"[ERROR] [{i}/{total_tasks}] {error_msg}")
                     self.task_finished.emit(task_name, False, error_msg)
             
             # 生成总结报告
@@ -1752,26 +1755,26 @@ class MultiTaskProcessingThread(QThread):
         except Exception as e:
             import traceback
             error_msg = f"批量处理失败: {str(e)}\n\n详细错误:\n{traceback.format_exc()}"
-            self.progress_updated.emit(f"❌ 严重错误: {error_msg}")
+            self.progress_updated.emit(f"[ERROR] 严重错误: {error_msg}")
             self.all_finished.emit(False, error_msg)
     
     def _process_task_with_retry(self, task_name: str, video_path: str, subtitle_path: str, task_index: int, total_tasks: int) -> bool:
         """带重试机制的任务处理"""
         try:
-            self.progress_updated.emit(f"🔧 [{task_index}/{total_tasks}] 开始处理任务: {task_name}")
+            self.progress_updated.emit(f"[CONFIG] [{task_index}/{total_tasks}] 开始处理任务: {task_name}")
             
             # 第一次尝试（使用原始设置）
-            self.progress_updated.emit(f"📝 [{task_index}/{total_tasks}] 使用原始设置进行处理...")
+            self.progress_updated.emit(f"[NOTE] [{task_index}/{total_tasks}] 使用原始设置进行处理...")
             success = self._process_single_task(task_name, video_path, subtitle_path, task_index, total_tasks)
             
             if success:
-                self.progress_updated.emit(f"✅ [{task_index}/{total_tasks}] 原始设置处理成功")
+                self.progress_updated.emit(f"[OK] [{task_index}/{total_tasks}] 原始设置处理成功")
                 return True
             
             # 检查是否是cuBLAS错误并启用了CUDA
             use_cuda = self.settings.get('cuda_settings', {}).get('use_cuda', False)
             if use_cuda:
-                self.progress_updated.emit(f"⚠️ [{task_index}/{total_tasks}] GPU处理失败，尝试CPU模式重试...")
+                self.progress_updated.emit(f"[WARN] [{task_index}/{total_tasks}] GPU处理失败，尝试CPU模式重试...")
                 
                 # 创建CPU模式的设置
                 cpu_settings = self.settings.copy()
@@ -1786,25 +1789,25 @@ class MultiTaskProcessingThread(QThread):
                 self.settings = cpu_settings
                 
                 try:
-                    self.progress_updated.emit(f"🔄 [{task_index}/{total_tasks}] 使用CPU模式重试处理...")
+                    self.progress_updated.emit(f"[REFRESH] [{task_index}/{total_tasks}] 使用CPU模式重试处理...")
                     success = self._process_single_task(task_name, video_path, subtitle_path, task_index, total_tasks, retry=True)
                     if success:
-                        self.progress_updated.emit(f"✅ [{task_index}/{total_tasks}] CPU模式重试成功: {task_name}")
+                        self.progress_updated.emit(f"[OK] [{task_index}/{total_tasks}] CPU模式重试成功: {task_name}")
                         return True
                     else:
-                        self.progress_updated.emit(f"❌ [{task_index}/{total_tasks}] CPU模式重试仍然失败: {task_name}")
+                        self.progress_updated.emit(f"[ERROR] [{task_index}/{total_tasks}] CPU模式重试仍然失败: {task_name}")
                 finally:
                     # 恢复原始设置
                     self.settings = original_settings
             else:
-                self.progress_updated.emit(f"❌ [{task_index}/{total_tasks}] 处理失败，未启用CUDA，无法尝试CPU重试")
+                self.progress_updated.emit(f"[ERROR] [{task_index}/{total_tasks}] 处理失败，未启用CUDA，无法尝试CPU重试")
             
             return False
             
         except Exception as e:
             import traceback
             error_msg = f"任务 {task_name} 处理异常: {str(e)}\n{traceback.format_exc()}"
-            self.progress_updated.emit(f"❌ [{task_index}/{total_tasks}] {error_msg}")
+            self.progress_updated.emit(f"[ERROR] [{task_index}/{total_tasks}] {error_msg}")
             return False
     
     def _process_single_task(self, task_name: str, video_path: str, subtitle_path: str, task_index: int, total_tasks: int, retry: bool = False) -> bool:
@@ -1831,7 +1834,7 @@ class MultiTaskProcessingThread(QThread):
             # 创建处理配置，传递正确的任务设置
             cfg = self._create_task_config(video_path, subtitle_path, task_output_path, self.settings)
             
-            # 🔥 简化配置：只设置基本的调速参数
+            # [HOT] 简化配置：只设置基本的调速参数
             if hasattr(config, 'settings'):
                 # 设置基本的调速参数
                 config.settings.update({
@@ -1840,9 +1843,9 @@ class MultiTaskProcessingThread(QThread):
                     'voice_silence': cfg.get('voice_silence', 200),
                     'auto_align': True      # 启用AI对齐
                 })
-                self.progress_updated.emit("🎯 智能调速系统已启用：配音1.2倍速，视频1.0倍速")
+                self.progress_updated.emit("[AIM] 智能调速系统已启用：配音1.2倍速，视频1.0倍速")
             else:
-                self.progress_updated.emit("⚠️ 配置系统未就绪，使用默认设置")
+                self.progress_updated.emit("[WARN] 配置系统未就绪，使用默认设置")
             
             # 创建视频对象
             video_obj = self._create_video_object(video_path, task_output_path)
@@ -1862,10 +1865,10 @@ class MultiTaskProcessingThread(QThread):
             error_str = str(e)
             # 检查是否是cuBLAS相关错误
             if "cublas" in error_str.lower() and not retry:
-                self.progress_updated.emit(f"⚠️ 检测到cuBLAS错误: {task_name}")
+                self.progress_updated.emit(f"[WARN] 检测到cuBLAS错误: {task_name}")
                 return False  # 返回False触发重试
             else:
-                self.progress_updated.emit(f"❌ 任务 {task_name} 异常: {error_str}")
+                self.progress_updated.emit(f"[ERROR] 任务 {task_name} 异常: {error_str}")
                 return False
     
     def _monitor_task_processing(self, task_name: str) -> bool:
@@ -1878,7 +1881,7 @@ class MultiTaskProcessingThread(QThread):
             wait_time = 0
             
             while wait_time < max_wait_time:
-                # 🔧 修复：只在真正需要停止时才停止
+                # [CONFIG] 修复：只在真正需要停止时才停止
                 if self.should_stop:
                     self.progress_updated.emit(f"🛑 用户请求停止任务: {task_name}")
                     return False
@@ -1902,11 +1905,11 @@ class MultiTaskProcessingThread(QThread):
                 wait_time += 2
             
             # 超时
-            self.progress_updated.emit(f"⏰ 任务 {task_name} 处理超时")
+            self.progress_updated.emit(f"[TIME] 任务 {task_name} 处理超时")
             return False
             
         except Exception as e:
-            self.progress_updated.emit(f"❌ 监控任务 {task_name} 时出错: {str(e)}")
+            self.progress_updated.emit(f"[ERROR] 监控任务 {task_name} 时出错: {str(e)}")
             return False
     
     def _create_task_config(self, video_path: str, subtitle_path: str, output_path: Path, task_settings: Optional[dict] = None) -> dict:
@@ -1922,12 +1925,12 @@ class MultiTaskProcessingThread(QThread):
             "俄语": "ru", "葡萄牙语": "pt", "阿拉伯语": "ar", "自动检测": "auto"
         }
         
-        # 🎯 修复：使用传递的任务设置而不是self.settings
+        # [AIM] 修复：使用传递的任务设置而不是self.settings
         # 已删除preserve_breath相关代码
         voice_interval_text = task_settings.get('voice_interval_text', '200毫秒')
-        self.progress_updated.emit(f"🎵 配音间隔设置: {voice_interval_text}")
+        self.progress_updated.emit(f"[MELODY] 配音间隔设置: {voice_interval_text}")
         
-        # 🔥 简化CUDA配置：使用任务设置中的CUDA配置
+        # [HOT] 简化CUDA配置：使用任务设置中的CUDA配置
         cuda_settings = task_settings.get('cuda_settings', {})
         use_cuda = cuda_settings.get('use_cuda', False)
         device = 'cuda' if use_cuda else 'cpu'
@@ -1938,17 +1941,17 @@ class MultiTaskProcessingThread(QThread):
             try:
                 import torch
                 if torch.cuda.is_available():
-                    self.progress_updated.emit("⚡ CUDA可用，使用GPU加速")
+                    self.progress_updated.emit("[FAST] CUDA可用，使用GPU加速")
                 else:
                     device = 'cpu'
                     compute_type = 'float32'
-                    self.progress_updated.emit("⚠️ CUDA不可用，自动切换到CPU")
+                    self.progress_updated.emit("[WARN] CUDA不可用，自动切换到CPU")
             except:
                 device = 'cpu'
                 compute_type = 'float32'
-                self.progress_updated.emit("⚠️ PyTorch不可用，使用CPU")
+                self.progress_updated.emit("[WARN] PyTorch不可用，使用CPU")
         else:
-            self.progress_updated.emit("💻 使用CPU处理")
+            self.progress_updated.emit("[DESKTOP] 使用CPU处理")
         
         # 检查是否提供了字幕文件，决定处理模式
         has_subtitle_file = subtitle_path and os.path.exists(subtitle_path)
@@ -1966,17 +1969,17 @@ class MultiTaskProcessingThread(QThread):
                 # 简单的语言检测
                 detected_lang = self._detect_subtitle_language(content)
                 if detected_lang and detected_lang != source_language:
-                    self.progress_updated.emit(f"🌐 检测到字幕语言: {detected_lang}，自动调整源语言设置")
+                    self.progress_updated.emit(f"[WEB] 检测到字幕语言: {detected_lang}，自动调整源语言设置")
                     source_language = detected_lang
                     
             except Exception as e:
-                self.progress_updated.emit(f"⚠️ 语言检测失败: {str(e)}")
+                self.progress_updated.emit(f"[WARN] 语言检测失败: {str(e)}")
         
-        # 🎯 核心修复：使用任务设置中的voice_role，不再覆盖用户选择
+        # [AIM] 核心修复：使用任务设置中的voice_role，不再覆盖用户选择
         voice_role = task_settings.get('voice_role', 'en-US-AriaNeural')
         tts_model_name = task_settings.get('tts_model', 'Edge-TTS')
         
-        # 🔥 重要修复：从任务设置中直接获取TTS类型，而不是从self.settings
+        # [HOT] 重要修复：从任务设置中直接获取TTS类型，而不是从self.settings
         if "GPT-SoVITS" in tts_model_name:
             tts_type = 3  # GPTSOVITS_TTS
         elif "Google" in tts_model_name:
@@ -1986,11 +1989,11 @@ class MultiTaskProcessingThread(QThread):
         else:
             tts_type = 0  # EDGE_TTS
         
-        self.progress_updated.emit(f"🎭 使用配音角色: {voice_role}")
-        self.progress_updated.emit(f"🔊 TTS模型: {tts_model_name}")
-        self.progress_updated.emit(f"🔊 TTS类型: {tts_type}")
+        self.progress_updated.emit(f"[DRAMA] 使用配音角色: {voice_role}")
+        self.progress_updated.emit(f"[SOUND] TTS模型: {tts_model_name}")
+        self.progress_updated.emit(f"[SOUND] TTS类型: {tts_type}")
         
-        # 🔥 关键修复：尊重用户选择的配音角色，不再强制覆盖
+        # [HOT] 关键修复：尊重用户选择的配音角色，不再强制覆盖
         # 只有在用户没有选择具体角色时才进行智能匹配
         original_voice_role = voice_role
         
@@ -2022,14 +2025,14 @@ class MultiTaskProcessingThread(QThread):
                 elif target_language == "阿拉伯语":
                     voice_role = 'ar-SA-ZariyahNeural'
                 
-                self.progress_updated.emit(f"🎭 Edge TTS智能匹配: {target_language} -> {voice_role}")
+                self.progress_updated.emit(f"[DRAMA] Edge TTS智能匹配: {target_language} -> {voice_role}")
             else:
                 # 用户选择了具体角色，直接使用
-                self.progress_updated.emit(f"🎭 使用用户选择的Edge TTS角色: {voice_role}")
+                self.progress_updated.emit(f"[DRAMA] 使用用户选择的Edge TTS角色: {voice_role}")
         
         elif tts_type == 3:  # GPT-SoVITS
             # GPT-SoVITS模式：直接使用用户选择的音色，不进行语言匹配
-            self.progress_updated.emit(f"🎵 GPT-SoVITS音色: {voice_role}")
+            self.progress_updated.emit(f"[MELODY] GPT-SoVITS音色: {voice_role}")
             
             # 检测目标语言，为跨语言配音做准备
             detected_target_lang = "zh"  # 默认中文
@@ -2061,7 +2064,7 @@ class MultiTaskProcessingThread(QThread):
                         self.progress_updated.emit(f"🌍 检测字幕语言: {detected_target_lang} (英文:{english_chars}, 中文:{chinese_chars}, 日文:{japanese_chars}, 韩文:{korean_chars})")
                         
                 except Exception as e:
-                    self.progress_updated.emit(f"⚠️ 字幕语言检测失败: {e}")
+                    self.progress_updated.emit(f"[WARN] 字幕语言检测失败: {e}")
             
             # 添加GPT-SoVITS特定的跨语言处理参数
             gptsovits_config = {
@@ -2075,16 +2078,16 @@ class MultiTaskProcessingThread(QThread):
             self.progress_updated.emit("🛡️ 启用智能跨语言处理，支持中文音色配音英文")
         else:
             # 其他TTS类型：直接使用用户选择的角色
-            self.progress_updated.emit(f"🎭 使用用户选择的{tts_model_name}角色: {voice_role}")
+            self.progress_updated.emit(f"[DRAMA] 使用用户选择的{tts_model_name}角色: {voice_role}")
         
 
         
-        # 🔥 修复：从任务设置中获取用户设置的配音参数
+        # [HOT] 修复：从任务设置中获取用户设置的配音参数
         voice_interval_text = task_settings.get('voice_interval_text', '200毫秒(默认)')
         voice_speed_text = task_settings.get('voice_speed_text', '1.2倍速(推荐默认)')
         
-        self.progress_updated.emit(f"🎵 配音间隔设置: {voice_interval_text}")
-        self.progress_updated.emit(f"🎵 配音速度设置: {voice_speed_text}")
+        self.progress_updated.emit(f"[MELODY] 配音间隔设置: {voice_interval_text}")
+        self.progress_updated.emit(f"[MELODY] 配音速度设置: {voice_speed_text}")
         
         # 解析配音间隔
         if '0毫秒' in voice_interval_text:
@@ -2098,13 +2101,13 @@ class MultiTaskProcessingThread(QThread):
         elif '500毫秒' in voice_interval_text:
             voice_silence = 500
         else:
-            voice_silence = 100  # 🔥 修复：间隔音改为100ms，在视频调速前应用
+            voice_silence = 100  # [HOT] 修复：间隔音改为100ms，在视频调速前应用
         
         # 解析配音速度
         if '0.8倍速' in voice_speed_text:
             voice_rate = '-20%'  # 0.8倍速 = -20%
         elif '1.0倍速' in voice_speed_text:
-            voice_rate = '+20%'  # 🔥 修复：配音使用1.2倍速，在视频调速前应用
+            voice_rate = '+20%'  # [HOT] 修复：配音使用1.2倍速，在视频调速前应用
         elif '1.2倍速' in voice_speed_text:
             voice_rate = '+20%'  # 1.2倍速 = +20%
         elif '1.5倍速' in voice_speed_text:
@@ -2112,11 +2115,11 @@ class MultiTaskProcessingThread(QThread):
         elif '2.0倍速' in voice_speed_text:
             voice_rate = '+100%' # 2.0倍速 = +100%
         else:
-            voice_rate = '+20%'  # 🔥 修复：默认1.2倍速配音，在视频调速前应用
+            voice_rate = '+20%'  # [HOT] 修复：默认1.2倍速配音，在视频调速前应用
         
-        self.progress_updated.emit(f"🎵 配音参数: 间隔={voice_silence}ms, 速度={voice_rate}")
+        self.progress_updated.emit(f"[MELODY] 配音参数: 间隔={voice_silence}ms, 速度={voice_rate}")
         
-        # 🔥 关键修复：处理视频参数
+        # [HOT] 关键修复：处理视频参数
         frame_extract = task_settings.get('frame_extract', '不抽帧')
         video_speed = task_settings.get('video_speed', '1.0倍速(默认)')
         video_sharpen = task_settings.get('video_sharpen', '不锐化')
@@ -2161,29 +2164,29 @@ class MultiTaskProcessingThread(QThread):
         else:
             sharpen_level = 'none'
         
-        self.progress_updated.emit(f"🎬 视频参数: 抽帧={frame_extract_rate}, 变速={video_speed_rate}, 锐化={sharpen_level}")
+        self.progress_updated.emit(f"[CINEMA] 视频参数: 抽帧={frame_extract_rate}, 变速={video_speed_rate}, 锐化={sharpen_level}")
         
         # 根据用户设置的配音参数配置TTS
         min_silence_duration_ms = voice_silence
         speech_pad_ms = voice_silence
         tts_style = 'calm'     # 使用平缓的语音风格
         remove_silence = False # 不移除静音，保留自然停顿
-        self.progress_updated.emit(f"🎵 TTS配置：间隔={voice_silence}ms，语速{voice_rate}")
+        self.progress_updated.emit(f"[MELODY] TTS配置：间隔={voice_silence}ms，语速{voice_rate}")
         
-        # 🎯 智能调速策略：根据是否有字幕文件决定使用方式
+        # [AIM] 智能调速策略：根据是否有字幕文件决定使用方式
         if has_subtitle_file:
             # 字幕模式：使用智能调速，忽略UI界面的大部分参数
             voice_autorate = True    # 启用音频调速
             video_autorate = True    # 允许视频调整
-            self.progress_updated.emit("🎯 字幕模式：启用智能调速，忽略UI界面参数")
+            self.progress_updated.emit("[AIM] 字幕模式：启用智能调速，忽略UI界面参数")
         else:
             # 普通模式：使用UI界面的所有参数
             voice_autorate = True    # 启用音频调速
             video_autorate = True    # 允许视频调整
-            self.progress_updated.emit("🎯 普通模式：使用UI界面所有参数")
+            self.progress_updated.emit("[AIM] 普通模式：使用UI界面所有参数")
         audio_rate = 1.0         # 初始音频倍速，将由智能算法动态调整
         video_rate = 1.0         # 初始视频倍速，将由智能算法动态调整
-        self.progress_updated.emit("🎯 智能调速已启用：将根据原字幕时间轴进行段落级别视频片段调整")
+        self.progress_updated.emit("[AIM] 智能调速已启用：将根据原字幕时间轴进行段落级别视频片段调整")
         
         # 基础配置
         config = {
@@ -2199,7 +2202,7 @@ class MultiTaskProcessingThread(QThread):
             'pitch': '+0Hz',
             'volume': '+0%',
             
-            # 🔥 关键修复：添加缺少的必需配置参数
+            # [HOT] 关键修复：添加缺少的必需配置参数
             'back_audio': '',                    # 背景音乐文件路径，空字符串表示无背景音乐
             'name': video_path,                  # 原始视频文件路径
             'basename': os.path.basename(video_path),  # 视频文件名
@@ -2209,7 +2212,7 @@ class MultiTaskProcessingThread(QThread):
             'recogn_type': self._get_recognition_type(),  # 识别类型
             'subtitle_type': 1 if has_subtitle_file else 0,  # 字幕类型（0=无字幕，1=外部字幕）
             
-            # 🔥 新增：解决模型识别失败的关键配置
+            # [HOT] 新增：解决模型识别失败的关键配置
             'detect_language': source_language.lower() if source_language != '自动检测' else 'auto',
             'cuda': device == 'cuda',  # 根据设备类型启用CUDA
             'split_type': 0,  # 分割类型：0=整体识别，1=预先分割，2=均等分割
@@ -2220,7 +2223,7 @@ class MultiTaskProcessingThread(QThread):
             'only_video': False,  # 是否只输出视频
             'append_video': False,  # 是否附加视频
             
-            # 🔥 关键修复：动态设置音画同步策略
+            # [HOT] 关键修复：动态设置音画同步策略
             'voice_autorate': voice_autorate,    # 是否调速音频
             'video_autorate': video_autorate,    # 是否调速视频
             'auto_align': True,                  # 启用AI自动对齐
@@ -2229,7 +2232,7 @@ class MultiTaskProcessingThread(QThread):
             'audio_rate_param': audio_rate,      # 音频调速倍率
             'video_rate_param': video_rate,
             
-            # 🔥 关键修复：添加视频处理参数
+            # [HOT] 关键修复：添加视频处理参数
             'frame_extract_rate': frame_extract_rate,  # 抽帧率
             'video_speed_rate': video_speed_rate,      # 视频速度倍率
             'sharpen_level': sharpen_level,            # 锐化级别      # 视频调速倍率
@@ -2253,7 +2256,7 @@ class MultiTaskProcessingThread(QThread):
             'copysrt_rawvideo': False,
             'app_mode': 'biaozhun',
             
-            # 🔥 修复：添加音视频分离参数
+            # [HOT] 修复：添加音视频分离参数
             'is_separate': has_subtitle_file,    # 如果有字幕文件，启用音视频分离以获得更好效果
             
             # 高质量输出设置
@@ -2267,7 +2270,7 @@ class MultiTaskProcessingThread(QThread):
             'uvr5_fallback': True,       # 启用UVR5缺失时的fallback
             'force_split': False,         # 如果UVR5不可用，不强制分离
             
-            # 🔥 修复CUDA配置参数错误
+            # [HOT] 修复CUDA配置参数错误
             'cuda_decode': device == 'cuda',  # 根据设备类型启用CUDA解码
             'video_codec': 264,              # 使用H.264编码
             'ffmpeg_cmd': '',                # 清空自定义FFmpeg参数，避免冲突
@@ -2275,7 +2278,7 @@ class MultiTaskProcessingThread(QThread):
             'video_bitrate': '2000k',        # 设置视频码率，避免CUDA编码问题
         }
         
-        # 🎯 根据处理模式更新配置
+        # [AIM] 根据处理模式更新配置
         if has_subtitle_file:
             # 字幕模式：使用智能调速，忽略UI界面的大部分参数
             config.update({
@@ -2283,8 +2286,8 @@ class MultiTaskProcessingThread(QThread):
                 'frame_extract_rate': frame_extract_rate,  # 使用UI界面的抽帧设置
                 'voice_autorate': True,              # 强制启用音频调速
                 'video_autorate': True,              # 强制启用视频调速
-                'voice_rate': '+20%',                # 🔥 修复：配音速度改为1.2倍速，在视频调速前应用
-                'voice_silence': 100,                # 🔥 修复：间隔音调整为100ms，而不是260ms
+                'voice_rate': '+20%',                # [HOT] 修复：配音速度改为1.2倍速，在视频调速前应用
+                'voice_silence': 100,                # [HOT] 修复：间隔音调整为100ms，而不是260ms
                 'min_silence_duration_ms': 0,        # 最小静音时长设为0
                 'speech_pad_ms': 0,                  # 语音填充时长设为0
                 'tts_style': 'calm',                 # 平缓语音风格
@@ -2293,7 +2296,7 @@ class MultiTaskProcessingThread(QThread):
                 'use_smart_speed_adjustment': True,  # 启用智能调速
                 'fill_empty_segments_with_background': True,  # 空片段填充背景音频
                 'dynamic_video_segment_adjustment': True,     # 动态调整视频片段长度
-                'disable_voice_interval': True,      # 🔥 禁用配音间隔功能
+                'disable_voice_interval': True,      # [HOT] 禁用配音间隔功能
                 'smart_speed_enabled': True,         # 启用智能调速系统
                 'empty_segment_handling': 'background',  # 空片段使用背景音频
                 'voice_interval_disabled': True      # 禁用配音间隔
@@ -2331,8 +2334,8 @@ class MultiTaskProcessingThread(QThread):
                 else:
                     segments = content.count('\n\n') + 1  # 粗略估计
                 
-                self.progress_updated.emit(f"📝 检测到字幕文件: {os.path.basename(subtitle_path)}")
-                self.progress_updated.emit(f"📊 字幕包含 {segments} 个分段，将严格按字幕时间轴处理")
+                self.progress_updated.emit(f"[NOTE] 检测到字幕文件: {os.path.basename(subtitle_path)}")
+                self.progress_updated.emit(f"[STATS] 字幕包含 {segments} 个分段，将严格按字幕时间轴处理")
                 
                 # 检查UVR5模型是否存在
                 uvr5_model_path = os.path.join(os.path.dirname(__file__), '../uvr5_weights/modelparams/2band_44100_lofi.json')
@@ -2352,13 +2355,13 @@ class MultiTaskProcessingThread(QThread):
                 })
                 
                 if has_uvr5:
-                    self.progress_updated.emit("🎯 配置为字幕分段模式：跳过识别，启用音视频分离，严格按字幕时间轴同步")
+                    self.progress_updated.emit("[AIM] 配置为字幕分段模式：跳过识别，启用音视频分离，严格按字幕时间轴同步")
                 else:
-                    self.progress_updated.emit("🎯 配置为字幕分段模式：跳过识别，UVR5模型缺失将使用简化分离")
-                    self.progress_updated.emit("💡 提示：安装UVR5模型可获得更好的音视频分离效果")
+                    self.progress_updated.emit("[AIM] 配置为字幕分段模式：跳过识别，UVR5模型缺失将使用简化分离")
+                    self.progress_updated.emit("[TIP] 提示：安装UVR5模型可获得更好的音视频分离效果")
                 
             except Exception as e:
-                self.progress_updated.emit(f"⚠️ 字幕文件读取失败: {str(e)}，将切换到语音识别模式")
+                self.progress_updated.emit(f"[WARN] 字幕文件读取失败: {str(e)}，将切换到语音识别模式")
                 has_subtitle_file = False
         
         if not has_subtitle_file:
@@ -2368,7 +2371,7 @@ class MultiTaskProcessingThread(QThread):
             max_sentence_length = 15.0      # 适中的最大句子长度
             sentence_split_threshold = 2.0  # 适中的强制断句阈值
             natural_pause_detection = True  # 启用自然停顿检测
-            self.progress_updated.emit("🎵 识别模式：均衡断句(0.6s)，句长1.5-15秒")
+            self.progress_updated.emit("[MELODY] 识别模式：均衡断句(0.6s)，句长1.5-15秒")
             
             config.update({
                 'subtitle_file': '',                 # 无字幕文件
@@ -2388,7 +2391,7 @@ class MultiTaskProcessingThread(QThread):
                 'adaptive_sentence_length': True    # 自适应句子长度
             })
             
-            self.progress_updated.emit("🎤 配置为语音识别模式：将进行智能断句识别")
+            self.progress_updated.emit("[MICROPHONE] 配置为语音识别模式：将进行智能断句识别")
         
         # 合并GPT-SoVITS配置（如果存在）
         if 'gptsovits_config' in locals():
@@ -2482,7 +2485,7 @@ class MultiTaskProcessingThread(QThread):
     def _smart_detect_target_language_for_gptsovits(self, subtitle_path: str | None = None, target_language: str | None = None) -> str:
         """为GPT-SoVITS智能检测目标语言，支持跨语言配音"""
         try:
-            self.log("🔍 GPT-SoVITS智能语言检测...")
+            self.log("[SEARCH] GPT-SoVITS智能语言检测...")
             
             # 1. 如果明确指定了目标语言，使用指定语言
             if target_language:
@@ -2517,11 +2520,11 @@ class MultiTaskProcessingThread(QThread):
                         else:
                             detected_lang = "zh"  # 默认中文
                             
-                        self.log(f"📝 从字幕检测语言: {detected_lang} (中文:{chinese_chars}, 英文:{english_chars}, 日文:{japanese_chars}, 韩文:{korean_chars})")
+                        self.log(f"[NOTE] 从字幕检测语言: {detected_lang} (中文:{chinese_chars}, 英文:{english_chars}, 日文:{japanese_chars}, 韩文:{korean_chars})")
                         return detected_lang
                         
                 except Exception as e:
-                    self.log(f"⚠️ 字幕语言检测失败: {e}")
+                    self.log(f"[WARN] 字幕语言检测失败: {e}")
             
             # 3. 从UI获取目标语言设置 - 使用安全的属性访问
             try:
@@ -2540,17 +2543,17 @@ class MultiTaskProcessingThread(QThread):
                     }
                     
                     detected_lang = lang_mapping.get(target_lang_ui, "zh")
-                    self.log(f"🎯 从UI检测目标语言: {detected_lang} ({target_lang_ui})")
+                    self.log(f"[AIM] 从UI检测目标语言: {detected_lang} ({target_lang_ui})")
                     return detected_lang
             except Exception as e:
-                self.log(f"⚠️ UI语言检测失败: {e}")
+                self.log(f"[WARN] UI语言检测失败: {e}")
             
             # 4. 默认使用中文
             self.log("📌 使用默认语言: zh (中文)")
             return "zh"
             
         except Exception as e:
-            self.log(f"❌ 语言检测异常: {e}")
+            self.log(f"[ERROR] 语言检测异常: {e}")
             return "zh"  # 出错时默认中文
     
     def _create_video_object(self, video_path: str, output_path: Path) -> dict:
@@ -2597,7 +2600,7 @@ class EnhancedMainWindow(QMainWindow):
             'voice_model': 'Edge-TTS(免费)',
             'voice_role': '中文-女-晓晓(Xiaoxiao)',
             'voice_rate': 0,
-            'voice_silence': 100,               # 🔥 修复：间隔音设为100ms
+            'voice_silence': 100,               # [HOT] 修复：间隔音设为100ms
             'video_settings': {
                 'extract_frames': False,
                 'speed_change': False,
@@ -2688,7 +2691,7 @@ class EnhancedMainWindow(QMainWindow):
         
         # 初始化完成
         
-        print("✅ 增强版主界面初始化完成")
+        print("[OK] 增强版主界面初始化完成")
     
     # 自启动服务器逻辑已删除
     
@@ -2716,11 +2719,11 @@ class EnhancedMainWindow(QMainWindow):
         msg.setIcon(QMessageBox.Icon.Information)
         
         text = """
-🔧 检测到CUDA配置问题
+[CONFIG] 检测到CUDA配置问题
 
 Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致GPU加速失败。
 
-🎯 推荐解决方案：
+[AIM] 推荐解决方案：
 
 1️⃣ 自动CPU模式（推荐）
    • 程序会自动使用CPU处理
@@ -2732,7 +2735,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
    • 包含所有必要的库文件
    • 需要额外的存储空间
 
-💡 您可以：
+[TIP] 您可以：
    • 点击"继续"使用CPU模式（推荐）
    • 点击"取消"稍后手动配置CUDA
 
@@ -2752,10 +2755,10 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 self.cuda_checkbox.setChecked(False)
                 self.cuda_checkbox.setEnabled(False)
             
-            self.log("💡 用户选择使用CPU模式处理")
-            self.log("🔄 CUDA选项已禁用，将使用稳定的CPU处理")
+            self.log("[TIP] 用户选择使用CPU模式处理")
+            self.log("[REFRESH] CUDA选项已禁用，将使用稳定的CPU处理")
         else:
-            self.log("⚠️ 检测到cuBLAS问题，建议使用CPU模式")
+            self.log("[WARN] 检测到cuBLAS问题，建议使用CPU模式")
             # 仍然允许用户尝试CUDA，但在处理时会自动fallback
     
     def create_unified_panel(self) -> QWidget:
@@ -2953,7 +2956,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         
         # 处理模式选择
         mode_layout = QHBoxLayout()
-        mode_info = QLabel("🎯 选择处理模式:")
+        mode_info = QLabel("[AIM] 选择处理模式:")
         mode_info.setStyleSheet("color: #4CAF50; font-weight: bold; font-size: 14px; background-color: transparent;")
         mode_layout.addWidget(mode_info)
         
@@ -3023,7 +3026,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         video_group_layout.addWidget(self.select_video_btn)
         
         # 右列 - 字幕文件选择
-        subtitle_group = QGroupBox("📝 字幕文件 (可选)")
+        subtitle_group = QGroupBox("[NOTE] 字幕文件 (可选)")
         subtitle_group.setStyleSheet("""
             QGroupBox {
                 font-weight: bold;
@@ -3081,7 +3084,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         single_main_layout.addLayout(files_grid)
         
         # 字幕说明
-        subtitle_info = QLabel("💡 提示: 字幕文件可实现按时间轴精确分段处理，获得更好的音画同步效果。支持格式：.srt, .ass, .vtt")
+        subtitle_info = QLabel("[TIP] 提示: 字幕文件可实现按时间轴精确分段处理，获得更好的音画同步效果。支持格式：.srt, .ass, .vtt")
         subtitle_info.setStyleSheet("color: #81C784; font-size: 11px; background-color: transparent; font-style: italic; padding: 5px;")
         subtitle_info.setWordWrap(True)
         single_main_layout.addWidget(subtitle_info)
@@ -3169,7 +3172,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         requirements_layout.addWidget(batch_info)
         
         # 右列 - 任务统计
-        status_group = QGroupBox("📊 任务统计")
+        status_group = QGroupBox("[STATS] 任务统计")
         status_group.setStyleSheet("""
             QGroupBox {
                 font-weight: bold;
@@ -3278,7 +3281,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         """
         
         # 2.1 语言设置卡片（左上）
-        lang_card = QGroupBox("🌐 语言设置")
+        lang_card = QGroupBox("[WEB] 语言设置")
         lang_card.setStyleSheet(card_style % "#4CAF50")
         lang_layout = QVBoxLayout(lang_card)
         lang_layout.setSpacing(12)
@@ -3351,7 +3354,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         self.enable_rewrite_checkbox.setToolTip("在翻译过程中对文本进行洗稿处理，使内容更自然")
         self.enable_rewrite_checkbox.toggled.connect(self.on_rewrite_toggled)
         
-        self.rewrite_config_btn = QPushButton("📝 洗稿配置")
+        self.rewrite_config_btn = QPushButton("[NOTE] 洗稿配置")
         self.rewrite_config_btn.clicked.connect(self.show_rewrite_config_dialog)
         self.rewrite_config_btn.setMaximumWidth(80)
         self.rewrite_config_btn.setEnabled(False)
@@ -3377,7 +3380,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         trans_layout.addStretch()
         
         # 2.4 配音设置卡片（右下）
-        tts_card = QGroupBox("🔊 配音设置")
+        tts_card = QGroupBox("[SOUND] 配音设置")
         tts_card.setStyleSheet(card_style % "#9C27B0")
         tts_layout = QVBoxLayout(tts_card)
         tts_layout.setSpacing(12)
@@ -3398,7 +3401,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         voice_role_layout.addWidget(self.voice_combo)
         
         # 音色预览按钮
-        self.preview_voice_btn = QPushButton("🔊 试听")
+        self.preview_voice_btn = QPushButton("[SOUND] 试听")
         self.preview_voice_btn.clicked.connect(self.preview_voice)
         self.preview_voice_btn.setMaximumWidth(60)
         self.preview_voice_btn.setStyleSheet("""
@@ -3413,8 +3416,8 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         """)
         voice_role_layout.addWidget(self.preview_voice_btn)
         
-        # 🔥 新增：音色设置按钮（仅在GPT-SoVITS模式下显示）
-        self.voice_settings_btn = QPushButton("🎤 音色设置")
+        # [HOT] 新增：音色设置按钮（仅在GPT-SoVITS模式下显示）
+        self.voice_settings_btn = QPushButton("[MICROPHONE] 音色设置")
         self.voice_settings_btn.clicked.connect(self.show_voice_settings_dialog)
         self.voice_settings_btn.setMaximumWidth(80)
         self.voice_settings_btn.setStyleSheet("""
@@ -3433,7 +3436,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         voice_role_layout.addWidget(self.voice_settings_btn)
         
         # 批量导入按钮（仅对支持的模型显示）
-        self.batch_import_btn = QPushButton("📥 批量导入")
+        self.batch_import_btn = QPushButton("[DOWNLOAD] 批量导入")
         self.batch_import_btn.clicked.connect(self.batch_import_voices)
         self.batch_import_btn.setMaximumWidth(80)
         self.batch_import_btn.setStyleSheet("""
@@ -3481,7 +3484,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         layout.addWidget(model_group)
         
         # 3. 视频处理功能区块
-        video_processing_group = QGroupBox("🎬 视频处理功能")
+        video_processing_group = QGroupBox("[CINEMA] 视频处理功能")
         video_processing_layout = QVBoxLayout(video_processing_group)
         self.video_processing_group = video_processing_group  # 保存引用
         
@@ -3558,14 +3561,14 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         video_processing_layout.addLayout(processing_grid)
         
         # 说明信息
-        processing_info = QLabel("💡 视频处理功能将在视频输出时应用，不影响音频处理过程")
+        processing_info = QLabel("[TIP] 视频处理功能将在视频输出时应用，不影响音频处理过程")
         processing_info.setStyleSheet("color: #81C784; font-size: 11px; background-color: transparent; font-style: italic;")
         video_processing_layout.addWidget(processing_info)
         
         layout.addWidget(video_processing_group)
         
         # 4. 配音参数控制区块
-        audio_params_group = QGroupBox("🎵 配音参数控制")
+        audio_params_group = QGroupBox("[MELODY] 配音参数控制")
         audio_params_layout = QVBoxLayout(audio_params_group)
         self.audio_params_group = audio_params_group  # 保存引用
         
@@ -3611,21 +3614,21 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
 
         
         # 说明信息
-        params_info = QLabel("💡 配音参数将影响最终音频效果，建议根据内容类型调整。0毫秒间隔为紧凑连接模式")
+        params_info = QLabel("[TIP] 配音参数将影响最终音频效果，建议根据内容类型调整。0毫秒间隔为紧凑连接模式")
         params_info.setStyleSheet("color: #81C784; font-size: 11px; background-color: transparent; font-style: italic;")
         audio_params_layout.addWidget(params_info)
         
         layout.addWidget(audio_params_group)
         
         # 5. 文本配音功能
-        text_tts_group = QGroupBox("📝 文本配音功能")
+        text_tts_group = QGroupBox("[NOTE] 文本配音功能")
         text_tts_layout = QVBoxLayout(text_tts_group)
         self.text_tts_group = text_tts_group  # 保存引用
         
         # 功能按钮布局
         text_tts_button_layout = QHBoxLayout()
         
-        self.text_to_audio_btn = QPushButton("📝 文本转音频")
+        self.text_to_audio_btn = QPushButton("[NOTE] 文本转音频")
         self.text_to_audio_btn.clicked.connect(self.show_text_to_audio_dialog)
         self.text_to_audio_btn.setStyleSheet("""
             QPushButton {
@@ -3660,14 +3663,14 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         text_tts_layout.addLayout(text_tts_button_layout)
         
         # 说明信息
-        text_tts_info = QLabel("💡 支持纯文本和字幕文件(.srt/.ass/.vtt)转音频，使用当前选择的配音模型和参数")
+        text_tts_info = QLabel("[TIP] 支持纯文本和字幕文件(.srt/.ass/.vtt)转音频，使用当前选择的配音模型和参数")
         text_tts_info.setStyleSheet("color: #81C784; font-size: 11px; background-color: transparent; font-style: italic;")
         text_tts_layout.addWidget(text_tts_info)
         
         layout.addWidget(text_tts_group)
         
         # 6. 其他设置
-        other_group = QGroupBox("🔧 其他设置")
+        other_group = QGroupBox("[CONFIG] 其他设置")
         other_layout = QHBoxLayout(other_group)
         other_layout.setContentsMargins(8, 8, 8, 8)
         
@@ -3696,7 +3699,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         layout.addWidget(summary_group)
         
         # 6. CUDA加速设置
-        cuda_group = QGroupBox("⚡ GPU加速设置")
+        cuda_group = QGroupBox("[FAST] GPU加速设置")
         cuda_layout = QVBoxLayout(cuda_group)
         cuda_layout.setContentsMargins(10, 10, 10, 10)
         cuda_layout.setSpacing(8)
@@ -3747,7 +3750,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         cuda_layout.addWidget(self.cuda_status_label)
         
         # 一键安装按钮（根据检测结果显示）
-        self.install_pytorch_btn = QPushButton("🚀 一键安装GPU版PyTorch")
+        self.install_pytorch_btn = QPushButton("[START] 一键安装GPU版PyTorch")
         self.install_pytorch_btn.setStyleSheet("""
             QPushButton {
                 background-color: #FF9800;
@@ -3778,7 +3781,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         # 7. 控制按钮
         button_layout = QHBoxLayout()
         
-        self.start_btn = QPushButton("🚀 开始处理")
+        self.start_btn = QPushButton("[START] 开始处理")
         self.start_btn.clicked.connect(self.start_processing)
         self.start_btn.setStyleSheet("""
             QPushButton {
@@ -3824,7 +3827,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         layout.addLayout(button_layout)
         
         # 8. 进度显示
-        progress_group = QGroupBox("📊 处理进度")
+        progress_group = QGroupBox("[STATS] 处理进度")
         progress_layout = QVBoxLayout(progress_group)
         
         self.progress_bar = QProgressBar()
@@ -3847,7 +3850,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         layout.addWidget(progress_group)
         
         # 9. 日志区域
-        log_group = QGroupBox("📝 处理日志")
+        log_group = QGroupBox("[NOTE] 处理日志")
         log_layout = QVBoxLayout(log_group)
         log_layout.setContentsMargins(8, 8, 8, 8)
         
@@ -3958,22 +3961,22 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             self.translation_combo.currentTextChanged.connect(self.on_translation_model_changed)
             self.tts_combo.currentTextChanged.connect(self.on_tts_model_changed)
             
-            print("✅ 所有组合框已初始化")
+            print("[OK] 所有组合框已初始化")
             print("📋 界面已优化：添加滚动条，支持任意分辨率")
             
             # 显示CUDA状态
             if hasattr(self, 'cuda_checkbox'):
                 if self.cuda_checkbox.isEnabled():
-                    print("⚡ CUDA GPU加速可用")
+                    print("[FAST] CUDA GPU加速可用")
                 else:
-                    print("💻 仅CPU模式（CUDA不可用）")
+                    print("[DESKTOP] 仅CPU模式（CUDA不可用）")
                     
                 # 如果需要显示安装按钮，给出提示
                 if hasattr(self, 'install_pytorch_btn') and self.install_pytorch_btn.isVisible():
-                    print("🚀 检测到可以安装GPU版PyTorch，请点击界面中的安装按钮")
+                    print("[START] 检测到可以安装GPU版PyTorch，请点击界面中的安装按钮")
             
         except Exception as e:
-            print(f"❌ 初始化组合框失败: {e}")
+            print(f"[ERROR] 初始化组合框失败: {e}")
     
     def detect_cuda(self):
         """检测CUDA可用性 - 增强版，包含cuBLAS检测"""
@@ -3985,19 +3988,19 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 has_gpu = self.check_nvidia_gpu()
                 if has_gpu:
                     # 有GPU但PyTorch不支持CUDA - 需要安装GPU版本
-                    return False, "❌ 检测到NVIDIA GPU，但PyTorch不支持CUDA\n💡 可能需要安装GPU版PyTorch", True
+                    return False, "[ERROR] 检测到NVIDIA GPU，但PyTorch不支持CUDA\n[TIP] 可能需要安装GPU版PyTorch", True
                 else:
-                    return False, "❌ 未检测到NVIDIA GPU或CUDA不可用", False
+                    return False, "[ERROR] 未检测到NVIDIA GPU或CUDA不可用", False
             
             # 检查CUDA设备
             device_count = torch.cuda.device_count()
             if device_count == 0:
-                return False, "❌ 未检测到可用的CUDA设备", False
+                return False, "[ERROR] 未检测到可用的CUDA设备", False
             
             # 检查cuBLAS库
             cublas_available = self.check_cublas_availability()
             if not cublas_available:
-                return False, "⚠️ CUDA可用但缺少cuBLAS库\n💡 可以继续使用，但会自动切换到CPU模式", False
+                return False, "[WARN] CUDA可用但缺少cuBLAS库\n[TIP] 可以继续使用，但会自动切换到CPU模式", False
             
             # 收集GPU信息
             pytorch_version = torch.__version__
@@ -4014,7 +4017,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             
             # 检查内存是否足够（至少需要2GB）
             if total_memory < 2:
-                return False, f"⚠️ GPU内存不足：检测到{total_memory}GB，建议至少2GB\n💡 可以继续使用，但会自动切换到CPU模式", False
+                return False, f"[WARN] GPU内存不足：检测到{total_memory}GB，建议至少2GB\n[TIP] 可以继续使用，但会自动切换到CPU模式", False
             
             # 测试CUDA运行
             try:
@@ -4023,20 +4026,20 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 del test_tensor
                 torch.cuda.empty_cache()
             except Exception as e:
-                return False, f"❌ CUDA测试失败: {str(e)}\n💡 可以继续使用，但会自动切换到CPU模式", False
+                return False, f"[ERROR] CUDA测试失败: {str(e)}\n[TIP] 可以继续使用，但会自动切换到CPU模式", False
             
             # 构建状态信息
-            status_text = f"✅ CUDA加速可用 (PyTorch {pytorch_version})\n"
-            status_text += f"🔥 检测到 {device_count} 个GPU设备，总内存: {total_memory}GB\n"
+            status_text = f"[OK] CUDA加速可用 (PyTorch {pytorch_version})\n"
+            status_text += f"[HOT] 检测到 {device_count} 个GPU设备，总内存: {total_memory}GB\n"
             status_text += "\n".join([f"   • {info}" for info in gpu_info])
-            status_text += f"\n💡 启用CUDA可显著提升Whisper识别速度"
+            status_text += f"\n[TIP] 启用CUDA可显著提升Whisper识别速度"
             
             return True, status_text, False  # CUDA可用，不需要安装
             
         except ImportError:
-            return False, "❌ PyTorch未安装，无法使用CUDA加速", False
+            return False, "[ERROR] PyTorch未安装，无法使用CUDA加速", False
         except Exception as e:
-            return False, f"❌ CUDA检测失败: {str(e)}\n💡 可以继续使用，但会自动切换到CPU模式", False
+            return False, f"[ERROR] CUDA检测失败: {str(e)}\n[TIP] 可以继续使用，但会自动切换到CPU模式", False
     
     def check_cublas_availability(self) -> bool:
         """检查cuBLAS库是否可用"""
@@ -4068,14 +4071,14 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
     def get_cuda_fallback_message(self) -> str:
         """获取CUDA fallback提示信息"""
         return """
-⚠️ CUDA GPU加速不可用，已自动切换到CPU模式
+[WARN] CUDA GPU加速不可用，已自动切换到CPU模式
 
 可能的原因：
 • 缺少cuBLAS库 (cublas64_12.dll)
 • GPU内存不足
 • CUDA驱动版本不兼容
 
-💡 解决方案：
+[TIP] 解决方案：
 1. 继续使用CPU模式（较慢但稳定）
 2. 安装完整的CUDA工具包
 3. 升级GPU驱动程序
@@ -4135,10 +4138,10 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             self.pytorch_installer.installation_finished.connect(self.on_install_finished)
             self.pytorch_installer.start()
             
-            self.log("🚀 开始安装GPU版PyTorch...")
+            self.log("[START] 开始安装GPU版PyTorch...")
             
         except Exception as e:
-            self.log(f"❌ 启动安装失败: {e}")
+            self.log(f"[ERROR] 启动安装失败: {e}")
             QMessageBox.critical(self, "安装错误", f"启动安装失败:\n{str(e)}")
     
     def on_install_progress(self, message: str):
@@ -4150,15 +4153,15 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         self.install_pytorch_btn.setEnabled(True)
         
         if success:
-            self.install_pytorch_btn.setText("✅ 安装成功")
-            self.log("✅ GPU版PyTorch安装成功！")
+            self.install_pytorch_btn.setText("[OK] 安装成功")
+            self.log("[OK] GPU版PyTorch安装成功！")
             
             # 显示重启提示
             QMessageBox.information(
                 self,
                 "安装成功",
-                "🎉 GPU版PyTorch安装成功！\n\n"
-                "⚠️ 请重启Mimi定制版程序以使CUDA加速生效。\n\n"
+                "[SUCCESS] GPU版PyTorch安装成功！\n\n"
+                "[WARN] 请重启Mimi定制版程序以使CUDA加速生效。\n\n"
                 "重启后您将看到CUDA选项变为可用状态。"
             )
             
@@ -4166,8 +4169,8 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             QTimer.singleShot(2000, self.refresh_cuda_status)
             
         else:
-            self.install_pytorch_btn.setText("❌ 安装失败")
-            self.log(f"❌ GPU版PyTorch安装失败: {message}")
+            self.install_pytorch_btn.setText("[ERROR] 安装失败")
+            self.log(f"[ERROR] GPU版PyTorch安装失败: {message}")
             
             QMessageBox.critical(
                 self,
@@ -4178,7 +4181,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             )
             
             # 恢复按钮状态
-            QTimer.singleShot(3000, lambda: self.install_pytorch_btn.setText("🚀 一键安装GPU版PyTorch"))
+            QTimer.singleShot(3000, lambda: self.install_pytorch_btn.setText("[START] 一键安装GPU版PyTorch"))
     
     def refresh_cuda_status(self):
         """刷新CUDA状态"""
@@ -4195,23 +4198,23 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             # 更新安装按钮显示
             self.install_pytorch_btn.setVisible(needs_gpu_pytorch)
             
-            self.log("🔄 CUDA状态已刷新")
+            self.log("[REFRESH] CUDA状态已刷新")
             
         except Exception as e:
-            self.log(f"⚠️ 刷新CUDA状态失败: {e}")
+            self.log(f"[WARN] 刷新CUDA状态失败: {e}")
     
     def on_cuda_changed(self, checked: bool):
         """CUDA选项改变时的处理"""
         if checked:
-            self.log("⚡ 已启用CUDA GPU加速")
+            self.log("[FAST] 已启用CUDA GPU加速")
             # 重新检测CUDA状态
             cuda_available, cuda_info, _ = self.detect_cuda()
             if not cuda_available:
                 self.cuda_checkbox.setChecked(False)
-                self.log(f"❌ CUDA启用失败: {cuda_info}")
+                self.log(f"[ERROR] CUDA启用失败: {cuda_info}")
                 QMessageBox.warning(self, "CUDA警告", f"无法启用CUDA加速:\n\n{cuda_info}")
         else:
-            self.log("🔄 已禁用CUDA GPU加速，将使用CPU处理")
+            self.log("[REFRESH] 已禁用CUDA GPU加速，将使用CPU处理")
         
         self.update_settings_summary()
     
@@ -4264,10 +4267,10 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 except Exception:
                     pass  # 如果设置失败，继续执行
                 
-                self.log(f"🔥 CUDA优化完成: {cuda_settings['compute_type']}精度, {cuda_settings['optimization_level']}级优化")
+                self.log(f"[HOT] CUDA优化完成: {cuda_settings['compute_type']}精度, {cuda_settings['optimization_level']}级优化")
             
         except Exception as e:
-            self.log(f"⚠️ CUDA优化失败: {e}")
+            self.log(f"[WARN] CUDA优化失败: {e}")
             cuda_settings['use_cuda'] = False
             cuda_settings['device'] = 'cpu'
         
@@ -4349,9 +4352,9 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             info_text += "\n".join(gpu_details)
             
             if supports_fp16:
-                info_text += "\n✅ 支持FP16精度加速"
+                info_text += "\n[OK] 支持FP16精度加速"
             if supports_bf16:
-                info_text += "\n✅ 支持BF16精度加速"
+                info_text += "\n[OK] 支持BF16精度加速"
             
             return {
                 'valid': True,
@@ -4378,9 +4381,9 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             self.cuda_monitor_timer = QTimer()
             self.cuda_monitor_timer.timeout.connect(self.check_cuda_memory)
             self.cuda_monitor_timer.start(5000)  # 每5秒检查一次
-            self.log("🔍 已启动CUDA内存监控")
+            self.log("[SEARCH] 已启动CUDA内存监控")
         except Exception as e:
-            self.log(f"⚠️ CUDA监控启动失败: {e}")
+            self.log(f"[WARN] CUDA监控启动失败: {e}")
     
     def check_cuda_memory(self):
         """检查CUDA内存使用情况"""
@@ -4401,7 +4404,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                     memory_info.append(f"GPU{i}: {allocated}MB/{total}MB ({usage_percent:.1f}%)")
                 
                 if memory_info:
-                    self.status_label.setText(f"💻 CUDA内存: {' | '.join(memory_info)}")
+                    self.status_label.setText(f"[DESKTOP] CUDA内存: {' | '.join(memory_info)}")
                 
                 # 如果内存使用超过90%，发出警告
                 for i in range(device_count):
@@ -4409,7 +4412,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                     allocated = torch.cuda.memory_allocated(i)
                     total = torch.cuda.get_device_properties(i).total_memory
                     if (allocated / total) > 0.9:
-                        self.log(f"⚠️ GPU {i} 内存使用率超过90%，可能影响性能")
+                        self.log(f"[WARN] GPU {i} 内存使用率超过90%，可能影响性能")
                         
         except Exception as e:
             # 静默处理监控错误，避免干扰主程序
@@ -4429,11 +4432,11 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         if self.single_mode_radio.isChecked():
             self.single_file_widget.setVisible(True)
             self.batch_file_widget.setVisible(False)
-            self.log("🔄 切换到单文件处理模式")
+            self.log("[REFRESH] 切换到单文件处理模式")
         else:
             self.single_file_widget.setVisible(False)
             self.batch_file_widget.setVisible(True)
-            self.log("🔄 切换到批量处理模式")
+            self.log("[REFRESH] 切换到批量处理模式")
     
     def select_video(self):
         """选择视频文件"""
@@ -4515,7 +4518,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             
             for name, files in files_by_name.items():
                 if len(files) > 2:
-                    errors.append(f"❌ {name}: 同名文件超过2个")
+                    errors.append(f"[ERROR] {name}: 同名文件超过2个")
                     continue
                 
                 video_file = None
@@ -4526,13 +4529,13 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                         if video_file is None:
                             video_file = file_path
                         else:
-                            errors.append(f"❌ {name}: 多个视频文件")
+                            errors.append(f"[ERROR] {name}: 多个视频文件")
                             break
                     elif ext in subtitle_extensions:
                         if subtitle_file is None:
                             subtitle_file = file_path
                         else:
-                            errors.append(f"❌ {name}: 多个字幕文件")
+                            errors.append(f"[ERROR] {name}: 多个字幕文件")
                             break
                 else:
                     # 只有视频文件才创建任务
@@ -4554,21 +4557,21 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             
             # 显示扫描结果
             if valid_tasks > 0:
-                self.log(f"✅ 扫描完成: 发现 {valid_tasks} 个有效任务")
+                self.log(f"[OK] 扫描完成: 发现 {valid_tasks} 个有效任务")
                 for i, task in enumerate(self.batch_tasks[:5], 1):  # 显示前5个
                     has_subtitle = "含字幕" if task['subtitle_path'] else "仅视频"
                     self.log(f"  {i}. {task['name']} ({has_subtitle})")
                 if len(self.batch_tasks) > 5:
                     self.log(f"  ... 还有 {len(self.batch_tasks) - 5} 个任务")
             else:
-                self.log("⚠️ 未找到有效的视频文件")
+                self.log("[WARN] 未找到有效的视频文件")
             
             # 显示错误
             for error in errors:
                 self.log(error)
                 
         except Exception as e:
-            self.log(f"❌ 扫描文件夹失败: {e}")
+            self.log(f"[ERROR] 扫描文件夹失败: {e}")
             self.batch_tasks = []
             self.task_list_label.setText("扫描失败\n\n请检查文件夹权限\n或重新选择文件夹")
     
@@ -4597,7 +4600,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                     subprocess.Popen(["xdg-open", self.current_output_dir])
                 self.log("📂 已打开输出文件夹")
             except Exception as e:
-                self.log(f"❌ 打开文件夹失败: {e}")
+                self.log(f"[ERROR] 打开文件夹失败: {e}")
         else:
             QMessageBox.information(self, "提示", "请先设置输出目录")
     
@@ -4612,26 +4615,26 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         mode_text = "单文件处理" if self.single_mode_radio.isChecked() else "批量处理"
         
         if self.single_mode_radio.isChecked():
-            video_status = "✅ 已选择" if self.current_video_path else "❌ 未选择"
-            subtitle_status = "✅ 已选择" if self.current_subtitle_path else "⚪ 可选"
+            video_status = "[OK] 已选择" if self.current_video_path else "[ERROR] 未选择"
+            subtitle_status = "[OK] 已选择" if self.current_subtitle_path else "⚪ 可选"
         else:
-            folder_status = "✅ 已选择" if self.current_folder_path else "❌ 未选择"
+            folder_status = "[OK] 已选择" if self.current_folder_path else "[ERROR] 未选择"
             tasks_count = len(self.batch_tasks) if hasattr(self, 'batch_tasks') else 0
         
-        output_status = "✅ 已选择" if self.current_output_dir else "❌ 未选择"
+        output_status = "[OK] 已选择" if self.current_output_dir else "[ERROR] 未选择"
         
         source_lang = self.source_lang_combo.currentText()
         target_lang = self.target_lang_combo.currentText()
         recognition_model = self.recognition_combo.currentText()
         
-        cuda_status = "⚡GPU加速" if hasattr(self, 'cuda_checkbox') and self.cuda_checkbox.isChecked() else "💻CPU处理"
+        cuda_status = "[FAST]GPU加速" if hasattr(self, 'cuda_checkbox') and self.cuda_checkbox.isChecked() else "[DESKTOP]CPU处理"
         
         if self.single_mode_radio.isChecked():
             summary = f"📋 {mode_text}: 视频{video_status}, 字幕{subtitle_status}\n"
         else:
             summary = f"📋 {mode_text}: 文件夹{folder_status}, 任务数{tasks_count}个\n"
         
-        summary += f"📂 输出{output_status} | 🌐 {source_lang}→{target_lang} | 🎙️ {recognition_model} | {cuda_status}"
+        summary += f"📂 输出{output_status} | [WEB] {source_lang}→{target_lang} | 🎙️ {recognition_model} | {cuda_status}"
         
         self.settings_summary.setText(summary)
     
@@ -4690,10 +4693,10 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         try:
             # 确保在主线程中执行UI更新
             if not hasattr(self, 'status_label') or self.status_label is None:
-                print(f"⚠️ status_label未初始化，跳过更新: {text}")
+                print(f"[WARN] status_label未初始化，跳过更新: {text}")
                 return
                 
-            # 🔥 修复无限递归问题：使用信号槽机制
+            # [HOT] 修复无限递归问题：使用信号槽机制
             app = QApplication.instance()
             if app and QThread.currentThread() != app.thread():
                 # 从子线程调用，使用QTimer但调用不同的函数避免递归
@@ -4705,7 +4708,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             self._update_status_impl(text)
                 
         except Exception as e:
-            print(f"❌ update_status异常: {e}, 文本: {text}")
+            print(f"[ERROR] update_status异常: {e}, 文本: {text}")
     
     def _update_status_impl(self, text: str):
         """状态更新的实际实现 - 必须在主线程中调用"""
@@ -4734,28 +4737,28 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                     scrollbar.setValue(scrollbar.maximum())
                     
         except Exception as e:
-            print(f"❌ _update_status_impl异常: {e}, 文本: {text}")
+            print(f"[ERROR] _update_status_impl异常: {e}, 文本: {text}")
     
     def on_task_finished(self, task_name: str, success: bool, message: str):
         """单个任务完成回调"""
         if success:
-            self.log(f"✅ 任务完成: {task_name}")
+            self.log(f"[OK] 任务完成: {task_name}")
         else:
-            self.log(f"❌ 任务失败: {task_name} - {message}")
+            self.log(f"[ERROR] 任务失败: {task_name} - {message}")
     
     def processing_finished(self, success: bool, message: str):
         """处理完成回调 - 支持单文件和多任务"""
         mode_text = "单文件处理" if self.single_mode_radio.isChecked() else "批量处理"
-        self.log(f"📊 {mode_text}完成: {'✅ 全部成功' if success else '❌ 存在失败'}")
+        self.log(f"[STATS] {mode_text}完成: {'[OK] 全部成功' if success else '[ERROR] 存在失败'}")
         
         # 更新UI状态
         if success:
             self.progress_bar.setValue(100)
-            self.update_status(f"✅ {mode_text}完成")
-            self.progress_bar.setFormat("✅ 完成! 点击打开输出文件夹")
+            self.update_status(f"[OK] {mode_text}完成")
+            self.progress_bar.setFormat("[OK] 完成! 点击打开输出文件夹")
         else:
             self.progress_bar.setValue(0) if not self.batch_mode_radio.isChecked() else self.progress_bar.setValue(50)
-            self.update_status(f"❌ {mode_text}{'失败' if not self.batch_mode_radio.isChecked() else '部分失败'}")
+            self.update_status(f"[ERROR] {mode_text}{'失败' if not self.batch_mode_radio.isChecked() else '部分失败'}")
             self.progress_bar.setFormat("处理完成(存在失败)")
         
         # 分析结果
@@ -4765,14 +4768,14 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         # 显示结果对话框
         title = f"{mode_text}完成"
         if success:
-            QMessageBox.information(self, title, f"✅ {mode_text}成功完成！\n\n{analysis}")
+            QMessageBox.information(self, title, f"[OK] {mode_text}成功完成！\n\n{analysis}")
         else:
             if self.batch_mode_radio.isChecked():
                 # 批量处理部分失败
-                QMessageBox.warning(self, title, f"⚠️ {mode_text}部分失败\n\n{analysis}")
+                QMessageBox.warning(self, title, f"[WARN] {mode_text}部分失败\n\n{analysis}")
             else:
                 # 单文件处理失败
-                QMessageBox.critical(self, title, f"❌ {mode_text}失败\n\n{analysis}")
+                QMessageBox.critical(self, title, f"[ERROR] {mode_text}失败\n\n{analysis}")
         
         self.reset_ui()
     
@@ -4789,17 +4792,17 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                     if os.path.exists(output_file):
                         file_size = os.path.getsize(output_file) / (1024 * 1024)  # MB
                         
-                        result_analysis = f"""📊 单文件处理结果:
+                        result_analysis = f"""[STATS] 单文件处理结果:
             📁 输出文件: {Path(output_file).name}
-            📦 文件大小: {file_size:.1f} MB
+            [PACKAGE] 文件大小: {file_size:.1f} MB
             ⚙️ 应用的设置效果:
-            🚀 智能调速: 已应用 - 底层自动音视频同步优化
+            [START] 智能调速: 已应用 - 底层自动音视频同步优化
             📐 AI对齐: 已应用 - 按字幕时间轴精确分段对齐
             📁 输出格式: {'仅输出视频文件' if only_video_enabled else '输出完整文件(视频+字幕+音频)'}"""
                         
                         return result_analysis
                         
-                return "📊 单文件处理完成，具体效果请查看输出文件"
+                return "[STATS] 单文件处理完成，具体效果请查看输出文件"
             
             else:
                 # 批量处理结果分析
@@ -4819,27 +4822,27 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                     
                     success_rate = (completed_tasks / total_tasks * 100) if total_tasks > 0 else 0
                     
-                    result_analysis = f"""📊 批量处理结果统计:
+                    result_analysis = f"""[STATS] 批量处理结果统计:
             📋 总任务数: {total_tasks}
-            ✅ 成功任务: {completed_tasks}
-            ❌ 失败任务: {failed_tasks}
-            📈 成功率: {success_rate:.1f}%
+            [OK] 成功任务: {completed_tasks}
+            [ERROR] 失败任务: {failed_tasks}
+            [CHART] 成功率: {success_rate:.1f}%
             ⚙️ 应用的设置效果:
-            🚀 智能调速: 已应用 - 所有任务底层自动音视频同步优化
+            [START] 智能调速: 已应用 - 所有任务底层自动音视频同步优化
             📐 AI对齐: 已应用 - 所有任务按字幕时间轴精确分段对齐
             📁 输出格式: {'仅输出视频文件' if only_video_enabled else '输出完整文件(视频+字幕+音频)'}
             📂 输出目录: {self.current_output_dir}"""
                     
                     return result_analysis
                 
-                return f"📊 批量处理完成，共处理 {len(self.batch_tasks)} 个任务"
+                return f"[STATS] 批量处理完成，共处理 {len(self.batch_tasks)} 个任务"
                     
         except Exception as e:
             print(f"分析处理结果失败: {e}")
         
         # 通用结果
         mode_text = "单文件" if self.single_mode_radio.isChecked() else "批量"
-        return f"📊 {mode_text}处理完成，具体效果请查看输出文件"
+        return f"[STATS] {mode_text}处理完成，具体效果请查看输出文件"
     
     def on_translation_model_changed(self):
         """翻译模型改变时的处理"""
@@ -4850,9 +4853,9 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         """洗稿功能开关切换"""
         self.rewrite_config_btn.setEnabled(checked)
         if checked:
-            self.log("✅ 洗稿功能已启用")
+            self.log("[OK] 洗稿功能已启用")
         else:
-            self.log("❌ 洗稿功能已禁用")
+            self.log("[ERROR] 洗稿功能已禁用")
     
     def show_rewrite_config_dialog(self):
         """显示洗稿配置对话框"""
@@ -4863,14 +4866,14 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 dialog = RewriteConfigDialog(self)
                 if dialog.exec_() == QDialog.DialogCode.Accepted:
                     config = dialog.get_config()
-                    self.log(f"✅ 洗稿配置已保存: {config['model']}")
+                    self.log(f"[OK] 洗稿配置已保存: {config['model']}")
                 else:
-                    self.log("❌ 洗稿配置已取消")
+                    self.log("[ERROR] 洗稿配置已取消")
             except ImportError:
                 # 如果对话框不存在，显示简单配置
                 self.show_simple_rewrite_config()
         except Exception as e:
-            self.log(f"❌ 洗稿配置失败: {e}")
+            self.log(f"[ERROR] 洗稿配置失败: {e}")
             QMessageBox.critical(self, "错误", f"洗稿配置失败: {str(e)}")
     
     def show_simple_rewrite_config(self):
@@ -4902,7 +4905,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 if prompt:
                     # 保存配置到实例变量
                     setattr(self, 'rewrite_prompt', prompt)
-                    self.log(f"✅ 洗稿提示词已保存")
+                    self.log(f"[OK] 洗稿提示词已保存")
                     dialog.accept()
                 else:
                     QMessageBox.warning(dialog, "警告", "请输入提示词")
@@ -4917,7 +4920,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             dialog.exec_()
             
         except Exception as e:
-            self.log(f"❌ 洗稿配置失败: {e}")
+            self.log(f"[ERROR] 洗稿配置失败: {e}")
             QMessageBox.critical(self, "错误", f"洗稿配置失败: {str(e)}")
         
         # 移除未定义的model_name引用
@@ -4929,9 +4932,9 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             self.frame_extract_combo.setCurrentText("不抽帧")
             self.video_speed_combo.setCurrentText("1.0倍速(默认)")
             self.video_sharpen_combo.setCurrentText("不锐化")
-            self.log("✅ 视频处理参数已重置")
+            self.log("[OK] 视频处理参数已重置")
         except Exception as e:
-            self.log(f"❌ 重置参数失败: {e}")
+            self.log(f"[ERROR] 重置参数失败: {e}")
     
     def preview_video_frame(self):
         """预览视频一帧的画面"""
@@ -4942,7 +4945,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 QMessageBox.warning(self, "警告", "请先选择视频文件")
                 return
             
-            self.log("🎬 开始预览视频帧...")
+            self.log("[CINEMA] 开始预览视频帧...")
             
             # 获取当前视频处理参数 - 使用安全的属性访问
             frame_extract_combo = getattr(self, 'frame_extract_combo', _StubWidget())
@@ -5004,12 +5007,12 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             # 显示预览图片
             if os.path.exists(preview_image):
                 self.show_preview_image(preview_image)
-                self.log("✅ 视频帧预览生成成功")
+                self.log("[OK] 视频帧预览生成成功")
             else:
                 raise Exception("预览图片生成失败")
                 
         except Exception as e:
-            self.log(f"❌ 预览视频帧失败: {e}")
+            self.log(f"[ERROR] 预览视频帧失败: {e}")
             QMessageBox.critical(self, "错误", f"预览失败: {str(e)}")
     
     def show_preview_image(self, image_path: str):
@@ -5065,7 +5068,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 pass
                 
         except Exception as e:
-            self.log(f"❌ 显示预览图片失败: {e}")
+            self.log(f"[ERROR] 显示预览图片失败: {e}")
             QMessageBox.critical(self, "错误", f"显示预览失败: {str(e)}")
     
     def show_text_to_audio_dialog(self):
@@ -5077,15 +5080,15 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 dialog = TextToAudioDialog(self)
                 if dialog.exec_() == QDialog.DialogCode.Accepted:
                     config = dialog.get_config()
-                    self.log(f"✅ 开始文本转音频: {len(config['text'])} 字符")
+                    self.log(f"[OK] 开始文本转音频: {len(config['text'])} 字符")
                     self.process_text_to_audio(config)
                 else:
-                    self.log("❌ 文本转音频已取消")
+                    self.log("[ERROR] 文本转音频已取消")
             except ImportError:
                 # 如果对话框不存在，显示简单配置
                 self.show_simple_text_to_audio()
         except Exception as e:
-            self.log(f"❌ 文本转音频对话框失败: {e}")
+            self.log(f"[ERROR] 文本转音频对话框失败: {e}")
             self.show_simple_text_to_audio()
     
     def show_subtitle_to_audio_dialog(self):
@@ -5104,10 +5107,10 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 self.log(f"📄 选择字幕文件: {file_path}")
                 self.process_subtitle_to_audio(file_path)
             else:
-                self.log("❌ 字幕转音频已取消")
+                self.log("[ERROR] 字幕转音频已取消")
                 
         except Exception as e:
-            self.log(f"❌ 字幕转音频失败: {e}")
+            self.log(f"[ERROR] 字幕转音频失败: {e}")
             QMessageBox.critical(self, "错误", f"字幕转音频失败: {str(e)}")
     
     def show_simple_text_to_audio(self):
@@ -5142,7 +5145,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                         with open(file_path, 'r', encoding='utf-8') as f:
                             content = f.read()
                         text_edit.setPlainText(content)
-                        self.log(f"✅ 已导入文本文件: {file_path}")
+                        self.log(f"[OK] 已导入文本文件: {file_path}")
                     except Exception as e:
                         QMessageBox.warning(dialog, "错误", f"导入文件失败: {str(e)}")
             
@@ -5177,13 +5180,13 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             dialog.exec_()
             
         except Exception as e:
-            self.log(f"❌ 文本转音频对话框失败: {e}")
+            self.log(f"[ERROR] 文本转音频对话框失败: {e}")
             QMessageBox.critical(self, "错误", f"对话框创建失败: {str(e)}")
     
     def process_text_to_audio(self, config: dict):
         """处理文本转音频"""
         try:
-            self.log("🎵 开始处理文本转音频...")
+            self.log("[MELODY] 开始处理文本转音频...")
             
             # 获取当前配音设置
             tts_model = self.tts_combo.currentText()
@@ -5208,12 +5211,12 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             )
             
             if not output_path:
-                self.log("❌ 用户取消保存")
+                self.log("[ERROR] 用户取消保存")
                 return
             
             # 这里应该调用实际的TTS处理逻辑
             # 为了演示，我们创建一个简单的处理流程
-            self.log(f"📝 文本长度: {len(config['text'])} 字符")
+            self.log(f"[NOTE] 文本长度: {len(config['text'])} 字符")
             self.log(f"💾 输出路径: {output_path}")
             
             # 模拟处理过程
@@ -5223,10 +5226,10 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 f"文本转音频处理完成！\n\n输出文件: {output_path}\n文本长度: {len(config['text'])} 字符"
             )
             
-            self.log("✅ 文本转音频处理完成")
+            self.log("[OK] 文本转音频处理完成")
             
         except Exception as e:
-            self.log(f"❌ 文本转音频处理失败: {e}")
+            self.log(f"[ERROR] 文本转音频处理失败: {e}")
             QMessageBox.critical(self, "错误", f"处理失败: {str(e)}")
     
     def process_subtitle_to_audio(self, subtitle_path: str):
@@ -5239,7 +5242,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             if not subtitle_content:
                 raise Exception("字幕文件读取失败或为空")
             
-            self.log(f"📝 字幕内容: {len(subtitle_content)} 行")
+            self.log(f"[NOTE] 字幕内容: {len(subtitle_content)} 行")
             
             # 选择输出文件
             from PySide6.QtWidgets import QFileDialog
@@ -5254,7 +5257,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             )
             
             if not output_path:
-                self.log("❌ 用户取消保存")
+                self.log("[ERROR] 用户取消保存")
                 return
             
             # 处理字幕转音频
@@ -5268,7 +5271,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             self.process_text_to_audio({'text': subtitle_content})
             
         except Exception as e:
-            self.log(f"❌ 字幕转音频处理失败: {e}")
+            self.log(f"[ERROR] 字幕转音频处理失败: {e}")
             QMessageBox.critical(self, "错误", f"处理失败: {str(e)}")
     
     def read_subtitle_file(self, file_path: str) -> str:
@@ -5294,14 +5297,14 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             return ' '.join(text_lines)
             
         except Exception as e:
-            self.log(f"❌ 读取字幕文件失败: {e}")
+            self.log(f"[ERROR] 读取字幕文件失败: {e}")
             return ""
     
     def on_tts_model_changed(self):
         """TTS模型变化处理 - 优化版本"""
         try:
             current_model = self.tts_combo.currentText()
-            self.log(f"🔄 切换TTS模型: {current_model}")
+            self.log(f"[REFRESH] 切换TTS模型: {current_model}")
             
             # 更新模型信息显示
             self.update_model_info()
@@ -5317,13 +5320,13 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 self.handle_standard_tts_selection()
                 
         except Exception as e:
-            self.log(f"❌ TTS模型切换失败: {e}")
+            self.log(f"[ERROR] TTS模型切换失败: {e}")
             self.fallback_to_edge_tts()
     
     def handle_gptsovits_selection(self):
         """处理GPT-SoVITS模型选择"""
         try:
-            self.log("🎤 选择GPT-SoVITS音色克隆模型")
+            self.log("[MICROPHONE] 选择GPT-SoVITS音色克隆模型")
             
             # 显示API配置对话框
             try:
@@ -5331,17 +5334,17 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 dialog = GPTSoVITSConfigDialog(self)
                 if dialog.exec_() == QDialog.DialogCode.Accepted:
                     config = dialog.get_config()
-                    self.log(f"✅ GPT-SoVITS API配置完成: {config['api_url']}")
+                    self.log(f"[OK] GPT-SoVITS API配置完成: {config['api_url']}")
                     self.update_voice_options()
                 else:
-                    self.log("❌ 用户取消GPT-SoVITS配置")
+                    self.log("[ERROR] 用户取消GPT-SoVITS配置")
                     self.fallback_to_edge_tts()
             except ImportError:
                 # 如果API配置对话框不可用，显示简单配置
                 self.show_simple_gptsovits_config()
                 
         except Exception as e:
-            self.log(f"❌ GPT-SoVITS配置失败: {e}")
+            self.log(f"[ERROR] GPT-SoVITS配置失败: {e}")
             self.fallback_to_edge_tts()
     
     def show_simple_gptsovits_config(self):
@@ -5359,74 +5362,74 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 # 保存配置
                 from videotrans.configure import config
                 config.params['gptsovits_url'] = api_url
-                self.log(f"✅ GPT-SoVITS API配置完成: {api_url}")
+                self.log(f"[OK] GPT-SoVITS API配置完成: {api_url}")
                 self.update_voice_options()
             else:
                 self.fallback_to_edge_tts()
                 
         except Exception as e:
-            self.log(f"❌ 简单配置失败: {e}")
+            self.log(f"[ERROR] 简单配置失败: {e}")
             self.fallback_to_edge_tts()
     
     def handle_sovits_selection(self):
         """处理SoVITS模型选择"""
         try:
-            self.log("🎵 选择SoVITS本地音色克隆")
+            self.log("[MELODY] 选择SoVITS本地音色克隆")
             self.update_voice_options()
         except Exception as e:
-            self.log(f"❌ SoVITS配置失败: {e}")
+            self.log(f"[ERROR] SoVITS配置失败: {e}")
             self.fallback_to_edge_tts()
     
     def handle_rvc_selection(self):
         """处理RVC模型选择"""
         try:
-            self.log("🎶 选择RVC本地音色克隆")
+            self.log("[RHYTHM] 选择RVC本地音色克隆")
             self.update_voice_options()
         except Exception as e:
-            self.log(f"❌ RVC配置失败: {e}")
+            self.log(f"[ERROR] RVC配置失败: {e}")
             self.fallback_to_edge_tts()
     
     def handle_standard_tts_selection(self):
         """处理标准TTS模型选择"""
         try:
             current_model = self.tts_combo.currentText()
-            self.log(f"🔊 选择标准TTS模型: {current_model}")
+            self.log(f"[SOUND] 选择标准TTS模型: {current_model}")
             self.update_voice_options()
         except Exception as e:
-            self.log(f"❌ 标准TTS配置失败: {e}")
+            self.log(f"[ERROR] 标准TTS配置失败: {e}")
             self.fallback_to_edge_tts()
     
     def fallback_to_edge_tts(self):
         """回退到Edge-TTS"""
         try:
-            self.log("🔄 回退到Edge-TTS模式")
+            self.log("[REFRESH] 回退到Edge-TTS模式")
             self.tts_combo.setCurrentIndex(0)  # 假设Edge-TTS是第一个
             self.update_voice_options()
         except Exception as e:
-            self.log(f"❌ 回退到Edge-TTS失败: {e}")
+            self.log(f"[ERROR] 回退到Edge-TTS失败: {e}")
     
     def smart_handle_voice_clone_activation(self):
         """智能处理音色克隆激活 - 完全自动化，用户零操作"""
         try:
             self.log("🤖 启动智能音色克隆处理流程...")
-            self.update_status("🚀 正在自动配置GPT-SoVITS环境...")
+            self.update_status("[START] 正在自动配置GPT-SoVITS环境...")
             
             # 第一步：立即启动服务器（无论任何情况）
-            self.log("🚀 第一步：自动启动GPT-SoVITS服务器...")
+            self.log("[START] 第一步：自动启动GPT-SoVITS服务器...")
             startup_success = self.auto_start_gptsovits_background()
             
             if startup_success:
-                self.log("✅ 服务器启动命令执行成功，等待服务器就绪...")
+                self.log("[OK] 服务器启动命令执行成功，等待服务器就绪...")
                 self.update_status("⏳ GPT-SoVITS服务器启动中，请稍候...")
                 
                 # 启动智能监控，等待服务器就绪
                 self._start_server_readiness_monitor()
             else:
-                self.log("❌ 服务器启动命令失败")
+                self.log("[ERROR] 服务器启动命令失败")
                 self._handle_server_startup_failed()
                 
         except Exception as e:
-            self.log(f"❌ 智能音色克隆处理失败: {e}")
+            self.log(f"[ERROR] 智能音色克隆处理失败: {e}")
             self._handle_server_startup_failed()
     
     def _start_server_readiness_monitor(self):
@@ -5439,7 +5442,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             self._monitor_server_readiness()
             
         except Exception as e:
-            self.log(f"❌ 启动服务器监控失败: {e}")
+            self.log(f"[ERROR] 启动服务器监控失败: {e}")
             self._handle_server_startup_failed()
     
     def _monitor_server_readiness(self):
@@ -5447,12 +5450,12 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         try:
             self._server_monitor_count += 1
             
-            self.log(f"🔍 检查服务器状态... (第{self._server_monitor_count}次)")
+            self.log(f"[SEARCH] 检查服务器状态... (第{self._server_monitor_count}次)")
             
             # 检查服务器是否就绪
             if self.check_gptsovits_service():
-                self.log("🎉 GPT-SoVITS服务器启动成功！")
-                self.update_status("✅ GPT-SoVITS服务器已就绪")
+                self.log("[SUCCESS] GPT-SoVITS服务器启动成功！")
+                self.update_status("[OK] GPT-SoVITS服务器已就绪")
                 
                 # 服务器就绪后，配置API并检查音色
                 self.configure_gptsovits_api()
@@ -5461,7 +5464,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             
             # 检查是否超时
             if self._server_monitor_count >= self._max_monitor_attempts:
-                self.log(f"⏰ 服务器启动超时 (已等待{self._max_monitor_attempts * 2}秒)")
+                self.log(f"[TIME] 服务器启动超时 (已等待{self._max_monitor_attempts * 2}秒)")
                 self._handle_server_startup_failed()
                 return
             
@@ -5469,13 +5472,13 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             QTimer.singleShot(2000, self._monitor_server_readiness)
             
         except Exception as e:
-            self.log(f"❌ 监控服务器状态失败: {e}")
+            self.log(f"[ERROR] 监控服务器状态失败: {e}")
             self._handle_server_startup_failed()
     
     def _handle_server_ready_complete_flow(self):
         """服务器就绪后的完整流程"""
         try:
-            self.log("🔧 服务器已就绪，开始智能配置流程...")
+            self.log("[CONFIG] 服务器已就绪，开始智能配置流程...")
             
             # 检查音色配置
             existing_voices = self.check_existing_voice_configs()
@@ -5483,41 +5486,41 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                           if self.validate_voice_config(voice['name'], voice['config'])]
             
             if valid_voices:
-                self.log(f"✅ 检测到 {len(valid_voices)} 个有效音色配置")
-                self.log("🎤 直接激活音色克隆模式...")
+                self.log(f"[OK] 检测到 {len(valid_voices)} 个有效音色配置")
+                self.log("[MICROPHONE] 直接激活音色克隆模式...")
                 self.activate_voice_clone_mode_direct(valid_voices)
-                self.update_status("✅ 音色克隆模式已激活")
+                self.update_status("[OK] 音色克隆模式已激活")
             else:
-                self.log("⚠️ 没有检测到有效的音色配置")
+                self.log("[WARN] 没有检测到有效的音色配置")
                 
                 # 智能引导用户配置音色
                 self._guide_user_voice_setup()
                 
         except Exception as e:
-            self.log(f"❌ 服务器就绪后流程处理失败: {e}")
-            self.update_status("❌ 音色配置失败")
+            self.log(f"[ERROR] 服务器就绪后流程处理失败: {e}")
+            self.update_status("[ERROR] 音色配置失败")
     
     def _guide_user_voice_setup(self):
         """智能引导用户设置音色"""
         try:
-            self.log("🎯 智能引导用户配置音色...")
+            self.log("[AIM] 智能引导用户配置音色...")
             
             # 检查是否有模型文件
             has_models = self.check_model_files_exist()
             
             if has_models:
-                self.log("📦 检测到模型文件，引导配置音色")
-                message = ("🎤 GPT-SoVITS服务器已就绪，模型文件准备完毕！\n\n"
+                self.log("[PACKAGE] 检测到模型文件，引导配置音色")
+                message = ("[MICROPHONE] GPT-SoVITS服务器已就绪，模型文件准备完毕！\n\n"
                           "但还需要配置音色才能使用。\n\n"
-                          "💡 点击「是」打开音色配置向导\n"
-                          "💡 点击「否」暂时使用Edge-TTS\n\n"
+                          "[TIP] 点击「是」打开音色配置向导\n"
+                          "[TIP] 点击「否」暂时使用Edge-TTS\n\n"
                           "是否现在配置音色？")
             else:
-                self.log("📥 需要下载模型文件")
-                message = ("🎤 GPT-SoVITS服务器已就绪！\n\n"
+                self.log("[DOWNLOAD] 需要下载模型文件")
+                message = ("[MICROPHONE] GPT-SoVITS服务器已就绪！\n\n"
                           "但还需要下载模型文件和配置音色。\n\n"
-                          "💡 点击「是」启动完整配置向导\n"
-                          "💡 点击「否」暂时使用Edge-TTS\n\n"
+                          "[TIP] 点击「是」启动完整配置向导\n"
+                          "[TIP] 点击「否」暂时使用Edge-TTS\n\n"
                           "是否现在配置？")
             
             reply = QMessageBox.question(
@@ -5528,129 +5531,129 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             )
             
             if reply == QMessageBox.StandardButton.Yes:
-                self.log("🔧 用户选择配置音色克隆")
+                self.log("[CONFIG] 用户选择配置音色克隆")
                 self.show_full_voice_clone_wizard()
             else:
-                self.log("🔄 用户选择使用Edge-TTS")
+                self.log("[REFRESH] 用户选择使用Edge-TTS")
                 self.tts_combo.setCurrentIndex(0)  # 切换到Edge-TTS
                 self.update_status("已切换到Edge-TTS模式")
                 
         except Exception as e:
-            self.log(f"❌ 引导用户配置失败: {e}")
+            self.log(f"[ERROR] 引导用户配置失败: {e}")
             self.tts_combo.setCurrentIndex(0)  # 切换到Edge-TTS
     
     def verify_gptsovits_before_processing(self) -> bool:
         """在配音处理前验证GPT-SoVITS服务器状态 - 增强调试版"""
         try:
-            print("🔍 [验证] verify_gptsovits_before_processing 开始执行...")
+            print("[SEARCH] [验证] verify_gptsovits_before_processing 开始执行...")
             
             # 检查当前是否选择了GPT-SoVITS
             current_tts = self.tts_combo.currentText()
-            print(f"🔍 [验证] 当前TTS模型: {current_tts}")
+            print(f"[SEARCH] [验证] 当前TTS模型: {current_tts}")
             
             if "GPT-SoVITS" not in current_tts:
-                print("🔍 [验证] 非GPT-SoVITS模式，跳过验证")
+                print("[SEARCH] [验证] 非GPT-SoVITS模式，跳过验证")
                 return True  # 非GPT-SoVITS模式，直接通过
             
-            self.log("🔍 开始验证GPT-SoVITS服务器状态...")
-            print("🔍 [验证] GPT-SoVITS模式，开始详细验证...")
+            self.log("[SEARCH] 开始验证GPT-SoVITS服务器状态...")
+            print("[SEARCH] [验证] GPT-SoVITS模式，开始详细验证...")
             
-            # 🔥 强制重新配置API，确保配置正确
-            print("🔍 [验证] 强制重新配置API...")
+            # [HOT] 强制重新配置API，确保配置正确
+            print("[SEARCH] [验证] 强制重新配置API...")
             self.configure_gptsovits_api()
             
             # 检查API配置
             from videotrans.configure import config
-            print("🔍 [验证] 导入config模块成功")
+            print("[SEARCH] [验证] 导入config模块成功")
             
             api_url = config.params.get('gptsovits_url', '')
-            print(f"🔍 [验证] config.params.get('gptsovits_url'): '{api_url}'")
-            print(f"🔍 [验证] config.params全部内容: {config.params}")
+            print(f"[SEARCH] [验证] config.params.get('gptsovits_url'): '{api_url}'")
+            print(f"[SEARCH] [验证] config.params全部内容: {config.params}")
             
-            # 🔥 尝试多个可能的字段名
+            # [HOT] 尝试多个可能的字段名
             alternative_urls = [
                 config.params.get('gptsovits_api_url', ''),
                 config.params.get('gptsovits_host', ''),
                 config.params.get('tts_url', ''),
             ]
-            print(f"🔍 [验证] 备选API地址: {alternative_urls}")
+            print(f"[SEARCH] [验证] 备选API地址: {alternative_urls}")
             
             if not api_url or len(api_url) < 10:
-                print("🔍 [验证] 主API地址无效，尝试备选地址...")
+                print("[SEARCH] [验证] 主API地址无效，尝试备选地址...")
                 for alt_url in alternative_urls:
                     if alt_url and len(alt_url) >= 10:
                         api_url = alt_url
-                        print(f"🔍 [验证] 使用备选地址: {api_url}")
+                        print(f"[SEARCH] [验证] 使用备选地址: {api_url}")
                         break
                 
                 if not api_url or len(api_url) < 10:
-                    print("🔍 [验证] 所有API地址都无效，强制设置...")
+                    print("[SEARCH] [验证] 所有API地址都无效，强制设置...")
                     api_url = 'http://127.0.0.1:9880'
                     config.params['gptsovits_url'] = api_url
-                    print(f"🔍 [验证] 强制设置API地址: {api_url}")
+                    print(f"[SEARCH] [验证] 强制设置API地址: {api_url}")
             
             self.log(f"🔗 API配置: {api_url}")
-            print(f"🔍 [验证] 最终使用的API地址: {api_url}")
+            print(f"[SEARCH] [验证] 最终使用的API地址: {api_url}")
             
             # 验证服务器连接
-            print("🔍 [验证] 开始验证服务器连接...")
+            print("[SEARCH] [验证] 开始验证服务器连接...")
             server_running = self.check_gptsovits_service()
-            print(f"🔍 [验证] 服务器连接状态: {server_running}")
+            print(f"[SEARCH] [验证] 服务器连接状态: {server_running}")
             
             if not server_running:
                 self.log("🚨 GPT-SoVITS服务器连接失败，尝试重新启动...")
-                print("🔍 [验证] 服务器连接失败，尝试重新启动...")
+                print("[SEARCH] [验证] 服务器连接失败，尝试重新启动...")
                 
                 # 尝试重新启动服务器
                 success = self.emergency_restart_gptsovits_server()
-                print(f"🔍 [验证] 重新启动结果: {success}")
+                print(f"[SEARCH] [验证] 重新启动结果: {success}")
                 if not success:
-                    print("🔍 [验证] 重新启动失败，显示连接失败对话框")
+                    print("[SEARCH] [验证] 重新启动失败，显示连接失败对话框")
                     self.show_gptsovits_connection_failed_dialog()
                     return False
             
             # 验证音色配置
-            print("🔍 [验证] 开始验证音色配置...")
+            print("[SEARCH] [验证] 开始验证音色配置...")
             existing_voices = self.check_existing_voice_configs()
-            print(f"🔍 [验证] 找到音色配置数量: {len(existing_voices)}")
+            print(f"[SEARCH] [验证] 找到音色配置数量: {len(existing_voices)}")
             
             if not existing_voices:
-                self.log("⚠️ 未检测到有效的音色配置")
-                print("🔍 [验证] 没有有效音色配置，询问用户...")
+                self.log("[WARN] 未检测到有效的音色配置")
+                print("[SEARCH] [验证] 没有有效音色配置，询问用户...")
                 reply = QMessageBox.question(
                     self,
                     "缺少音色配置",
-                    "🎤 检测到GPT-SoVITS服务器正常运行，但没有配置音色。\n\n是否立即配置音色？",
+                    "[MICROPHONE] 检测到GPT-SoVITS服务器正常运行，但没有配置音色。\n\n是否立即配置音色？",
                     QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
                 )
                 
                 if reply == QMessageBox.StandardButton.Yes:
-                    print("🔍 [验证] 用户选择配置音色")
+                    print("[SEARCH] [验证] 用户选择配置音色")
                     self.show_full_voice_clone_wizard()
                     return False  # 用户需要先配置音色
                 else:
-                    print("🔍 [验证] 用户选择切换到Edge-TTS")
-                    self.log("🔄 自动切换到Edge-TTS模式")
+                    print("[SEARCH] [验证] 用户选择切换到Edge-TTS")
+                    self.log("[REFRESH] 自动切换到Edge-TTS模式")
                     self.tts_combo.setCurrentIndex(0)
                     return True  # 切换到其他TTS模式继续
             
-            print("✅ [验证] GPT-SoVITS验证完全通过")
-            self.log("✅ GPT-SoVITS服务器验证通过，可以开始配音")
+            print("[OK] [验证] GPT-SoVITS验证完全通过")
+            self.log("[OK] GPT-SoVITS服务器验证通过，可以开始配音")
             return True
             
         except Exception as e:
             error_msg = f"GPT-SoVITS服务器验证失败: {e}"
-            self.log(f"❌ {error_msg}")
-            print(f"❌ [验证错误] {error_msg}")
+            self.log(f"[ERROR] {error_msg}")
+            print(f"[ERROR] [验证错误] {error_msg}")
             import traceback
-            print(f"❌ [验证错误] 详细堆栈: {traceback.format_exc()}")
+            print(f"[ERROR] [验证错误] 详细堆栈: {traceback.format_exc()}")
             self.show_gptsovits_connection_failed_dialog()
             return False
     
     def emergency_restart_gptsovits_server(self) -> bool:
         """紧急重启GPT-SoVITS服务器"""
         try:
-            self.log("🔄 紧急重启GPT-SoVITS服务器...")
+            self.log("[REFRESH] 紧急重启GPT-SoVITS服务器...")
             
             # 显示重启进度
             progress = QMessageBox(self)
@@ -5669,7 +5672,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                     if self.check_gptsovits_service():
                         progress.close()
                         self.configure_gptsovits_api()  # 重新配置API设置
-                        self.log("✅ GPT-SoVITS服务器重启成功")
+                        self.log("[OK] GPT-SoVITS服务器重启成功")
                         return True
                     
                     if i % 3 == 0:
@@ -5677,11 +5680,11 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                         QApplication.processEvents()
             
             progress.close()
-            self.log("❌ GPT-SoVITS服务器重启失败")
+            self.log("[ERROR] GPT-SoVITS服务器重启失败")
             return False
             
         except Exception as e:
-            self.log(f"❌ 紧急重启失败: {e}")
+            self.log(f"[ERROR] 紧急重启失败: {e}")
             return False
     
     def show_gptsovits_connection_failed_dialog(self):
@@ -5698,7 +5701,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
 • 端口被其他程序占用
 • 系统资源不足导致服务崩溃
 
-🔧 解决方案：
+[CONFIG] 解决方案：
 
 1️⃣ 重新配置GPT-SoVITS
    • 点击"重新配置"启动完整的音色克隆向导
@@ -5717,11 +5720,11 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         
         if reply == QMessageBox.StandardButton.Yes:
             # 重新配置
-            self.log("🔧 用户选择重新配置GPT-SoVITS...")
+            self.log("[CONFIG] 用户选择重新配置GPT-SoVITS...")
             self.show_full_voice_clone_wizard()
         else:
             # 切换到Edge-TTS
-            self.log("🔄 自动切换到Edge-TTS模式")
+            self.log("[REFRESH] 自动切换到Edge-TTS模式")
             self.tts_combo.setCurrentIndex(0)
     
     def diagnose_gptsovits_environment(self) -> Dict:
@@ -5792,13 +5795,13 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         diagnosis = self.diagnose_gptsovits_environment()
         
         status_icons = {
-            True: "✅",
-            False: "❌"
+            True: "[OK]",
+            False: "[ERROR]"
         }
         
-        diagnosis_text = f"""🔍 GPT-SoVITS环境诊断报告
+        diagnosis_text = f"""[SEARCH] GPT-SoVITS环境诊断报告
 
-📊 总体状态：
+[STATS] 总体状态：
 {status_icons[diagnosis['api_configured']]} API配置
 {status_icons[diagnosis['server_running']]} 服务器运行
 {status_icons[diagnosis['voices_configured']]} 音色配置  
@@ -5811,9 +5814,9 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             diagnosis_text += f"• {info}\n"
         
         if all([diagnosis['server_running'], diagnosis['api_configured'], diagnosis['voices_configured']]):
-            diagnosis_text += "\n🎉 环境检查通过，GPT-SoVITS应该可以正常使用！"
+            diagnosis_text += "\n[SUCCESS] 环境检查通过，GPT-SoVITS应该可以正常使用！"
         else:
-            diagnosis_text += "\n🔧 检测到问题，建议使用音色克隆向导重新配置。"
+            diagnosis_text += "\n[CONFIG] 检测到问题，建议使用音色克隆向导重新配置。"
         
         QMessageBox.information(self, "GPT-SoVITS环境诊断", diagnosis_text)
     
@@ -5824,100 +5827,100 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             
             # 先检查当前状态
             if self.check_gptsovits_service():
-                self.log("ℹ️ [测试] GPT-SoVITS服务器已在运行中")
+                self.log("[INFO] [测试] GPT-SoVITS服务器已在运行中")
                 return
             
             # 显示环境诊断
             self.show_gptsovits_diagnosis()
             
             # 尝试启动服务器
-            self.log("🚀 [测试] 尝试启动GPT-SoVITS服务器...")
+            self.log("[START] [测试] 尝试启动GPT-SoVITS服务器...")
             startup_result = self.auto_start_gptsovits_background()
             
             if startup_result:
-                self.log("✅ [测试] 服务器启动命令执行成功")
+                self.log("[OK] [测试] 服务器启动命令执行成功")
                 
                 # 等待并检查启动结果
                 import time
                 for i in range(10):
                     time.sleep(2)
                     if self.check_gptsovits_service():
-                        self.log(f"🎉 [测试] 服务器启动成功！用时 {(i+1)*2} 秒")
+                        self.log(f"[SUCCESS] [测试] 服务器启动成功！用时 {(i+1)*2} 秒")
                         return
                     else:
                         self.log(f"⏳ [测试] 等待服务器启动... ({(i+1)*2} 秒)")
                 
-                self.log("❌ [测试] 服务器启动超时")
+                self.log("[ERROR] [测试] 服务器启动超时")
                 self.diagnose_startup_failure()
             else:
-                self.log("❌ [测试] 服务器启动命令失败")
+                self.log("[ERROR] [测试] 服务器启动命令失败")
                 self.diagnose_startup_failure()
                 
         except Exception as e:
-            self.log(f"❌ [测试] 测试过程出错: {e}")
+            self.log(f"[ERROR] [测试] 测试过程出错: {e}")
             import traceback
-            self.log(f"❌ [测试] 详细错误: {traceback.format_exc()}")
+            self.log(f"[ERROR] [测试] 详细错误: {traceback.format_exc()}")
     
     def ensure_gptsovits_ready(self):
         """完全自动化的GPT-SoVITS启动流程 - 用户无需任何手动操作"""
         try:
-            self.log("🎤 启动音色克隆模式...")
-            self.update_status("🚀 正在自动启动GPT-SoVITS...")
+            self.log("[MICROPHONE] 启动音色克隆模式...")
+            self.update_status("[START] 正在自动启动GPT-SoVITS...")
             
-            # 🔥 核心修复：第一步就是自动启动服务器，无论任何情况
-            self.log("🚀 第一步：自动启动GPT-SoVITS服务器...")
+            # [HOT] 核心修复：第一步就是自动启动服务器，无论任何情况
+            self.log("[START] 第一步：自动启动GPT-SoVITS服务器...")
             
             # 检查服务器是否已运行
             if self.check_gptsovits_service():
-                self.log("✅ GPT-SoVITS服务器已运行，跳过启动步骤")
+                self.log("[OK] GPT-SoVITS服务器已运行，跳过启动步骤")
                 self._handle_server_ready_flow()
             else:
-                self.log("🔧 GPT-SoVITS服务器未运行，立即自动启动...")
+                self.log("[CONFIG] GPT-SoVITS服务器未运行，立即自动启动...")
                 self._auto_start_server_and_continue()
                 
         except Exception as e:
-            self.log(f"❌ 音色克隆启动失败: {e}")
+            self.log(f"[ERROR] 音色克隆启动失败: {e}")
             self.tts_combo.setCurrentIndex(0)  # 切换回Edge-TTS
     
     def _auto_start_server_and_continue(self):
         """自动启动服务器并继续后续流程"""
         try:
-            self.update_status("🚀 正在启动GPT-SoVITS服务器，请稍候...")
+            self.update_status("[START] 正在启动GPT-SoVITS服务器，请稍候...")
             
             # 立即启动服务器
             startup_success = self.auto_start_gptsovits_background()
             
             if startup_success:
-                self.log("✅ 服务器启动命令执行成功，等待启动完成...")
+                self.log("[OK] 服务器启动命令执行成功，等待启动完成...")
                 
                 # 启动监控定时器，等待服务器就绪
                 self._server_check_count = 0
                 self._max_server_checks = 15  # 最多检查15次，30秒
                 self._check_server_ready_timer()
             else:
-                self.log("❌ 服务器启动命令失败")
+                self.log("[ERROR] 服务器启动命令失败")
                 self._handle_server_startup_failed()
                 
         except Exception as e:
-            self.log(f"❌ 自动启动服务器失败: {e}")
+            self.log(f"[ERROR] 自动启动服务器失败: {e}")
             self._handle_server_startup_failed()
     
     def _check_server_ready_timer(self):
         """定时检查服务器是否就绪"""
         try:
             self._server_check_count += 1
-            self.log(f"🔍 检查服务器状态... (第{self._server_check_count}次)")
+            self.log(f"[SEARCH] 检查服务器状态... (第{self._server_check_count}次)")
             
             # 检查服务器是否就绪
             if self.check_gptsovits_service():
-                self.log("🎉 GPT-SoVITS服务器启动成功！")
-                self.update_status("✅ GPT-SoVITS服务器已就绪")
+                self.log("[SUCCESS] GPT-SoVITS服务器启动成功！")
+                self.update_status("[OK] GPT-SoVITS服务器已就绪")
                 self._handle_server_ready_flow()
                 return
             
             # 检查是否超时
             if self._server_check_count >= self._max_server_checks:
-                self.log(f"⏰ 服务器启动超时 (已等待{self._max_server_checks * 2}秒)")
+                self.log(f"[TIME] 服务器启动超时 (已等待{self._max_server_checks * 2}秒)")
                 self._handle_server_startup_failed()
                 return
             
@@ -5925,13 +5928,13 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             QTimer.singleShot(2000, self._check_server_ready_timer)
             
         except Exception as e:
-            self.log(f"❌ 检查服务器状态失败: {e}")
+            self.log(f"[ERROR] 检查服务器状态失败: {e}")
             self._handle_server_startup_failed()
     
     def _handle_server_ready_flow(self):
         """服务器就绪后的完整流程处理"""
         try:
-            self.log("🔧 服务器已就绪，开始检查音色配置...")
+            self.log("[CONFIG] 服务器已就绪，开始检查音色配置...")
             
             # 配置API连接
             self.configure_gptsovits_api()
@@ -5951,30 +5954,30 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                     valid_voices.append(voice)
             
             if valid_voices:
-                self.log(f"✅ 检测到 {len(valid_voices)} 个有效音色配置")
+                self.log(f"[OK] 检测到 {len(valid_voices)} 个有效音色配置")
                 # 直接激活音色模式
                 self.activate_voice_clone_mode_direct(valid_voices)
             else:
-                self.log("⚠️ 没有有效的音色配置")
+                self.log("[WARN] 没有有效的音色配置")
                 
                 # 检查是否有模型文件
                 has_models = self.check_model_files_exist()
                 if has_models:
-                    self.log("🔧 检测到模型文件，但需要配置音色")
+                    self.log("[CONFIG] 检测到模型文件，但需要配置音色")
                     self._prompt_user_for_voice_setup("has_models")
                 else:
-                    self.log("📦 需要下载模型和配置音色")
+                    self.log("[PACKAGE] 需要下载模型和配置音色")
                     self._prompt_user_for_voice_setup("need_models")
                 
         except Exception as e:
-            self.log(f"❌ 服务器就绪流程处理失败: {e}")
+            self.log(f"[ERROR] 服务器就绪流程处理失败: {e}")
             self._handle_server_startup_failed()
     
     def _handle_server_startup_failed(self):
         """处理服务器启动失败"""
         try:
-            self.log("❌ GPT-SoVITS服务器启动失败")
-            self.update_status("❌ GPT-SoVITS服务器启动失败")
+            self.log("[ERROR] GPT-SoVITS服务器启动失败")
+            self.update_status("[ERROR] GPT-SoVITS服务器启动失败")
             
             # 给用户友好的提示和选择
             reply = QMessageBox.question(
@@ -5985,7 +5988,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 "• GPT-SoVITS尚未安装\n"
                 "• 模型文件缺失或损坏\n"
                 "• 端口被占用\n\n"
-                "💡 解决方案：\n\n"
+                "[TIP] 解决方案：\n\n"
                 "1️⃣ 打开完整的音色克隆向导\n"
                 "   • 自动下载和配置所有必需文件\n"
                 "   • 一站式解决所有问题\n\n"
@@ -5996,15 +5999,15 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             )
             
             if reply == QMessageBox.StandardButton.Yes:
-                self.log("🔧 用户选择打开音色克隆向导")
+                self.log("[CONFIG] 用户选择打开音色克隆向导")
                 self.show_full_voice_clone_wizard()
             else:
-                self.log("🔄 用户选择切换到其他TTS模式")
+                self.log("[REFRESH] 用户选择切换到其他TTS模式")
                 self.tts_combo.setCurrentIndex(0)  # 切换到Edge-TTS
                 self.update_status("已切换到Edge-TTS模式")
                 
         except Exception as e:
-            self.log(f"❌ 处理服务器启动失败时出错: {e}")
+            self.log(f"[ERROR] 处理服务器启动失败时出错: {e}")
             # 最后的fallback - 切换到Edge-TTS
             self.tts_combo.setCurrentIndex(0)
     
@@ -6013,7 +6016,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         try:
             if scenario == "has_models":
                 title = "需要配置音色"
-                message = ("🎤 GPT-SoVITS服务器已就绪，模型文件也已准备好\n"
+                message = ("[MICROPHONE] GPT-SoVITS服务器已就绪，模型文件也已准备好\n"
                           "但是没有配置任何音色。\n\n"
                           "请选择操作：\n\n"
                           "1️⃣ 配置音色克隆\n"
@@ -6024,7 +6027,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                           "是否现在配置音色？")
             else:  # need_models
                 title = "需要下载模型"
-                message = ("🎤 GPT-SoVITS服务器已就绪\n"
+                message = ("[MICROPHONE] GPT-SoVITS服务器已就绪\n"
                           "但是缺少必要的模型文件。\n\n"
                           "请选择操作：\n\n"
                           "1️⃣ 下载模型并配置音色\n"
@@ -6042,15 +6045,15 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             )
             
             if reply == QMessageBox.StandardButton.Yes:
-                self.log("🔧 用户选择配置音色克隆")
+                self.log("[CONFIG] 用户选择配置音色克隆")
                 self.show_full_voice_clone_wizard()
             else:
-                self.log("🔄 用户选择使用Edge-TTS")
+                self.log("[REFRESH] 用户选择使用Edge-TTS")
                 self.tts_combo.setCurrentIndex(0)  # 切换到Edge-TTS
                 self.update_status("已切换到Edge-TTS模式")
                 
         except Exception as e:
-            self.log(f"❌ 提示用户配置时出错: {e}")
+            self.log(f"[ERROR] 提示用户配置时出错: {e}")
             self.tts_combo.setCurrentIndex(0)
     
     def scan_valid_audio_files(self, clone_voices_dir: Path) -> List[str]:
@@ -6069,52 +6072,52 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                             valid_files.append(str(file_path))
                             self.log(f"📁 发现有效音频文件: {file_path.name}")
             
-            self.log(f"📊 总共扫描到 {len(valid_files)} 个有效音频文件")
+            self.log(f"[STATS] 总共扫描到 {len(valid_files)} 个有效音频文件")
             return valid_files
             
         except Exception as e:
-            self.log(f"❌ 扫描音频文件失败: {e}")
+            self.log(f"[ERROR] 扫描音频文件失败: {e}")
             return []
     
     def start_voice_clone_wizard_flow(self, scenario: str = "完整配置"):
         """启动音色克隆向导流程"""
         try:
-            self.log(f"🚀 启动音色克隆配置向导... (场景: {scenario})")
+            self.log(f"[START] 启动音色克隆配置向导... (场景: {scenario})")
             
             # 根据不同场景调整向导行为
             if scenario == "验证环境":
-                self.log("🔧 检测到模型文件，启动向导验证环境是否正常...")
+                self.log("[CONFIG] 检测到模型文件，启动向导验证环境是否正常...")
             elif scenario == "配置音色":
                 self.log("📂 检测到音频文件，启动向导配置音色...")
             elif scenario == "首次使用":
                 self.log("🆕 首次使用，启动完整配置向导...")
             else:
-                self.log("🔧 启动完整配置向导...")
+                self.log("[CONFIG] 启动完整配置向导...")
             
             # 直接显示完整的配置向导，它会处理所有情况
             self.show_voice_clone_wizard()
                     
         except Exception as e:
-            self.log(f"❌ 启动向导流程失败: {e}")
+            self.log(f"[ERROR] 启动向导流程失败: {e}")
             self.tts_combo.setCurrentIndex(0)
     
     def auto_start_server_and_activate_voices(self, valid_voices: List[Dict]):
         """自动启动服务器并激活音色"""
         try:
-            self.log("🚀 检测到有效音色，自动启动服务器...")
+            self.log("[START] 检测到有效音色，自动启动服务器...")
             
             # 检查服务器是否已运行
             if self.check_gptsovits_service():
-                self.log("✅ GPT-SoVITS服务器已运行")
+                self.log("[OK] GPT-SoVITS服务器已运行")
                 self.configure_gptsovits_api()
                 self.activate_voice_clone_mode_direct(valid_voices)
             else:
-                self.log("🔧 启动GPT-SoVITS服务器...")
+                self.log("[CONFIG] 启动GPT-SoVITS服务器...")
                 # 异步启动服务器
                 self.start_server_and_activate_voices_async(valid_voices)
                 
         except Exception as e:
-            self.log(f"❌ 自动启动服务器失败: {e}")
+            self.log(f"[ERROR] 自动启动服务器失败: {e}")
             # 如果自动启动失败，给用户选择
             self.show_voice_selection_dialog(valid_voices)
     
@@ -6122,18 +6125,18 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         """异步启动服务器并激活音色"""
         try:
             # 显示启动状态
-            self.update_status("🚀 正在启动GPT-SoVITS服务器...")
+            self.update_status("[START] 正在启动GPT-SoVITS服务器...")
             
             # 尝试后台启动服务器
             if self.auto_start_gptsovits_background():
                 # 等待一段时间后检查
                 QTimer.singleShot(3000, lambda: self.check_server_and_activate(valid_voices))
             else:
-                self.log("❌ 服务器后台启动失败")
+                self.log("[ERROR] 服务器后台启动失败")
                 self.show_voice_selection_dialog(valid_voices)
                 
         except Exception as e:
-            self.log(f"❌ 异步启动失败: {e}")
+            self.log(f"[ERROR] 异步启动失败: {e}")
             self.show_voice_selection_dialog(valid_voices)
     
     def check_server_and_activate(self, valid_voices: List[Dict]):
@@ -6141,7 +6144,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         try:
             # 检查服务器是否启动成功
             if self.check_gptsovits_service():
-                self.log("✅ GPT-SoVITS服务器启动成功")
+                self.log("[OK] GPT-SoVITS服务器启动成功")
                 self.configure_gptsovits_api()
                 self.activate_voice_clone_mode_direct(valid_voices)
             else:
@@ -6152,18 +6155,18 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                     self.log(f"⏳ 等待服务器启动... (第{retry_count + 1}次检查)")
                     QTimer.singleShot(2000, lambda: self.check_server_and_activate(valid_voices))
                 else:
-                    self.log("❌ 服务器启动超时，显示手动选择界面")
+                    self.log("[ERROR] 服务器启动超时，显示手动选择界面")
                     self._server_retry_count = 0
                     self.show_voice_selection_dialog(valid_voices)
                     
         except Exception as e:
-            self.log(f"❌ 检查服务器状态失败: {e}")
+            self.log(f"[ERROR] 检查服务器状态失败: {e}")
             self.show_voice_selection_dialog(valid_voices)
     
     def activate_voice_clone_mode_direct(self, valid_voices: List[Dict]):
         """直接激活音色克隆模式（无需用户选择）"""
         try:
-            self.log("🎤 音色克隆模式已激活")
+            self.log("[MICROPHONE] 音色克隆模式已激活")
             
             # 更新语音选项
             self.update_voice_options()
@@ -6172,18 +6175,18 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             if len(valid_voices) == 1:
                 voice_name = valid_voices[0]['name']
                 self.select_voice_automatically(voice_name)
-                self.log(f"✅ 自动选择唯一音色: {voice_name}")
+                self.log(f"[OK] 自动选择唯一音色: {voice_name}")
             else:
                 # 选择第一个有效音色
                 voice_name = valid_voices[0]['name']
                 self.select_voice_automatically(voice_name)
-                self.log(f"✅ 自动选择首个音色: {voice_name} (共{len(valid_voices)}个)")
+                self.log(f"[OK] 自动选择首个音色: {voice_name} (共{len(valid_voices)}个)")
             
             # 显示成功消息
-            self.update_status(f"🎉 音色克隆就绪，当前使用: {voice_name}")
+            self.update_status(f"[SUCCESS] 音色克隆就绪，当前使用: {voice_name}")
             
         except Exception as e:
-            self.log(f"❌ 激活音色模式失败: {e}")
+            self.log(f"[ERROR] 激活音色模式失败: {e}")
             self.show_voice_selection_dialog(valid_voices)
     
     def select_voice_automatically(self, voice_name: str):
@@ -6205,7 +6208,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             return False
             
         except Exception as e:
-            self.log(f"❌ 自动选择音色失败: {e}")
+            self.log(f"[ERROR] 自动选择音色失败: {e}")
             return False
     
     def check_model_files_exist(self) -> bool:
@@ -6247,20 +6250,20 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             has_models = found_files >= 2
             
             if has_models:
-                self.log(f"✅ 检测到 {found_files} 个模型文件，环境基本就绪")
+                self.log(f"[OK] 检测到 {found_files} 个模型文件，环境基本就绪")
             else:
-                self.log(f"⚠️ 只检测到 {found_files} 个模型文件，可能需要下载")
+                self.log(f"[WARN] 只检测到 {found_files} 个模型文件，可能需要下载")
             
             return has_models
             
         except Exception as e:
-            self.log(f"❌ 检查模型文件失败: {e}")
+            self.log(f"[ERROR] 检查模型文件失败: {e}")
             return False
     
     def auto_start_server_and_activate_voices_with_retry(self, valid_voices: List[Dict]):
         """带重试机制的服务器启动和音色激活"""
         try:
-            self.log(f"🚀 检测到 {len(valid_voices)} 个有效音色，尝试启动服务器...")
+            self.log(f"[START] 检测到 {len(valid_voices)} 个有效音色，尝试启动服务器...")
             
             # 初始化重试计数器
             self._connection_retry_count = 0
@@ -6271,7 +6274,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             self.attempt_server_connection_with_retry()
                 
         except Exception as e:
-            self.log(f"❌ 启动服务器失败: {e}")
+            self.log(f"[ERROR] 启动服务器失败: {e}")
             self.handle_server_connection_failure(valid_voices)
     
     def attempt_server_connection_with_retry(self):
@@ -6282,31 +6285,31 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             
             # 检查服务器是否已运行
             if self.check_gptsovits_service():
-                self.log("✅ [调试] 服务器连接成功！")
+                self.log("[OK] [调试] 服务器连接成功！")
                 self.configure_gptsovits_api()
                 self.activate_voice_clone_mode_direct(self._valid_voices_for_retry)
                 return
             
             # 如果是第一次尝试，启动服务器
             if self._connection_retry_count == 1:
-                self.log("🚀 [调试] 服务器未运行，尝试启动...")
+                self.log("[START] [调试] 服务器未运行，尝试启动...")
                 startup_result = self.auto_start_gptsovits_background()
-                self.log(f"🔍 [调试] 服务器启动结果: {startup_result}")
+                self.log(f"[SEARCH] [调试] 服务器启动结果: {startup_result}")
                 
                 if startup_result:
                     self.log("📡 [调试] 服务器启动命令执行成功，等待启动...")
                 else:
-                    self.log("❌ [调试] 服务器启动命令失败")
+                    self.log("[ERROR] [调试] 服务器启动命令失败")
                     # 尝试提供更多帮助信息
                     self.diagnose_startup_failure()
             elif self._connection_retry_count <= 3:
                 self.log(f"⏳ [调试] 等待服务器启动完成... (第{self._connection_retry_count}次检查)")
             else:
-                self.log(f"🔍 [调试] 服务器仍未响应... (第{self._connection_retry_count}次检查)")
+                self.log(f"[SEARCH] [调试] 服务器仍未响应... (第{self._connection_retry_count}次检查)")
             
             # 检查是否超过重试上限
             if self._connection_retry_count >= self._max_connection_retries:
-                self.log(f"❌ [调试] 连接重试超过上限 ({self._max_connection_retries} 次)")
+                self.log(f"[ERROR] [调试] 连接重试超过上限 ({self._max_connection_retries} 次)")
                 self.handle_server_connection_failure(self._valid_voices_for_retry)
                 return
             
@@ -6316,28 +6319,28 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             QTimer.singleShot(retry_delay, self.attempt_server_connection_with_retry)
             
         except Exception as e:
-            self.log(f"❌ [调试] 连接尝试失败: {e}")
+            self.log(f"[ERROR] [调试] 连接尝试失败: {e}")
             import traceback
-            self.log(f"❌ [调试] 详细错误: {traceback.format_exc()}")
+            self.log(f"[ERROR] [调试] 详细错误: {traceback.format_exc()}")
             self.handle_server_connection_failure(self._valid_voices_for_retry)
     
     def diagnose_startup_failure(self):
         """诊断服务器启动失败的原因"""
         try:
-            self.log("🔍 [诊断] 分析服务器启动失败原因...")
+            self.log("[SEARCH] [诊断] 分析服务器启动失败原因...")
             
             # 检查GPT-SoVITS目录
             gptsovits_dir = Path("GPT-SoVITS")
             if not gptsovits_dir.exists():
-                self.log("❌ [诊断] GPT-SoVITS目录不存在，这是启动失败的主要原因")
-                self.log("💡 [诊断] 解决方案：请确保GPT-SoVITS已正确安装")
+                self.log("[ERROR] [诊断] GPT-SoVITS目录不存在，这是启动失败的主要原因")
+                self.log("[TIP] [诊断] 解决方案：请确保GPT-SoVITS已正确安装")
                 return
             
             # 检查api.py文件
             api_file = gptsovits_dir / "api.py"
             if not api_file.exists():
-                self.log("❌ [诊断] api.py文件不存在")
-                self.log("💡 [诊断] 解决方案：重新安装GPT-SoVITS或检查文件完整性")
+                self.log("[ERROR] [诊断] api.py文件不存在")
+                self.log("[TIP] [诊断] 解决方案：重新安装GPT-SoVITS或检查文件完整性")
                 return
             
             # 检查日志文件
@@ -6349,22 +6352,22 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                     with open(log_file, 'r', encoding='utf-8') as f:
                         log_content = f.read().strip()
                         if log_content:
-                            self.log(f"📝 [诊断] 启动日志内容: {log_content}")
+                            self.log(f"[NOTE] [诊断] 启动日志内容: {log_content}")
                         else:
-                            self.log("📝 [诊断] 启动日志为空")
+                            self.log("[NOTE] [诊断] 启动日志为空")
                 except Exception as e:
-                    self.log(f"❌ [诊断] 无法读取启动日志: {e}")
+                    self.log(f"[ERROR] [诊断] 无法读取启动日志: {e}")
             
             if error_file.exists():
                 try:
                     with open(error_file, 'r', encoding='utf-8') as f:
                         error_content = f.read().strip()
                         if error_content:
-                            self.log(f"📝 [诊断] 错误日志内容: {error_content}")
+                            self.log(f"[NOTE] [诊断] 错误日志内容: {error_content}")
                         else:
-                            self.log("📝 [诊断] 错误日志为空")
+                            self.log("[NOTE] [诊断] 错误日志为空")
                 except Exception as e:
-                    self.log(f"❌ [诊断] 无法读取错误日志: {e}")
+                    self.log(f"[ERROR] [诊断] 无法读取错误日志: {e}")
             
             # 检查端口占用
             try:
@@ -6373,12 +6376,12 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                     s.settimeout(1)
                     result = s.connect_ex(('127.0.0.1', 9880))
                     if result == 0:
-                        self.log("⚠️ [诊断] 端口9880已被其他程序占用")
-                        self.log("💡 [诊断] 解决方案：关闭占用端口的程序或使用其他端口")
+                        self.log("[WARN] [诊断] 端口9880已被其他程序占用")
+                        self.log("[TIP] [诊断] 解决方案：关闭占用端口的程序或使用其他端口")
                     else:
-                        self.log("✅ [诊断] 端口9880可用")
+                        self.log("[OK] [诊断] 端口9880可用")
             except Exception as e:
-                self.log(f"❌ [诊断] 端口检查失败: {e}")
+                self.log(f"[ERROR] [诊断] 端口检查失败: {e}")
             
             # 检查Python环境
             try:
@@ -6387,10 +6390,10 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                                       capture_output=True, text=True, timeout=5)
                 self.log(f"🐍 [诊断] Python版本: {result.stdout.strip()}")
             except Exception as e:
-                self.log(f"❌ [诊断] 无法获取Python版本: {e}")
+                self.log(f"[ERROR] [诊断] 无法获取Python版本: {e}")
                 
         except Exception as e:
-            self.log(f"❌ [诊断] 诊断过程出错: {e}")
+            self.log(f"[ERROR] [诊断] 诊断过程出错: {e}")
     
     def handle_server_connection_failure(self, valid_voices: List[Dict]):
         """处理服务器连接失败"""
@@ -6407,7 +6410,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 f"• 模型文件已损坏或不完整\n"
                 f"• 依赖环境配置有问题\n"
                 f"• 端口被其他程序占用\n\n"
-                f"🔧 建议解决方案：\n"
+                f"[CONFIG] 建议解决方案：\n"
                 f"• 重新下载模型文件\n"
                 f"• 检查环境配置\n"
                 f"• 重新安装依赖\n\n"
@@ -6416,7 +6419,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             )
             
             if reply == QMessageBox.StandardButton.Yes:
-                self.log("🔧 用户选择重新配置，启动完整向导...")
+                self.log("[CONFIG] 用户选择重新配置，启动完整向导...")
                 # 启动完整的音色克隆向导，包含模型下载
                 self.show_full_voice_clone_wizard()
             else:
@@ -6425,12 +6428,12 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 self.show_voice_selection_dialog(valid_voices)
                 
         except Exception as e:
-            self.log(f"❌ 处理连接失败时出错: {e}")
+            self.log(f"[ERROR] 处理连接失败时出错: {e}")
             # 最后的备选方案
             self.show_voice_selection_dialog(valid_voices)
                 
         except Exception as e:
-            self.log(f"❌ 音色克隆模式启动失败: {e}")
+            self.log(f"[ERROR] 音色克隆模式启动失败: {e}")
             QMessageBox.critical(self, "启动失败", f"音色克隆启动失败:\n{str(e)}")
             self.tts_combo.setCurrentIndex(0)
     
@@ -6442,11 +6445,11 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 # 服务器可用，直接启用音色模式
                 self.configure_gptsovits_api()
                 self.activate_voice_clone_mode(existing_voices)
-                self.log(f"✅ 音色克隆模式已就绪，可使用 {len(existing_voices)} 个音色")
+                self.log(f"[OK] 音色克隆模式已就绪，可使用 {len(existing_voices)} 个音色")
                 return
             
             # 2. 服务器不可用，显示启动进度并自动启动
-            self.log("🚀 后台启动GPT-SoVITS服务器...")
+            self.log("[START] 后台启动GPT-SoVITS服务器...")
             
             # 创建非阻塞的状态显示
             self.show_server_starting_status()
@@ -6459,7 +6462,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 self.show_server_startup_failed()
                 
         except Exception as e:
-            self.log(f"❌ 设置音色克隆模式失败: {e}")
+            self.log(f"[ERROR] 设置音色克隆模式失败: {e}")
     
     def activate_voice_clone_mode(self, existing_voices: List[Dict]):
         """激活音色克隆模式 - 直接更新界面"""
@@ -6470,48 +6473,48 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             # 显示简短的成功提示（非阻塞）
             self.show_voice_ready_notification(existing_voices)
             
-            self.log("🎉 音色克隆模式已激活，可直接使用")
+            self.log("[SUCCESS] 音色克隆模式已激活，可直接使用")
             
         except Exception as e:
-            self.log(f"❌ 激活音色模式失败: {e}")
+            self.log(f"[ERROR] 激活音色模式失败: {e}")
     
 
     def show_server_starting_status(self):
         """显示服务器启动状态（非阻塞）"""
-        self.update_status("🚀 正在启动GPT-SoVITS服务器...")
+        self.update_status("[START] 正在启动GPT-SoVITS服务器...")
     
     def auto_start_gptsovits_background(self) -> bool:
         """后台启动GPT-SoVITS服务器（增强调试版本）"""
         try:
-            self.log("🔍 [调试] auto_start_gptsovits_background 开始执行...")
+            self.log("[SEARCH] [调试] auto_start_gptsovits_background 开始执行...")
             
             # 检查GPT-SoVITS目录
             gptsovits_dir = Path("GPT-SoVITS")
-            self.log(f"🔍 [调试] 检查GPT-SoVITS目录: {gptsovits_dir.absolute()}")
+            self.log(f"[SEARCH] [调试] 检查GPT-SoVITS目录: {gptsovits_dir.absolute()}")
             
             if not gptsovits_dir.exists():
-                self.log(f"❌ [调试] GPT-SoVITS目录不存在: {gptsovits_dir.absolute()}")
-                self.log("💡 [调试] 请确保GPT-SoVITS已正确安装在程序目录下")
+                self.log(f"[ERROR] [调试] GPT-SoVITS目录不存在: {gptsovits_dir.absolute()}")
+                self.log("[TIP] [调试] 请确保GPT-SoVITS已正确安装在程序目录下")
                 return False
             
-            self.log(f"✅ [调试] GPT-SoVITS目录存在")
+            self.log(f"[OK] [调试] GPT-SoVITS目录存在")
             
             # 检查api.py文件
             api_file = gptsovits_dir / "api.py"
             if not api_file.exists():
-                self.log(f"❌ [调试] api.py文件不存在: {api_file}")
+                self.log(f"[ERROR] [调试] api.py文件不存在: {api_file}")
                 return False
             
-            self.log(f"✅ [调试] api.py文件存在")
+            self.log(f"[OK] [调试] api.py文件存在")
             
             # 检查Python路径
             python_path = sys.executable
-            self.log(f"🔍 [调试] Python路径: {python_path}")
+            self.log(f"[SEARCH] [调试] Python路径: {python_path}")
             
             # 启动API服务器
             import subprocess
             
-            # 🔥 修复：使用正确的启动命令（必须包含 -d cpu 参数）
+            # [HOT] 修复：使用正确的启动命令（必须包含 -d cpu 参数）
             cmd_variants = [
                 # 主要命令：完整参数（已验证可用）
                 [python_path, "api.py", "-a", "127.0.0.1", "-p", "9880", "-d", "cpu"],
@@ -6523,14 +6526,14 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             
             for i, cmd in enumerate(cmd_variants):
                 try:
-                    self.log(f"🔍 [调试] 尝试启动命令 {i+1}: {' '.join(cmd)}")
-                    self.log(f"🔍 [调试] 工作目录: {gptsovits_dir.absolute()}")
+                    self.log(f"[SEARCH] [调试] 尝试启动命令 {i+1}: {' '.join(cmd)}")
+                    self.log(f"[SEARCH] [调试] 工作目录: {gptsovits_dir.absolute()}")
                     
                     # 创建启动日志文件
                     log_file = gptsovits_dir / "server_startup.log"
                     error_file = gptsovits_dir / "server_error.log"
                     
-                    # 🔥 增强调试：创建详细的启动日志
+                    # [HOT] 增强调试：创建详细的启动日志
                     with open(log_file, 'w', encoding='utf-8') as stdout_f, \
                          open(error_file, 'w', encoding='utf-8') as stderr_f:
                         
@@ -6547,7 +6550,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                         stdout_f.write(startup_info)
                         stdout_f.flush()
                         
-                        self.log(f"🔍 [调试] 启动信息已写入日志: {log_file}")
+                        self.log(f"[SEARCH] [调试] 启动信息已写入日志: {log_file}")
                         
                         process = subprocess.Popen(
                             cmd,
@@ -6557,9 +6560,9 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                             creationflags=subprocess.CREATE_NEW_CONSOLE if hasattr(subprocess, 'CREATE_NEW_CONSOLE') else 0
                         )
                     
-                    self.log(f"✅ [调试] 服务器进程已启动，PID: {process.pid}")
-                    self.log(f"📝 [调试] 启动日志: {log_file}")
-                    self.log(f"📝 [调试] 错误日志: {error_file}")
+                    self.log(f"[OK] [调试] 服务器进程已启动，PID: {process.pid}")
+                    self.log(f"[NOTE] [调试] 启动日志: {log_file}")
+                    self.log(f"[NOTE] [调试] 错误日志: {error_file}")
                     
                     # 给服务器一点时间启动
                     import time
@@ -6567,31 +6570,31 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                     
                     # 检查进程是否还在运行
                     if process.poll() is None:
-                        self.log("✅ [调试] 服务器进程正在运行中")
+                        self.log("[OK] [调试] 服务器进程正在运行中")
                         return True
                     else:
-                        self.log(f"❌ [调试] 服务器进程已退出，返回码: {process.returncode}")
+                        self.log(f"[ERROR] [调试] 服务器进程已退出，返回码: {process.returncode}")
                         # 读取错误信息
                         try:
                             with open(error_file, 'r', encoding='utf-8') as f:
                                 error_content = f.read().strip()
                                 if error_content:
-                                    self.log(f"❌ [调试] 错误信息: {error_content}")
+                                    self.log(f"[ERROR] [调试] 错误信息: {error_content}")
                         except:
                             pass
                         continue
                         
                 except Exception as e:
-                    self.log(f"❌ [调试] 启动命令 {i+1} 失败: {e}")
+                    self.log(f"[ERROR] [调试] 启动命令 {i+1} 失败: {e}")
                     continue
             
-            self.log("❌ [调试] 所有启动命令都失败了")
+            self.log("[ERROR] [调试] 所有启动命令都失败了")
             return False
             
         except Exception as e:
-            self.log(f"❌ [调试] 后台启动服务器失败: {e}")
+            self.log(f"[ERROR] [调试] 后台启动服务器失败: {e}")
             import traceback
-            self.log(f"❌ [调试] 详细错误: {traceback.format_exc()}")
+            self.log(f"[ERROR] [调试] 详细错误: {traceback.format_exc()}")
             return False
     
     def check_and_activate_voices(self, existing_voices: List[Dict]):
@@ -6602,7 +6605,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 if self.check_gptsovits_service():
                     self.configure_gptsovits_api()
                     self.activate_voice_clone_mode(existing_voices)
-                    self.update_status("✅ GPT-SoVITS服务器已就绪")
+                    self.update_status("[OK] GPT-SoVITS服务器已就绪")
                     return
                 
                 QTimer.singleShot(1000, lambda: None)  # 等待1秒
@@ -6612,7 +6615,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             self.show_server_startup_failed()
             
         except Exception as e:
-            self.log(f"❌ 检查服务器状态失败: {e}")
+            self.log(f"[ERROR] 检查服务器状态失败: {e}")
             self.show_server_startup_failed()
     
     def show_voice_ready_notification(self, existing_voices: List[Dict]):
@@ -6621,14 +6624,14 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         voice_list = "、".join(voice_names)
         
         # 使用状态栏显示，而不是弹窗
-        self.update_status(f"🎤 音色克隆就绪，可用音色：{voice_list}")
+        self.update_status(f"[MICROPHONE] 音色克隆就绪，可用音色：{voice_list}")
         
         # 3秒后恢复正常状态
         QTimer.singleShot(3000, lambda: self.update_status("准备就绪"))
     
     def show_server_startup_failed(self):
         """显示服务器启动失败"""
-        self.update_status("❌ GPT-SoVITS服务器启动失败")
+        self.update_status("[ERROR] GPT-SoVITS服务器启动失败")
         
         # 提供重试选项
         reply = QMessageBox.question(
@@ -6670,7 +6673,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                     if self.check_gptsovits_service():
                         progress.close()
                         self.configure_gptsovits_api()
-                        self.log("✅ GPT-SoVITS服务器首次启动成功")
+                        self.log("[OK] GPT-SoVITS服务器首次启动成功")
                         return True
                     
                     if i % 10 == 0:
@@ -6682,7 +6685,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             return False
             
         except Exception as e:
-            self.log(f"❌ 首次启动失败: {e}")
+            self.log(f"[ERROR] 首次启动失败: {e}")
             return False
     
     def verify_gptsovits_tts_endpoint(self) -> bool:
@@ -6706,84 +6709,84 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
     def configure_gptsovits_api(self):
         """配置GPT-SoVITS API设置 - 增强调试版"""
         try:
-            print("🔍 [API配置] 开始配置GPT-SoVITS API...")
+            print("[SEARCH] [API配置] 开始配置GPT-SoVITS API...")
             from videotrans.configure import config
             
-            # 🔥 设置API地址
+            # [HOT] 设置API地址
             api_url = 'http://127.0.0.1:9880'
             config.params['gptsovits_url'] = api_url
             
-            print(f"🔍 [API配置] 内存中设置API地址: {api_url}")
-            print(f"🔍 [API配置] config.params内容: {config.params}")
+            print(f"[SEARCH] [API配置] 内存中设置API地址: {api_url}")
+            print(f"[SEARCH] [API配置] config.params内容: {config.params}")
             
-            # 🔥 确保配置保存到文件
+            # [HOT] 确保配置保存到文件
             config_file = Path("params.json")
-            print(f"🔍 [API配置] 配置文件路径: {config_file}")
+            print(f"[SEARCH] [API配置] 配置文件路径: {config_file}")
             
             if config_file.exists():
-                print("🔍 [API配置] 配置文件已存在，读取现有配置...")
+                print("[SEARCH] [API配置] 配置文件已存在，读取现有配置...")
                 import json
                 with open(config_file, 'r', encoding='utf-8') as f:
                     params = json.load(f)
-                print(f"🔍 [API配置] 现有配置内容: {params}")
+                print(f"[SEARCH] [API配置] 现有配置内容: {params}")
             else:
-                print("🔍 [API配置] 配置文件不存在，创建新配置...")
+                print("[SEARCH] [API配置] 配置文件不存在，创建新配置...")
                 params = {}
             
-            # 🔥 重要：设置所有相关的GPT-SoVITS配置
+            # [HOT] 重要：设置所有相关的GPT-SoVITS配置
             params['gptsovits_url'] = api_url
             params['gptsovits_api_url'] = api_url  # 备选字段名
             params['tts_type'] = 'gptsovits'  # 确保TTS类型设置正确
             
-            print(f"🔍 [API配置] 最终配置内容: {params}")
+            print(f"[SEARCH] [API配置] 最终配置内容: {params}")
             
             with open(config_file, 'w', encoding='utf-8') as f:
                 json.dump(params, f, ensure_ascii=False, indent=2)
                 
-            print("🔍 [API配置] 配置已写入文件")
+            print("[SEARCH] [API配置] 配置已写入文件")
             
-            # 🔥 重新加载配置确保生效
+            # [HOT] 重新加载配置确保生效
             # config.reload() - 方法不存在，跳过
-            print(f"🔍 [API配置] 设置后config.params: {config.params}")
+            print(f"[SEARCH] [API配置] 设置后config.params: {config.params}")
             
-            # 🔥 验证API连接
+            # [HOT] 验证API连接
             api_test_result = self._test_api_connection()
             if api_test_result:
-                self.log("✅ GPT-SoVITS API配置已更新并验证成功")
-                print("✅ [API配置] API连接测试成功")
+                self.log("[OK] GPT-SoVITS API配置已更新并验证成功")
+                print("[OK] [API配置] API连接测试成功")
             else:
-                self.log("⚠️ GPT-SoVITS API配置已更新但连接验证失败")
-                print("⚠️ [API配置] API连接测试失败")
+                self.log("[WARN] GPT-SoVITS API配置已更新但连接验证失败")
+                print("[WARN] [API配置] API连接测试失败")
             
         except Exception as e:
             error_msg = f"API配置更新失败: {e}"
-            self.log(f"❌ {error_msg}")
-            print(f"❌ [API配置错误] {error_msg}")
+            self.log(f"[ERROR] {error_msg}")
+            print(f"[ERROR] [API配置错误] {error_msg}")
             import traceback
-            print(f"❌ [API配置错误] 详细堆栈: {traceback.format_exc()}")
+            print(f"[ERROR] [API配置错误] 详细堆栈: {traceback.format_exc()}")
     
     def _test_api_connection(self) -> bool:
         """测试API连接"""
         try:
-            print("🔍 [API测试] 开始测试API连接...")
+            print("[SEARCH] [API测试] 开始测试API连接...")
             import requests
             response = requests.get("http://127.0.0.1:9880/", timeout=5, proxies={})
-            print(f"🔍 [API测试] 响应状态码: {response.status_code}")
+            print(f"[SEARCH] [API测试] 响应状态码: {response.status_code}")
             
             if response.status_code in [200, 400]:
                 try:
                     json_response = response.json()
-                    print(f"🔍 [API测试] 响应内容: {json_response}")
+                    print(f"[SEARCH] [API测试] 响应内容: {json_response}")
                 except:
                     pass
-                print("✅ [API测试] API连接正常")
+                print("[OK] [API测试] API连接正常")
                 return True
             else:
-                print(f"❌ [API测试] API响应异常: {response.status_code}")
+                print(f"[ERROR] [API测试] API响应异常: {response.status_code}")
                 return False
                 
         except Exception as e:
-            print(f"❌ [API测试] API连接失败: {e}")
+            print(f"[ERROR] [API测试] API连接失败: {e}")
             return False
     
     def show_gptsovits_install_guide(self):
@@ -6791,7 +6794,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         QMessageBox.information(
             self,
             "需要安装GPT-SoVITS",
-            """🔧 GPT-SoVITS未安装
+            """[CONFIG] GPT-SoVITS未安装
 
 📋 安装步骤：
 
@@ -6807,7 +6810,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
    - 下载chinese-hubert-large.pt
    - 放入对应的权重目录
 
-💡 完成后重新选择GPT-SoVITS模式即可自动启动。"""
+[TIP] 完成后重新选择GPT-SoVITS模式即可自动启动。"""
         )
     
     def show_gptsovits_startup_error(self):
@@ -6815,9 +6818,9 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         reply = QMessageBox.question(
             self,
             "GPT-SoVITS启动失败",
-            """❌ GPT-SoVITS服务器启动超时
+            """[ERROR] GPT-SoVITS服务器启动超时
 
-🔧 可能的解决方案：
+[CONFIG] 可能的解决方案：
 
 1️⃣ 手动启动服务器：
    • 打开终端
@@ -6841,68 +6844,68 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
     
     def show_voice_clone_wizard(self):
         """显示音色克隆向导（简化版，仅用于首次配置）"""
-        print("🔍 [调试] show_voice_clone_wizard 开始执行（简化模式）")
+        print("[SEARCH] [调试] show_voice_clone_wizard 开始执行（简化模式）")
         
         try:
             # 这个方法现在主要用于首次配置向导
             # 服务器状态检查已在 ensure_gptsovits_ready 中完成
-            self.log("🎤 启动音色克隆配置向导...")
-            print("🔍 [调试] 直接显示完整配置向导")
+            self.log("[MICROPHONE] 启动音色克隆配置向导...")
+            print("[SEARCH] [调试] 直接显示完整配置向导")
             self.show_full_voice_clone_wizard()
                 
         except Exception as e:
             error_msg = f"音色克隆向导启动失败: {str(e)}"
-            print(f"❌ [调试错误] {error_msg}")
+            print(f"[ERROR] [调试错误] {error_msg}")
             import traceback
-            print(f"❌ [调试错误] 详细堆栈: {traceback.format_exc()}")
-            self.log(f"❌ {error_msg}")
+            print(f"[ERROR] [调试错误] 详细堆栈: {traceback.format_exc()}")
+            self.log(f"[ERROR] {error_msg}")
             QMessageBox.critical(self, "系统错误", error_msg)
             self.tts_combo.setCurrentIndex(0)  # 切换回Edge-TTS
     
     def check_existing_voice_configs(self) -> List[Dict]:
         """检查已存在的音色配置"""
-        print("🔍 [调试] check_existing_voice_configs 开始执行")
+        print("[SEARCH] [调试] check_existing_voice_configs 开始执行")
         
         try:
             config_file = "voice_clone_config.json"
-            print(f"🔍 [调试] 检查配置文件: {config_file}")
+            print(f"[SEARCH] [调试] 检查配置文件: {config_file}")
             
             if os.path.exists(config_file):
-                print("🔍 [调试] 配置文件存在，读取内容...")
+                print("[SEARCH] [调试] 配置文件存在，读取内容...")
                 with open(config_file, 'r', encoding='utf-8') as f:
                     configs = json.load(f)
-                print(f"🔍 [调试] 配置文件内容: {configs}")
+                print(f"[SEARCH] [调试] 配置文件内容: {configs}")
                 
                 # 验证配置文件的完整性
                 valid_voices = []
                 for name, config in configs.items():
-                    print(f"🔍 [调试] 验证音色配置: {name}")
+                    print(f"[SEARCH] [调试] 验证音色配置: {name}")
                     if self.validate_voice_config(name, config):
                         valid_voices.append({
                             'name': name,
                             'config': config
                         })
-                        print(f"✅ [调试] 音色配置有效: {name}")
+                        print(f"[OK] [调试] 音色配置有效: {name}")
                     else:
-                        print(f"❌ [调试] 音色配置无效: {name}")
+                        print(f"[ERROR] [调试] 音色配置无效: {name}")
                 
-                print(f"🔍 [调试] 总共找到 {len(valid_voices)} 个有效音色")
+                print(f"[SEARCH] [调试] 总共找到 {len(valid_voices)} 个有效音色")
                 return valid_voices
             else:
-                print("🔍 [调试] 配置文件不存在")
+                print("[SEARCH] [调试] 配置文件不存在")
                 return []
             
         except Exception as e:
-            print(f"❌ [调试错误] 检查音色配置失败: {e}")
+            print(f"[ERROR] [调试错误] 检查音色配置失败: {e}")
             import traceback
-            print(f"❌ [调试错误] 详细堆栈: {traceback.format_exc()}")
-            self.log(f"⚠️ 检查音色配置失败: {e}")
+            print(f"[ERROR] [调试错误] 详细堆栈: {traceback.format_exc()}")
+            self.log(f"[WARN] 检查音色配置失败: {e}")
             return []
     
     def validate_voice_config(self, name: str, config: Dict) -> bool:
         """验证音色配置的完整性 - 支持多种配置格式"""
-        print(f"🔍 [调试] validate_voice_config: {name}")
-        print(f"🔍 [调试] 配置内容: {config}")
+        print(f"[SEARCH] [调试] validate_voice_config: {name}")
+        print(f"[SEARCH] [调试] 配置内容: {config}")
         
         try:
             # 支持两种配置格式：
@@ -6912,38 +6915,38 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             # 检查音频路径字段
             audio_path = config.get('ref_audio_path') or config.get('audio_path')
             if not audio_path:
-                print(f"❌ [调试] 音色 {name} 缺少音频路径字段")
+                print(f"[ERROR] [调试] 音色 {name} 缺少音频路径字段")
                 return False
             
             # 检查提示文字
             prompt_text = config.get('prompt_text')
             if not prompt_text:
-                print(f"❌ [调试] 音色 {name} 缺少提示文字")
+                print(f"[ERROR] [调试] 音色 {name} 缺少提示文字")
                 return False
             
             # 检查音频文件是否存在
             if not os.path.exists(audio_path):
-                print(f"❌ [调试] 音色 {name} 的音频文件不存在: {audio_path}")
+                print(f"[ERROR] [调试] 音色 {name} 的音频文件不存在: {audio_path}")
                 return False
             
-            print(f"✅ [调试] 音色 {name} 验证通过")
+            print(f"[OK] [调试] 音色 {name} 验证通过")
             return True
             
         except Exception as e:
-            print(f"❌ [调试错误] 验证音色 {name} 时出错: {e}")
+            print(f"[ERROR] [调试错误] 验证音色 {name} 时出错: {e}")
             return False
     
     def auto_start_and_verify_gptsovits_server(self) -> Dict:
         """自动启动并验证GPT-SoVITS服务器连接"""
         try:
-            self.log("🔍 检查GPT-SoVITS API服务器状态...")
+            self.log("[SEARCH] 检查GPT-SoVITS API服务器状态...")
             
             # 首先检查服务器是否已经运行
             if self.check_gptsovits_service():
-                self.log("✅ GPT-SoVITS API服务器已运行")
+                self.log("[OK] GPT-SoVITS API服务器已运行")
                 return {'success': True, 'message': '服务器已运行'}
             
-            self.log("🚀 尝试自动启动GPT-SoVITS服务器...")
+            self.log("[START] 尝试自动启动GPT-SoVITS服务器...")
             
             # 尝试自动启动服务器
             try:
@@ -6982,7 +6985,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                         time.sleep(1)
                         if self.check_gptsovits_service():
                             progress.close()
-                            self.log("✅ GPT-SoVITS服务器启动成功")
+                            self.log("[OK] GPT-SoVITS服务器启动成功")
                             return {'success': True, 'message': '服务器启动并连接成功'}
                         
                         if i % 5 == 0:
@@ -7025,11 +7028,11 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         error_text = f"""
 🚨 无法连接到GPT-SoVITS API服务器
 
-❌ 错误原因：{error_info['error']}
+[ERROR] 错误原因：{error_info['error']}
 
 📋 详细信息：{error_info['details']}
 
-🔧 解决方案：
+[CONFIG] 解决方案：
 
 1️⃣ 手动启动服务器：
    • 打开终端/命令提示符
@@ -7044,7 +7047,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
    • 确认GPT-SoVITS已正确安装
    • 确认相关依赖库已安装
 
-💡 提示：音色克隆功能需要GPT-SoVITS API服务器运行才能使用
+[TIP] 提示：音色克隆功能需要GPT-SoVITS API服务器运行才能使用
         """
         
         error_dialog.setText(error_text)
@@ -7065,7 +7068,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
     def show_voice_selection_dialog(self, existing_voices: List[Dict]):
         """显示音色选择对话框 - 改进版"""
         dialog = QDialog(self)
-        dialog.setWindowTitle("🎤 音色克隆 - 选择操作")
+        dialog.setWindowTitle("[MICROPHONE] 音色克隆 - 选择操作")
         dialog.setModal(True)
         dialog.setMinimumSize(600, 500)
         
@@ -7126,7 +7129,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         layout.setSpacing(15)
         
         # 标题
-        title = QLabel("🎤 音色克隆模式")
+        title = QLabel("[MICROPHONE] 音色克隆模式")
         title.setStyleSheet("font-size: 18px; font-weight: bold; color: #4CAF50; padding: 10px;")
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(title)
@@ -7147,7 +7150,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         
         for i, voice in enumerate(existing_voices):
             config = voice['config']
-            item_text = f"🎤 {voice['name']}"
+            item_text = f"[MICROPHONE] {voice['name']}"
             
             # 添加更多信息
             if 'created_time' in config:
@@ -7159,7 +7162,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 file_size = os.path.getsize(audio_path) / 1024  # KB
                 item_text += f"\n   📁 音频文件: {os.path.basename(audio_path)} ({file_size:.1f}KB)"
             else:
-                item_text += f"\n   ⚠️ 音频文件不存在"
+                item_text += f"\n   [WARN] 音频文件不存在"
             
             voice_list.addItem(item_text)
             
@@ -7171,7 +7174,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         layout.addWidget(voices_group)
         
         # 操作说明
-        tips = QLabel("💡 提示：选择一个音色后点击'使用现有音色'，或点击'创建新音色'来配置新的音色。")
+        tips = QLabel("[TIP] 提示：选择一个音色后点击'使用现有音色'，或点击'创建新音色'来配置新的音色。")
         tips.setStyleSheet("color: #81C784; font-size: 12px; font-style: italic; padding: 5px;")
         tips.setWordWrap(True)
         layout.addWidget(tips)
@@ -7179,7 +7182,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         # 按钮区域
         button_layout = QHBoxLayout()
         
-        use_existing_btn = QPushButton("✅ 使用现有音色")
+        use_existing_btn = QPushButton("[OK] 使用现有音色")
         use_existing_btn.setStyleSheet("background-color: #2196F3; padding: 12px 25px;")
         use_existing_btn.clicked.connect(lambda: self.use_existing_voice(dialog, existing_voices, voice_list))
         
@@ -7221,12 +7224,12 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                     self.voice_combo.setCurrentIndex(i)
                     break
             
-            self.log(f"✅ 已选择音色: {voice_name}")
+            self.log(f"[OK] 已选择音色: {voice_name}")
             
             QMessageBox.information(
                 self,
                 "音色已选择",
-                f"✅ 已选择音色：{voice_name}\n\n现在可以开始使用音色克隆功能进行配音！"
+                f"[OK] 已选择音色：{voice_name}\n\n现在可以开始使用音色克隆功能进行配音！"
             )
             
             dialog.accept()
@@ -7296,7 +7299,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                             os.remove(audio_path)
                             self.log(f"🗑️ 删除音频文件: {audio_path}")
                         except Exception as e:
-                            self.log(f"⚠️ 删除音频文件失败: {e}")
+                            self.log(f"[WARN] 删除音频文件失败: {e}")
                     
                     # 从配置中删除
                     del configs[voice_name]
@@ -7305,67 +7308,67 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                     with open(config_file, 'w', encoding='utf-8') as f:
                         json.dump(configs, f, ensure_ascii=False, indent=2)
                     
-                    self.log(f"✅ 删除音色配置: {voice_name}")
+                    self.log(f"[OK] 删除音色配置: {voice_name}")
                     return True
             
             return False
             
         except Exception as e:
-            self.log(f"❌ 删除音色配置失败: {e}")
+            self.log(f"[ERROR] 删除音色配置失败: {e}")
             return False
     
     def show_full_voice_clone_wizard(self):
         """显示完整的音色克隆向导"""
-        print("🔍 [调试] show_full_voice_clone_wizard 开始执行")
+        print("[SEARCH] [调试] show_full_voice_clone_wizard 开始执行")
         
         try:
             # 创建音色克隆向导对话框
-            print("🔍 [调试] 准备创建 VoiceCloneWizard 实例...")
+            print("[SEARCH] [调试] 准备创建 VoiceCloneWizard 实例...")
             wizard = VoiceCloneWizard(self)
-            print("🔍 [调试] VoiceCloneWizard 实例创建成功")
+            print("[SEARCH] [调试] VoiceCloneWizard 实例创建成功")
             
             # 显示对话框
-            print("🔍 [调试] 准备显示对话框...")
+            print("[SEARCH] [调试] 准备显示对话框...")
             dialog_result = wizard.exec()
-            print(f"🔍 [调试] 对话框执行结果: {dialog_result}")
+            print(f"[SEARCH] [调试] 对话框执行结果: {dialog_result}")
             
             if dialog_result == QDialog.DialogCode.Accepted:
-                print("🔍 [调试] 用户接受了对话框，获取配置...")
+                print("[SEARCH] [调试] 用户接受了对话框，获取配置...")
                 # 获取配置结果
                 voice_config = wizard.get_voice_config()
-                print(f"🔍 [调试] 获取到的音色配置: {voice_config}")
+                print(f"[SEARCH] [调试] 获取到的音色配置: {voice_config}")
                 
                 if voice_config:
-                    print("🔍 [调试] 保存音色配置...")
+                    print("[SEARCH] [调试] 保存音色配置...")
                     self.save_voice_clone_config(voice_config)
-                    self.log("✅ 音色配置已保存")
+                    self.log("[OK] 音色配置已保存")
                     
                     voice_name = voice_config.get("voice_name", voice_config.get("name", "未命名"))
                     QMessageBox.information(
                         self,
                         "配置完成",
-                        f"✅ 音色 {voice_name} 配置完成！\n\n现在可以在配音选项中选择使用。"
+                        f"[OK] 音色 {voice_name} 配置完成！\n\n现在可以在配音选项中选择使用。"
                     )
                 else:
                     QMessageBox.information(
                         self,
                         "配置完成", 
-                        f"✅ 音色 '{voice_name}' 配置完成！\n\n现在可以在配音选项中选择使用。"
+                        f"[OK] 音色 '{voice_name}' 配置完成！\n\n现在可以在配音选项中选择使用。"
                     )
-                    print("❌ [调试] 未获取到有效的音色配置")
-                    self.log("⚠️ 未获取到有效的音色配置")
+                    print("[ERROR] [调试] 未获取到有效的音色配置")
+                    self.log("[WARN] 未获取到有效的音色配置")
                     self.tts_combo.setCurrentIndex(0)  # 切换回Edge-TTS
             else:
-                print("🔍 [调试] 用户取消了对话框")
+                print("[SEARCH] [调试] 用户取消了对话框")
                 self.log("🚫 用户取消了音色克隆配置")
                 self.tts_combo.setCurrentIndex(0)  # 切换回Edge-TTS
                 
         except Exception as e:
             error_msg = f"音色克隆向导启动失败: {str(e)}"
-            print(f"❌ [调试错误] {error_msg}")
+            print(f"[ERROR] [调试错误] {error_msg}")
             import traceback
-            print(f"❌ [调试错误] 详细堆栈: {traceback.format_exc()}")
-            self.log(f"❌ {error_msg}")
+            print(f"[ERROR] [调试错误] 详细堆栈: {traceback.format_exc()}")
+            self.log(f"[ERROR] {error_msg}")
             QMessageBox.critical(self, "错误", error_msg)
             self.tts_combo.setCurrentIndex(0)  # 切换回Edge-TTS
     
@@ -7401,10 +7404,10 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             with open(config_file, 'w', encoding='utf-8') as f:
                 json.dump(existing_configs, f, ensure_ascii=False, indent=2)
             
-            self.log(f"✅ 音色配置已保存: {voice_config['voice_name']}")
+            self.log(f"[OK] 音色配置已保存: {voice_config['voice_name']}")
             
         except Exception as e:
-            self.log(f"❌ 保存音色配置失败: {e}")
+            self.log(f"[ERROR] 保存音色配置失败: {e}")
             QMessageBox.warning(self, "保存失败", f"音色配置保存失败：\n{str(e)}")
     
     def show_voice_settings_dialog(self):
@@ -7457,7 +7460,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             layout.setContentsMargins(20, 20, 20, 20)
             
             # 标题
-            title_label = QLabel("🎤 添加新的音色配置")
+            title_label = QLabel("[MICROPHONE] 添加新的音色配置")
             title_label.setStyleSheet("font-size: 16px; font-weight: bold; color: #4CAF50;")
             layout.addWidget(title_label)
             
@@ -7582,7 +7585,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                     # 更新UI中的音色选项
                     self.update_voice_options()
                     self.voice_combo.setCurrentText(voice_name)
-                    self.log(f"✅ 成功添加音色: {voice_name}")
+                    self.log(f"[OK] 成功添加音色: {voice_name}")
                     
                     dialog.accept()
                     
@@ -7600,7 +7603,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             dialog.exec()
             
         except Exception as e:
-            self.log(f"❌ 添加音色对话框启动失败: {e}")
+            self.log(f"[ERROR] 添加音色对话框启动失败: {e}")
             QMessageBox.critical(self, "错误", f"添加音色对话框启动失败：\n{e}")
     
     def on_source_language_changed(self):
@@ -7642,7 +7645,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                             voice_configs = json.load(f)
                         
                         if voice_configs:
-                            # 🔥 优化音色选择逻辑：优先显示有效音色
+                            # [HOT] 优化音色选择逻辑：优先显示有效音色
                             valid_voices = []
                             invalid_voices = []
                             
@@ -7658,34 +7661,34 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                             
                             self.voice_combo.addItems(sorted_voice_names)
                             
-                            # 🎯 优先选择有效音色
+                            # [AIM] 优先选择有效音色
                             if valid_voices:
                                 default_voice = valid_voices[0]  # 第一个有效音色
                                 self.voice_combo.setCurrentText(default_voice)
-                                self.log(f"✅ 加载了 {len(voice_configs)} 个音色配置（{len(valid_voices)} 个有效）")
-                                self.log(f"🎯 自动选择有效音色: {default_voice}")
+                                self.log(f"[OK] 加载了 {len(voice_configs)} 个音色配置（{len(valid_voices)} 个有效）")
+                                self.log(f"[AIM] 自动选择有效音色: {default_voice}")
                             else:
                                 # 如果没有有效音色，选择第一个并警告
                                 first_voice = sorted_voice_names[0]
                                 self.voice_combo.setCurrentText(first_voice)
-                                self.log(f"⚠️ 所有音色文件都不存在，请检查音色配置")
-                                self.log(f"🎯 当前选中音色: {first_voice} (文件缺失)")
+                                self.log(f"[WARN] 所有音色文件都不存在，请检查音色配置")
+                                self.log(f"[AIM] 当前选中音色: {first_voice} (文件缺失)")
                             
                             # 显示详细的音色状态
                             for name in sorted_voice_names:
                                 config = voice_configs[name]
                                 audio_path = config.get("ref_audio_path") or config.get("audio_path")
-                                status = "✅" if audio_path and Path(audio_path).exists() else "❌"
+                                status = "[OK]" if audio_path and Path(audio_path).exists() else "[ERROR]"
                                 self.log(f"   {status} {name}: {audio_path}")
                         else:
                             self.voice_combo.addItems(["请先配置音色"])
-                            self.log("⚠️ 还没有保存的音色，请先配置")
+                            self.log("[WARN] 还没有保存的音色，请先配置")
                     except Exception as e:
-                        self.log(f"❌ 加载音色配置失败: {e}")
+                        self.log(f"[ERROR] 加载音色配置失败: {e}")
                         self.voice_combo.addItems(["加载失败"])
                 else:
                     self.voice_combo.addItems(["请先配置音色"])
-                    self.log("ℹ️ 还没有音色配置文件")
+                    self.log("[INFO] 还没有音色配置文件")
             
             # 如果是Edge-TTS，根据目标语言显示对应角色
             elif "Edge-TTS" in tts_model:
@@ -7733,7 +7736,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 
         except Exception as e:
             print(f"更新语音选项失败: {e}")
-            self.log(f"❌ 更新语音选项失败: {e}")
+            self.log(f"[ERROR] 更新语音选项失败: {e}")
             # 出错时使用默认选项
             self.voice_combo.clear()
             self.voice_combo.addItems(["默认角色"])
@@ -7755,8 +7758,8 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         # 记录到日志
         if hasattr(self, 'log_text'):
             self.log(f"🎙️ 识别模型: {recognition_model} - {recognition_info.get('description', '')}")
-            self.log(f"🌐 翻译模型: {translation_model} - {translation_info.get('description', '')}")
-            self.log(f"🔊 配音模型: {tts_model} - {tts_info.get('description', '')}")
+            self.log(f"[WEB] 翻译模型: {translation_model} - {translation_info.get('description', '')}")
+            self.log(f"[SOUND] 配音模型: {tts_model} - {tts_info.get('description', '')}")
     
     
     def check_processing_environment(self) -> dict:
@@ -7775,7 +7778,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             for module in modules_to_check:
                 try:
                     __import__(module)
-                    self.log(f"✅ {module} 导入成功")
+                    self.log(f"[OK] {module} 导入成功")
                 except ImportError as e:
                     issues.append(f"模块 {module} 导入失败: {e}")
             
@@ -7835,56 +7838,56 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         try:
             # 重新初始化模型管理器
             if not hasattr(self, 'model_manager') or not self.model_manager:
-                self.log("🔧 重新初始化模型管理器...")
+                self.log("[CONFIG] 重新初始化模型管理器...")
                 self.model_manager = ModelManager()
-                self.log("✅ 模型管理器重新初始化成功")
+                self.log("[OK] 模型管理器重新初始化成功")
             
             # 自动创建输出目录
             if not self.current_output_dir:
-                self.log("🔧 自动设置输出目录...")
+                self.log("[CONFIG] 自动设置输出目录...")
                 output_dir = os.path.join(os.getcwd(), "output")
                 os.makedirs(output_dir, exist_ok=True)
                 self.current_output_dir = output_dir
                 self.output_dir_label.setText(f"输出目录: {output_dir}")
-                self.log(f"✅ 已自动设置输出目录: {output_dir}")
+                self.log(f"[OK] 已自动设置输出目录: {output_dir}")
             
             # 确保输出目录存在
             if not os.path.exists(self.current_output_dir):
-                self.log(f"🔧 创建输出目录: {self.current_output_dir}")
+                self.log(f"[CONFIG] 创建输出目录: {self.current_output_dir}")
                 os.makedirs(self.current_output_dir, exist_ok=True)
-                self.log("✅ 输出目录创建成功")
+                self.log("[OK] 输出目录创建成功")
             
             # 自动选择模型
             if not self.recognition_combo.currentText():
-                self.log("🔧 自动选择识别模型...")
+                self.log("[CONFIG] 自动选择识别模型...")
                 if self.recognition_combo.count() > 0:
                     self.recognition_combo.setCurrentIndex(0)
                     self.on_recognition_model_changed()
-                    self.log("✅ 已自动选择第一个识别模型")
+                    self.log("[OK] 已自动选择第一个识别模型")
             
             if not self.tts_combo.currentText():
-                self.log("🔧 自动选择TTS模型...")
+                self.log("[CONFIG] 自动选择TTS模型...")
                 if self.tts_combo.count() > 0:
                     self.tts_combo.setCurrentIndex(0)
                     self.on_tts_model_changed()
-                    self.log("✅ 已自动选择第一个TTS模型")
+                    self.log("[OK] 已自动选择第一个TTS模型")
             
             if not self.voice_combo.currentText():
-                self.log("🔧 自动选择配音角色...")
+                self.log("[CONFIG] 自动选择配音角色...")
                 if self.voice_combo.count() > 0:
                     self.voice_combo.setCurrentIndex(0)
-                    self.log("✅ 已自动选择第一个配音角色")
+                    self.log("[OK] 已自动选择第一个配音角色")
             
             return True
             
         except Exception as e:
-            self.log(f"❌ 自动修复失败: {e}")
+            self.log(f"[ERROR] 自动修复失败: {e}")
             return False
 
     def start_processing(self):
         """开始处理 - 支持单文件和批量处理，增强错误处理和自动修复"""
         try:
-            # 🔥 添加最详细的调试信息
+            # [HOT] 添加最详细的调试信息
             import traceback
             import sys
             import json
@@ -7892,33 +7895,33 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             from PySide6.QtWidgets import QMessageBox
             
             self.log("=" * 80)
-            self.log("🚀 【开始处理】 - 增强版错误处理和自动修复系统")
+            self.log("[START] 【开始处理】 - 增强版错误处理和自动修复系统")
             self.log("=" * 80)
             
-            # 🔥 环境预检查和自动修复
-            self.log("🔍 系统环境预检查...")
+            # [HOT] 环境预检查和自动修复
+            self.log("[SEARCH] 系统环境预检查...")
             
             # 使用新的check_and_fix_environment方法
             env_ok, errors = self.check_and_fix_environment()
             
             if not env_ok:
-                self.log(f"❌ 环境检查失败，发现 {len(errors)} 个错误:")
+                self.log(f"[ERROR] 环境检查失败，发现 {len(errors)} 个错误:")
                 for error in errors:
                     self.log(f"   - {error}")
                 QMessageBox.critical(self, "环境错误", f"环境检查失败:\n" + "\n".join(errors))
                 return
             else:
-                self.log("✅ 环境检查通过，所有依赖已就绪")
+                self.log("[OK] 环境检查通过，所有依赖已就绪")
                 
             # 继续使用原有的check_processing_environment获取额外信息
             env_check = self.check_processing_environment()
             if not env_check['success']:
                 if env_check.get('auto_fixes'):
-                    self.log("🔧 尝试应用额外的自动修复...")
+                    self.log("[CONFIG] 尝试应用额外的自动修复...")
                     if self.apply_auto_fixes():
-                        self.log("✅ 额外修复成功")
+                        self.log("[OK] 额外修复成功")
                     else:
-                        self.log("⚠️ 部分额外修复失败，但核心功能应该正常")
+                        self.log("[WARN] 部分额外修复失败，但核心功能应该正常")
                 else:
                     QMessageBox.critical(self, "环境错误", f"发现问题且无法自动修复:\n" + "\n".join(env_check['issues']))
                     return
@@ -7926,17 +7929,17 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             self.log("=" * 80)
             
             # 系统信息调试
-            self.log(f"🖥️ Python版本: {sys.version}")
-            self.log(f"🖥️ 当前工作目录: {os.getcwd()}")
-            self.log(f"🖥️ 系统平台: {sys.platform}")
+            self.log(f"[GUI] Python版本: {sys.version}")
+            self.log(f"[GUI] 当前工作目录: {os.getcwd()}")
+            self.log(f"[GUI] 系统平台: {sys.platform}")
             
             # 当前函数调用栈
             current_frame = inspect.currentframe()
-            self.log(f"🔍 当前函数: {current_frame.f_code.co_name}")
-            self.log(f"🔍 调用位置: {current_frame.f_code.co_filename}:{current_frame.f_lineno}")
+            self.log(f"[SEARCH] 当前函数: {current_frame.f_code.co_name}")
+            self.log(f"[SEARCH] 调用位置: {current_frame.f_code.co_filename}:{current_frame.f_lineno}")
             
             # UI状态调试
-            self.log("🎨 UI组件状态检查:")
+            self.log("[DESIGN] UI组件状态检查:")
             self.log(f"   单文件模式选中: {self.single_mode_radio.isChecked()}")
             self.log(f"   批量模式选中: {self.batch_mode_radio.isChecked()}")
             self.log(f"   当前视频路径: {getattr(self, 'current_video_path', 'None')}")
@@ -7962,11 +7965,11 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             self.log(f"   清理缓存: {self.clear_cache_checkbox.isChecked()}")
             self.log(f"   CUDA加速: {self.cuda_checkbox.isChecked()}")
             
-            self.log("🔍 开始处理前的详细检查...")
+            self.log("[SEARCH] 开始处理前的详细检查...")
             
             # 检查输出目录
             if not self.current_output_dir:
-                self.log("❌ 错误: 未选择输出目录")
+                self.log("[ERROR] 错误: 未选择输出目录")
                 QMessageBox.warning(self, "警告", "请先选择输出目录！")
                 return
             
@@ -7974,38 +7977,38 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             if self.single_mode_radio.isChecked():
                 # 单文件模式检查
                 if not self.current_video_path:
-                    self.log("❌ 错误: 未选择视频文件")
+                    self.log("[ERROR] 错误: 未选择视频文件")
                     QMessageBox.warning(self, "警告", "请先选择视频文件！")
                     return
                 
                 if not os.path.exists(self.current_video_path):
-                    self.log(f"❌ 错误: 视频文件不存在 - {self.current_video_path}")
+                    self.log(f"[ERROR] 错误: 视频文件不存在 - {self.current_video_path}")
                     QMessageBox.critical(self, "错误", "视频文件不存在！")
                     return
                 
                 # 检查字幕文件（如果选择了）
                 if self.current_subtitle_path and not os.path.exists(self.current_subtitle_path):
-                    self.log(f"⚠️ 警告: 字幕文件不存在，将忽略字幕文件")
+                    self.log(f"[WARN] 警告: 字幕文件不存在，将忽略字幕文件")
                     self.current_subtitle_path = None
                 
                 self.log(f"📁 单文件模式 - 视频: {self.current_video_path}")
                 if self.current_subtitle_path:
-                    self.log(f"📝 字幕文件: {self.current_subtitle_path}")
+                    self.log(f"[NOTE] 字幕文件: {self.current_subtitle_path}")
             
             else:
                 # 批量处理模式检查
                 if not self.current_folder_path:
-                    self.log("❌ 错误: 未选择源文件夹")
+                    self.log("[ERROR] 错误: 未选择源文件夹")
                     QMessageBox.warning(self, "警告", "请先选择包含视频文件的文件夹！")
                     return
                 
                 if not self.batch_tasks:
-                    self.log("❌ 错误: 未发现有效任务")
+                    self.log("[ERROR] 错误: 未发现有效任务")
                     QMessageBox.warning(self, "警告", "当前文件夹中没有发现有效的视频文件！")
                     return
                 
                 self.log(f"📁 批量处理模式 - 文件夹: {self.current_folder_path}")
-                self.log(f"📊 待处理任务数: {len(self.batch_tasks)}")
+                self.log(f"[STATS] 待处理任务数: {len(self.batch_tasks)}")
             
             self.log(f"📂 输出目录: {self.current_output_dir}")
             
@@ -8013,11 +8016,11 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             source_lang = self.source_lang_combo.currentText()
             target_lang = self.target_lang_combo.currentText()
             
-            self.log(f"🌐 源语言: {source_lang}")
-            self.log(f"🌐 目标语言: {target_lang}")
+            self.log(f"[WEB] 源语言: {source_lang}")
+            self.log(f"[WEB] 目标语言: {target_lang}")
             
             if source_lang == target_lang and source_lang != "自动检测":
-                self.log(f"⚠️ 警告: 源语言和目标语言相同 - {source_lang}")
+                self.log(f"[WARN] 警告: 源语言和目标语言相同 - {source_lang}")
                 reply = QMessageBox.question(
                     self, 
                     "确认", 
@@ -8038,9 +8041,9 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             tts_model = self.tts_combo.currentText()
             voice_role = self.voice_combo.currentText()
             
-            # 🔥 Mac系统兼容性设置 - 确保在处理前应用
+            # [HOT] Mac系统兼容性设置 - 确保在处理前应用
             if platform.system() == 'Darwin':
-                self.log("🍎 应用Mac系统处理优化...")
+                self.log("[MACOS] 应用Mac系统处理优化...")
                 os.environ['PYTORCH_ENABLE_MPS_FALLBACK'] = '1'
                 os.environ['TOKENIZERS_PARALLELISM'] = 'false'
                 os.environ['OMP_NUM_THREADS'] = '1'
@@ -8048,26 +8051,26 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 
                 # 强制CPU模式，避免Mac系统CUDA冲突
                 if self.cuda_checkbox.isChecked():
-                    self.log("🔧 Mac系统自动禁用CUDA，切换到CPU模式")
+                    self.log("[CONFIG] Mac系统自动禁用CUDA，切换到CPU模式")
                     self.cuda_checkbox.setChecked(False)
             
-            # 🔥 关键修复：在开始处理前强制检查本地模型
-            self.log("🔍 进行增强本地模型检查...")
+            # [HOT] 关键修复：在开始处理前强制检查本地模型
+            self.log("[SEARCH] 进行增强本地模型检查...")
             if "Whisper" in recognition_model or "FunASR" in recognition_model:
                 model_check_result = enhanced_local_model_check(recognition_submodel)
-                self.log(f"📊 模型检查结果: {model_check_result}")
+                self.log(f"[STATS] 模型检查结果: {model_check_result}")
                 
                 if model_check_result['exists']:
-                    self.log(f"✅ 确认使用本地模型: {recognition_submodel}")
+                    self.log(f"[OK] 确认使用本地模型: {recognition_submodel}")
                     self.log(f"📁 模型路径: {model_check_result['path']}")
                     self.log(f"📏 模型大小: {model_check_result['size_mb']:.1f} MB")
-                    self.log(f"🔧 模型类型: {model_check_result['type']}")
+                    self.log(f"[CONFIG] 模型类型: {model_check_result['type']}")
                     
                     # 强制设置本地模型环境
                     force_local_model_usage()
                     
                 else:
-                    self.log(f"⚠️ 警告：未找到本地模型 {recognition_submodel}")
+                    self.log(f"[WARN] 警告：未找到本地模型 {recognition_submodel}")
                     reply = QMessageBox.question(
                         self, 
                         "模型未找到", 
@@ -8082,7 +8085,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                         self.log("🚫 用户取消处理，避免模型下载")
                         return
             
-            # 🔥 关键修复：收集所有GUI界面参数
+            # [HOT] 关键修复：收集所有GUI界面参数
             self.log("🎛️ 收集GUI界面参数...")
             
             # 视频参数设置
@@ -8103,20 +8106,20 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             cuda_settings = self.optimize_cuda_settings()
             use_cuda = cuda_settings['use_cuda']
             
-            self.log(f"🎬 视频参数: 抽帧={frame_extract}, 变速={video_speed}, 锐化={video_sharpen}")
-            self.log(f"🎵 配音参数: 间隔={voice_interval_text}, 速度={voice_speed_text}, 分段={segment_interval_text}")
+            self.log(f"[CINEMA] 视频参数: 抽帧={frame_extract}, 变速={video_speed}, 锐化={video_sharpen}")
+            self.log(f"[MELODY] 配音参数: 间隔={voice_interval_text}, 速度={voice_speed_text}, 分段={segment_interval_text}")
             self.log(f"⚙️ 其他设置: 仅视频={only_video}, 清理缓存={clear_cache}, CUDA={use_cuda}")
             
             self.log(f"🎙️ 识别模型: {recognition_model}")
             self.log(f"🎙️ 识别子模型显示: {recognition_submodel_display}")
             self.log(f"🎙️ 识别子模型实际: {recognition_submodel}")
-            self.log(f"🌐 翻译模型: {translation_model}")
-            self.log(f"🔊 配音模型: {tts_model}")
-            self.log(f"🔊 配音角色: {voice_role}")
+            self.log(f"[WEB] 翻译模型: {translation_model}")
+            self.log(f"[SOUND] 配音模型: {tts_model}")
+            self.log(f"[SOUND] 配音角色: {voice_role}")
             
-            # 🔥 GPT-SoVITS特殊处理和调试信息
+            # [HOT] GPT-SoVITS特殊处理和调试信息
             if "GPT-SoVITS" in tts_model:
-                self.log("🎯 检测到GPT-SoVITS模式，进行特殊验证...")
+                self.log("[AIM] 检测到GPT-SoVITS模式，进行特殊验证...")
                 
                 # 检查音色配置
                 config_file = Path("voice_clone_config.json")
@@ -8131,47 +8134,47 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                             audio_path = voice_config.get("ref_audio_path") or voice_config.get("audio_path")
                             prompt_text = voice_config.get("prompt_text", "")
                             
-                            self.log(f"✅ 找到音色配置: {voice_role}")
+                            self.log(f"[OK] 找到音色配置: {voice_role}")
                             self.log(f"📁 参考音频: {audio_path}")
-                            self.log(f"📝 提示文字: {prompt_text[:50]}...")
+                            self.log(f"[NOTE] 提示文字: {prompt_text[:50]}...")
                             
                             if not Path(audio_path).exists():
-                                self.log(f"❌ 警告：参考音频文件不存在: {audio_path}")
+                                self.log(f"[ERROR] 警告：参考音频文件不存在: {audio_path}")
                         else:
-                            self.log(f"❌ 音色配置中未找到: {voice_role}")
+                            self.log(f"[ERROR] 音色配置中未找到: {voice_role}")
                             self.log(f"📋 可用音色: {list(voice_configs.keys())}")
                             
                             # 如果角色名不在音色配置中，可能是Edge TTS角色
                             if voice_role.startswith(('en-', 'zh-', 'ja-', 'ko-')):
                                 self.log(f"🚨 检测到Edge TTS角色名: {voice_role}")
-                                self.log("🔧 自动切换到第一个可用的音色配置...")
+                                self.log("[CONFIG] 自动切换到第一个可用的音色配置...")
                                 
                                 if voice_configs:
                                     first_voice = list(voice_configs.keys())[0]
                                     voice_role = first_voice
                                     self.voice_combo.setCurrentText(first_voice)
-                                    self.log(f"✅ 已切换到音色: {first_voice}")
+                                    self.log(f"[OK] 已切换到音色: {first_voice}")
                                 else:
-                                    self.log("❌ 没有可用的音色配置")
+                                    self.log("[ERROR] 没有可用的音色配置")
                                     QMessageBox.warning(self, "配置错误", 
                                         "检测到您选择了GPT-SoVITS模式，但没有配置音色。\n请先配置音色或切换到其他TTS模型。")
                                     return
                                     
                     except Exception as e:
-                        self.log(f"❌ 读取音色配置失败: {e}")
+                        self.log(f"[ERROR] 读取音色配置失败: {e}")
                 else:
-                    self.log("❌ 音色配置文件不存在")
+                    self.log("[ERROR] 音色配置文件不存在")
                     QMessageBox.warning(self, "配置错误", 
                         "检测到您选择了GPT-SoVITS模式，但没有音色配置文件。\n请先配置音色或切换到其他TTS模型。")
                     return
             
             self.log(f"📁 输出设置: {'仅视频' if only_video else '完整文件'}, 缓存{'清理' if clear_cache else '保留'}")
-            self.log(f"⚡ GPU加速: {'启用 - ' + cuda_settings['compute_type'] + '精度' if use_cuda else '禁用 - 使用CPU'}")
+            self.log(f"[FAST] GPU加速: {'启用 - ' + cuda_settings['compute_type'] + '精度' if use_cuda else '禁用 - 使用CPU'}")
             
-            # 🔥 最终确认voice_role值 - 增强版角色验证
+            # [HOT] 最终确认voice_role值 - 增强版角色验证
             final_voice_role = voice_role
             if "GPT-SoVITS" in tts_model:
-                self.log("🔍 开始增强版GPT-SoVITS角色验证...")
+                self.log("[SEARCH] 开始增强版GPT-SoVITS角色验证...")
                 
                 # 重新加载最新的音色配置
                 config_file = Path("voice_clone_config.json")
@@ -8183,27 +8186,27 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                             voice_configs = json.load(f)
                         self.log(f"📋 加载到 {len(voice_configs)} 个音色配置")
                     except Exception as e:
-                        self.log(f"❌ 加载音色配置失败: {e}")
+                        self.log(f"[ERROR] 加载音色配置失败: {e}")
                 
                 # 详细验证当前角色
-                self.log(f"🎯 验证角色: '{voice_role}'")
+                self.log(f"[AIM] 验证角色: '{voice_role}'")
                 
                 # 检查是否为Edge TTS角色格式
                 is_edge_tts_role = voice_role.startswith(('en-', 'zh-', 'ja-', 'ko-', 'fr-', 'de-', 'es-', 'it-', 'ru-', 'pt-', 'ar-'))
                 if is_edge_tts_role:
                     self.log(f"🚨 检测到Edge TTS角色格式: {voice_role}")
-                    self.log("🔧 这是GPT-SoVITS模式下的角色映射错误！")
+                    self.log("[CONFIG] 这是GPT-SoVITS模式下的角色映射错误！")
                     
                     # 强制切换到有效的音色配置
                     if voice_configs:
                         final_voice_role = list(voice_configs.keys())[0]
-                        self.log(f"🎯 强制修正为音色克隆配置: {final_voice_role}")
+                        self.log(f"[AIM] 强制修正为音色克隆配置: {final_voice_role}")
                         
                         # 同时更新UI中的选择
                         self.voice_combo.setCurrentText(final_voice_role)
-                        self.log(f"🔧 已同步更新UI选择")
+                        self.log(f"[CONFIG] 已同步更新UI选择")
                     else:
-                        self.log("❌ 没有可用的音色配置，无法修正")
+                        self.log("[ERROR] 没有可用的音色配置，无法修正")
                         QMessageBox.critical(self, "角色映射错误", 
                             f"检测到角色映射错误：\n\n"
                             f"当前TTS模型：{tts_model}\n"
@@ -8214,17 +8217,17 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 
                 # 检查角色是否在音色配置中
                 elif voice_role not in voice_configs:
-                    self.log(f"❌ 角色 '{voice_role}' 不在音色配置中")
+                    self.log(f"[ERROR] 角色 '{voice_role}' 不在音色配置中")
                     self.log(f"📋 可用音色: {list(voice_configs.keys())}")
                     
                     if voice_configs:
                         final_voice_role = list(voice_configs.keys())[0]
-                        self.log(f"🔧 自动选择第一个可用音色: {final_voice_role}")
+                        self.log(f"[CONFIG] 自动选择第一个可用音色: {final_voice_role}")
                         
                         # 同时更新UI中的选择
                         self.voice_combo.setCurrentText(final_voice_role)
                     else:
-                        self.log("❌ 没有任何音色配置")
+                        self.log("[ERROR] 没有任何音色配置")
                         QMessageBox.warning(self, "缺少音色配置", 
                             "检测到您选择了GPT-SoVITS模式，但没有配置音色。\n请先配置音色或切换到其他TTS模型。")
                         return
@@ -8235,11 +8238,11 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                     audio_path = voice_config.get("ref_audio_path") or voice_config.get("audio_path")
                     
                     if audio_path and Path(audio_path).exists():
-                        self.log(f"✅ 角色验证通过: {voice_role}")
+                        self.log(f"[OK] 角色验证通过: {voice_role}")
                         self.log(f"📁 音频文件: {audio_path}")
                         final_voice_role = voice_role
                     else:
-                        self.log(f"❌ 角色 '{voice_role}' 的音频文件不存在: {audio_path}")
+                        self.log(f"[ERROR] 角色 '{voice_role}' 的音频文件不存在: {audio_path}")
                         
                         # 寻找有效的替代音色
                         valid_voice = None
@@ -8251,15 +8254,15 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                         
                         if valid_voice:
                             final_voice_role = valid_voice
-                            self.log(f"🔧 自动切换到有效音色: {final_voice_role}")
+                            self.log(f"[CONFIG] 自动切换到有效音色: {final_voice_role}")
                             self.voice_combo.setCurrentText(final_voice_role)
                         else:
-                            self.log("❌ 没有找到有效的音色配置")
+                            self.log("[ERROR] 没有找到有效的音色配置")
                             QMessageBox.warning(self, "音色文件缺失", 
                                 f"所有配置的音色文件都不存在。\n请重新配置音色或切换到其他TTS模型。")
                             return
                 
-                self.log(f"🎯 最终使用的音色: {final_voice_role}")
+                self.log(f"[AIM] 最终使用的音色: {final_voice_role}")
                 
                 # 验证最终角色不是Edge TTS格式
                 if final_voice_role.startswith(('en-', 'zh-', 'ja-', 'ko-', 'fr-', 'de-', 'es-', 'it-', 'ru-', 'pt-', 'ar-')):
@@ -8276,9 +8279,9 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 'recognition_submodel': recognition_submodel,  # 使用真正的模型名称
                 'translation_model': translation_model,
                 'tts_model': tts_model,
-                'voice_role': final_voice_role,  # 🔥 使用修正后的角色名称
+                'voice_role': final_voice_role,  # [HOT] 使用修正后的角色名称
                 
-                # 🔥 关键修复：添加所有GUI参数
+                # [HOT] 关键修复：添加所有GUI参数
                 'voice_interval_text': voice_interval_text,
                 'voice_speed_text': voice_speed_text,
                 'segment_interval_text': segment_interval_text,
@@ -8293,17 +8296,17 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 'cuda_settings': cuda_settings  # 添加CUDA设置
             }
             
-            # 🔥 关键修复：更新self.settings以确保环境检查使用正确的模型
+            # [HOT] 关键修复：更新self.settings以确保环境检查使用正确的模型
             self.settings.update(settings)
-            self.log(f"✅ 已更新内部设置，模型: {recognition_model} ({recognition_submodel})")
+            self.log(f"[OK] 已更新内部设置，模型: {recognition_model} ({recognition_submodel})")
             
-            # 🔥 优化的模型检查逻辑 - 在处理前确保模型存在
+            # [HOT] 优化的模型检查逻辑 - 在处理前确保模型存在
             if "Faster-Whisper" in recognition_model or "OpenAI-Whisper" in recognition_model:
-                self.log("🔍 进行预处理模型检查...")
+                self.log("[SEARCH] 进行预处理模型检查...")
                 model_check_passed = self.comprehensive_model_check(recognition_submodel)
                 
                 if not model_check_passed:
-                    self.log(f"❌ 模型检查失败: {recognition_submodel}")
+                    self.log(f"[ERROR] 模型检查失败: {recognition_submodel}")
                     reply = QMessageBox.question(
                         self, 
                         "模型检查失败", 
@@ -8316,7 +8319,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                         QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
                     )
                     if reply == QMessageBox.StandardButton.Yes:
-                        self.log(f"🔄 尝试重新下载模型: {recognition_submodel}")
+                        self.log(f"[REFRESH] 尝试重新下载模型: {recognition_submodel}")
                         # 删除可能损坏的模型文件
                         self.cleanup_broken_models(recognition_submodel)
                         # 重新下载
@@ -8340,14 +8343,14 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 os.environ['CUDA_DEVICE_ORDER'] = 'PCI_BUS_ID'
                 if 'batch_size' in cuda_settings:
                     os.environ['mimi_custom_BATCH_SIZE'] = str(cuda_settings['batch_size'])
-                self.log(f"⚡ 已设置CUDA环境变量")
+                self.log(f"[FAST] 已设置CUDA环境变量")
             
             # CUDA环境验证
             if use_cuda:
-                self.log("🔍 验证CUDA环境...")
+                self.log("[SEARCH] 验证CUDA环境...")
                 cuda_validation = self.validate_cuda_environment()
                 if not cuda_validation['valid']:
-                    self.log(f"❌ CUDA验证失败: {cuda_validation['error']}")
+                    self.log(f"[ERROR] CUDA验证失败: {cuda_validation['error']}")
                     reply = QMessageBox.question(
                         self, 
                         "CUDA验证失败", 
@@ -8359,50 +8362,50 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                         self.cuda_checkbox.setChecked(False)
                         cuda_settings = self.optimize_cuda_settings()
                         settings['cuda_settings'] = cuda_settings
-                        self.log("🔄 已切换到CPU处理模式")
+                        self.log("[REFRESH] 已切换到CPU处理模式")
                     else:
                         self.log("🚫 用户取消处理")
                         return
                 else:
-                    self.log(f"✅ CUDA环境验证成功: {cuda_validation['info']}")
+                    self.log(f"[OK] CUDA环境验证成功: {cuda_validation['info']}")
             
             # 检查模块导入
-            self.log("🔍 检查模块导入...")
+            self.log("[SEARCH] 检查模块导入...")
             try:
                 from videotrans.configure import config
-                self.log("✅ config模块导入成功")
+                self.log("[OK] config模块导入成功")
             except ImportError as e:
-                self.log(f"❌ config模块导入失败: {e}")
+                self.log(f"[ERROR] config模块导入失败: {e}")
                 QMessageBox.critical(self, "错误", f"config模块导入失败: {e}")
                 return
             
             try:
                 from videotrans.task.trans_create import TransCreate
-                self.log("✅ TransCreate模块导入成功")
+                self.log("[OK] TransCreate模块导入成功")
             except ImportError as e:
-                self.log(f"❌ TransCreate模块导入失败: {e}")
+                self.log(f"[ERROR] TransCreate模块导入失败: {e}")
                 QMessageBox.critical(self, "错误", f"TransCreate模块导入失败: {e}")
                 return
             
             try:
                 from videotrans.util import tools
-                self.log("✅ tools模块导入成功")
+                self.log("[OK] tools模块导入成功")
             except ImportError as e:
-                self.log(f"❌ tools模块导入失败: {e}")
+                self.log(f"[ERROR] tools模块导入失败: {e}")
                 QMessageBox.critical(self, "错误", f"tools模块导入失败: {e}")
                 return
             
             try:
                 from videotrans import recognition, translator, tts
-                self.log("✅ 模型模块导入成功")
+                self.log("[OK] 模型模块导入成功")
             except ImportError as e:
-                self.log(f"❌ 模型模块导入失败: {e}")
+                self.log(f"[ERROR] 模型模块导入失败: {e}")
                 QMessageBox.critical(self, "错误", f"模型模块导入失败: {e}")
                 return
             
             # GPT-SoVITS服务器验证（配音前必须验证）
             if not self.verify_gptsovits_before_processing():
-                self.log("❌ GPT-SoVITS服务器验证失败，停止处理")
+                self.log("[ERROR] GPT-SoVITS服务器验证失败，停止处理")
                 return
             
             # 创建任务列表
@@ -8412,7 +8415,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 if self.current_video_path:
                     video_name = Path(self.current_video_path).stem
                     
-                    # 🔥 关键修复：检查是否应该使用外部字幕
+                    # [HOT] 关键修复：检查是否应该使用外部字幕
                     # 当前问题：current_subtitle_path可能指向之前选择的测试字幕文件
                     # 这会导致所有视频都使用相同的外部字幕内容而跳过语音识别
                     
@@ -8457,15 +8460,15 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 tasks = self.batch_tasks.copy()
             
             # 启动处理线程
-            self.log("🚀 创建多任务处理线程...")
-            self.log(f"🔍 线程创建参数调试:")
+            self.log("[START] 创建多任务处理线程...")
+            self.log(f"[SEARCH] 线程创建参数调试:")
             self.log(f"   任务数量: {len(tasks)}")
             self.log(f"   输出目录: {self.current_output_dir}")
             
-            # 🔥 最终验证settings中的voice_role（防止Edge TTS角色传递）
+            # [HOT] 最终验证settings中的voice_role（防止Edge TTS角色传递）
             if "GPT-SoVITS" in settings['tts_model'] and settings['voice_role'].startswith(('en-', 'zh-', 'ja-', 'ko-', 'fr-', 'de-', 'es-', 'it-', 'ru-', 'pt-', 'ar-')):
                 self.log(f"🚨 CRITICAL ERROR: settings中仍然有Edge TTS角色: {settings['voice_role']}")
-                self.log("🔧 强制纠正为第一个有效音色...")
+                self.log("[CONFIG] 强制纠正为第一个有效音色...")
                 
                 # 强制修正
                 config_file = Path("voice_clone_config.json")
@@ -8479,39 +8482,39 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                             audio_path = config.get("ref_audio_path") or config.get("audio_path")
                             if audio_path and Path(audio_path).exists():
                                 settings['voice_role'] = name
-                                self.log(f"🔧 强制修正settings['voice_role'] = {name}")
+                                self.log(f"[CONFIG] 强制修正settings['voice_role'] = {name}")
                                 break
                     except Exception as e:
-                        self.log(f"❌ 强制修正失败: {e}")
+                        self.log(f"[ERROR] 强制修正失败: {e}")
                 
                 if settings['voice_role'].startswith(('en-', 'zh-', 'ja-', 'ko-', 'fr-', 'de-', 'es-', 'it-', 'ru-', 'pt-', 'ar-')):
                     self.log("🚨 无法修正settings，停止处理")
                     QMessageBox.critical(self, "系统错误", "无法解决角色映射问题，请手动配置音色。")
                     return
             
-            self.log(f"✅ 最终settings验证通过")
-            self.log(f"📝 TTS模型: {settings['tts_model']}")
-            self.log(f"📝 音色角色: {settings['voice_role']}")
+            self.log(f"[OK] 最终settings验证通过")
+            self.log(f"[NOTE] TTS模型: {settings['tts_model']}")
+            self.log(f"[NOTE] 音色角色: {settings['voice_role']}")
             self.log(f"   设置详情: {json.dumps(settings, indent=2, ensure_ascii=False)}")
             
             try:
-                # 🔥 添加详细的线程创建调试
-                self.log("📝 开始创建MultiTaskProcessingThread实例...")
+                # [HOT] 添加详细的线程创建调试
+                self.log("[NOTE] 开始创建MultiTaskProcessingThread实例...")
                 
                 self.processing_thread = MultiTaskProcessingThread(
                     tasks,
                     self.current_output_dir,
                     settings
                 )
-                self.log("✅ MultiTaskProcessingThread实例创建成功")
-                self.log(f"🔍 线程对象类型: {type(self.processing_thread)}")
-                self.log(f"🔍 线程是否存活: {self.processing_thread.isRunning()}")
+                self.log("[OK] MultiTaskProcessingThread实例创建成功")
+                self.log(f"[SEARCH] 线程对象类型: {type(self.processing_thread)}")
+                self.log(f"[SEARCH] 线程是否存活: {self.processing_thread.isRunning()}")
                 
             except Exception as e:
                 import traceback
                 error_detail = traceback.format_exc()
-                self.log(f"❌ 处理线程创建失败: {e}")
-                self.log(f"🔍 详细错误信息:\n{error_detail}")
+                self.log(f"[ERROR] 处理线程创建失败: {e}")
+                self.log(f"[SEARCH] 详细错误信息:\n{error_detail}")
                 QMessageBox.critical(self, "错误", f"处理线程创建失败: {e}\n\n详细信息:\n{error_detail}")
                 return
             
@@ -8522,46 +8525,46 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 
                 self.log("📡 连接progress_updated信号...")
                 self.processing_thread.progress_updated.connect(self.update_status, Qt.ConnectionType.QueuedConnection)
-                self.log("✅ progress_updated信号连接成功")
+                self.log("[OK] progress_updated信号连接成功")
                 
                 self.log("📡 连接task_finished信号...")
                 self.processing_thread.task_finished.connect(self.on_task_finished, Qt.ConnectionType.QueuedConnection)
-                self.log("✅ task_finished信号连接成功")
+                self.log("[OK] task_finished信号连接成功")
                 
                 self.log("📡 连接all_finished信号...")
                 self.processing_thread.all_finished.connect(self.processing_finished, Qt.ConnectionType.QueuedConnection)
-                self.log("✅ all_finished信号连接成功")
+                self.log("[OK] all_finished信号连接成功")
                 
             except Exception as e:
                 import traceback
                 error_detail = traceback.format_exc()
-                self.log(f"❌ 信号连接失败: {e}")
-                self.log(f"🔍 详细错误信息:\n{error_detail}")
+                self.log(f"[ERROR] 信号连接失败: {e}")
+                self.log(f"[SEARCH] 详细错误信息:\n{error_detail}")
                 QMessageBox.critical(self, "错误", f"信号连接失败: {e}\n\n详细信息:\n{error_detail}")
                 return
             
             # 更新UI状态
-            self.log("🎨 更新UI状态...")
+            self.log("[DESIGN] 更新UI状态...")
             try:
                 self.start_btn.setVisible(False)
                 self.stop_btn.setVisible(True)
                 self.start_btn.setEnabled(False)
-                self.log("✅ UI状态更新成功")
+                self.log("[OK] UI状态更新成功")
             except Exception as e:
-                self.log(f"❌ UI状态更新失败: {e}")
+                self.log(f"[ERROR] UI状态更新失败: {e}")
             
             mode_text = "单文件处理" if self.single_mode_radio.isChecked() else f"批量处理 ({len(tasks)} 个任务)"
-            self.log(f"🎬 开始{mode_text}...")
-            self.log(f"📊 处理配置总结:")
+            self.log(f"[CINEMA] 开始{mode_text}...")
+            self.log(f"[STATS] 处理配置总结:")
             self.log(f"   源语言: {source_lang} → 目标语言: {target_lang}")
             self.log(f"   识别: {recognition_model} ({recognition_submodel})")
             self.log(f"   翻译: {translation_model}")
             self.log(f"   配音: {tts_model} ({voice_role})")
             
             # 启动线程
-            self.log("🚀 启动多任务处理线程...")
+            self.log("[START] 启动多任务处理线程...")
             try:
-                self.log("🔍 线程启动前状态检查...")
+                self.log("[SEARCH] 线程启动前状态检查...")
                 self.log(f"   线程对象存在: {self.processing_thread is not None}")
                 self.log(f"   线程正在运行: {self.processing_thread.isRunning() if self.processing_thread else False}")
                 
@@ -8569,16 +8572,16 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 self.processing_thread.start()
                 
                 self.log("⏳ 等待线程启动...")
-                QTimer.singleShot(100, lambda: self.log("🔍 线程启动后状态检查..."))
+                QTimer.singleShot(100, lambda: self.log("[SEARCH] 线程启动后状态检查..."))
                 QTimer.singleShot(100, lambda: self.log(f"   线程正在运行: {self.processing_thread.isRunning() if self.processing_thread else False}"))
                 
-                self.log("✅ 处理线程start()调用完成")
+                self.log("[OK] 处理线程start()调用完成")
                 
             except Exception as e:
                 import traceback
                 error_detail = traceback.format_exc()
-                self.log(f"❌ 线程启动失败: {e}")
-                self.log(f"🔍 详细错误信息:\n{error_detail}")
+                self.log(f"[ERROR] 线程启动失败: {e}")
+                self.log(f"[SEARCH] 详细错误信息:\n{error_detail}")
                 QMessageBox.critical(self, "错误", f"线程启动失败: {e}\n\n详细信息:\n{error_detail}")
                 return
             
@@ -8589,7 +8592,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         except Exception as e:
             import traceback
             error_msg = f"开始处理时发生错误: {str(e)}\n\n详细错误:\n{traceback.format_exc()}"
-            self.log(f"❌ {error_msg}")
+            self.log(f"[ERROR] {error_msg}")
             QMessageBox.critical(self, "处理错误", error_msg)
     
     def stop_processing(self):
@@ -8599,7 +8602,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             reply = QMessageBox.question(
                 self, 
                 "确认停止处理", 
-                "⚠️ 确定要停止当前处理吗？\n\n"
+                "[WARN] 确定要停止当前处理吗？\n\n"
                 "选择：\n"
                 "• 是 - 停止处理但保留已生成文件\n"
                 "• 取消 - 继续处理\n"
@@ -8673,18 +8676,18 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         timestamp = time.strftime("%H:%M:%S")
         
         # 根据消息类型设置不同的图标
-        if "错误" in message or "失败" in message or "❌" in message:
-            icon = "❌"
-        elif "成功" in message or "完成" in message or "✅" in message:
-            icon = "✅"
-        elif "警告" in message or "⚠️" in message:
-            icon = "⚠️"
+        if "错误" in message or "失败" in message or "[ERROR]" in message:
+            icon = "[ERROR]"
+        elif "成功" in message or "完成" in message or "[OK]" in message:
+            icon = "[OK]"
+        elif "警告" in message or "[WARN]" in message:
+            icon = "[WARN]"
         elif "开始" in message or "启动" in message:
-            icon = "🚀"
+            icon = "[START]"
         elif "处理" in message:
             icon = "⚙️"
         else:
-            icon = "📝"
+            icon = "[NOTE]"
         
         log_message = f"[{timestamp}] {icon} {message}"
         
@@ -8693,7 +8696,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             print(log_message)
             return
         
-        # 🔥 确保日志更新在主线程中执行
+        # [HOT] 确保日志更新在主线程中执行
         app = QApplication.instance()
         if app and QThread.currentThread() != app.thread():
             # 从子线程调用，使用QTimer确保在主线程执行
@@ -8713,7 +8716,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 if scrollbar:
                     scrollbar.setValue(scrollbar.maximum())
         except Exception as e:
-            print(f"❌ _log_impl异常: {e}, 消息: {log_message}")
+            print(f"[ERROR] _log_impl异常: {e}, 消息: {log_message}")
     
     # ==================== 界面布局控制功能 ====================
     
@@ -8772,7 +8775,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             self.log(f"🎛️ {'展开' if new_state else '折叠'} {self.get_section_name(section_name)}区块")
             
         except Exception as e:
-            print(f"❌ toggle_section异常: {e}")
+            print(f"[ERROR] toggle_section异常: {e}")
     
     def get_section_name(self, section_name: str) -> str:
         """获取区块的中文名称"""
@@ -8793,7 +8796,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                     self.toggle_section(section_name)
             self.log("📂 已折叠所有区块，界面更简洁")
         except Exception as e:
-            print(f"❌ collapse_all_sections异常: {e}")
+            print(f"[ERROR] collapse_all_sections异常: {e}")
     
     def expand_all_sections(self):
         """展开所有区块"""
@@ -8803,7 +8806,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                     self.toggle_section(section_name)
             self.log("📁 已展开所有区块，显示完整功能")
         except Exception as e:
-            print(f"❌ expand_all_sections异常: {e}")
+            print(f"[ERROR] expand_all_sections异常: {e}")
     
     # ==================== 原有功能 ====================
     
@@ -8820,11 +8823,11 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 if hasattr(self, 'recognition_submodel_combo') and self.recognition_submodel_combo.currentText():
                     model_display_name = self.recognition_submodel_combo.currentText()
                     model_name = self.get_real_model_name(model_display_name)
-                    self.log(f"🎯 从界面获取模型: {model_display_name} -> {model_name}")
+                    self.log(f"[AIM] 从界面获取模型: {model_display_name} -> {model_name}")
                 else:
                     # 回退到默认模型
                     model_name = 'large-v3-turbo'
-                    self.log(f"⚠️ 界面未选择模型，使用默认模型: {model_name}")
+                    self.log(f"[WARN] 界面未选择模型，使用默认模型: {model_name}")
                     
                 models_dir = Path("models")
                 
@@ -8838,7 +8841,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 model_found = False
                 for pattern in faster_whisper_patterns:
                     if (models_dir / pattern).exists():
-                        self.log(f"✅ 发现Faster-Whisper模型: {pattern}")
+                        self.log(f"[OK] 发现Faster-Whisper模型: {pattern}")
                         model_found = True
                         break
                 
@@ -8846,7 +8849,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 if not model_found:
                     model_file = models_dir / f"{model_name}.pt"
                     if model_file.exists():
-                        self.log(f"✅ 发现OpenAI Whisper模型: {model_name}.pt")
+                        self.log(f"[OK] 发现OpenAI Whisper模型: {model_name}.pt")
                         model_found = True
                 
                 if not models_dir.exists():
@@ -8855,18 +8858,18 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 
                 if not model_found:
                     # 自动下载模型
-                    self.log(f"⚠️ 模型文件 {model_name} 不存在，开始自动下载...")
+                    self.log(f"[WARN] 模型文件 {model_name} 不存在，开始自动下载...")
                     if self.auto_download_model(model_name):
-                        self.log(f"✅ 模型 {model_name} 下载成功")
+                        self.log(f"[OK] 模型 {model_name} 下载成功")
                     else:
                         errors.append(f"模型 {model_name} 下载失败")
             
             # 2. 检查FFmpeg
             ffmpeg_ok = self.check_ffmpeg_available()
             if not ffmpeg_ok:
-                self.log("⚠️ FFmpeg未找到，尝试自动配置...")
+                self.log("[WARN] FFmpeg未找到，尝试自动配置...")
                 if self.auto_setup_ffmpeg():
-                    self.log("✅ FFmpeg配置成功")
+                    self.log("[OK] FFmpeg配置成功")
                 else:
                     errors.append("FFmpeg配置失败，请手动安装")
             
@@ -8877,12 +8880,12 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                     output_dir.mkdir(parents=True, exist_ok=True)
                     self.log(f"📁 创建输出目录: {output_dir}")
             else:
-                self.log("⚠️ 未设置输出目录")
+                self.log("[WARN] 未设置输出目录")
             
             return len(errors) == 0, errors
             
         except Exception as e:
-            self.log(f"❌ 环境检查失败: {e}")
+            self.log(f"[ERROR] 环境检查失败: {e}")
             return False, [str(e)]
     
     def check_ffmpeg_available(self):
@@ -8919,7 +8922,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             return self.try_direct_download(model_name)
             
         except Exception as e:
-            self.log(f"❌ 模型下载失败: {e}")
+            self.log(f"[ERROR] 模型下载失败: {e}")
             return False
     
     def get_system_proxy(self) -> dict:
@@ -8939,21 +8942,21 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 proxies['https'] = proxy_support['https']
             
             if proxies:
-                self.log(f"🌐 检测到系统代理: {proxies}")
+                self.log(f"[WEB] 检测到系统代理: {proxies}")
                 return proxies
             else:
-                self.log("🌐 未检测到系统代理")
+                self.log("[WEB] 未检测到系统代理")
                 return {}
                 
         except Exception as e:
-            self.log(f"⚠️ 获取系统代理失败: {e}")
+            self.log(f"[WARN] 获取系统代理失败: {e}")
             return {}
     
     def try_whisper_auto_download(self, model_name: str) -> bool:
         """尝试使用whisper库自动下载模型"""
         try:
             import whisper
-            self.log(f"🔄 尝试使用whisper库下载模型: {model_name}")
+            self.log(f"[REFRESH] 尝试使用whisper库下载模型: {model_name}")
             
             # 使用whisper库自动下载模型
             model = whisper.load_model(model_name, download_root="models")
@@ -8961,13 +8964,13 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             # 检查模型文件是否存在
             model_file = Path("models") / f"{model_name}.pt"
             if model_file.exists():
-                self.log(f"✅ whisper库下载成功: {model_name}")
+                self.log(f"[OK] whisper库下载成功: {model_name}")
                 return True
                 
         except ImportError:
-            self.log("⚠️ whisper库未安装，跳过自动下载")
+            self.log("[WARN] whisper库未安装，跳过自动下载")
         except Exception as e:
-            self.log(f"⚠️ whisper库下载失败: {e}")
+            self.log(f"[WARN] whisper库下载失败: {e}")
         
         return False
     
@@ -8990,7 +8993,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 return False
             
             repo_id = repo_mappings[model_name]
-            self.log(f"🔄 尝试从HuggingFace下载模型: {repo_id}")
+            self.log(f"[REFRESH] 尝试从HuggingFace下载模型: {repo_id}")
             
             # 获取系统代理
             proxies = self.get_system_proxy()
@@ -9004,13 +9007,13 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             )
             
             if download_path:
-                self.log(f"✅ HuggingFace下载成功: {model_name}")
+                self.log(f"[OK] HuggingFace下载成功: {model_name}")
                 return True
                 
         except ImportError:
-            self.log("⚠️ huggingface_hub库未安装，跳过HuggingFace下载")
+            self.log("[WARN] huggingface_hub库未安装，跳过HuggingFace下载")
         except Exception as e:
-            self.log(f"⚠️ HuggingFace下载失败: {e}")
+            self.log(f"[WARN] HuggingFace下载失败: {e}")
         
         return False
     
@@ -9029,10 +9032,10 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             }
             
             if model_name not in model_urls:
-                self.log(f"⚠️ 不支持直接下载模型: {model_name}")
+                self.log(f"[WARN] 不支持直接下载模型: {model_name}")
                 return False
             
-            self.log(f"🔄 尝试直接下载OpenAI Whisper模型: {model_name}")
+            self.log(f"[REFRESH] 尝试直接下载OpenAI Whisper模型: {model_name}")
             
             url = model_urls[model_name]
             output_path = Path("models") / f"{model_name}.pt"
@@ -9055,20 +9058,20 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                         downloaded += len(chunk)
                         if total_size > 0:
                             progress = (downloaded / total_size) * 100
-                            self.log(f"📥 下载进度: {progress:.1f}%")
+                            self.log(f"[DOWNLOAD] 下载进度: {progress:.1f}%")
             
             # 验证文件大小
             if output_path.exists() and output_path.stat().st_size > 1000000:
-                self.log(f"✅ 直接下载成功: {model_name}")
+                self.log(f"[OK] 直接下载成功: {model_name}")
                 return True
             else:
-                self.log(f"❌ 下载的文件大小异常: {model_name}")
+                self.log(f"[ERROR] 下载的文件大小异常: {model_name}")
                 if output_path.exists():
                     output_path.unlink()
                 return False
                 
         except Exception as e:
-            self.log(f"❌ 直接下载失败: {e}")
+            self.log(f"[ERROR] 直接下载失败: {e}")
             return False
     
     def comprehensive_model_check(self, model_name: str) -> bool:
@@ -9089,7 +9092,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                     # 检查模型目录是否包含必要文件
                     required_files = ['config.json', 'tokenizer.json']
                     if all((model_path / file).exists() for file in required_files):
-                        self.log(f"✅ 发现完整的Faster-Whisper模型: {pattern}")
+                        self.log(f"[OK] 发现完整的Faster-Whisper模型: {pattern}")
                         return True
             
             # 检查OpenAI Whisper .pt文件
@@ -9097,16 +9100,16 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             if pt_file.exists():
                 # 检查文件大小（至少1MB）
                 if pt_file.stat().st_size > 1000000:
-                    self.log(f"✅ 发现完整的OpenAI Whisper模型: {model_name}.pt")
+                    self.log(f"[OK] 发现完整的OpenAI Whisper模型: {model_name}.pt")
                     return True
                 else:
-                    self.log(f"⚠️ 模型文件过小，可能损坏: {model_name}.pt")
+                    self.log(f"[WARN] 模型文件过小，可能损坏: {model_name}.pt")
             
-            self.log(f"❌ 未找到可用的模型: {model_name}")
+            self.log(f"[ERROR] 未找到可用的模型: {model_name}")
             return False
             
         except Exception as e:
-            self.log(f"❌ 模型检查异常: {e}")
+            self.log(f"[ERROR] 模型检查异常: {e}")
             return False
     
     def cleanup_broken_models(self, model_name: str):
@@ -9135,7 +9138,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                     self.log(f"🗑️ 删除损坏的模型目录: {pattern}")
             
         except Exception as e:
-            self.log(f"⚠️ 清理模型文件失败: {e}")
+            self.log(f"[WARN] 清理模型文件失败: {e}")
     
     def auto_setup_ffmpeg(self) -> bool:
         """自动配置FFmpeg"""
@@ -9184,7 +9187,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             return False
             
         except Exception as e:
-            self.log(f"❌ FFmpeg配置失败: {e}")
+            self.log(f"[ERROR] FFmpeg配置失败: {e}")
             return False
     
     def switch_to_clone_mode(self):
@@ -9194,12 +9197,12 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 self.normal_voice_widget.setVisible(False)
                 if hasattr(self, 'clone_voice_widget') and self.clone_voice_widget:
                     self.clone_voice_widget.setVisible(True)
-            self.log("🎤 界面已切换到音色克隆模式")
+            self.log("[MICROPHONE] 界面已切换到音色克隆模式")
             
-            # 🔥 移除重复检查，直接使用启动时已启动的服务器
-            self.log("💡 提示：如需配置音色，请使用音色管理功能")
+            # [HOT] 移除重复检查，直接使用启动时已启动的服务器
+            self.log("[TIP] 提示：如需配置音色，请使用音色管理功能")
         except Exception as e:
-            self.log(f"❌ 切换到克隆模式失败: {e}")
+            self.log(f"[ERROR] 切换到克隆模式失败: {e}")
     
     def switch_to_normal_mode(self):
         """切换到普通角色选择模式"""
@@ -9208,17 +9211,17 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 self.clone_voice_widget.setVisible(False)
                 if self.normal_voice_widget:
                     self.normal_voice_widget.setVisible(True)
-            self.log("🔊 界面已切换到普通配音模式")
+            self.log("[SOUND] 界面已切换到普通配音模式")
         except Exception as e:
-            self.log(f"❌ 切换到普通模式失败: {e}")
+            self.log(f"[ERROR] 切换到普通模式失败: {e}")
     
     def check_gptsovits_service(self) -> bool:
         """检查GPT-SoVITS服务状态"""
-        print("🔍 [调试] check_gptsovits_service 开始检查...")
+        print("[SEARCH] [调试] check_gptsovits_service 开始检查...")
         
         try:
             import requests
-            print("🔍 [调试] 尝试连接 http://127.0.0.1:9880/")
+            print("[SEARCH] [调试] 尝试连接 http://127.0.0.1:9880/")
             
             # GPT-SoVITS API的根路径就是TTS端点，400状态码表示服务器正常运行但缺少参数
             # 禁用代理以确保本地连接成功
@@ -9227,15 +9230,15 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 timeout=3,
                 proxies={'http': None, 'https': None}
             )
-            print(f"🔍 [调试] 服务器响应状态码: {response.status_code}")
+            print(f"[SEARCH] [调试] 服务器响应状态码: {response.status_code}")
             
             is_running = response.status_code in [200, 400]
-            print(f"🔍 [调试] 服务器运行状态: {is_running}")
+            print(f"[SEARCH] [调试] 服务器运行状态: {is_running}")
             
             return is_running
             
         except Exception as e:
-            print(f"❌ [调试] 服务器连接失败: {e}")
+            print(f"[ERROR] [调试] 服务器连接失败: {e}")
             return False
     
     def auto_start_gptsovits_server(self):
@@ -9251,7 +9254,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             )
             
             if reply == QMessageBox.StandardButton.Yes:
-                self.log("🚀 正在启动GPT-SoVITS服务器...")
+                self.log("[START] 正在启动GPT-SoVITS服务器...")
                 
                 # 显示进度对话框
                 progress = QMessageBox(self)
@@ -9266,10 +9269,10 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 progress.close()
                 
                 if success:
-                    self.log(f"✅ {message}")
+                    self.log(f"[OK] {message}")
                     QMessageBox.information(self, "成功", "GPT-SoVITS服务器已启动！")
                 else:
-                    self.log(f"❌ {message}")
+                    self.log(f"[ERROR] {message}")
                     if "未找到GPT-SoVITS安装目录" in message:
                         self.show_gptsovits_path_dialog()
                     else:
@@ -9278,7 +9281,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 self.show_gptsovits_setup_guide()
                 
         except Exception as e:
-            self.log(f"❌ 自动启动服务器失败: {e}")
+            self.log(f"[ERROR] 自动启动服务器失败: {e}")
             QMessageBox.critical(self, "错误", f"启动失败：\n{str(e)}")
     
     def show_gptsovits_path_dialog(self):
@@ -9297,13 +9300,13 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             success, message = gptsovits_server_manager.start_server(path)
             
             if success:
-                self.log(f"✅ {message}")
+                self.log(f"[OK] {message}")
                 QMessageBox.information(self, "成功", "GPT-SoVITS服务器已启动！")
                 
                 # 保存路径到环境变量
                 os.environ['GPTSOVITS_PATH'] = path
             else:
-                self.log(f"❌ {message}")
+                self.log(f"[ERROR] {message}")
                 QMessageBox.critical(self, "启动失败", f"服务器启动失败：\n{message}")
     
     def show_gptsovits_setup_guide(self):
@@ -9311,7 +9314,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         QMessageBox.information(
             self, 
             "环境设置", 
-            """🔧 需要启动GPT-SoVITS服务：
+            """[CONFIG] 需要启动GPT-SoVITS服务：
 
 1. 确保已安装GPT-SoVITS
 2. 在软件中选择GPT-SoVITS安装目录
@@ -9337,7 +9340,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 filename = os.path.basename(file_path)
                 if len(filename) > 30:
                     filename = filename[:27] + "..."
-                self.audio_file_label.setText(f"✅ {filename}")
+                self.audio_file_label.setText(f"[OK] {filename}")
                 self.audio_file_label.setStyleSheet("color: #4CAF50; font-weight: bold; padding: 5px; border: 1px solid #4CAF50; border-radius: 4px;")
                 self.log(f"📁 选择参考音频: {filename}")
             else:
@@ -9396,7 +9399,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 self.selected_audio_path = ""
                 self.audio_file_label.setText("未选择音频文件")
                 self.audio_file_label.setStyleSheet("color: gray; padding: 5px; border: 1px solid #666; border-radius: 4px;")
-                self.log(f"✅ 音色 '{voice_name}' 保存成功")
+                self.log(f"[OK] 音色 '{voice_name}' 保存成功")
             else:
                 QMessageBox.critical(self, "失败", "保存音色失败")
                 
@@ -9432,7 +9435,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             
             return True
         except Exception as e:
-            self.log(f"❌ 保存音色配置失败: {e}")
+            self.log(f"[ERROR] 保存音色配置失败: {e}")
             return False
 
     def on_start_server_clicked(self):
@@ -9446,7 +9449,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 self.update_server_status(True)
                 return
             
-            self.log("🚀 准备启动GPT-SoVITS服务器...")
+            self.log("[START] 准备启动GPT-SoVITS服务器...")
             self.start_server_btn.setEnabled(False)
             self.start_server_btn.setText("⏳ 启动中...")
             
@@ -9454,11 +9457,11 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             success, message = gptsovits_server_manager.start_server()
             
             if success:
-                self.log(f"✅ {message}")
+                self.log(f"[OK] {message}")
                 self.update_server_status(True)
                 QMessageBox.information(self, "成功", "GPT-SoVITS服务器已成功启动！")
             else:
-                self.log(f"❌ {message}")
+                self.log(f"[ERROR] {message}")
                 if "未找到GPT-SoVITS安装目录" in message:
                     self.show_gptsovits_path_dialog()
                 else:
@@ -9466,24 +9469,24 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 self.update_server_status(False)
             
             self.start_server_btn.setEnabled(True)
-            self.start_server_btn.setText("🚀 一键启动服务器")
+            self.start_server_btn.setText("[START] 一键启动服务器")
             
         except Exception as e:
-            self.log(f"❌ 启动服务器失败: {e}")
+            self.log(f"[ERROR] 启动服务器失败: {e}")
             QMessageBox.critical(self, "错误", f"启动失败：\n{str(e)}")
             self.start_server_btn.setEnabled(True)
-            self.start_server_btn.setText("🚀 一键启动服务器")
+            self.start_server_btn.setText("[START] 一键启动服务器")
     
     def update_server_status(self, is_running: bool):
         """更新服务器状态显示"""
         if is_running:
             self.server_status_label.setText("🟢 服务器运行中")
             self.server_status_label.setStyleSheet("color: #4CAF50; font-weight: bold;")
-            self.start_server_btn.setText("✅ 服务器已启动")
+            self.start_server_btn.setText("[OK] 服务器已启动")
         else:
             self.server_status_label.setText("🔴 服务器未运行")
             self.server_status_label.setStyleSheet("color: #ff5252; font-weight: bold;")
-            self.start_server_btn.setText("🚀 一键启动服务器")
+            self.start_server_btn.setText("[START] 一键启动服务器")
 
     def preview_voice(self):
         """预览选中的音色"""
@@ -9496,7 +9499,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 QMessageBox.warning(self, "无法预览", "请先选择有效的音色！")
                 return
             
-            self.log(f"🔊 开始预览音色: {voice_name}")
+            self.log(f"[SOUND] 开始预览音色: {voice_name}")
             
             # 根据目标语言设置预览文本
             preview_texts = {
@@ -9520,7 +9523,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             preview_dialog.exec()
             
         except Exception as e:
-            self.log(f"❌ 音色预览失败: {e}")
+            self.log(f"[ERROR] 音色预览失败: {e}")
             QMessageBox.critical(self, "预览失败", f"音色预览失败：\n{str(e)}")
     
     def batch_import_voices(self):
@@ -9537,7 +9540,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                     f"• GPT-SoVITS(音色克隆)")
                 
         except Exception as e:
-            self.log(f"❌ 批量导入失败: {e}")
+            self.log(f"[ERROR] 批量导入失败: {e}")
             QMessageBox.critical(self, "导入失败", f"批量导入失败：\n{str(e)}")
     
     def batch_import_clone_voices(self):
@@ -9576,7 +9579,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             
             if result == QDialog.DialogCode.Accepted:
                 imported_voices = batch_dialog.get_imported_voices()
-                self.log(f"✅ 成功导入 {len(imported_voices)} 个音色")
+                self.log(f"[OK] 成功导入 {len(imported_voices)} 个音色")
                 
                 # 更新语音选项
                 self.update_voice_options()
@@ -9585,10 +9588,10 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                     f"成功导入 {len(imported_voices)} 个音色！\n\n"
                     f"您现在可以在配音角色中选择使用这些音色。")
             else:
-                self.log("ℹ️ 批量导入已取消")
+                self.log("[INFO] 批量导入已取消")
                 
         except Exception as e:
-            self.log(f"❌ 批量导入克隆音色失败: {e}")
+            self.log(f"[ERROR] 批量导入克隆音色失败: {e}")
             QMessageBox.critical(self, "导入失败", f"批量导入失败：\n{str(e)}")
     
     def test_voice(self):
@@ -9663,7 +9666,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                         except Exception as e:
                             self.log(f"清理失败: {item.name} - {str(e)}")
                     
-                    self.log("✅ 输出目录清理完成")
+                    self.log("[OK] 输出目录清理完成")
                     QMessageBox.information(self, "成功", "输出目录已清理完成")
                 else:
                     QMessageBox.warning(self, "警告", "输出目录不存在")
@@ -9707,7 +9710,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 )
                 
                 if reply == QMessageBox.StandardButton.Yes:
-                    self.log("🔄 正在安全停止所有线程...")
+                    self.log("[REFRESH] 正在安全停止所有线程...")
                     
                     # 停止处理线程
                     if hasattr(self, 'processing_thread') and self.processing_thread:
@@ -9716,13 +9719,13 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                             self.processing_thread.quit()
                             # 等待线程结束，但设置超时避免无限等待
                             if not self.processing_thread.wait(5000):  # 等待5秒
-                                self.log("⚠️ 线程停止超时，强制终止...")
+                                self.log("[WARN] 线程停止超时，强制终止...")
                                 self.processing_thread.terminate()
                                 self.processing_thread.wait(2000)  # 再等2秒
                         except Exception as e:
-                            self.log(f"⚠️ 停止处理线程时出错: {e}")
+                            self.log(f"[WARN] 停止处理线程时出错: {e}")
                     
-                    self.log("✅ 所有线程已停止，程序即将退出")
+                    self.log("[OK] 所有线程已停止，程序即将退出")
                     event.accept()
                 else:
                     event.ignore()
@@ -9732,7 +9735,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 
         except Exception as e:
             # 如果出现任何错误，允许退出但记录错误
-            print(f"❌ closeEvent错误: {e}")
+            print(f"[ERROR] closeEvent错误: {e}")
             event.accept()
 
 
@@ -9746,7 +9749,7 @@ class VoicePreviewDialog(QDialog):
         self.preview_text = preview_text
         self.target_lang = target_lang
         
-        self.setWindowTitle(f"🔊 音色预览 - {voice_name}")
+        self.setWindowTitle(f"[SOUND] 音色预览 - {voice_name}")
         self.setModal(True)
         self.setMinimumSize(500, 400)
         
@@ -9811,7 +9814,7 @@ class VoicePreviewDialog(QDialog):
         layout.setContentsMargins(20, 20, 20, 20)
         
         # 标题
-        title = QLabel(f"🔊 {self.voice_name} - 音色预览")
+        title = QLabel(f"[SOUND] {self.voice_name} - 音色预览")
         title.setStyleSheet("""
             font-size: 18px;
             font-weight: bold;
@@ -9848,7 +9851,7 @@ class VoicePreviewDialog(QDialog):
         # 播放控制
         control_layout = QHBoxLayout()
         
-        self.generate_btn = QPushButton("🎵 生成预览")
+        self.generate_btn = QPushButton("[MELODY] 生成预览")
         self.generate_btn.clicked.connect(self.generate_preview)
         self.generate_btn.setStyleSheet("""
             QPushButton {
@@ -9917,9 +9920,9 @@ class VoicePreviewDialog(QDialog):
             self.generate_thread.start()
             
         except Exception as e:
-            self.status_label.setText(f"❌ 生成失败: {e}")
+            self.status_label.setText(f"[ERROR] 生成失败: {e}")
             self.generate_btn.setEnabled(True)
-            self.generate_btn.setText("🎵 生成预览")
+            self.generate_btn.setText("[MELODY] 生成预览")
             self.progress_bar.setVisible(False)
     
     def on_generate_progress(self, message):
@@ -9929,16 +9932,16 @@ class VoicePreviewDialog(QDialog):
     def on_generate_finished(self, success, audio_file, message):
         """生成完成"""
         self.generate_btn.setEnabled(True)
-        self.generate_btn.setText("🎵 生成预览")
+        self.generate_btn.setText("[MELODY] 生成预览")
         self.progress_bar.setVisible(False)
         
         if success and audio_file:
             self.audio_file = audio_file
-            self.status_label.setText("✅ 预览音频生成成功，点击播放试听")
+            self.status_label.setText("[OK] 预览音频生成成功，点击播放试听")
             self.play_btn.setEnabled(True)
             self.stop_btn.setEnabled(True)
         else:
-            self.status_label.setText(f"❌ {message}")
+            self.status_label.setText(f"[ERROR] {message}")
             self.play_btn.setEnabled(False)
             self.stop_btn.setEnabled(False)
     
@@ -9961,7 +9964,7 @@ class VoicePreviewDialog(QDialog):
             else:  # Linux
                 subprocess.run(["xdg-open", self.audio_file])
             
-            self.status_label.setText("🎵 正在播放预览音频...")
+            self.status_label.setText("[MELODY] 正在播放预览音频...")
             
         except Exception as e:
             QMessageBox.critical(self, "播放失败", f"音频播放失败：\n{str(e)}")
@@ -9979,7 +9982,7 @@ class BatchImportDialog(QDialog):
         self.audio_files = audio_files or []
         self.imported_voices = []
         
-        self.setWindowTitle("📥 批量导入音色")
+        self.setWindowTitle("[DOWNLOAD] 批量导入音色")
         self.setModal(True)
         self.setMinimumSize(700, 500)
         
@@ -10069,7 +10072,7 @@ class BatchImportDialog(QDialog):
         layout.setContentsMargins(20, 20, 20, 20)
         
         # 标题
-        title = QLabel("📥 批量导入音色文件")
+        title = QLabel("[DOWNLOAD] 批量导入音色文件")
         title.setStyleSheet("""
             font-size: 18px;
             font-weight: bold;
@@ -10119,11 +10122,11 @@ class BatchImportDialog(QDialog):
         self.auto_fill_btn.clicked.connect(self.auto_fill_names)
         self.auto_fill_btn.setToolTip("根据文件名自动生成音色名称和默认文字")
         
-        self.validate_btn = QPushButton("🔍 验证文件")
+        self.validate_btn = QPushButton("[SEARCH] 验证文件")
         self.validate_btn.clicked.connect(self.validate_files)
         self.validate_btn.setToolTip("验证所有音频文件的有效性")
         
-        self.import_btn = QPushButton("📥 开始导入")
+        self.import_btn = QPushButton("[DOWNLOAD] 开始导入")
         self.import_btn.clicked.connect(self.start_import)
         self.import_btn.setStyleSheet("""
             QPushButton {
@@ -10207,7 +10210,7 @@ class BatchImportDialog(QDialog):
                     default_text = default_texts[i % len(default_texts)]
                     text_edit.setText(default_text)
             
-            self.progress_label.setText("✅ 智能填充完成")
+            self.progress_label.setText("[OK] 智能填充完成")
             
         except Exception as e:
             QMessageBox.critical(self, "填充失败", f"智能填充失败：\n{str(e)}")
@@ -10223,11 +10226,11 @@ class BatchImportDialog(QDialog):
                 status_item = self.file_table.item(i, 3)
                 
                 if self.validate_audio_file(str(audio_file)):
-                    status_item.setText("✅ 有效")
+                    status_item.setText("[OK] 有效")
                     status_item.setBackground(QColor(76, 175, 80, 100))  # 绿色背景
                     valid_count += 1
                 else:
-                    status_item.setText("❌ 无效")
+                    status_item.setText("[ERROR] 无效")
                     status_item.setBackground(QColor(244, 67, 54, 100))  # 红色背景
                     invalid_count += 1
             
@@ -10273,15 +10276,15 @@ class BatchImportDialog(QDialog):
                 voice_text = text_edit.text().strip() if text_edit else ""
                 
                 if not voice_name:
-                    status_item.setText("❌ 缺少名称")
+                    status_item.setText("[ERROR] 缺少名称")
                     continue
                 
                 if not voice_text:
-                    status_item.setText("❌ 缺少文字")
+                    status_item.setText("[ERROR] 缺少文字")
                     continue
                 
                 if not self.validate_audio_file(str(self.audio_files[i])):
-                    status_item.setText("❌ 文件无效")
+                    status_item.setText("[ERROR] 文件无效")
                     continue
                 
                 import_items.append({
@@ -10321,11 +10324,11 @@ class BatchImportDialog(QDialog):
         status_item = self.file_table.item(row_index, 3)
         
         if success:
-            status_item.setText("✅ 已导入")
+            status_item.setText("[OK] 已导入")
             status_item.setBackground(QColor(76, 175, 80, 100))
             self.imported_voices.append(voice_name)
         else:
-            status_item.setText(f"❌ {message}")
+            status_item.setText(f"[ERROR] {message}")
             status_item.setBackground(QColor(244, 67, 54, 100))
         
         self.progress_bar.setValue(self.progress_bar.value() + 1)
@@ -10333,7 +10336,7 @@ class BatchImportDialog(QDialog):
     def on_import_all_finished(self, success, message):
         """所有导入完成"""
         self.import_btn.setEnabled(True)
-        self.import_btn.setText("📥 开始导入")
+        self.import_btn.setText("[DOWNLOAD] 开始导入")
         self.progress_bar.setVisible(False)
         self.progress_label.setText(message)
         
@@ -10452,7 +10455,7 @@ class ModelDownloadThread(QThread):
             if not self.should_stop:
                 self.progress_updated.emit("正在验证模型文件...", 95)
                 if self.verify_models(models):
-                    self.progress_updated.emit("✅ 所有模型下载完成", 100)
+                    self.progress_updated.emit("[OK] 所有模型下载完成", 100)
                     self.download_finished.emit(True, "模型下载成功")
                 else:
                     self.download_finished.emit(False, "模型文件验证失败")
@@ -10481,7 +10484,7 @@ class ModelDownloadThread(QThread):
             
             # 检查文件是否已存在且完整
             if target_file.exists() and target_file.stat().st_size > model['size'] * 0.95:
-                self.progress_updated.emit(f"✅ {model['name']} 已存在且完整，跳过下载", base_progress + progress_range)
+                self.progress_updated.emit(f"[OK] {model['name']} 已存在且完整，跳过下载", base_progress + progress_range)
                 return True
             
             # 如果文件部分下载，获取已下载大小（断点续传）
@@ -10556,14 +10559,14 @@ class ModelDownloadThread(QThread):
                     # 验证下载完整性
                     final_size = target_file.stat().st_size
                     if final_size >= total_size * 0.95:  # 允许5%的误差
-                        self.progress_updated.emit(f"✅ {model['name']} 下载完成", base_progress + progress_range)
+                        self.progress_updated.emit(f"[OK] {model['name']} 下载完成", base_progress + progress_range)
                         return True
                     else:
                         raise Exception(f"下载不完整: {final_size}/{total_size} 字节")
                     
                 except Exception as e:
                     error_msg = str(e)
-                    self.progress_updated.emit(f"❌ {source_name} 下载失败: {error_msg[:50]}...", base_progress + 5)
+                    self.progress_updated.emit(f"[ERROR] {source_name} 下载失败: {error_msg[:50]}...", base_progress + 5)
                     
                     # 如果不是最后一个源，继续尝试下一个
                     if i < len(model['urls']) - 1:
@@ -10577,7 +10580,7 @@ class ModelDownloadThread(QThread):
             return False
             
         except Exception as e:
-            self.progress_updated.emit(f"❌ {model['name']} 下载异常: {str(e)}", base_progress)
+            self.progress_updated.emit(f"[ERROR] {model['name']} 下载异常: {str(e)}", base_progress)
             return False
     
     def get_source_name(self, url):
@@ -10688,7 +10691,7 @@ class GPTSoVITSServerThread(QThread):
             if success:
                 self.progress_updated.emit("正在验证服务连接...", 90)
                 if self.verify_server_connection():
-                    self.progress_updated.emit("✅ 服务器启动成功", 100)
+                    self.progress_updated.emit("[OK] 服务器启动成功", 100)
                     self.server_started.emit(True, "GPT-SoVITS服务器已启动")
                 else:
                     self.server_started.emit(False, "服务器启动成功但连接验证失败。请检查防火墙设置")
@@ -11140,7 +11143,7 @@ class GPTSoVITSServerThread(QThread):
                 # 切换到GPT-SoVITS目录
                 os.chdir(gptsovits_path)
                 
-                # 🔥 修复：启动API服务器（使用正确的参数格式，必须包含 -d cpu）
+                # [HOT] 修复：启动API服务器（使用正确的参数格式，必须包含 -d cpu）
                 api_cmd_variants = [
                     # 主要命令：已验证可用的格式
                     [sys.executable, "api.py", "-a", "127.0.0.1", "-p", "9880", "-d", "cpu"],
@@ -11307,7 +11310,7 @@ class VoiceCloneWizard(QDialog):
     
     def __init__(self, parent=None):
         super().__init__(parent)
-        print("🔍 [调试] VoiceCloneWizard.__init__ 开始...")
+        print("[SEARCH] [调试] VoiceCloneWizard.__init__ 开始...")
         
         try:
             self.setWindowTitle("🎙️ 音色克隆向导")
@@ -11318,11 +11321,11 @@ class VoiceCloneWizard(QDialog):
             self.voice_config = {}
             self.server_started = False
             
-            print("🔍 [调试] 基本属性设置完成")
+            print("[SEARCH] [调试] 基本属性设置完成")
         except Exception as e:
-            print(f"❌ [调试错误] VoiceCloneWizard.__init__ 基本设置失败: {e}")
+            print(f"[ERROR] [调试错误] VoiceCloneWizard.__init__ 基本设置失败: {e}")
             import traceback
-            print(f"❌ [调试错误] 详细堆栈: {traceback.format_exc()}")
+            print(f"[ERROR] [调试错误] 详细堆栈: {traceback.format_exc()}")
             raise
         
         # 设置样式
@@ -11505,7 +11508,7 @@ class VoiceCloneWizard(QDialog):
         step1_layout.addWidget(self.env_progress)
         
         # 步骤2：模型下载
-        self.step2_group = QGroupBox("📥 步骤2：模型下载（自动）")
+        self.step2_group = QGroupBox("[DOWNLOAD] 步骤2：模型下载（自动）")
         self.step2_group.setStyleSheet("""
             QGroupBox {
                 font-weight: bold;
@@ -11537,7 +11540,7 @@ class VoiceCloneWizard(QDialog):
         step2_layout.addWidget(self.download_progress)
         
         # 步骤3：服务器启动
-        self.step3_group = QGroupBox("🚀 步骤3：服务器启动（自动）")
+        self.step3_group = QGroupBox("[START] 步骤3：服务器启动（自动）")
         self.step3_group.setStyleSheet("""
             QGroupBox {
                 font-weight: bold;
@@ -11569,7 +11572,7 @@ class VoiceCloneWizard(QDialog):
         step3_layout.addWidget(self.server_progress)
         
         # 步骤4：音色配置
-        self.step4_group = QGroupBox("🎤 步骤4：创建您的音色")
+        self.step4_group = QGroupBox("[MICROPHONE] 步骤4：创建您的音色")
         self.step4_group.setStyleSheet("""
             QGroupBox {
                 font-weight: bold;
@@ -11602,7 +11605,7 @@ class VoiceCloneWizard(QDialog):
         step4_layout.addLayout(name_layout)
         
         # 参考音频
-        audio_group = QGroupBox("📱 参考音频要求")
+        audio_group = QGroupBox("[MOBILE] 参考音频要求")
         audio_group.setStyleSheet("""
             QGroupBox {
                 border: 1px solid #555;
@@ -11655,7 +11658,7 @@ class VoiceCloneWizard(QDialog):
         step4_layout.addWidget(audio_group)
         
         # 提示文字
-        prompt_label = QLabel("📝 音频内容文字（音频中说的话）:")
+        prompt_label = QLabel("[NOTE] 音频内容文字（音频中说的话）:")
         prompt_label.setStyleSheet("font-size: 12px; font-weight: bold;")
         self.prompt_text_input = QTextEdit()
         self.prompt_text_input.setMaximumHeight(60)
@@ -11666,7 +11669,7 @@ class VoiceCloneWizard(QDialog):
         step4_layout.addWidget(self.prompt_text_input)
         
         # 训练建议
-        tips_group = QGroupBox("💡 获得最佳效果的建议")
+        tips_group = QGroupBox("[TIP] 获得最佳效果的建议")
         tips_group.setStyleSheet("""
             QGroupBox {
                 border: 1px solid #555;
@@ -11715,7 +11718,7 @@ class VoiceCloneWizard(QDialog):
         button_layout.setSpacing(10)
         button_layout.setContentsMargins(15, 10, 15, 10)
         
-        self.start_btn = QPushButton("🚀 开始配置")
+        self.start_btn = QPushButton("[START] 开始配置")
         self.start_btn.clicked.connect(self.start_setup)
         self.start_btn.setStyleSheet("""
             QPushButton {
@@ -11744,7 +11747,7 @@ class VoiceCloneWizard(QDialog):
             }
         """)
         
-        self.finish_btn = QPushButton("✅ 完成配置")
+        self.finish_btn = QPushButton("[OK] 完成配置")
         self.finish_btn.clicked.connect(self.finish_setup)
         self.finish_btn.setEnabled(False)
         self.finish_btn.setVisible(False)
@@ -11798,31 +11801,31 @@ class VoiceCloneWizard(QDialog):
             QApplication.processEvents()
             
             if sys.version_info < (3, 8):
-                self.env_status_label.setText("❌ Python版本过低，需要3.8+")
+                self.env_status_label.setText("[ERROR] Python版本过低，需要3.8+")
                 self.env_progress.setValue(0)
                 self.start_btn.setEnabled(True)
-                self.start_btn.setText("🚀 开始配置")
+                self.start_btn.setText("[START] 开始配置")
                 return
             
             # 检查Git
-            self.env_status_label.setText("📦 正在检查Git工具...")
+            self.env_status_label.setText("[PACKAGE] 正在检查Git工具...")
             self.env_progress.setValue(40)
             QApplication.processEvents()
             
             try:
                 subprocess.run(["git", "--version"], capture_output=True, check=True)
             except:
-                self.env_status_label.setText("⚠️ Git未安装（部分功能可能受限）")
+                self.env_status_label.setText("[WARN] Git未安装（部分功能可能受限）")
             
             # 检查FFmpeg
-            self.env_status_label.setText("🎬 正在检查FFmpeg工具...")
+            self.env_status_label.setText("[CINEMA] 正在检查FFmpeg工具...")
             self.env_progress.setValue(60)
             QApplication.processEvents()
             
             try:
                 subprocess.run(["ffmpeg", "-version"], capture_output=True, check=True)
             except:
-                self.env_status_label.setText("⚠️ FFmpeg未安装（视频处理功能可能受限）")
+                self.env_status_label.setText("[WARN] FFmpeg未安装（视频处理功能可能受限）")
             
             # 检查磁盘空间
             self.env_status_label.setText("💾 正在检查磁盘空间...")
@@ -11839,16 +11842,16 @@ class VoiceCloneWizard(QDialog):
                     "是否继续？（可能导致下载失败）",
                     QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
                 if reply == QMessageBox.StandardButton.No:
-                    self.env_status_label.setText("❌ 磁盘空间不足，用户取消")
+                    self.env_status_label.setText("[ERROR] 磁盘空间不足，用户取消")
                     self.env_progress.setValue(0)
                     self.start_btn.setEnabled(True)
-                    self.start_btn.setText("🚀 开始配置")
+                    self.start_btn.setText("[START] 开始配置")
                     return
             except:
                 pass  # 磁盘空间检查失败，继续
             
             # 检查网络连接
-            self.env_status_label.setText("🌐 正在检查网络连接...")
+            self.env_status_label.setText("[WEB] 正在检查网络连接...")
             self.env_progress.setValue(80)
             QApplication.processEvents()
             
@@ -11865,14 +11868,14 @@ class VoiceCloneWizard(QDialog):
                     QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
                 
                 if reply == QMessageBox.StandardButton.No:
-                    self.env_status_label.setText("❌ 网络连接异常，用户取消")
+                    self.env_status_label.setText("[ERROR] 网络连接异常，用户取消")
                     self.env_progress.setValue(0)
                     self.start_btn.setEnabled(True)
-                    self.start_btn.setText("🚀 开始配置")
+                    self.start_btn.setText("[START] 开始配置")
                     return
             
             # 检查必要的Python包
-            self.env_status_label.setText("📦 正在检查Python依赖包...")
+            self.env_status_label.setText("[PACKAGE] 正在检查Python依赖包...")
             self.env_progress.setValue(85)
             QApplication.processEvents()
             
@@ -11900,29 +11903,29 @@ class VoiceCloneWizard(QDialog):
                 
                 if reply == QMessageBox.StandardButton.Yes:
                     if not self.install_missing_packages_auto(missing_packages):
-                        self.env_status_label.setText("❌ 依赖包安装失败")
+                        self.env_status_label.setText("[ERROR] 依赖包安装失败")
                         self.env_progress.setValue(0)
                         self.start_btn.setEnabled(True)
-                        self.start_btn.setText("🚀 开始配置")
+                        self.start_btn.setText("[START] 开始配置")
                         return
                 else:
-                    self.env_status_label.setText("❌ 用户拒绝安装依赖包")
+                    self.env_status_label.setText("[ERROR] 用户拒绝安装依赖包")
                     self.env_progress.setValue(0)
                     self.start_btn.setEnabled(True)
-                    self.start_btn.setText("🚀 开始配置")
+                    self.start_btn.setText("[START] 开始配置")
                     return
             
             # 所有检查通过
-            self.env_status_label.setText("✅ 环境检查全部通过！")
+            self.env_status_label.setText("[OK] 环境检查全部通过！")
             self.env_progress.setValue(100)
             QApplication.processEvents()
             
             # 显示成功信息
             QMessageBox.information(self, "环境检查完成", 
-                "🎉 环境检查全部通过！\n\n"
-                "✅ Python版本符合要求\n"
-                "✅ Git工具已安装\n"
-                "✅ 系统环境准备就绪\n\n"
+                "[SUCCESS] 环境检查全部通过！\n\n"
+                "[OK] Python版本符合要求\n"
+                "[OK] Git工具已安装\n"
+                "[OK] 系统环境准备就绪\n\n"
                 "现在开始下载必要的模型文件...")
             
             # 启用下一步
@@ -11930,10 +11933,10 @@ class VoiceCloneWizard(QDialog):
             QTimer.singleShot(1000, self.download_models)
             
         except Exception as e:
-            self.env_status_label.setText(f"❌ 环境检查失败: {str(e)}")
+            self.env_status_label.setText(f"[ERROR] 环境检查失败: {str(e)}")
             self.env_progress.setValue(0)
             self.start_btn.setEnabled(True)
-            self.start_btn.setText("🚀 开始配置")
+            self.start_btn.setText("[START] 开始配置")
     
     def install_missing_packages_auto(self, missing_packages):
         """自动安装缺失的包（新版本）"""
@@ -11957,7 +11960,7 @@ class VoiceCloneWizard(QDialog):
                 if process.returncode != 0:
                     raise Exception(f"安装 {package_name} 失败: {process.stderr}")
             
-            self.env_status_label.setText("✅ 依赖包安装完成")
+            self.env_status_label.setText("[OK] 依赖包安装完成")
             self.env_progress.setRange(0, 100)
             self.env_progress.setValue(90)
             QApplication.processEvents()
@@ -11965,7 +11968,7 @@ class VoiceCloneWizard(QDialog):
             return True
             
         except Exception as e:
-            self.env_status_label.setText(f"❌ 依赖包安装失败: {str(e)}")
+            self.env_status_label.setText(f"[ERROR] 依赖包安装失败: {str(e)}")
             self.env_progress.setRange(0, 100)
             self.env_progress.setValue(0)
             QMessageBox.critical(self, "安装失败", f"依赖包自动安装失败：\n{str(e)}\n\n请手动安装所需的包")
@@ -11981,7 +11984,7 @@ class VoiceCloneWizard(QDialog):
             self.download_thread.start()
             
         except Exception as e:
-            self.download_status_label.setText(f"❌ 下载启动失败: {str(e)}")
+            self.download_status_label.setText(f"[ERROR] 下载启动失败: {str(e)}")
             self.download_progress.setValue(0)
     
     def on_download_progress(self, message, progress):
@@ -11992,14 +11995,14 @@ class VoiceCloneWizard(QDialog):
     def on_download_finished(self, success, message):
         """下载完成"""
         if success:
-            self.download_status_label.setText("✅ 模型下载完成")
+            self.download_status_label.setText("[OK] 模型下载完成")
             self.download_progress.setValue(100)
             
             # 启用下一步
             self.step3_group.setEnabled(True)
             QTimer.singleShot(1000, self.start_server)
         else:
-            self.download_status_label.setText(f"❌ {message}")
+            self.download_status_label.setText(f"[ERROR] {message}")
             self.download_progress.setValue(0)
             
             # 显示下载失败处理对话框
@@ -12057,7 +12060,7 @@ class VoiceCloneWizard(QDialog):
         solution_text.setMaximumHeight(180)
         solution_text.setHtml("""
         <div style='color: white; font-size: 13px; line-height: 1.4;'>
-        <h3 style='color: #4CAF50;'>💡 解决方案：</h3>
+        <h3 style='color: #4CAF50;'>[TIP] 解决方案：</h3>
         
         <h4 style='color: #FFB74D;'>方案1：重试自动下载</h4>
         <p>• 程序将尝试使用不同的镜像源重新下载</p>
@@ -12089,7 +12092,7 @@ class VoiceCloneWizard(QDialog):
         # 按钮区域
         button_layout = QHBoxLayout()
         
-        retry_btn = QPushButton("🔄 重试下载")
+        retry_btn = QPushButton("[REFRESH] 重试下载")
         retry_btn.setStyleSheet("QPushButton { background-color: #2196F3; }")
         retry_btn.clicked.connect(lambda: self.handle_download_retry(dialog))
         
@@ -12173,7 +12176,7 @@ voice_clone_models/
     └── chinese-hubert-large.pt (1.1GB)
         </pre>
         
-        <p style='color: #4CAF50; font-weight: bold;'>💡 下载完成后，点击"检查模型"验证文件是否正确！</p>
+        <p style='color: #4CAF50; font-weight: bold;'>[TIP] 下载完成后，点击"检查模型"验证文件是否正确！</p>
         </div>
         """)
         guide_text.setStyleSheet("""
@@ -12189,10 +12192,10 @@ voice_clone_models/
         # 按钮
         button_layout = QHBoxLayout()
         
-        open_link_btn = QPushButton("🌐 打开下载页面")
+        open_link_btn = QPushButton("[WEB] 打开下载页面")
         open_link_btn.clicked.connect(lambda: webbrowser.open("https://hf-mirror.com/lj1995/GPT-SoVITS/tree/main"))
         
-        check_btn = QPushButton("✅ 检查模型")
+        check_btn = QPushButton("[OK] 检查模型")
         check_btn.clicked.connect(lambda: self.check_manual_models(guide_dialog))
         
         close_btn = QPushButton("关闭")
@@ -12218,28 +12221,28 @@ voice_clone_models/
         if gpt_model.exists():
             size_gb = gpt_model.stat().st_size / (1024**3)
             if size_gb > 1.0:  # 至少1GB
-                results.append("✅ GPT模型文件: 正常")
+                results.append("[OK] GPT模型文件: 正常")
             else:
-                results.append(f"⚠️ GPT模型文件: 文件过小 ({size_gb:.1f}GB)")
+                results.append(f"[WARN] GPT模型文件: 文件过小 ({size_gb:.1f}GB)")
         else:
-            results.append("❌ GPT模型文件: 未找到")
+            results.append("[ERROR] GPT模型文件: 未找到")
         
         if sovits_model.exists():
             size_gb = sovits_model.stat().st_size / (1024**3)
             if size_gb > 0.9:  # 至少0.9GB
-                results.append("✅ SoVITS模型文件: 正常")
+                results.append("[OK] SoVITS模型文件: 正常")
             else:
-                results.append(f"⚠️ SoVITS模型文件: 文件过小 ({size_gb:.1f}GB)")
+                results.append(f"[WARN] SoVITS模型文件: 文件过小 ({size_gb:.1f}GB)")
         else:
-            results.append("❌ SoVITS模型文件: 未找到")
+            results.append("[ERROR] SoVITS模型文件: 未找到")
         
         result_text = "\n".join(results)
         
-        if all("✅" in result for result in results):
-            QMessageBox.information(dialog, "检查结果", f"🎉 模型文件检查完成！\n\n{result_text}\n\n所有模型文件都正常，可以继续下一步。")
+        if all("[OK]" in result for result in results):
+            QMessageBox.information(dialog, "检查结果", f"[SUCCESS] 模型文件检查完成！\n\n{result_text}\n\n所有模型文件都正常，可以继续下一步。")
             dialog.accept()
             dialog.parent().accept()  # 关闭下载失败对话框
-            self.download_status_label.setText("✅ 模型文件检查通过")
+            self.download_status_label.setText("[OK] 模型文件检查通过")
             self.download_progress.setValue(100)
             self.step3_group.setEnabled(True)
             QTimer.singleShot(500, self.start_server)
@@ -12273,7 +12276,7 @@ voice_clone_models/
             self.server_thread.start()
             
         except Exception as e:
-            self.server_status_label.setText(f"❌ 服务器启动失败: {str(e)}")
+            self.server_status_label.setText(f"[ERROR] 服务器启动失败: {str(e)}")
             self.server_progress.setValue(0)
     
     def on_server_progress(self, message, progress):
@@ -12284,7 +12287,7 @@ voice_clone_models/
     def on_server_started(self, success, message):
         """服务器启动完成"""
         if success:
-            self.server_status_label.setText("✅ 服务器启动成功")
+            self.server_status_label.setText("[OK] 服务器启动成功")
             self.server_progress.setValue(100)
             self.server_started = True
             
@@ -12301,7 +12304,7 @@ voice_clone_models/
                 "服务器地址：http://127.0.0.1:9880\n"
                 "现在您可以配置音色了。")
         else:
-            self.server_status_label.setText(f"❌ {message}")
+            self.server_status_label.setText(f"[ERROR] {message}")
             self.server_progress.setValue(0)
             
             # 提供手动启动选项
@@ -12316,7 +12319,7 @@ voice_clone_models/
             
             if reply == QMessageBox.StandardButton.Yes:
                 self.step4_group.setEnabled(True)
-                self.server_status_label.setText("⚠️ 请确保GPT-SoVITS服务器已手动启动")
+                self.server_status_label.setText("[WARN] 请确保GPT-SoVITS服务器已手动启动")
                 self.start_btn.setVisible(False)
                 self.finish_btn.setVisible(True)
                 self.finish_btn.setEnabled(True)
@@ -12326,7 +12329,7 @@ voice_clone_models/
     def show_manual_server_guide(self):
         """显示手动服务器启动指南"""
         guide_text = """
-🔧 GPT-SoVITS 手动启动指南
+[CONFIG] GPT-SoVITS 手动启动指南
 
 1. 下载 GPT-SoVITS 项目：
    git clone https://github.com/RVC-Boss/GPT-SoVITS.git
@@ -12392,62 +12395,62 @@ voice_clone_models/
     
     def finish_setup(self):
         """完成设置"""
-        print("🔍 [调试] finish_setup 开始执行")
+        print("[SEARCH] [调试] finish_setup 开始执行")
         
         try:
         # 验证输入
-            print("🔍 [调试] 检查voice_name_input控件...")
+            print("[SEARCH] [调试] 检查voice_name_input控件...")
             if not hasattr(self, 'voice_name_input') or self.voice_name_input is None:
-                print("❌ [调试错误] voice_name_input控件不存在！")
+                print("[ERROR] [调试错误] voice_name_input控件不存在！")
                 QMessageBox.critical(self, "内部错误", "音色名称输入控件未正确初始化！")
                 return
                 
             voice_name = self.voice_name_input.text().strip()
-            print(f"🔍 [调试] 获取到音色名称: '{voice_name}'")
+            print(f"[SEARCH] [调试] 获取到音色名称: '{voice_name}'")
             
             if not voice_name:
-                print("❌ [调试] 音色名称为空")
+                print("[ERROR] [调试] 音色名称为空")
                 QMessageBox.warning(self, "输入错误", "请输入音色名称！")
                 return
         
-            print("🔍 [调试] 检查voice_config字典...")
+            print("[SEARCH] [调试] 检查voice_config字典...")
             if not hasattr(self, 'voice_config') or self.voice_config is None:
-                print("❌ [调试错误] voice_config字典不存在！")
+                print("[ERROR] [调试错误] voice_config字典不存在！")
                 QMessageBox.critical(self, "内部错误", "音色配置字典未正确初始化！")
                 return
                 
-            print(f"🔍 [调试] 当前voice_config内容: {self.voice_config}")
+            print(f"[SEARCH] [调试] 当前voice_config内容: {self.voice_config}")
             
             if 'audio_path' not in self.voice_config:
-                print("❌ [调试] audio_path缺失")
+                print("[ERROR] [调试] audio_path缺失")
             QMessageBox.warning(self, "输入错误", "请选择参考音频文件！")
             return
             
-            print("🔍 [调试] 检查prompt_text_input控件...")
+            print("[SEARCH] [调试] 检查prompt_text_input控件...")
             if not hasattr(self, 'prompt_text_input') or self.prompt_text_input is None:
-                print("❌ [调试错误] prompt_text_input控件不存在！")
+                print("[ERROR] [调试错误] prompt_text_input控件不存在！")
                 QMessageBox.critical(self, "内部错误", "提示文字输入控件未正确初始化！")
                 return
         
             prompt_text = self.prompt_text_input.toPlainText().strip()
-            print(f"🔍 [调试] 获取到提示文字: '{prompt_text[:50]}...'")
+            print(f"[SEARCH] [调试] 获取到提示文字: '{prompt_text[:50]}...'")
             
             if not prompt_text:
-                print("❌ [调试] 提示文字为空")
+                print("[ERROR] [调试] 提示文字为空")
             QMessageBox.warning(self, "输入错误", "请输入音频内容文字！")
             return
         
             # 保存配置
-            print("🔍 [调试] 开始保存配置...")
+            print("[SEARCH] [调试] 开始保存配置...")
             self.voice_config['voice_name'] = voice_name
             self.voice_config['prompt_text'] = prompt_text
             self.voice_config['server_started'] = getattr(self, 'server_started', False)
             
-            print(f"🔍 [调试] 保存后的voice_config: {self.voice_config}")
+            print(f"[SEARCH] [调试] 保存后的voice_config: {self.voice_config}")
         
             # 显示成功消息
             audio_file_name = os.path.basename(self.voice_config['audio_path'])
-            print(f"🔍 [调试] 音频文件名: {audio_file_name}")
+            print(f"[SEARCH] [调试] 音频文件名: {audio_file_name}")
             
             QMessageBox.information(self, "配置完成", 
             f"音色克隆配置完成！\n\n"
@@ -12455,50 +12458,50 @@ voice_clone_models/
                 f"参考音频：{audio_file_name}\n\n"
             f"现在您可以使用这个音色进行配音了。")
         
-            print("✅ [调试] finish_setup 成功完成")
+            print("[OK] [调试] finish_setup 成功完成")
             self.accept()
             
         except AttributeError as e:
-            print(f"❌ [调试错误] AttributeError: {e}")
+            print(f"[ERROR] [调试错误] AttributeError: {e}")
             import traceback
-            print(f"❌ [调试错误] 详细堆栈: {traceback.format_exc()}")
+            print(f"[ERROR] [调试错误] 详细堆栈: {traceback.format_exc()}")
             QMessageBox.critical(self, "属性错误", f"控件访问错误:\n{str(e)}\n\n可能是界面初始化问题")
         except Exception as e:
-            print(f"❌ [调试错误] 其他异常: {e}")
+            print(f"[ERROR] [调试错误] 其他异常: {e}")
             import traceback
-            print(f"❌ [调试错误] 详细堆栈: {traceback.format_exc()}")
+            print(f"[ERROR] [调试错误] 详细堆栈: {traceback.format_exc()}")
             QMessageBox.critical(self, "未知错误", f"处理过程中出现错误:\n{str(e)}")
     
     def get_voice_config(self) -> dict:
         """获取音色配置"""
-        print("🔍 [调试] get_voice_config 被调用")
+        print("[SEARCH] [调试] get_voice_config 被调用")
         
         try:
             if not hasattr(self, 'voice_config') or self.voice_config is None:
-                print("❌ [调试错误] voice_config不存在，返回空字典")
+                print("[ERROR] [调试错误] voice_config不存在，返回空字典")
                 return {}
                 
-            print(f"🔍 [调试] 返回voice_config: {self.voice_config}")
+            print(f"[SEARCH] [调试] 返回voice_config: {self.voice_config}")
             return self.voice_config
             
         except Exception as e:
-            print(f"❌ [调试错误] get_voice_config异常: {e}")
+            print(f"[ERROR] [调试错误] get_voice_config异常: {e}")
             return {}
 
 
 class StartWindow(QtWidgets.QWidget):
     def __init__(self):
-        print("🔍 [调试] StartWindow.__init__ 开始")
+        print("[SEARCH] [GUI启动] StartWindow.__init__ 开始")
         super(StartWindow, self).__init__()
-        print("🔍 [调试] StartWindow父类初始化完成")
+        print("[OK] [GUI启动] StartWindow父类初始化完成")
         
         # 动态获取屏幕尺寸
-        print("🔍 [调试] 获取屏幕尺寸...")
+        print("[SEARCH] [GUI启动] 获取屏幕尺寸...")
         screen = QGuiApplication.primaryScreen()
         screen_geometry = screen.geometry()
         self.screen_width = screen_geometry.width()
         self.screen_height = screen_geometry.height()
-        print(f"✅ [调试] 屏幕尺寸: {self.screen_width}x{self.screen_height}")
+        print(f"[OK] [GUI启动] 屏幕尺寸: {self.screen_width}x{self.screen_height}")
         
         # 动态设置启动窗口大小
         window_width = min(600, int(self.screen_width * 0.4))
@@ -12602,34 +12605,61 @@ class StartWindow(QtWidgets.QWidget):
         main_layout.addLayout(status_layout)
         
         # 显示窗口并居中
+        print("[SEARCH] [GUI启动] 显示启动窗口...")
         self.show()
+        print("[OK] [GUI启动] 启动窗口已显示")
+        print("[SEARCH] [GUI启动] 居中窗口...")
         self.center()
+        print("[OK] [GUI启动] 窗口已居中")
+        print("[SEARCH] [GUI启动] 设置定时器启动主程序...")
         QTimer.singleShot(100, self.run)
+        print("[OK] [GUI启动] StartWindow初始化完成")
 
     def run(self):
         # 创建并显示新的主窗口
-        print(time.time())
+        print(f"[SEARCH] [GUI启动] StartWindow.run() 开始执行 - 时间戳: {time.time()}")
         
         # 在启动前优化模型设置
-        print("\n🔧 Mimi定制版1.0 本地模型优化启动器")
+        # 动态读取版本号
+        print("[SEARCH] [GUI启动] 读取版本信息...")
+        try:
+            import json
+            with open('version.json', 'r', encoding='utf-8') as f:
+                version_data = json.load(f)
+            current_version = version_data.get('version', '1.0')
+            print(f"[OK] [GUI启动] 版本信息读取成功: {current_version}")
+        except Exception as e:
+            current_version = '1.0'
+            print(f"[WARN] [GUI启动] 版本信息读取失败: {e}，使用默认版本: {current_version}")
+        
+        print(f"\n[CONFIG] Mimi定制版{current_version} 本地模型优化启动器")
         print("=" * 50)
+        print("[SEARCH] [GUI启动] 开始模型优化...")
         # 使用QTimer.singleShot确保在主事件循环中执行
         QTimer.singleShot(0, lambda: optimize_model_settings())
+        print("[OK] [GUI启动] 模型优化任务已安排")
         print("=" * 50)
         
         # 加载样式
+        print("[SEARCH] [GUI启动] 加载样式文件...")
         try:
             with open('./videotrans/styles/style.qss', 'r', encoding='utf-8') as f:
                 app.setStyleSheet(f.read())
-        except:
-            pass
+            print("[OK] [GUI启动] 样式文件加载成功")
+        except Exception as e:
+            print(f"[WARN] [GUI启动] 样式文件加载失败: {e}")
         
         # 使用QTimer延迟执行其他初始化操作
+        print("[SEARCH] [GUI启动] 安排应用程序初始化...")
         QTimer.singleShot(100, self.initialize_application)
+        print("[OK] [GUI启动] StartWindow.run() 执行完成")
 
     def initialize_application(self):
+        print("[SEARCH] [GUI启动] initialize_application() 开始执行")
         # 初始化配置
+        print("[SEARCH] [GUI启动] 导入配置模块...")
         from videotrans.configure import config
+        print("[OK] [GUI启动] 配置模块导入成功")
         
         # 确保必要的队列和变量已初始化
         if not hasattr(config, 'audio_align_queue'):
@@ -12655,7 +12685,7 @@ class StartWindow(QtWidgets.QWidget):
         
         try:
             # 在启动GUI前进行环境检查
-            print("🔧 进行环境预检查...")
+            print("[CONFIG] 进行环境预检查...")
             self.lab.setText("正在检查运行环境...")
             
             # 快速检查关键组件（不弹窗，只记录）
@@ -12670,15 +12700,15 @@ class StartWindow(QtWidgets.QWidget):
             self.check_environment(env_issues)
             
             if env_issues:
-                print("⚠️ 检测到环境问题:")
+                print("[WARN] 检测到环境问题:")
                 for issue in env_issues:
                     print(f"   - {issue}")
-                print("🔧 程序将在需要时提供自动修复选项")
+                print("[CONFIG] 程序将在需要时提供自动修复选项")
             else:
-                print("✅ 环境检查通过")
+                print("[OK] 环境检查通过")
             
             # 使用sp.py中整合的增强版GUI界面
-            print("🚀 启动集成增强版GUI界面...")
+            print("[START] 启动集成增强版GUI界面...")
             self.lab.setText("正在启动界面...")
             
             # 获取屏幕尺寸
@@ -12695,8 +12725,8 @@ class StartWindow(QtWidgets.QWidget):
             config.MAINWIN.move(QPoint(int((self.screen_width - w) / 2), int((self.screen_height - h) / 2)))
             config.MAINWIN.show()
             
-            print("✅ 集成增强版GUI界面启动成功")
-            print("🎯 新功能包含:")
+            print("[OK] 集成增强版GUI界面启动成功")
+            print("[AIM] 新功能包含:")
             print("   • 智能自适应分辨率界面")
             print("   • 单文件/批量处理双模式")
             print("   • 简化的音频参数选择")
@@ -12708,7 +12738,7 @@ class StartWindow(QtWidgets.QWidget):
             import traceback
             from PySide6.QtWidgets import QMessageBox
             msg = traceback.format_exc()
-            print(f"❌ GUI启动失败: {msg}")
+            print(f"[ERROR] GUI启动失败: {msg}")
             QtWidgets.QMessageBox.critical(self, "Error", f"界面启动失败:\n{str(e)}")
 
         print(time.time())
@@ -12764,37 +12794,37 @@ class StartWindow(QtWidgets.QWidget):
 def check_and_install_dependencies():
     """新版本自动依赖检查和安装 - 使用AutoDependencyHandler"""
     import subprocess
-    print("🔍 开始新版自动依赖检查...")
+    print("[SEARCH] 开始新版自动依赖检查...")
     
     # 尝试导入依赖处理器
     try:
         from auto_dependency_handler import AutoDependencyHandler, run_dependency_check
-        print("✅ 成功导入依赖处理器")
+        print("[OK] 成功导入依赖处理器")
         
         # 创建GUI回调函数用于显示进度
         def gui_callback(message):
-            print(f"📱 GUI: {message}")
+            print(f"[MOBILE] GUI: {message}")
         
         # 运行自动依赖检查
-        print("🚀 启动自动依赖检查和安装...")
+        print("[START] 启动自动依赖检查和安装...")
         results = run_dependency_check(gui_callback)
         
         # 显示结果
         if results:
             installed_count = len(results.get('installed', []))
             failed_count = len(results.get('failed', []))
-            print(f"📊 依赖检查完成: 成功 {installed_count} 个，失败 {failed_count} 个")
+            print(f"[STATS] 依赖检查完成: 成功 {installed_count} 个，失败 {failed_count} 个")
             
             if failed_count > 0:
                 failed_packages = results.get('failed', [])
-                print(f"⚠️ 失败的包: {', '.join(failed_packages)}")
-                print("💡 提示: 可能需要手动安装这些包或检查网络连接")
+                print(f"[WARN] 失败的包: {', '.join(failed_packages)}")
+                print("[TIP] 提示: 可能需要手动安装这些包或检查网络连接")
         else:
-            print("⚠️ 依赖检查返回空结果")
+            print("[WARN] 依赖检查返回空结果")
             
     except ImportError as e:
-        print(f"❌ 无法导入依赖处理器: {e}")
-        print("🔄 降级使用简单依赖检查...")
+        print(f"[ERROR] 无法导入依赖处理器: {e}")
+        print("[REFRESH] 降级使用简单依赖检查...")
         
         # 降级方案：简单的依赖检查
         missing_packages = []
@@ -12808,14 +12838,14 @@ def check_and_install_dependencies():
                     import PySide6.QtWidgets
                 else:
                     __import__(package.replace('-', '_'))
-                print(f"✅ {package} 已安装")
+                print(f"[OK] {package} 已安装")
             except ImportError:
                 missing_packages.append(package)
-                print(f"❌ {package} 缺失")
+                print(f"[ERROR] {package} 缺失")
         
         # 安装缺失的包
         if missing_packages:
-            print(f"📦 安装 {len(missing_packages)} 个缺失的包...")
+            print(f"[PACKAGE] 安装 {len(missing_packages)} 个缺失的包...")
             for package in missing_packages:
                 try:
                     print(f"正在安装 {package}...")
@@ -12823,24 +12853,24 @@ def check_and_install_dependencies():
                         sys.executable, "-m", "pip", "install", package,
                         "--timeout", "60", "--retries", "3"
                     ], check=True, capture_output=True, text=True)
-                    print(f"✅ {package} 安装成功")
+                    print(f"[OK] {package} 安装成功")
                 except Exception as e:
-                    print(f"❌ {package} 安装失败: {e}")
+                    print(f"[ERROR] {package} 安装失败: {e}")
         else:
-            print("✅ 所有核心依赖已满足")
+            print("[OK] 所有核心依赖已满足")
     
     except Exception as e:
-        print(f"❌ 依赖检查过程出现异常: {e}")
-        print("⚠️ 程序将继续启动，但可能遇到模块缺失错误")
+        print(f"[ERROR] 依赖检查过程出现异常: {e}")
+        print("[WARN] 程序将继续启动，但可能遇到模块缺失错误")
 
 
 if __name__ == "__main__":
-    # 🔍 程序启动调试信息
+    # [SEARCH] 程序启动调试信息
     print("=" * 80)
-    print("🚀 Mimi定制版 智能音色克隆系统启动")
+    print("[START] Mimi定制版 智能音色克隆系统启动")
     print("=" * 80)
     print(f"🕐 启动时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
-    print(f"🖥️  Python版本: {sys.version}")
+    print(f"[GUI]  Python版本: {sys.version}")
     print(f"🌍 工作目录: {os.getcwd()}")
     print(f"📁 脚本路径: {__file__}")
     print(f"🆔 进程ID: {os.getpid()}")
@@ -12849,16 +12879,16 @@ if __name__ == "__main__":
     
     multiprocessing.freeze_support()  # Windows 上需要这个来避免子进程的递归执行问题
     
-    print("🔍 开始环境检查和依赖安装...")
+    print("[SEARCH] 开始环境检查和依赖安装...")
     # 检查并安装依赖
     check_and_install_dependencies()
     
-    print("🔍 检查PySide6导入...")
+    print("[SEARCH] 检查PySide6导入...")
     try:
         from PySide6 import QtWidgets, QtCore, QtGui
-        print("✅ PySide6导入成功")
+        print("[OK] PySide6导入成功")
     except ImportError as e:
-        print(f"❌ PySide6导入失败: {e}")
+        print(f"[ERROR] PySide6导入失败: {e}")
         sys.exit(1)
     
     try:
@@ -12866,61 +12896,254 @@ if __name__ == "__main__":
     except:
         pass
 
-    # 授权验证（在GUI初始化之前）
+    # 检查并处理更新完成操作
+    try:
+        from auto_update_handler import AutoUpdateHandler
+        update_handler = AutoUpdateHandler()
+        
+        if update_handler.check_for_update_completion():
+            print("[REFRESH] 检测到更新完成，正在处理...")
+            if update_handler.process_update_completion():
+                print("[OK] 更新处理完成")
+            else:
+                print("[WARN] 更新处理失败，但程序将继续运行")
+    except ImportError:
+        print("[WARN] 自动更新处理器不可用")
+    except Exception as e:
+        print(f"[WARN] 处理更新完成操作异常: {e}")
+    
+    # 连接到远程服务器进行授权验证
+    if LICENSE_AVAILABLE:
+        print("🔗 准备连接到远程授权服务器...")
+        print("📡 所有授权和更新操作将通过远程服务器处理")
+    
+    # 授权验证（直接连接远程服务器）
     if LICENSE_AVAILABLE:
         try:
-            print("🔐 正在进行授权验证...")
+            print("[SECURE] 正在进行授权验证...")
+            print("[CONFIG] 初始化卡密管理器...")
+            
+            # 初始化卡密管理器（本地服务器已启动）
+            license_manager = LicenseManager()
             
             # 显示授权验证对话框
             result = show_license_dialog(
                 software_name="VideoTrans Mimi定制版",
-                version="1.0"
+                version=license_manager.software_version,  # 使用动态版本号
+                license_manager=license_manager  # 传递license_manager实例
             )
             
             if result:
-                print("✅ 授权验证通过")
+                print("[OK] 授权验证通过")
             else:
-                print("❌ 授权验证失败，程序退出")
+                print("[ERROR] 授权验证失败，程序退出")
                 sys.exit(1)
         except Exception as e:
-            print(f"❌ 授权验证异常: {e}")
+            print(f"[ERROR] 授权验证异常: {e}")
+            import traceback
+            print(f"详细错误: {traceback.format_exc()}")
             sys.exit(1)
     else:
-        print("⚠️ 授权验证模块未安装，跳过验证")
+        print("[WARN] 授权验证模块未安装，跳过验证")
 
-    print("🔍 创建Qt应用程序...")
+    print("[SEARCH] 创建Qt应用程序...")
     # 检查是否已存在QApplication实例（可能在授权验证时创建）
     app = QtWidgets.QApplication.instance()
     if app is None:
         app = QtWidgets.QApplication(sys.argv)
-        print("✅ 创建了新的Qt应用程序实例")
+        print("[OK] 创建了新的Qt应用程序实例")
     else:
-        print("✅ 使用现有的Qt应用程序实例（来自授权验证）")
+        print("[OK] 使用现有的Qt应用程序实例（来自授权验证）")
     
-    # 后台检查更新
+    # 更新验证完成标志
+    update_verification_complete = False
+    
+    # 启动智能更新系统（同步检查更新）
     if LICENSE_AVAILABLE:
         try:
-            license_manager = LicenseManager()
-            update_info = license_manager.check_update()
+            print("[REFRESH] 启动智能更新系统...")
             
-            if update_info.get('has_update'):
-                print(f"🔄 发现新版本: {update_info.get('latest_version')}")
-        except:
-            pass  # 更新检查失败不影响主程序
+            # 使用已经初始化的license_manager实例获取服务器信息
+            if 'license_manager' in locals():
+                server_url = license_manager.update_server_url
+                current_version = license_manager.software_version
+            else:
+                # 如果没有license_manager实例，创建一个新的
+                license_manager = LicenseManager()
+                server_url = license_manager.update_server_url
+                current_version = license_manager.software_version
+            
+            # 启动完整更新系统
+            from complete_update_system import CompleteUpdateSystem
+            
+            update_system = CompleteUpdateSystem(
+                server_url=server_url,
+                current_version=current_version
+            )
+            
+            # 同步检查更新并处理用户选择
+            print("[SEARCH] 检查更新中...")
+            print(f"📋 当前版本: {current_version}")
+            print(f"[WEB] 更新服务器: {server_url}")
+            
+            # 检查更新
+            update_info = update_system.check_for_updates()
+            print(f"[PACKAGE] 更新检查结果: {update_info}")
+            print(f"[SEARCH] 更新信息详细: {update_info if update_info else '无更新信息'}")
+            
+            # 添加调试信息
+            if update_info:
+                print(f"   - has_update: {update_info.get('has_update')}")
+                print(f"   - latest_version: {update_info.get('latest_version')}")
+                print(f"   - is_force_update: {update_info.get('is_force_update')}")
+                print(f"   - description: {update_info.get('update_description', 'N/A')[:50]}...")
+            
+            if update_info and update_info.get('has_update'):
+                latest_version = update_info.get('latest_version')
+                is_force = update_info.get('is_force_update')
+                description = update_info.get('update_description', '无描述')
+                
+                print(f"🔔 发现新版本: {latest_version}")
+                print(f"[NOTE] 更新描述: {description[:100]}...")
+                print(f"[WARN] 强制更新: {'是' if is_force else '否'}")
+                
+                # 显示更新对话框并处理用户选择
+                print("[REFRESH] 显示更新对话框...")
+                try:
+                    # 使用完整更新系统处理更新
+                    update_success = update_system.show_update_dialog(update_info)
+                    
+                    if is_force:
+                        # 强制更新：无论用户选择什么，都不允许启动主界面
+                        print("🚨 强制更新处理完成，程序将退出")
+                        update_verification_complete = False
+                        sys.exit(0)
+                    else:
+                        # 可选更新：根据用户选择决定是否继续
+                        if update_success:
+                            print("[OK] 用户选择更新，程序将重启")
+                            update_verification_complete = False
+                            sys.exit(0)
+                        else:
+                            print("[TIP] 用户跳过更新，继续启动主程序")
+                            update_verification_complete = True
+                            
+                except SystemExit:
+                    # 正常的系统退出
+                    update_verification_complete = False
+                    raise
+                except Exception as e:
+                    print(f"[ERROR] 更新处理失败: {e}")
+                    if is_force:
+                        print("🚫 强制更新失败，程序无法继续运行")
+                        update_verification_complete = False
+                        sys.exit(1)
+                    else:
+                        print("[WARN] 可选更新失败，继续启动主程序")
+                        update_verification_complete = True
+                    
+            else:
+                print("[OK] 当前版本是最新版本，无需更新")
+                # 无需更新时允许启动主界面
+                update_verification_complete = True
+            
+            print(f"📋 更新验证状态: {'完成' if update_verification_complete else '未完成'}")
+            if update_verification_complete:
+                print("[OK] 更新验证完成，准备启动主界面")
+            else:
+                print("[WARN] 更新验证未完成，主界面将不会启动")
+            
+        except ImportError as e:
+            print(f"[WARN] 无缝更新管理器不可用: {e}")
+            print("[REFRESH] 降级使用传统更新检查...")
+            
+            # 降级处理：使用传统更新检查
+            try:
+                if 'license_manager' in locals():
+                    update_info = license_manager.check_update()
+                else:
+                    license_manager = LicenseManager()
+                    update_info = license_manager.check_update()
+                
+                if update_info.get('has_update'):
+                    print(f"[REFRESH] 发现新版本: {update_info.get('latest_version')}")
+                    
+                    # 使用完整更新系统显示对话框
+                    try:
+                        from videotrans.component.complete_update_system import CompleteUpdateSystem
+                        update_system = CompleteUpdateSystem()
+                        update_success = update_system.show_update_dialog(update_info)
+                        
+                        # 根据更新结果决定是否继续
+                        if update_info.get('is_force_update'):
+                            # 强制更新：无论如何都要退出
+                            print("🚫 强制更新，程序退出")
+                            update_verification_complete = False
+                            sys.exit(0)
+                        else:
+                            # 可选更新：show_update_dialog已经处理了用户选择
+                            # 如果用户选择不更新，show_update_dialog会调用sys.exit(0)
+                            # 如果代码执行到这里，说明用户选择了更新
+                            print("[OK] 用户选择更新，程序将重启")
+                            update_verification_complete = False
+                            sys.exit(0)
+                            
+                    except ImportError:
+                        print("[WARN] 完整更新系统不可用，跳过更新检查")
+                        update_verification_complete = True
+                    except SystemExit:
+                        # 正常退出，重新抛出
+                        raise
+                    except Exception as e:
+                        print(f"[WARN] 更新对话框显示失败: {e}")
+                        update_verification_complete = True
+                        
+                else:
+                    print("[OK] 当前版本是最新版本")
+                    update_verification_complete = True
+                
+            except Exception as e2:
+                print(f"[WARN] 传统更新检查也失败: {e2}")
+                # 即使更新检查失败，也允许启动主程序
+                update_verification_complete = True
+                print("[WARN] 更新检查失败，但允许启动主界面")
+                
+        except Exception as e:
+            print(f"[WARN] 启动更新系统失败: {e}")
+            print("程序将继续启动，但更新功能可能不可用")
+            # 更新系统启动失败，也允许启动主程序
+            update_verification_complete = True
+            print("[WARN] 更新系统启动失败，但允许启动主界面")
+    else:
+        # 如果没有启用许可证系统，直接允许启动
+        update_verification_complete = True
+        print("[OK] 许可证系统未启用，直接启动主界面")
+    
+    # 检查更新验证是否完成
+    if not update_verification_complete:
+        print("[WARN] 更新验证未完成，程序无法启动主界面")
+        print("🚫 程序退出，请处理更新后重新启动")
+        sys.exit(1)
+    
+    # 只有更新验证完成后才启动主界面
+    print("[OK] 更新验证已完成，现在启动主界面")
     
     startwin = None
     try:
-        print("🔍 创建启动窗口...")
+        print("[SEARCH] 创建启动窗口...")
         startwin = StartWindow()
-        print("✅ 启动窗口创建成功")
+        print("[OK] 启动窗口创建成功")
+        
+        print("[SEARCH] 进入Qt事件循环...")
+        exit_code = app.exec()
+        print(f"[OK] 程序正常退出，退出码: {exit_code}")
+        sys.exit(exit_code)
+        
     except Exception as e:
         import traceback
         msg = traceback.format_exc()
-        print(f"❌ 启动窗口创建失败: {e}")
-        print(f"❌ 详细错误: {msg}")
-        QtWidgets.QMessageBox.critical(startwin, "Error", msg)
-    
-    print("🔍 进入Qt事件循环...")
-    exit_code = app.exec()
-    print(f"✅ 程序正常退出，退出码: {exit_code}")
-    sys.exit(exit_code)
+        print(f"[ERROR] 启动窗口创建失败: {e}")
+        print(f"[ERROR] 详细错误: {msg}")
+        if startwin:
+            QtWidgets.QMessageBox.critical(startwin, "Error", msg)
+        sys.exit(1)

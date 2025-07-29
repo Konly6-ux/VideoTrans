@@ -7,7 +7,7 @@ import traceback
 import argparse
 import os
 
-# 🔧 应用SSL证书验证修复
+# [CONFIG] 应用SSL证书验证修复
 def apply_ssl_fixes():
     """应用SSL证书验证修复"""
     try:
@@ -34,16 +34,16 @@ def apply_ssl_fixes():
         
         requests.Session = CustomSession
         
-        print("✅ SSL证书验证修复已应用", file=sys.stderr)
+        print("[OK] SSL证书验证修复已应用", file=sys.stderr)
         return True
     except Exception as e:
-        print(f"⚠️ SSL修复失败: {e}", file=sys.stderr)
+        print(f"[WARN] SSL修复失败: {e}", file=sys.stderr)
         return False
 
 # 在导入whisper之前应用SSL修复
 apply_ssl_fixes()
 
-# 🔧 设置ffmpeg路径
+# [CONFIG] 设置ffmpeg路径
 def setup_ffmpeg_path():
     """设置ffmpeg路径"""
     import os
@@ -52,7 +52,7 @@ def setup_ffmpeg_path():
     # 检查ffmpeg是否在PATH中
     try:
         subprocess.run(['ffmpeg', '-version'], capture_output=True, check=True)
-        print("✅ ffmpeg已在PATH中", file=sys.stderr)
+        print("[OK] ffmpeg已在PATH中", file=sys.stderr)
         return True
     except (subprocess.CalledProcessError, FileNotFoundError):
         pass
@@ -68,10 +68,10 @@ def setup_ffmpeg_path():
     for path in possible_paths:
         if os.path.exists(path):
             os.environ['PATH'] = os.path.dirname(os.path.abspath(path)) + os.pathsep + os.environ.get('PATH', '')
-            print(f"✅ 已设置ffmpeg路径: {os.path.abspath(path)}", file=sys.stderr)
+            print(f"[OK] 已设置ffmpeg路径: {os.path.abspath(path)}", file=sys.stderr)
             return True
     
-    print("⚠️ 未找到ffmpeg，可能影响音频处理", file=sys.stderr)
+    print("[WARN] 未找到ffmpeg，可能影响音频处理", file=sys.stderr)
     return False
 
 # 设置ffmpeg路径
@@ -108,8 +108,8 @@ def main():
     parser.add_argument('--condition_on_previous_text', action='store_true', help='上下文条件')
     args = parser.parse_args()
 
-    # 🔥 【紧急修复】- 立即开始处理
-    print(f"[worker] 🔥 紧急模式：立即开始处理", file=sys.stderr)
+    # [HOT] 【紧急修复】- 立即开始处理
+    print(f"[worker] [HOT] 紧急模式：立即开始处理", file=sys.stderr)
     print(f"[worker] 音频文件: {args.audio}", file=sys.stderr)
     print(f"[worker] 模型: {args.model}", file=sys.stderr)
     print(f"[worker] 设备: {args.device}", file=sys.stderr)
@@ -118,12 +118,12 @@ def main():
         print(f"[worker] 加载模型: {args.model}", file=sys.stderr)
         print(f"[worker] 使用设备: {args.device}", file=sys.stderr)
         
-        # 🔥 【性能优化】- 使用新的模型加载函数
+        # [HOT] 【性能优化】- 使用新的模型加载函数
         model = load_whisper_model(args.model, device=args.device, download_root="models")
         
         print(f"[worker] 模型加载成功", file=sys.stderr)
         
-        # 🔧 检查音频文件是否存在
+        # [CONFIG] 检查音频文件是否存在
         if not os.path.exists(args.audio):
             print(f"[worker] 错误: 音频文件不存在: {args.audio}", file=sys.stderr)
             sys.exit(1)
@@ -131,12 +131,12 @@ def main():
         print(f"[worker] 开始识别: {args.audio}", file=sys.stderr)
         print(f"[worker] 文件大小: {os.path.getsize(args.audio)} bytes", file=sys.stderr)
         
-        # 🔥 【性能优化】- 添加进度输出
+        # [HOT] 【性能优化】- 添加进度输出
         import time
         start_time = time.time()
         
         try:
-            # 🔥 【性能优化】- 设置更好的参数
+            # [HOT] 【性能优化】- 设置更好的参数
             transcribe_kwargs = {
                 'language': args.language,
                 'word_timestamps': args.word_timestamps,

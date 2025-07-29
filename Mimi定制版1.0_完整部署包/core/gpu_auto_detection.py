@@ -728,19 +728,19 @@ class GPUManager:
         return self.installer.install_cuda(version, progress_callback)
 
 if __name__ == "__main__":
-    print("🔧 Mimi定制版1.0 - GPU自动检测和CUDA安装系统")
+    print("[CONFIG] Mimi定制版1.0 - GPU自动检测和CUDA安装系统")
     print("=" * 60)
     
     manager = GPUManager()
     
-    print("\n🔍 正在进行系统分析...")
+    print("\n[SEARCH] 正在进行系统分析...")
     analysis = manager.get_system_analysis()
     
-    print(f"\n📊 检测结果 ({time.strftime('%Y-%m-%d %H:%M:%S')})")
+    print(f"\n[STATS] 检测结果 ({time.strftime('%Y-%m-%d %H:%M:%S')})")
     print("-" * 40)
     
     # 显示GPU信息
-    print("🖥️ GPU信息:")
+    print("[GUI] GPU信息:")
     if analysis["gpus"]:
         for i, gpu in enumerate(analysis["gpus"], 1):
             print(f"  {i}. {gpu['name']} ({gpu['vendor']})")
@@ -756,7 +756,7 @@ if __name__ == "__main__":
         print("  未检测到GPU设备")
     
     # 显示CUDA信息
-    print("🚀 CUDA信息:")
+    print("[START] CUDA信息:")
     cuda = analysis["cuda_info"]
     print(f"  状态: {cuda['status']}")
     if cuda['runtime_version']:
@@ -767,7 +767,7 @@ if __name__ == "__main__":
     print(f"  推荐版本: {cuda['recommended_version']}")
     
     # 显示建议
-    print("\n💡 优化建议:")
+    print("\n[TIP] 优化建议:")
     for recommendation in analysis["recommendations"]:
         print(f"  • {recommendation}")
     
@@ -779,7 +779,7 @@ if __name__ == "__main__":
     if cuda['status'] == "未安装":
         response = input(f"\n❓ 是否要安装CUDA {cuda['recommended_version']}? (y/N): ")
         if response.lower() in ['y', 'yes']:
-            print("🔧 开始安装CUDA...")
+            print("[CONFIG] 开始安装CUDA...")
             
             def progress_callback(message, progress):
                 if progress >= 0:
@@ -789,8 +789,8 @@ if __name__ == "__main__":
             
             success = manager.install_cuda_with_progress(cuda['recommended_version'], progress_callback)
             if success:
-                print("✅ CUDA安装完成！")
+                print("[OK] CUDA安装完成！")
             else:
-                print("❌ CUDA安装失败")
+                print("[ERROR] CUDA安装失败")
     
-    print("\n✅ 系统分析完成！") 
+    print("\n[OK] 系统分析完成！") 

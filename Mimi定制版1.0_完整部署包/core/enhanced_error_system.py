@@ -176,18 +176,18 @@ class ErrorClassifier:
                 repair_result["success"] = success
                 
             if repair_result["success"]:
-                repair_result["message"] = f"✅ 成功修复{category}问题"
+                repair_result["message"] = f"[OK] 成功修复{category}问题"
                 self.repair_history.append({
                     "timestamp": datetime.now().isoformat(),
                     "category": category,
                     "success": True
                 })
             else:
-                repair_result["message"] = f"❌ 自动修复{category}失败，请手动处理"
+                repair_result["message"] = f"[ERROR] 自动修复{category}失败，请手动处理"
                 
         except Exception as e:
             repair_result["success"] = False
-            repair_result["message"] = f"❌ 修复过程中出现异常: {str(e)}"
+            repair_result["message"] = f"[ERROR] 修复过程中出现异常: {str(e)}"
         
         return repair_result
     
@@ -364,8 +364,8 @@ class EnhancedErrorHandler:
         if error_info.get('repair_result'):
             repair = error_info['repair_result']
             if repair['attempted']:
-                status = "✅ 成功" if repair['success'] else "❌ 失败"
-                report += f"\n🔧 自动修复: {status}\n"
+                status = "[OK] 成功" if repair['success'] else "[ERROR] 失败"
+                report += f"\n[CONFIG] 自动修复: {status}\n"
                 report += f"修复措施: {', '.join(repair['actions_taken'])}\n"
                 report += f"结果说明: {repair['message']}\n"
         
@@ -459,6 +459,6 @@ if __name__ == "__main__":
     
     # 输出统计信息
     stats = error_handler.get_error_statistics()
-    print(f"\n📊 错误统计: {stats}")
+    print(f"\n[STATS] 错误统计: {stats}")
     
-    print("✅ 增强错误系统测试完成") 
+    print("[OK] 增强错误系统测试完成") 

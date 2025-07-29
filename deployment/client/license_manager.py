@@ -308,7 +308,7 @@ if __name__ == "__main__":
     # 创建许可证管理器实例
     license_manager = LicenseManager()
     
-    print("🔍 硬件信息:")
+    print("[SEARCH] 硬件信息:")
     hardware_info = license_manager._get_hardware_info()
     for key, value in hardware_info.items():
         print(f"  {key}: {value}")
@@ -326,6 +326,6 @@ if __name__ == "__main__":
         print(f"\n📋 缓存信息: {cache_info}")
     
     # 检查更新
-    print(f"\n🔄 检查更新...")
+    print(f"\n[REFRESH] 检查更新...")
     update_info = license_manager.check_update()
     print(f"更新信息: {update_info}") 

@@ -66,15 +66,15 @@ class BatchProcessingOptimizer:
         """添加处理任务"""
         try:
             self.task_queue.put(task)
-            print(f"✅ 任务已添加: {task.task_id}")
+            print(f"[OK] 任务已添加: {task.task_id}")
             return True
         except Exception as e:
-            print(f"❌ 添加任务失败: {e}")
+            print(f"[ERROR] 添加任务失败: {e}")
             return False
     
     def start_processing(self):
         """开始批量处理"""
-        print(f"🚀 开始批量处理，最大并发数: {self.max_concurrent_tasks}")
+        print(f"[START] 开始批量处理，最大并发数: {self.max_concurrent_tasks}")
         
         # 启动工作线程
         for i in range(self.max_concurrent_tasks):
@@ -103,7 +103,7 @@ class BatchProcessingOptimizer:
         for thread in self.processing_threads:
             thread.join(timeout=5)
         
-        print("✅ 批量处理已停止")
+        print("[OK] 批量处理已停止")
     
     def _worker_thread(self):
         """工作线程函数"""
@@ -114,7 +114,7 @@ class BatchProcessingOptimizer:
                 
                 # 检查模型冲突
                 if self._check_model_conflict(task):
-                    print(f"⚠️ 任务 {task.task_id} 检测到模型冲突，暂停处理")
+                    print(f"[WARN] 任务 {task.task_id} 检测到模型冲突，暂停处理")
                     task.status = TaskStatus.PAUSED
                     self.task_queue.put(task)  # 重新放回队列
                     time.sleep(2)  # 等待2秒后重试
@@ -127,7 +127,7 @@ class BatchProcessingOptimizer:
                 # 队列为空，继续等待
                 continue
             except Exception as e:
-                print(f"❌ 工作线程异常: {e}")
+                print(f"[ERROR] 工作线程异常: {e}")
     
     def _monitor_thread(self):
         """监控线程函数"""
@@ -138,7 +138,7 @@ class BatchProcessingOptimizer:
                     for task_id, task in list(self.running_tasks.items()):
                         # 检查任务是否超时
                         if task.start_time and time.time() - task.start_time > 3600:  # 1小时超时
-                            print(f"⏰ 任务 {task_id} 超时")
+                            print(f"[TIME] 任务 {task_id} 超时")
                             task.status = TaskStatus.FAILED
                             task.error_message = "任务处理超时"
                             self._move_task_to_failed(task)
@@ -149,7 +149,7 @@ class BatchProcessingOptimizer:
                 time.sleep(10)  # 每10秒检查一次
                 
             except Exception as e:
-                print(f"❌ 监控线程异常: {e}")
+                print(f"[ERROR] 监控线程异常: {e}")
     
     def _check_model_conflict(self, task: ProcessingTask) -> bool:
         """检查模型冲突"""
@@ -162,7 +162,7 @@ class BatchProcessingOptimizer:
                 if model in self.model_usage_tracker:
                     running_tasks = self.model_usage_tracker[model]
                     if len(running_tasks) >= 1:  # 同一模型只能有一个任务使用
-                        print(f"⚠️ 模型 {model} 正在被任务 {running_tasks[0]} 使用")
+                        print(f"[WARN] 模型 {model} 正在被任务 {running_tasks[0]} 使用")
                         return True
             
             return False
@@ -208,7 +208,7 @@ class BatchProcessingOptimizer:
             if self.on_task_start:
                 self.on_task_start(task)
             
-            print(f"🎬 开始处理任务: {task.task_id}")
+            print(f"[CINEMA] 开始处理任务: {task.task_id}")
             
             # 执行实际的处理逻辑
             success = self._execute_task_processing(task)
@@ -227,7 +227,7 @@ class BatchProcessingOptimizer:
                 if self.on_task_complete:
                     self.on_task_complete(task)
                 
-                print(f"✅ 任务完成: {task.task_id}")
+                print(f"[OK] 任务完成: {task.task_id}")
             else:
                 # 任务失败
                 self._move_task_to_failed(task)
@@ -239,7 +239,7 @@ class BatchProcessingOptimizer:
             task.end_time = time.time()
             
             self._move_task_to_failed(task)
-            print(f"❌ 任务失败: {task.task_id}, 错误: {e}")
+            print(f"[ERROR] 任务失败: {task.task_id}, 错误: {e}")
         
         finally:
             # 清理模型使用记录
@@ -355,19 +355,19 @@ def create_sample_task(task_id: str, video_path: str, settings: Dict) -> Process
 
 def on_task_start(task: ProcessingTask):
     """任务开始回调"""
-    print(f"🎬 任务开始: {task.task_id}")
+    print(f"[CINEMA] 任务开始: {task.task_id}")
 
 def on_task_progress(task: ProcessingTask):
     """任务进度回调"""
-    print(f"📊 任务进度: {task.task_id} - {task.progress}%")
+    print(f"[STATS] 任务进度: {task.task_id} - {task.progress}%")
 
 def on_task_complete(task: ProcessingTask):
     """任务完成回调"""
-    print(f"✅ 任务完成: {task.task_id}")
+    print(f"[OK] 任务完成: {task.task_id}")
 
 def on_task_fail(task: ProcessingTask):
     """任务失败回调"""
-    print(f"❌ 任务失败: {task.task_id} - {task.error_message}")
+    print(f"[ERROR] 任务失败: {task.task_id} - {task.error_message}")
 
 if __name__ == "__main__":
     # 测试批量处理优化器

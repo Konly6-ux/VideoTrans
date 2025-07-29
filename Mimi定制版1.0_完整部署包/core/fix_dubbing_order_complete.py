@@ -13,7 +13,7 @@ from typing import List, Dict
 
 def fix_dubbing_order_complete():
     """完整修复配音顺序问题"""
-    print("🔧 开始完整修复配音顺序问题...")
+    print("[CONFIG] 开始完整修复配音顺序问题...")
     
     # 1. 修复字幕排序问题
     fix_subtitle_sorting()
@@ -27,11 +27,11 @@ def fix_dubbing_order_complete():
     # 4. 修复翻译逻辑问题
     fix_translation_logic()
     
-    print("✅ 配音顺序问题修复完成！")
+    print("[OK] 配音顺序问题修复完成！")
 
 def fix_subtitle_sorting():
     """修复字幕排序问题"""
-    print("🔧 修复字幕排序问题...")
+    print("[CONFIG] 修复字幕排序问题...")
     
     # 修复 videotrans/task/_base.py
     base_file = "videotrans/task/_base.py"
@@ -92,7 +92,7 @@ def fix_subtitle_sorting():
             target_srt_list[0]['line']=1
             return target_srt_list[:1]
         
-        # 🔧 修复：确保按时间顺序排序
+        # [CONFIG] 修复：确保按时间顺序排序
         def sort_by_time(srt_list):
             """按开始时间排序字幕列表"""
             try:
@@ -148,15 +148,15 @@ def fix_subtitle_sorting():
                 content = content.replace(old_function, new_function)
                 with open(base_file, 'w', encoding='utf-8') as f:
                     f.write(content)
-                print("✅ 已修复字幕排序问题")
+                print("[OK] 已修复字幕排序问题")
             else:
-                print("⚠️ 未找到需要修复的函数")
+                print("[WARN] 未找到需要修复的函数")
         else:
-            print("✅ 字幕排序问题已修复")
+            print("[OK] 字幕排序问题已修复")
 
 def fix_tts_queue_order():
     """修复TTS队列顺序问题"""
-    print("🔧 修复TTS队列顺序问题...")
+    print("[CONFIG] 修复TTS队列顺序问题...")
     
     # 修复 videotrans/task/trans_create.py 中的 _tts 函数
     trans_file = "videotrans/task/trans_create.py"
@@ -210,7 +210,7 @@ def fix_tts_queue_order():
                     )
             queue_tts.append(tmp_dict)'''
             
-            new_tts_logic = '''        # 🔧 修复：按时间顺序排序字幕，确保配音顺序正确
+            new_tts_logic = '''        # [CONFIG] 修复：按时间顺序排序字幕，确保配音顺序正确
         # 按开始时间排序字幕
         sorted_subs = sorted(subs, key=lambda x: x.get('start_time', 0))
         sorted_source_subs = sorted(source_subs, key=lambda x: x.get('start_time', 0)) if source_subs else []
@@ -262,15 +262,15 @@ def fix_tts_queue_order():
                 content = content.replace(old_tts_logic, new_tts_logic)
                 with open(trans_file, 'w', encoding='utf-8') as f:
                     f.write(content)
-                print("✅ 已修复TTS队列顺序问题")
+                print("[OK] 已修复TTS队列顺序问题")
             else:
-                print("⚠️ 未找到需要修复的TTS逻辑")
+                print("[WARN] 未找到需要修复的TTS逻辑")
         else:
-            print("✅ TTS队列顺序问题已修复")
+            print("[OK] TTS队列顺序问题已修复")
 
 def fix_audio_merge_order():
     """修复音频合并顺序问题"""
-    print("🔧 修复音频合并顺序问题...")
+    print("[CONFIG] 修复音频合并顺序问题...")
     
     # 修复 videotrans/task/trans_create.py 中的 _merge_tts_segments 函数
     trans_file = "videotrans/task/trans_create.py"
@@ -331,7 +331,7 @@ def fix_audio_merge_order():
         try:
             config.logger.info("尝试合并TTS分段音频...")
             
-            # 🔧 修复：按时间顺序排序音频文件，确保配音顺序正确
+            # [CONFIG] 修复：按时间顺序排序音频文件，确保配音顺序正确
             # 收集所有生成的音频文件，并按时间顺序排序
             audio_items = []
             for item in self.queue_tts:
@@ -346,7 +346,7 @@ def fix_audio_merge_order():
                 config.logger.error("没有找到任何TTS生成的音频文件")
                 return False
             
-            # 🔧 关键修复：按开始时间排序，确保配音顺序正确
+            # [CONFIG] 关键修复：按开始时间排序，确保配音顺序正确
             audio_items.sort(key=lambda x: x['start_time'])
             
             config.logger.info(f"找到 {len(audio_items)} 个音频片段，按时间顺序排序")
@@ -382,15 +382,15 @@ def fix_audio_merge_order():
                 content = content.replace(old_merge_logic, new_merge_logic)
                 with open(trans_file, 'w', encoding='utf-8') as f:
                     f.write(content)
-                print("✅ 已修复音频合并顺序问题")
+                print("[OK] 已修复音频合并顺序问题")
             else:
-                print("⚠️ 未找到需要修复的音频合并逻辑")
+                print("[WARN] 未找到需要修复的音频合并逻辑")
         else:
-            print("✅ 音频合并顺序问题已修复")
+            print("[OK] 音频合并顺序问题已修复")
 
 def fix_translation_logic():
     """修复翻译逻辑问题"""
-    print("🔧 修复翻译逻辑问题...")
+    print("[CONFIG] 修复翻译逻辑问题...")
     
     # 修复 videotrans/task/trans_create.py 中的翻译逻辑
     trans_file = "videotrans/task/trans_create.py"
@@ -402,29 +402,29 @@ def fix_translation_logic():
         if "直接使用翻译结果，保持正确语序" not in content:
             # 查找翻译逻辑部分
             old_trans_logic = '''            if use_external_srt and not has_speed_adjustment:
-                print("✅ 满足条件：使用外部字幕时间轴对齐")
+                print("[OK] 满足条件：使用外部字幕时间轴对齐")
                 self._save_srt_target(self._check_target_sub(rawsrt, target_srt), self.cfg['target_sub'])
             else:
                 print("🚫 不满足条件：直接使用翻译结果，不进行时间轴对齐")
                 self._save_srt_target(target_srt, self.cfg['target_sub'])'''
             
-            new_trans_logic = '''            # 🔧 修复：直接使用翻译结果，避免语序问题
-            print("✅ 直接使用翻译结果，保持正确语序")
+            new_trans_logic = '''            # [CONFIG] 修复：直接使用翻译结果，避免语序问题
+            print("[OK] 直接使用翻译结果，保持正确语序")
             self._save_srt_target(target_srt, self.cfg['target_sub'])'''
             
             if old_trans_logic in content:
                 content = content.replace(old_trans_logic, new_trans_logic)
                 with open(trans_file, 'w', encoding='utf-8') as f:
                     f.write(content)
-                print("✅ 已修复翻译逻辑问题")
+                print("[OK] 已修复翻译逻辑问题")
             else:
-                print("⚠️ 未找到需要修复的翻译逻辑")
+                print("[WARN] 未找到需要修复的翻译逻辑")
         else:
-            print("✅ 翻译逻辑问题已修复")
+            print("[OK] 翻译逻辑问题已修复")
 
 def create_dubbing_order_test():
     """创建配音顺序测试脚本"""
-    print("🔧 创建配音顺序测试脚本...")
+    print("[CONFIG] 创建配音顺序测试脚本...")
     
     test_script = '''#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
@@ -441,11 +441,11 @@ from typing import List, Dict
 
 def test_dubbing_order():
     """测试配音顺序"""
-    print("🔍 配音顺序测试")
+    print("[SEARCH] 配音顺序测试")
     print("=" * 50)
     
     # 1. 检查字幕文件顺序
-    print("📝 检查字幕文件顺序...")
+    print("[NOTE] 检查字幕文件顺序...")
     srt_files = list(Path(".").glob("*.srt"))
     
     for srt_file in srt_files:
@@ -453,25 +453,25 @@ def test_dubbing_order():
         test_subtitle_order(str(srt_file))
     
     # 2. 检查音频文件顺序
-    print("\\n🎵 检查音频文件顺序...")
+    print("\\n[MELODY] 检查音频文件顺序...")
     audio_files = list(Path(".").glob("*.m4a")) + list(Path(".").glob("*.wav"))
     
     for audio_file in audio_files:
-        print(f"\\n🎵 音频文件: {audio_file}")
+        print(f"\\n[MELODY] 音频文件: {audio_file}")
         test_audio_order(str(audio_file))
     
     # 3. 检查视频文件
-    print("\\n🎬 检查视频文件...")
+    print("\\n[CINEMA] 检查视频文件...")
     video_files = list(Path(".").glob("*.mp4"))
     
     for video_file in video_files:
-        print(f"\\n🎬 视频文件: {video_file}")
+        print(f"\\n[CINEMA] 视频文件: {video_file}")
         test_video_order(str(video_file))
 
 def test_subtitle_order(srt_file: str):
     """测试字幕文件顺序"""
     if not os.path.exists(srt_file):
-        print(f"❌ 字幕文件不存在: {srt_file}")
+        print(f"[ERROR] 字幕文件不存在: {srt_file}")
         return False
     
     with open(srt_file, 'r', encoding='utf-8') as f:
@@ -482,10 +482,10 @@ def test_subtitle_order(srt_file: str):
     matches = re.findall(time_pattern, content)
     
     if not matches:
-        print("❌ 未找到时间戳")
+        print("[ERROR] 未找到时间戳")
         return False
     
-    print(f"📊 总段落数: {len(matches)}")
+    print(f"[STATS] 总段落数: {len(matches)}")
     
     # 检查时间顺序
     prev_end_time = 0
@@ -504,52 +504,52 @@ def test_subtitle_order(srt_file: str):
         prev_end_time = end_time
     
     if order_issues:
-        print("❌ 发现语序问题:")
+        print("[ERROR] 发现语序问题:")
         for issue in order_issues:
             print(f"   段落 {issue[0]}: 前一段结束时间 {issue[1]:.3f}s > 当前开始时间 {issue[2]:.3f}s")
         return False
     else:
-        print("✅ 字幕语序正确")
+        print("[OK] 字幕语序正确")
         return True
 
 def test_audio_order(audio_file: str):
     """测试音频文件顺序"""
     if not os.path.exists(audio_file):
-        print(f"❌ 音频文件不存在: {audio_file}")
+        print(f"[ERROR] 音频文件不存在: {audio_file}")
         return False
     
     # 检查文件大小
     file_size = os.path.getsize(audio_file)
-    print(f"📊 文件大小: {file_size} 字节")
+    print(f"[STATS] 文件大小: {file_size} 字节")
     
     if file_size == 0:
-        print("❌ 音频文件为空")
+        print("[ERROR] 音频文件为空")
         return False
     
-    print("✅ 音频文件正常")
+    print("[OK] 音频文件正常")
     return True
 
 def test_video_order(video_file: str):
     """测试视频文件顺序"""
     if not os.path.exists(video_file):
-        print(f"❌ 视频文件不存在: {video_file}")
+        print(f"[ERROR] 视频文件不存在: {video_file}")
         return False
     
     # 检查文件大小
     file_size = os.path.getsize(video_file)
-    print(f"📊 文件大小: {file_size} 字节")
+    print(f"[STATS] 文件大小: {file_size} 字节")
     
     if file_size == 0:
-        print("❌ 视频文件为空")
+        print("[ERROR] 视频文件为空")
         return False
     
-    print("✅ 视频文件正常")
+    print("[OK] 视频文件正常")
     return True
 
 def main():
     """主函数"""
     test_dubbing_order()
-    print("\\n🎯 配音顺序测试完成")
+    print("\\n[AIM] 配音顺序测试完成")
 
 if __name__ == "__main__":
     main()
@@ -558,11 +558,11 @@ if __name__ == "__main__":
     with open("dubbing_order_test.py", 'w', encoding='utf-8') as f:
         f.write(test_script)
     
-    print("✅ 配音顺序测试脚本已创建: dubbing_order_test.py")
+    print("[OK] 配音顺序测试脚本已创建: dubbing_order_test.py")
 
 def main():
     """主函数"""
-    print("🚀 完整修复配音顺序问题")
+    print("[START] 完整修复配音顺序问题")
     print("=" * 50)
     
     # 1. 修复字幕排序问题
@@ -580,14 +580,14 @@ def main():
     # 5. 创建测试脚本
     create_dubbing_order_test()
     
-    print("\\n🎉 配音顺序问题修复完成！")
+    print("\\n[SUCCESS] 配音顺序问题修复完成！")
     print("📋 修复内容：")
-    print("   ✅ 字幕排序问题修复")
-    print("   ✅ TTS队列顺序问题修复")
-    print("   ✅ 音频合并顺序问题修复")
-    print("   ✅ 翻译逻辑问题修复")
-    print("   ✅ 配音顺序测试脚本创建")
-    print("\\n💡 建议：")
+    print("   [OK] 字幕排序问题修复")
+    print("   [OK] TTS队列顺序问题修复")
+    print("   [OK] 音频合并顺序问题修复")
+    print("   [OK] 翻译逻辑问题修复")
+    print("   [OK] 配音顺序测试脚本创建")
+    print("\\n[TIP] 建议：")
     print("   1. 重启程序以应用修复")
     print("   2. 运行 dubbing_order_test.py 测试配音顺序")
     print("   3. 如果仍有问题，检查字幕文件格式")

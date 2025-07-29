@@ -20,9 +20,9 @@ def apply_windows_optimizations():
     # 2. 多进程设置
     try:
         multiprocessing.set_start_method('spawn', force=True)
-        print("✅ 多进程启动方法设置为spawn")
+        print("[OK] 多进程启动方法设置为spawn")
     except RuntimeError as e:
-        print(f"⚠️ 多进程设置: {e}")
+        print(f"[WARN] 多进程设置: {e}")
     
     # 3. CPU线程优化
     cpu_count = os.cpu_count() or 4
@@ -34,14 +34,14 @@ def apply_windows_optimizations():
     for dir_name in ['tmp', 'models', 'output', 'logs', 'cache']:
         pathlib.Path(dir_name).mkdir(exist_ok=True)
     
-    print("✅ Windows系统优化完成")
+    print("[OK] Windows系统优化完成")
 
 def setup_windows_ssl():
     """设置Windows SSL配置"""
     if platform.system() != "Windows":
         return
     
-    print("🔒 设置Windows SSL配置...")
+    print("[LOCK] 设置Windows SSL配置...")
     
     # SSL证书验证修复
     import ssl
@@ -55,7 +55,7 @@ def setup_windows_ssl():
     ssl_context.check_hostname = False
     ssl_context.verify_mode = ssl.CERT_NONE
     
-    print("✅ Windows SSL配置完成")
+    print("[OK] Windows SSL配置完成")
 
 # 自动应用优化
 if __name__ == "__main__":

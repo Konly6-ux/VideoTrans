@@ -9,14 +9,14 @@ import re
 
 def fix_duplicate_functions():
     """修复重复的函数定义"""
-    print("🔧 开始修复sp.py中的重复函数定义...")
+    print("[CONFIG] 开始修复sp.py中的重复函数定义...")
     
     # 读取原文件
     with open('sp.py', 'r', encoding='utf-8') as f:
         content = f.read()
     
     original_lines = len(content.split('\n'))
-    print(f"📊 原文件行数: {original_lines}")
+    print(f"[STATS] 原文件行数: {original_lines}")
     
     # 定义要清理的重复代码块
     duplicate_patterns = [
@@ -64,7 +64,7 @@ def fix_duplicate_functions():
                     break
             break
     
-    print(f"🎯 发现重复代码段: {len(duplicate_ranges)}个")
+    print(f"[AIM] 发现重复代码段: {len(duplicate_ranges)}个")
     for start, end, name in duplicate_ranges:
         print(f"   - {name}: 第{start+1}-{end+1}行 ({end-start}行)")
     
@@ -91,11 +91,11 @@ def fix_duplicate_functions():
         f.write(fixed_content)
     
     final_lines = len(fixed_content.split('\n'))
-    print(f"📊 修复后文件行数: {final_lines}")
-    print(f"📉 删除了 {removed_lines} 行重复代码")
-    print(f"📉 文件大小减少了 {original_lines - final_lines} 行")
+    print(f"[STATS] 修复后文件行数: {final_lines}")
+    print(f"[DOWN] 删除了 {removed_lines} 行重复代码")
+    print(f"[DOWN] 文件大小减少了 {original_lines - final_lines} 行")
     
-    print("✅ 重复函数定义清理完成!")
+    print("[OK] 重复函数定义清理完成!")
     return True
 
 if __name__ == "__main__":

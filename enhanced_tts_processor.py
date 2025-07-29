@@ -44,7 +44,7 @@ class EnhancedTTSProcessor:
         if not cleaned_text or len(cleaned_text.strip()) < self.min_text_length:
             return " "
         
-        # 🔥 修复：移除文本长度限制，支持长文本配音
+        # [HOT] 修复：移除文本长度限制，支持长文本配音
         # 不再截断文本，保持完整内容
         # if len(cleaned_text) > self.max_text_length:
         #     cleaned_text = cleaned_text[:self.max_text_length] + "..."
@@ -123,4 +123,4 @@ class EnhancedTTSProcessor:
 # 使用示例
 if __name__ == "__main__":
     processor = EnhancedTTSProcessor()
-    print("✅ 增强TTS处理器创建完成 - 已修复文本长度限制问题") 
+    print("[OK] 增强TTS处理器创建完成 - 已修复文本长度限制问题") 

@@ -21,13 +21,13 @@ def test_simple_whisper():
         # 创建测试音频
         test_audio = "test_files/test_speech.wav"
         if not os.path.exists(test_audio):
-            print(f"❌ 测试音频文件不存在: {test_audio}")
+            print(f"[ERROR] 测试音频文件不存在: {test_audio}")
             return False
         
-        print("🔄 加载OpenAI Whisper模型...")
+        print("[REFRESH] 加载OpenAI Whisper模型...")
         model = whisper.load_model("base")
         
-        print("🔄 开始转录...")
+        print("[REFRESH] 开始转录...")
         start_time = time.time()
         
         result = model.transcribe(
@@ -40,19 +40,19 @@ def test_simple_whisper():
         end_time = time.time()
         processing_time = end_time - start_time
         
-        print(f"✅ 转录完成，耗时: {processing_time:.2f}秒")
-        print(f"📝 获得 {len(result['segments'])} 个片段")
+        print(f"[OK] 转录完成，耗时: {processing_time:.2f}秒")
+        print(f"[NOTE] 获得 {len(result['segments'])} 个片段")
         
         # 显示第一个片段
         if result['segments']:
             first_segment = result['segments'][0]
-            print(f"📝 第一个片段: {first_segment['text'][:50]}...")
-            print(f"⏰ 时间: {first_segment['start']:.2f}s - {first_segment['end']:.2f}s")
+            print(f"[NOTE] 第一个片段: {first_segment['text'][:50]}...")
+            print(f"[TIME] 时间: {first_segment['start']:.2f}s - {first_segment['end']:.2f}s")
         
         return True
         
     except Exception as e:
-        print(f"❌ 简单Whisper测试失败: {e}")
+        print(f"[ERROR] 简单Whisper测试失败: {e}")
         import traceback
         traceback.print_exc()
         return False
@@ -67,10 +67,10 @@ def test_wrapper():
         # 创建测试音频
         test_audio = "test_files/test_speech.wav"
         if not os.path.exists(test_audio):
-            print(f"❌ 测试音频文件不存在: {test_audio}")
+            print(f"[ERROR] 测试音频文件不存在: {test_audio}")
             return False
         
-        print("🔄 加载OpenAI Whisper模型...")
+        print("[REFRESH] 加载OpenAI Whisper模型...")
         model = whisper.load_model("base")
         
         # 创建简化的兼容包装器
@@ -79,7 +79,7 @@ def test_wrapper():
                 self.model = model
             
             def transcribe(self, audio_file, **kwargs):
-                print("🔄 包装器开始转录...")
+                print("[REFRESH] 包装器开始转录...")
                 # 调用OpenAI Whisper
                 result = self.model.transcribe(
                     audio_file,
@@ -89,7 +89,7 @@ def test_wrapper():
                     temperature=kwargs.get('temperature', 0.0)
                 )
                 
-                print("🔄 包装器处理结果...")
+                print("[REFRESH] 包装器处理结果...")
                 # 直接返回字典格式，避免复杂的对象创建
                 segments = []
                 for segment in result['segments']:
@@ -115,33 +115,33 @@ def test_wrapper():
                     'language': result.get('language', 'unknown')
                 }
                 
-                print(f"✅ 包装器处理完成，获得 {len(segments)} 个片段")
+                print(f"[OK] 包装器处理完成，获得 {len(segments)} 个片段")
                 return segments, info
         
         wrapper = SimpleWhisperWrapper(model)
-        print("🔄 调用包装器...")
+        print("[REFRESH] 调用包装器...")
         segments, info = wrapper.transcribe(test_audio, language='zh')
         
-        print(f"✅ 包装器测试成功，获得 {len(segments)} 个片段")
-        print(f"📝 语言: {info.get('language', 'unknown')}")
+        print(f"[OK] 包装器测试成功，获得 {len(segments)} 个片段")
+        print(f"[NOTE] 语言: {info.get('language', 'unknown')}")
         
         # 显示第一个片段
         if segments:
             first_segment = segments[0]
-            print(f"📝 第一个片段: {first_segment['text'][:50]}...")
-            print(f"⏰ 时间: {first_segment['start']:.2f}s - {first_segment['end']:.2f}s")
+            print(f"[NOTE] 第一个片段: {first_segment['text'][:50]}...")
+            print(f"[TIME] 时间: {first_segment['start']:.2f}s - {first_segment['end']:.2f}s")
         
         return True
         
     except Exception as e:
-        print(f"❌ 包装器测试失败: {e}")
+        print(f"[ERROR] 包装器测试失败: {e}")
         import traceback
         traceback.print_exc()
         return False
 
 def main():
     """主测试函数"""
-    print("🔧 简单Whisper测试")
+    print("[CONFIG] 简单Whisper测试")
     print("=" * 30)
     
     tests = [
@@ -155,11 +155,11 @@ def main():
         
         try:
             if test_func():
-                print(f"✅ {test_name} 通过")
+                print(f"[OK] {test_name} 通过")
             else:
-                print(f"❌ {test_name} 失败")
+                print(f"[ERROR] {test_name} 失败")
         except Exception as e:
-            print(f"❌ {test_name} 异常: {e}")
+            print(f"[ERROR] {test_name} 异常: {e}")
 
 if __name__ == "__main__":
     main() 

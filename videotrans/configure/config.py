@@ -17,7 +17,12 @@ def _get_executable_path():
     if getattr(sys, 'frozen', False):
         # 如果程序是被"冻结"打包的，使用这个路径
         os.environ['TQDM_DISABLE'] = '1'
-        return Path(sys.executable).parent.as_posix()
+        # PyInstaller 打包后，实际程序文件在 _internal 目录中
+        exe_dir = Path(sys.executable).parent
+        internal_dir = exe_dir / '_internal'
+        if internal_dir.exists():
+            return internal_dir.as_posix()
+        return exe_dir.as_posix()
     else:
         return Path(__file__).parent.parent.parent.as_posix()
 
@@ -416,12 +421,17 @@ def parse_init():
         "preserve_audio_quality": True   # 保持音频质量
         
     }
-    if not os.path.exists(ROOT_DIR + "/mimi_custom/cfg.json"):        
-        with open(ROOT_DIR + '/mimi_custom/cfg.json', 'w', encoding='utf-8') as f:
+    # 确保mimi_custom目录存在
+    mimi_custom_dir = Path(ROOT_DIR) / "mimi_custom"
+    mimi_custom_dir.mkdir(parents=True, exist_ok=True)
+    
+    cfg_file_path = mimi_custom_dir / "cfg.json"
+    if not cfg_file_path.exists():        
+        with open(cfg_file_path, 'w', encoding='utf-8') as f:
             f.write(json.dumps(default , ensure_ascii=False))
         return default
     try:
-        temp_json = json.loads(Path(ROOT_DIR + "/mimi_custom/cfg.json").read_text(encoding='utf-8'))
+        temp_json = json.loads(cfg_file_path.read_text(encoding='utf-8'))
     except Exception as e:
         return default
     else:
@@ -448,7 +458,7 @@ def parse_init():
         if not default['homedir']:
             default['homedir'] = _defaulthomedir
         Path(default['homedir']).mkdir(parents=True, exist_ok=True)
-        with open(ROOT_DIR + '/mimi_custom/cfg.json', 'w', encoding='utf-8') as f:
+        with open(cfg_file_path, 'w', encoding='utf-8') as f:
             f.write(json.dumps(default,ensure_ascii=False))
         return default
 
@@ -975,10 +985,15 @@ You are a transcription assistant who efficiently transcribes audio files into t
                     f.write(prompt_zh_srt if defaulelang=='zh' else prompt_en_srt)
     try:
         _create_default_promot()
-        if os.path.exists(ROOT_DIR + "/mimi_custom/params.json"):
-            default.update(json.loads(Path(ROOT_DIR + "/mimi_custom/params.json").read_text(encoding='utf-8')))
+        # 确保mimi_custom目录存在
+        mimi_custom_dir = Path(ROOT_DIR) / "mimi_custom"
+        mimi_custom_dir.mkdir(parents=True, exist_ok=True)
+        
+        params_file_path = mimi_custom_dir / "params.json"
+        if params_file_path.exists():
+            default.update(json.loads(params_file_path.read_text(encoding='utf-8')))
         else:
-            with open(ROOT_DIR + "/mimi_custom/params.json", 'w', encoding='utf-8') as f:
+            with open(params_file_path, 'w', encoding='utf-8') as f:
                 f.write(json.dumps(default, ensure_ascii=False))
     except Exception:
         pass
