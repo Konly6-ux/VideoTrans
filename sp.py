@@ -1,3 +1,18 @@
+
+# 隐藏控制台窗口
+if hasattr(sys, '_MEIPASS'):  # 如果是打包后的EXE
+    import ctypes
+    try:
+        # 隐藏控制台窗口
+        kernel32 = ctypes.windll.kernel32
+        user32 = ctypes.windll.user32
+        SW_HIDE = 0
+        hWnd = kernel32.GetConsoleWindow()
+        if hWnd:
+            user32.ShowWindow(hWnd, SW_HIDE)
+    except:
+        pass
+
 #当前软件开发项目，用于交易使用，故本项目文件夹中内所有文件均为交付信息。 串码：42068654891  该项目编码：42068654891 该项目在任何地方解释权归 42068654891 所有。
 
 
@@ -652,7 +667,7 @@ def force_local_model_usage():
         return False
 
 def optimize_model_settings():
-    """优化模型设置，确保优先使用本地模型"""
+    """优化模型设置，确保优先使用本地模型 - 修复版"""
     try:
         # [HOT] 新增：强制启用本地模型优先模式
         force_local_model_usage()
@@ -660,23 +675,20 @@ def optimize_model_settings():
         # 设置环境变量强制使用本地模型
         os.environ['mimi_custom_USE_LOCAL_MODELS'] = '1'
         
-        # 检测和显示本地模型
-        local_models, model_info = detect_local_models()
-        
-        if local_models:
-            print("\n[AIM] 本地模型优化设置:")
-            print("   - 已启用本地模型优先模式")
-            print("   - 程序将优先使用已下载的模型文件")
-            print("   - 建议使用 Faster-Whisper(本地) 识别方式")
-            
-            if "large-v3-turbo" in local_models:
-                print("   - 检测到 large-v3-turbo 模型，推荐使用（速度最快）")
+        # [FIX] 修复：只在需要时才检测和显示本地模型
+        # 不主动触发模型下载，让用户选择处理模式后再决定
+        print("\n[AIM] 本地模型优化设置:")
+        print("   - 已启用本地模型优先模式")
+        print("   - 程序将优先使用已下载的模型文件")
+        print("   - 建议使用 Faster-Whisper(本地) 识别方式")
+        print("   - [FIX] 模型检测将在用户选择处理模式后进行")
         
         return True
         
     except Exception as e:
         print(f"[WARN] 模型优化设置失败: {e}")
         return False
+
 
 
 class ModelManager:

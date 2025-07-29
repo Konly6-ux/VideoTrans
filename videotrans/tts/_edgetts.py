@@ -77,7 +77,7 @@ def remove_excessive_silence(audio_file: str) -> str:
 
 class BuiltinEdgeTTS:
     """
-    内置Edge TTS实现，使用HTTP API与Microsoft服务通信
+    增强版内置Edge TTS实现，具有更好的错误处理和重试机制
     """
     def __init__(self, voice: str, rate: str = "+0%", volume: str = "+0%", pitch: str = "+0Hz"):
         self.voice = voice
@@ -85,64 +85,102 @@ class BuiltinEdgeTTS:
         self.volume = volume
         self.pitch = pitch
         self.session = None
-        self.websocket_url = "wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1"
+        
+        # [ENHANCED] 多个备用API端点
+        self.api_endpoints = [
+            "https://speech.platform.bing.com/consumer/speech/synthesize/realtimestreaming/edge/v1",
+            "https://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1",
+            "https://speech.platform.bing.com/consumer/speech/synthesize/edge/v1"
+        ]
+        
+        # [ENHANCED] 多个User-Agent
+        self.user_agents = [
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36 Edg/121.0.0.0",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 Edg/120.0.0.0",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36 Edg/119.0.0.0"
+        ]
         
     async def synthesize(self, text: str, output_file: str) -> bool:
-        """合成语音并保存到文件 - 使用HTTP API替代WebSocket"""
-        try:
-            import aiohttp
-            import asyncio
-            
-            # 构建SSML
-            ssml = self._build_ssml(text)
-            
-            # 使用HTTP API替代WebSocket
-            url = "https://speech.platform.bing.com/consumer/speech/synthesize/realtimestreaming/edge/v1"
-            
-            headers = {
-                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36 Edg/121.0.0.0",
-                "Content-Type": "application/ssml+xml",
-                "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3",
-                "Origin": "https://speech.microsoft.com",
-                "Referer": "https://speech.microsoft.com/"
-            }
-            
-            # 创建SSL上下文
-            import ssl as ssl_module
-            ssl_context = ssl_module.create_default_context()
-            ssl_context.check_hostname = False
-            ssl_context.verify_mode = ssl_module.CERT_NONE
-            
-            connector = aiohttp.TCPConnector(ssl=ssl_context, limit=10, ttl_dns_cache=300)
-            timeout = aiohttp.ClientTimeout(total=30, connect=10)
-            
-            async with aiohttp.ClientSession(connector=connector, timeout=timeout) as session:
-                config.logger.info(f"[DEBUG] 发送HTTP请求到: {url}")
+        """合成语音并保存到文件 - 增强版实现"""
+        import random
+        max_retries = 3
+        base_delay = 1.0
+        
+        for attempt in range(max_retries):
+            try:
+                # 随机选择API端点和User-Agent
+                url = random.choice(self.api_endpoints)
+                user_agent = random.choice(self.user_agents)
                 
-                async with session.post(url, data=ssml, headers=headers) as response:
-                    if response.status == 200:
-                        audio_data = await response.read()
-                        
-                        if audio_data and len(audio_data) > 100:  # 确保有有效的音频数据
-                            # 直接保存MP3数据
-                            with open(output_file, 'wb') as f:
-                                f.write(audio_data)
+                # 构建SSML
+                ssml = self._build_ssml(text)
+                
+                headers = {
+                    "User-Agent": user_agent,
+                    "Content-Type": "application/ssml+xml",
+                    "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3",
+                    "Origin": "https://speech.microsoft.com",
+                    "Referer": "https://speech.microsoft.com/",
+                    "Accept": "*/*",
+                    "Accept-Language": "en-US,en;q=0.9",
+                    "Accept-Encoding": "gzip, deflate, br",
+                    "Connection": "keep-alive"
+                }
+                
+                # 创建SSL上下文
+                import ssl as ssl_module
+                ssl_context = ssl_module.create_default_context()
+                ssl_context.check_hostname = False
+                ssl_context.verify_mode = ssl_module.CERT_NONE
+                
+                # [ENHANCED] 更宽松的连接设置
+                connector = aiohttp.TCPConnector(
+                    ssl=ssl_context, 
+                    limit=5, 
+                    ttl_dns_cache=300,
+                    use_dns_cache=True,
+                    keepalive_timeout=30
+                )
+                timeout = aiohttp.ClientTimeout(total=45, connect=15, sock_read=30)
+                
+                async with aiohttp.ClientSession(connector=connector, timeout=timeout) as session:
+                    config.logger.info(f"[DEBUG] 尝试API端点 {attempt+1}/{max_retries}: {url}")
+                    
+                    async with session.post(url, data=ssml, headers=headers) as response:
+                        if response.status == 200:
+                            audio_data = await response.read()
                             
-                            config.logger.info(f"[OK] 内置Edge TTS合成成功: {output_file} ({len(audio_data)} bytes)")
-                            return True
+                            if audio_data and len(audio_data) > 100:  # 确保有有效的音频数据
+                                # 直接保存MP3数据
+                                with open(output_file, 'wb') as f:
+                                    f.write(audio_data)
+                                
+                                config.logger.info(f"[OK] 增强版Edge TTS合成成功: {output_file} ({len(audio_data)} bytes)")
+                                return True
+                            else:
+                                config.logger.warning(f"[WARN] 接收到的音频数据为空或过小: {len(audio_data) if audio_data else 0} bytes")
                         else:
-                            config.logger.warning("[WARN] 接收到的音频数据为空或过小")
-                            return False
-                    else:
-                        config.logger.error(f"[ERROR] HTTP请求失败: {response.status} - {await response.text()}")
-                        return False
-                        
-        except Exception as e:
-            config.logger.error(f"[ERROR] 内置Edge TTS合成失败: {e}")
-            config.logger.error(f"[ERROR] 错误类型: {type(e).__name__}")
-            import traceback
-            config.logger.error(f"[ERROR] 详细错误信息: {traceback.format_exc()}")
-            return False
+                            response_text = await response.text()
+                            config.logger.warning(f"[WARN] HTTP请求失败: {response.status} - {response_text[:200]}")
+                            
+                            # 如果是服务不可用错误，立即重试
+                            if "services aren't available" in response_text or response.status == 503:
+                                config.logger.info(f"[RETRY] 服务暂时不可用，立即重试...")
+                                continue
+                
+            except asyncio.TimeoutError:
+                config.logger.warning(f"[TIMEOUT] 请求超时 (尝试 {attempt+1}/{max_retries})")
+            except Exception as e:
+                config.logger.warning(f"[ERROR] 合成失败 (尝试 {attempt+1}/{max_retries}): {e}")
+            
+            # 重试前等待
+            if attempt < max_retries - 1:
+                delay = base_delay * (2 ** attempt) + random.uniform(0, 1)  # 指数退避 + 随机抖动
+                config.logger.info(f"[WAIT] 等待 {delay:.1f} 秒后重试...")
+                await asyncio.sleep(delay)
+        
+        config.logger.error(f"[FAILED] 所有 {max_retries} 次尝试都失败了")
+        return False
     
     def _build_ssml(self, text: str) -> str:
         """构建SSML文档"""
@@ -214,6 +252,9 @@ class EdgeTTS(BaseTTS):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         # 强制清除所有代理设置，确保Edge TTS不使用代理
+        self.error_count = 0
+        self.success_count = 0
+        self.max_error_ratio = 0.5  # 允许50%的错误率
         self._force_clear_all_proxy()
         # 配置Edge TTS专用的SSL设置
         self._setup_edge_tts_ssl()
@@ -308,6 +349,10 @@ class EdgeTTS(BaseTTS):
             if task_end:
                 return        
         try:
+            # 重置计数器
+            self.error_count = 0
+            self.success_count = 0
+            
             length=len(self.queue_tts)
             for i,it in enumerate(self.queue_tts):
                 if task_end or self._exit():
@@ -334,18 +379,17 @@ class EdgeTTS(BaseTTS):
                     tts_rate = self.rate
                     tts_style = 'calm'
                 
-                # [HOT] 增强的重试机制：优先使用内置实现
-                max_retries = 3
-                base_delay = 2.0  # 基础延时（秒）
+                # [ENHANCED] 增强的重试机制
+                max_retries = 5  # 增加重试次数
+                base_delay = 1.0
                 success = False
                 
-                # 获取原始角色名称（不进行映射）
                 original_role = it['role']
                 config.logger.info(f"[DRAMA] 使用用户选择的角色: {original_role}")
                 
-                # 首先尝试使用内置Edge TTS实现
+                # 首先尝试使用增强版内置Edge TTS实现
                 try:
-                    config.logger.info("[TRY] 尝试使用内置Edge TTS实现")
+                    config.logger.info("[TRY] 尝试使用增强版内置Edge TTS实现")
                     builtin_tts = BuiltinEdgeTTS(
                         voice=original_role,
                         rate=tts_rate,
@@ -354,24 +398,23 @@ class EdgeTTS(BaseTTS):
                     )
                     
                     if await builtin_tts.synthesize(it['text'], it['filename']):
-                        # [CONFIG] 验证和修复音频文件
                         if await self._validate_and_repair_audio(it['filename']):
-                            # [HOT] 立即处理静音问题
                             processed_file = remove_excessive_silence(it['filename'])
                             if processed_file:
-                                config.logger.info(f"[OK] 内置TTS音频静音处理完成: {it['filename']}")
+                                config.logger.info(f"[OK] 增强版TTS音频静音处理完成: {it['filename']}")
                             else:
-                                config.logger.warning(f"[WARN] 内置TTS音频静音处理失败，使用原文件: {it['filename']}")
+                                config.logger.warning(f"[WARN] 增强版TTS音频静音处理失败，使用原文件: {it['filename']}")
                             
                             success = True
-                            config.logger.info("[SUCCESS] 内置Edge TTS合成成功")
+                            self.success_count += 1
+                            config.logger.info("[SUCCESS] 增强版Edge TTS合成成功")
                         else:
-                            config.logger.warning("[WARN] 内置TTS音频文件验证失败")
+                            config.logger.warning("[WARN] 增强版TTS音频文件验证失败")
                     else:
-                        config.logger.warning("[WARN] 内置Edge TTS合成失败")
+                        config.logger.warning("[WARN] 增强版Edge TTS合成失败")
                         
                 except Exception as e:
-                    config.logger.warning(f"[WARN] 内置Edge TTS实现失败: {e}")
+                    config.logger.warning(f"[WARN] 增强版Edge TTS实现失败: {e}")
                 
                 # 如果内置实现失败，回退到原始edge-tts库
                 if not success and EDGE_TTS_AVAILABLE:
@@ -404,6 +447,7 @@ class EdgeTTS(BaseTTS):
                                     config.logger.warning(f"[WARN] 原始TTS音频静音处理失败，使用原文件: {it['filename']}")
                                 
                                 success = True
+                                self.success_count += 1
                                 break  # 成功则跳出重试循环
                             else:
                                 config.logger.warning(f"[WARN] 原始TTS音频文件验证失败，将重试: {it['filename']}")
@@ -462,7 +506,17 @@ class EdgeTTS(BaseTTS):
                                 raise
                 
                 if not success:
+                    self.error_count += 1
                     config.logger.error(f"[ERROR] TTS任务{i+1}在{max_retries}次重试后失败")
+                    
+                    # [ENHANCED] 检查错误率，如果过高则停止
+                    total_attempts = self.success_count + self.error_count
+                    if total_attempts > 10:  # 至少尝试10次后才检查错误率
+                        error_ratio = self.error_count / total_attempts
+                        if error_ratio > self.max_error_ratio:
+                            config.logger.error(f"[CRITICAL] 错误率过高 ({error_ratio:.1%})，停止配音过程")
+                            raise Exception(f"配音错误率过高 ({error_ratio:.1%})，请检查网络连接或稍后重试")
+                    
                     raise Exception(f'TTS合成失败，已重试{max_retries}次')
                         
         except NoAudioReceived as e:
