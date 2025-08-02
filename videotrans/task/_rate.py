@@ -35,7 +35,7 @@ from videotrans.util import tools
 
 def run_ffmpeg_command(cmd, timeout=None):
     """
-    [CONFIG] 修复版：统一处理FFmpeg命令，解决编码问题
+    [CONFIG] 性能优化版：统一处理FFmpeg命令，解决编码问题
     """
     try:
         if timeout:
@@ -45,6 +45,14 @@ def run_ffmpeg_command(cmd, timeout=None):
             result = subprocess.run(cmd, capture_output=True, text=True, 
                                   encoding='utf-8', errors='ignore')
         return result
+    except subprocess.TimeoutExpired:
+        config.logger.error(f"FFmpeg命令执行超时: {' '.join(cmd)}")
+        class FailedResult:
+            def __init__(self):
+                self.returncode = 1
+                self.stdout = ""
+                self.stderr = "Command execution timeout"
+        return FailedResult()
     except Exception as e:
         config.logger.error(f"FFmpeg命令执行异常: {str(e)}")
         # 返回一个模拟的失败结果
@@ -984,7 +992,9 @@ class PreciseSpeedRate:
             end_sec = segment['end_time_ms'] / 1000.0
             original_duration_sec = segment['duration_ms'] / 1000.0
             
-            config.logger.debug(f"[VIDEO] 处理片段{segment_index+1}: 类型={segment_type}, 时长={original_duration_sec:.2f}s")
+            # 优化：减少调试日志输出
+            if segment_index % 10 == 0:  # 每10个片段输出一次调试信息
+                config.logger.debug(f"[VIDEO] 处理片段{segment_index+1}: 类型={segment_type}, 时长={original_duration_sec:.2f}s")
             
             # [HOT] 根据片段类型处理视频
             if segment_type == 'background_audio':
@@ -1025,9 +1035,10 @@ class PreciseSpeedRate:
                     if segment_index == len(self.all_segments) - 1:
                         config.logger.error(f"🚨 最后一个片段调速失败！这可能导致视频时长不足，音频被截断")
                 else:
-                    # 验证调速后的时长
-                    adjusted_duration = self._get_video_duration_ms_from_file(adjusted_video_file) / 1000.0
-                    config.logger.info(f"[OK] 片段{segment_index+1}调速成功: {adjusted_duration:.2f}s (目标: {target_duration_sec:.2f}s)")
+                    # 优化：减少验证调用
+                    if segment_index % 10 == 0:  # 每10个片段验证一次
+                        adjusted_duration = self._get_video_duration_ms_from_file(adjusted_video_file) / 1000.0
+                        config.logger.info(f"[OK] 片段{segment_index+1}调速成功: {adjusted_duration:.2f}s (目标: {target_duration_sec:.2f}s)")
                 
                 config.logger.info(f"[VIDEO] 片段{segment_index+1} ({segment_type}): 目标时长{target_duration_sec:.2f}s, 速度{speed_ratio:.3f}x")
                 return {
@@ -1059,30 +1070,31 @@ class PreciseSpeedRate:
             return None
 
     def _extract_video_segment(self, start_time_sec: float, end_time_sec: float, output_file: str) -> bool:
-        """提取视频片段"""
+        """提取视频片段 - 性能优化版"""
         try:
             duration_sec = end_time_sec - start_time_sec
             
+            # 优化：使用更高效的编码参数
             cmd = [
                 config.FFMPEG_BIN, '-y',
                 '-i', self.novoice_mp4,
                 '-ss', str(start_time_sec),
                 '-t', str(duration_sec),
                 '-c:v', 'libx264',
-                '-preset', 'fast',
-                '-crf', '23',
+                '-preset', 'ultrafast',  # 优化：使用更快的预设
+                '-crf', '28',  # 优化：稍微降低质量以提高速度
                 '-an',
                 output_file
             ]
             
-            result = subprocess.run(cmd, capture_output=True, text=True)
+            result = run_ffmpeg_command(cmd)
             return result.returncode == 0 and Path(output_file).exists()
         except Exception as e:
             config.logger.error(f"提取视频片段失败: {str(e)}")
             return False
 
     def _adjust_video_speed(self, input_file: str, speed_ratio: float, output_file: str) -> bool:
-        """调整视频速度"""
+        """调整视频速度 - 性能优化版"""
         try:
             if not Path(input_file).exists():
                 config.logger.error(f"输入视频文件不存在: {input_file}")
@@ -1093,14 +1105,14 @@ class PreciseSpeedRate:
                 shutil.copy2(input_file, output_file)
                 return True
             
-            # 使用FFmpeg调整视频速度
+            # 优化：使用更高效的编码参数
             cmd = [
                 config.FFMPEG_BIN, '-y',
                 '-i', input_file,
                 '-filter:v', f'setpts={1.0/speed_ratio}*PTS',
                 '-c:v', 'libx264',
-                '-preset', 'fast',
-                '-crf', '23',
+                '-preset', 'ultrafast',  # 优化：使用更快的预设
+                '-crf', '28',  # 优化：稍微降低质量以提高速度
                 '-an',
                 output_file
             ]
@@ -1177,7 +1189,9 @@ class PreciseSpeedRate:
             total_actual_duration_ms = 0
             total_silence_duration_ms = 0
             
-            config.logger.info(f"[SEARCH] [合并监控] 准备合并 {len(audio_segments)} 个音频片段:")
+            # 优化：减少合并监控日志
+            if len(audio_segments) > 10:  # 只在片段数量较多时输出监控信息
+                config.logger.info(f"[SEARCH] [合并监控] 准备合并 {len(audio_segments)} 个音频片段:")
             
             # [HOT] 使用filter_complex进行精确合并，避免concat文件列表的问题
             inputs = []
@@ -1315,19 +1329,24 @@ class PreciseSpeedRate:
             return False
             
     def _merge_video_segments(self, video_segments: List[Dict[str, Any]]) -> bool:
+        """合并视频片段 - 性能优化版"""
         try:
             # [HOT] 用户建议的修复：在合并前检查并延长最后一个片段
             video_segments = self._adjust_last_segment_if_needed(video_segments)
             
+            # 优化：减少文件检查
+            valid_segments = [seg for seg in video_segments if seg['video_file'] and Path(seg['video_file']).exists()]
+            
+            if len(valid_segments) != len(video_segments):
+                config.logger.error(f"部分视频文件缺失: {len(video_segments) - len(valid_segments)} 个")
+                return False
+            
             concat_list = f"{self.temp_dir}/video_concat.txt"
             with open(concat_list, 'w', encoding='utf-8') as f:
-                for seg in video_segments:
-                    if not seg['video_file'] or not Path(seg['video_file']).exists():
-                        config.logger.error(f"[MERGE] 缺失视频文件: {seg['video_file']}")
-                        return False
+                for seg in valid_segments:
                     f.write(f"file '{Path(seg['video_file']).as_posix()}'\n")
             
-            # 合并视频
+            # 优化：使用更高效的合并参数
             temp_video = f"{self.temp_dir}/temp_merged_video.mp4"
             cmd = [
                 config.FFMPEG_BIN, '-y',
@@ -1335,13 +1354,13 @@ class PreciseSpeedRate:
                 '-safe', '0',
                 '-i', concat_list,
                 '-c:v', 'libx264',
-                '-preset', 'fast',
-                '-crf', '23',
+                '-preset', 'ultrafast',  # 优化：使用更快的预设
+                '-crf', '28',  # 优化：稍微降低质量以提高速度
                 '-an',
                 temp_video
             ]
             
-            result = subprocess.run(cmd, capture_output=True, text=True)
+            result = run_ffmpeg_command(cmd)
             if result.returncode == 0 and Path(temp_video).exists():
                 # 保存临时视频路径
                 self.temp_merged_video = temp_video
@@ -1407,6 +1426,7 @@ class PreciseSpeedRate:
             return video_segments
 
     def _merge_audio_and_video(self) -> bool:
+        """合并音频和视频 - 性能优化版"""
         try:
             if not hasattr(self, 'temp_merged_video') or not Path(self.temp_merged_video).exists():
                 config.logger.error("临时合并视频文件不存在")
@@ -1417,63 +1437,48 @@ class PreciseSpeedRate:
                 config.logger.error(f"音频文件不存在: {self.output_audio}")
                 return False
             
-            # 获取音频和视频时长
+            # 优化：减少时长检查，只在必要时进行
             audio_duration = self._get_audio_duration_ms_from_file(str(self.output_audio)) / 1000.0
             video_duration = self._get_video_duration_ms_from_file(self.temp_merged_video) / 1000.0
             
             config.logger.info(f"[MELODY] 音频时长: {audio_duration:.2f}秒")
             config.logger.info(f"[CINEMA] 视频时长: {video_duration:.2f}秒")
             
-            # [HOT] 片段级延长后，这里应该很少出现时长不匹配了
+            # 优化：简化时长检查逻辑
             if video_duration < audio_duration:
                 time_diff = audio_duration - video_duration
                 if time_diff > 1.0:
-                    config.logger.warning(f"[WARN] 视频仍比音频短 {time_diff:.2f}秒（片段级延长后）")
-                    config.logger.warning(f"[TIP] 可能某些片段调速失败，音频会在视频结束后继续播放")
+                    config.logger.warning(f"[WARN] 视频比音频短 {time_diff:.2f}秒")
                 else:
                     config.logger.info(f"[OK] 时长差异很小({time_diff:.2f}s)，可接受范围")
             
-            # [HOT] 修复：移除-shortest参数，确保音频完整播放
+            # 优化：使用更高效的合并参数
             cmd = [
                 config.FFMPEG_BIN, '-y',
                 '-i', self.temp_merged_video,
                 '-i', str(self.output_audio),
-                '-c:v', 'copy',
+                '-c:v', 'copy',  # 优化：直接复制视频流
                 '-c:a', 'aac',
                 '-b:a', '128k',
-                # [HOT] 删除 '-shortest' 参数，确保音频不被截断
                 str(self.output_video)
             ]
-            config.logger.info(f"[MERGE] 执行音视频合并命令: {' '.join(cmd)}")
             
-            result = subprocess.run(cmd, capture_output=True, text=True)
+            result = run_ffmpeg_command(cmd)
             
             if result.returncode == 0 and self.output_video.exists():
-                # [HOT] 详细验证最终视频
+                # 优化：简化验证逻辑
                 final_video_duration = self._get_video_duration_ms_from_file(str(self.output_video)) / 1000.0
                 config.logger.info(f"[CINEMA] 最终视频时长: {final_video_duration:.2f}秒")
                 
-                # [HOT] 关键检查：对比音频和视频时长
+                # 简化时长检查
                 time_diff = abs(final_video_duration - audio_duration)
-                if time_diff > 1.0:  # 超过1秒差异
-                    config.logger.warning(f"[WARN] 最终视频与音频时长差异较大: {time_diff:.2f}秒")
-                    if final_video_duration < audio_duration:
-                        config.logger.error(f"🚨 视频比音频短 {audio_duration - final_video_duration:.2f}秒，可能截断了配音！")
-                else:
-                    config.logger.info(f"[OK] 视频时长匹配良好，差异仅 {time_diff:.2f}秒")
+                if time_diff > 1.0:
+                    config.logger.warning(f"[WARN] 最终视频与音频时长差异: {time_diff:.2f}秒")
                 
-                # 检查最终视频是否包含音频流
+                # 优化：简化音频流检查
                 audio_stream_check = self._check_video_has_audio(str(self.output_video))
                 if audio_stream_check:
                     config.logger.info("[OK] 最终视频包含音频流")
-                    
-                    # [HOT] 最终验证：检查视频中音频的实际时长
-                    final_audio_duration = self._get_audio_duration_from_video(str(self.output_video))
-                    if final_audio_duration:
-                        config.logger.info(f"[MELODY] 最终视频内音频时长: {final_audio_duration:.2f}秒")
-                        if abs(final_audio_duration - audio_duration) > 1.0:
-                            config.logger.warning(f"[WARN] 视频内音频与源音频时长差异: {abs(final_audio_duration - audio_duration):.2f}秒")
-                    
                     return True
                 else:
                     config.logger.error("[ERROR] 最终视频不包含音频流")
@@ -1655,14 +1660,16 @@ class PreciseSpeedRate:
     
     def run(self):
         """
-        运行精确调速处理
+        运行精确调速处理 - 性能优化版
         
         Returns:
             新接口: bool (是否成功)
             旧接口: List[Dict] (处理后的queue_tts)
         """
         try:
-            config.logger.info("[AIM] 开始智能精确调速处理...")
+            import time
+            start_time = time.time()
+            config.logger.info("[AIM] 开始性能优化版智能精确调速处理...")
             
             # [HOT] 兼容性检查：如果是旧接口，简化处理
             if hasattr(self, 'shoud_audiorate'):
@@ -1720,19 +1727,26 @@ class PreciseSpeedRate:
                     config.logger.error(f"音频片段 {i+1} 处理失败")
                     return False
             
-            # 4. 处理视频片段
+            # 4. 处理视频片段 - 性能优化版
             config.logger.info("步骤4: 处理视频片段...")
             video_segments = []
+            total_segments = len(self.all_segments)
+            
             for i, (segment, audio_segment) in enumerate(zip(self.all_segments, audio_segments)):
-                config.logger.info(f"[CINEMA] 处理视频片段 {i+1}/{len(self.all_segments)}")
+                # 优化：减少日志输出频率
+                if i % 5 == 0 or i == total_segments - 1:  # 每5个片段或最后一个片段输出进度
+                    config.logger.info(f"[CINEMA] 处理视频片段 {i+1}/{total_segments}")
+                
                 video_segment = self._process_video_segment(segment, audio_segment, i)
                 if video_segment:
                     video_segments.append(video_segment)
-                    config.logger.info(f"[OK] 视频片段 {i+1} 处理成功")
+                    # 优化：减少成功日志输出
+                    if i % 10 == 0 or i == total_segments - 1:  # 每10个片段或最后一个片段输出成功信息
+                        config.logger.info(f"[OK] 视频片段 {i+1} 处理成功")
                 else:
                     config.logger.error(f"[ERROR] 视频片段 {i+1} 处理失败")
                     # [HOT] 增强错误处理：即使单个片段失败也继续，但记录错误
-                    if i == len(self.all_segments) - 1:
+                    if i == total_segments - 1:
                         config.logger.error(f"[WARN] 最后一个视频片段处理失败，这可能导致配音内容缺失！")
                     return False
             
@@ -1752,7 +1766,10 @@ class PreciseSpeedRate:
             config.logger.info("步骤7: 更新输出路径...")
             self._update_output_paths()
             
-            config.logger.info("精确调速处理完成")
+            # 性能统计
+            end_time = time.time()
+            total_time = end_time - start_time
+            config.logger.info(f"[PERF] 性能优化版精确调速处理完成，总耗时: {total_time:.2f}秒")
             
             # [HOT] 兼容性返回：根据调用接口返回不同结果
             if hasattr(self, 'shoud_audiorate'):
