@@ -26,6 +26,20 @@ import time
 from pathlib import Path
 import shutil
 
+# PyTorch猴子补丁 - 必须在torch导入之前应用
+try:
+    from videotrans.util.torch_monkey_patch import apply_torch_monkey_patch
+    apply_torch_monkey_patch()
+except ImportError:
+    pass
+
+# PyTorch导入修复
+try:
+    from videotrans.util.torch_fix import fix_torch_import
+    fix_torch_import()
+except ImportError:
+    pass
+
 import torch
 
 # [HOT] 关键修复：设置ffmpeg路径

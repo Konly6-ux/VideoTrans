@@ -256,51 +256,62 @@ def test_tts_functionality():
         except Exception as e:
             print(f"❌ 音频处理测试失败: {e}")
         
-        # 测试FFmpeg
-        try:
-            # 检查项目目录中的FFmpeg
-            current_dir = Path(__file__).parent
-            ffmpeg_paths = [
-                current_dir / "ffmpeg" / "ffmpeg.exe",
-                current_dir / "ffmpeg" / "ffmpeg-master-latest-win64-gpl" / "bin" / "ffmpeg.exe",
-                Path("ffmpeg.exe"),  # 当前目录
-                Path("ffmpeg/ffmpeg.exe"),  # 相对路径
-            ]
-            
-            ffmpeg_found = False
-            for ffmpeg_path in ffmpeg_paths:
-                if ffmpeg_path.exists():
-                    print(f"✅ 找到FFmpeg: {ffmpeg_path}")
-                    # 测试FFmpeg是否可用
-                    result = subprocess.run([str(ffmpeg_path), "-version"], 
-                                          capture_output=True, text=True, timeout=10,
-                                          creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0)
-                    if result.returncode == 0:
-                        print("✅ FFmpeg可用")
-                        ffmpeg_found = True
-                        break
-                    else:
-                        print(f"⚠️ FFmpeg文件存在但不可用: {ffmpeg_path}")
-                else:
-                    print(f"❌ FFmpeg不存在: {ffmpeg_path}")
-            
-            if not ffmpeg_found:
-                # 尝试系统PATH中的FFmpeg
+                    # 测试FFmpeg - 使用FFmpeg管理器避免弹窗
+            try:
+                # 尝试导入FFmpeg管理器
                 try:
-                    result = subprocess.run(["ffmpeg", "-version"], 
-                                          capture_output=True, text=True, timeout=10)
-                    if result.returncode == 0:
-                        print("✅ 系统PATH中的FFmpeg可用")
+                    from videotrans.util.ffmpeg_manager import check_ffmpeg_available
+                    if check_ffmpeg_available():
+                        print("✅ FFmpeg可用（通过管理器检查）")
                         ffmpeg_found = True
-                except Exception:
-                    pass
-            
-            if not ffmpeg_found:
-                print("❌ 未找到可用的FFmpeg")
-                print("💡 建议: 请确保ffmpeg.exe在正确的位置")
-                
-        except Exception as e:
-            print(f"❌ FFmpeg测试失败: {e}")
+                    else:
+                        print("❌ FFmpeg不可用（通过管理器检查）")
+                        ffmpeg_found = False
+                except ImportError:
+                    # 如果FFmpeg管理器不可用，使用传统方法但禁用弹窗
+                    current_dir = Path(__file__).parent
+                    ffmpeg_paths = [
+                        current_dir / "ffmpeg" / "ffmpeg.exe",
+                        current_dir / "ffmpeg" / "ffmpeg-master-latest-win64-gpl" / "bin" / "ffmpeg.exe",
+                        Path("ffmpeg.exe"),  # 当前目录
+                        Path("ffmpeg/ffmpeg.exe"),  # 相对路径
+                    ]
+                    
+                    ffmpeg_found = False
+                    for ffmpeg_path in ffmpeg_paths:
+                        if ffmpeg_path.exists():
+                            print(f"✅ 找到FFmpeg: {ffmpeg_path}")
+                            # 测试FFmpeg是否可用 - 强制禁用弹窗
+                            result = subprocess.run([str(ffmpeg_path), "-version"], 
+                                                  capture_output=True, text=True, timeout=10,
+                                                  creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0)
+                            if result.returncode == 0:
+                                print("✅ FFmpeg可用")
+                                ffmpeg_found = True
+                                break
+                            else:
+                                print(f"⚠️ FFmpeg文件存在但不可用: {ffmpeg_path}")
+                        else:
+                            print(f"❌ FFmpeg不存在: {ffmpeg_path}")
+                    
+                    if not ffmpeg_found:
+                        # 尝试系统PATH中的FFmpeg - 强制禁用弹窗
+                        try:
+                            result = subprocess.run(["ffmpeg", "-version"], 
+                                                  capture_output=True, text=True, timeout=10,
+                                                  creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0)
+                            if result.returncode == 0:
+                                print("✅ 系统PATH中的FFmpeg可用")
+                                ffmpeg_found = True
+                        except Exception:
+                            pass
+                    
+                    if not ffmpeg_found:
+                        print("❌ 未找到可用的FFmpeg")
+                        print("💡 建议: 请确保ffmpeg.exe在正确的位置")
+                    
+            except Exception as e:
+                print(f"❌ FFmpeg测试失败: {e}")
         
         return True
         
@@ -387,6 +398,59 @@ def build_main_program():
     # 设置环境变量确保UTF-8编码支持
     os.environ['PYTHONIOENCODING'] = 'utf-8'
     os.environ['PYTHONUTF8'] = '1'
+    
+    # 设置FFmpeg弹窗禁用环境变量
+    os.environ['FFMPEG_NO_WINDOW'] = '1'
+    os.environ['PYTHONUNBUFFERED'] = '1'
+    os.environ['PYTHONIOENCODING'] = 'utf-8'
+    
+    # 应用激进FFmpeg拦截器到构建环境
+    try:
+        from videotrans.util.aggressive_ffmpeg_blocker import apply_aggressive_ffmpeg_blocker
+        apply_aggressive_ffmpeg_blocker()
+        print("[BUILD] 构建环境激进FFmpeg拦截器已应用")
+    except Exception as e:
+        print(f"[BUILD] 构建环境激进FFmpeg拦截器应用失败: {e}")
+        
+        # 备用方案1：超级终极FFmpeg补丁
+        try:
+            from videotrans.util.super_ultimate_ffmpeg_patch import apply_super_ultimate_ffmpeg_patch
+            apply_super_ultimate_ffmpeg_patch()
+            print("[BUILD] 构建环境超级终极FFmpeg补丁已应用")
+        except Exception as e2:
+            print(f"[BUILD] 构建环境超级终极FFmpeg补丁应用失败: {e2}")
+            
+            # 备用方案2：增强版终极FFmpeg补丁
+            try:
+                from videotrans.util.enhanced_ultimate_ffmpeg_patch import apply_enhanced_ultimate_ffmpeg_patch
+                apply_enhanced_ultimate_ffmpeg_patch()
+                print("[BUILD] 构建环境增强版终极FFmpeg补丁已应用")
+            except Exception as e3:
+                print(f"[BUILD] 构建环境增强版终极FFmpeg补丁应用失败: {e3}")
+                
+                # 备用方案3：终极FFmpeg补丁
+                try:
+                    from videotrans.util.ultimate_ffmpeg_patch import apply_ultimate_ffmpeg_patch
+                    apply_ultimate_ffmpeg_patch()
+                    print("[BUILD] 构建环境终极FFmpeg补丁已应用")
+                except Exception as e4:
+                    print(f"[BUILD] 构建环境终极FFmpeg补丁应用失败: {e4}")
+        
+        # 备用方案：简单的subprocess补丁
+        import subprocess
+        original_run = subprocess.run
+        
+        def patched_run(*args, **kwargs):
+            # 检查是否是FFmpeg相关命令
+            cmd = args[0] if args else kwargs.get('cmd', [])
+            if isinstance(cmd, list) and any('ffmpeg' in str(arg).lower() for arg in cmd):
+                # 强制添加CREATE_NO_WINDOW标志
+                if sys.platform == 'win32':
+                    kwargs['creationflags'] = subprocess.CREATE_NO_WINDOW
+            return original_run(*args, **kwargs)
+        
+        # 替换subprocess.run
+        subprocess.run = patched_run
     
     current_dir = Path(__file__).parent
     
@@ -481,6 +545,14 @@ def build_main_program():
         "--hidden-import=videotrans.configure",  # 配置模块
         "--hidden-import=videotrans.recognition",  # 语音识别模块
         "--hidden-import=videotrans.util.ffmpeg_manager",  # FFmpeg管理器模块
+        "--hidden-import=videotrans.util.subprocess_patch",  # 全局subprocess补丁模块
+        "--hidden-import=videotrans.util.global_ffmpeg_patch",  # 极端FFmpeg弹窗禁用补丁模块
+        "--hidden-import=videotrans.util.aggressive_ffmpeg_blocker",  # 激进FFmpeg拦截器模块
+        "--hidden-import=videotrans.util.super_ultimate_ffmpeg_patch",  # 超级终极FFmpeg补丁模块
+        "--hidden-import=videotrans.util.ffmpeg_command_enhancer",  # FFmpeg命令增强器模块
+        "--hidden-import=videotrans.util.torch_monkey_patch",  # PyTorch猴子补丁模块
+        "--hidden-import=videotrans.util.torch_fix",  # PyTorch导入修复补丁模块
+        "--hidden-import=videotrans.util.import_fix",  # 通用导入修复补丁模块
         "--hidden-import=videotrans.translator",  # 翻译模块
         "--hidden-import=videotrans.tts",  # TTS模块
         "--hidden-import=videotrans.task",  # 任务模块
@@ -546,38 +618,19 @@ def build_admin_tools():
         print("❌ admin_tools_gui.py 文件不存在")
         return False
     
-    # 构建PyInstaller命令
+    # 构建PyInstaller命令 - 管理工具只需要基本功能，不需要AI模型
     pyinstaller_cmd = [
         "pyinstaller",
         "--onefile",  # 打包成单个exe文件
         "--windowed",  # 不显示控制台窗口
         "--name=VideoTrans管理工具",  # exe文件名
         # "--icon=admin_tools_icon.ico",  # 图标（已注释）
-        f"--add-data={current_dir}/videotrans;videotrans",  # 添加videotrans目录
-        f"--add-data={current_dir}/ffmpeg;ffmpeg",  # 添加ffmpeg目录
-        f"--add-data={current_dir}/models;models",  # 添加models目录
-        f"--add-data={current_dir}/docs;docs",  # 添加docs目录
-        f"--add-data={current_dir}/cuda;cuda",  # 添加cuda目录
-        f"--add-data={current_dir}/videotrans/styles;videotrans/styles",  # 添加styles目录
-        f"--add-data={current_dir}/videotrans/language;videotrans/language",  # 添加language目录
-        f"--add-data={current_dir}/videotrans/prompts;videotrans/prompts",  # 添加prompts目录
-        f"--add-data={current_dir}/videotrans/separate;videotrans/separate",  # 添加separate目录
-        f"--add-data={current_dir}/videotrans/license;videotrans/license",  # 添加license目录
-        f"--add-data={current_dir}/videotrans/util;videotrans/util",  # 添加util目录
-        f"--add-data={current_dir}/videotrans/task;videotrans/task",  # 添加task目录
-        f"--add-data={current_dir}/videotrans/component;videotrans/component",  # 添加component目录
-        f"--add-data={current_dir}/videotrans/configure;videotrans/configure",  # 添加configure目录
-        f"--add-data={current_dir}/videotrans/recognition;videotrans/recognition",  # 添加recognition目录
-        f"--add-data={current_dir}/videotrans/translator;videotrans/translator",  # 添加translator目录
-        f"--add-data={current_dir}/videotrans/tts;videotrans/tts",  # 添加tts目录
-        f"--add-data={current_dir}/videotrans/ui;videotrans/ui",  # 添加ui目录
-        f"--add-data={current_dir}/videotrans/winform;videotrans/winform",  # 添加winform目录
-        f"--add-data={current_dir}/videotrans/gui;videotrans/gui",  # 添加gui目录
-        f"--add-data={current_dir}/videotrans/mainwin;videotrans/mainwin",  # 添加mainwin目录
-        f"--add-data={current_dir}/videotrans/process;videotrans/process",  # 添加process目录
-        f"--add-data={current_dir}/videotrans/separate/lib_v5;videotrans/separate/lib_v5",  # 添加separate/lib_v5目录
-        f"--add-data={current_dir}/videotrans/ui/dark;videotrans/ui/dark",  # 添加dark主题目录
-        f"--add-data={current_dir}/videotrans/styles/themes;videotrans/styles/themes",  # 添加themes目录
+        f"--add-data={current_dir}/videotrans/license;videotrans/license",  # 只需要许可证模块
+        f"--add-data={current_dir}/videotrans/configure;videotrans/configure",  # 配置模块
+        f"--add-data={current_dir}/videotrans/util;videotrans/util",  # 工具模块
+        f"--add-data={current_dir}/videotrans/ui;videotrans/ui",  # UI模块
+        f"--add-data={current_dir}/videotrans/styles;videotrans/styles",  # 样式模块
+        f"--add-data={current_dir}/videotrans/language;videotrans/language",  # 语言模块
         "--hidden-import=PySide6",  # 隐藏导入
         "--hidden-import=PyQt5",
         "--hidden-import=pymysql",
@@ -602,17 +655,42 @@ def build_admin_tools():
         "--hidden-import=charset_normalizer",
         "--hidden-import=idna",
         "--hidden-import=urllib3",
-        "--hidden-import=videotrans",  # 主模块
         "--hidden-import=videotrans.license",  # 许可证模块
         "--hidden-import=videotrans.configure",  # 配置模块
         "--hidden-import=videotrans.util",  # 工具模块
         "--hidden-import=videotrans.ui",  # UI模块
-        "--hidden-import=videotrans.winform",  # WinForm模块
-        "--hidden-import=videotrans.gui",  # GUI模块
-        "--hidden-import=videotrans.mainwin",  # 主窗口模块
-        "--hidden-import=videotrans.process",  # 处理模块
-        "--hidden-import=videotrans.component",  # 组件模块
-        "--collect-all=videotrans",  # 收集所有videotrans相关文件
+        "--hidden-import=videotrans.util.ffmpeg_manager",  # FFmpeg管理器模块
+        "--hidden-import=videotrans.util.subprocess_patch",  # 全局subprocess补丁模块
+        "--hidden-import=videotrans.util.global_ffmpeg_patch",  # 极端FFmpeg弹窗禁用补丁模块
+        "--hidden-import=videotrans.util.aggressive_ffmpeg_blocker",  # 激进FFmpeg拦截器模块
+        "--hidden-import=videotrans.util.super_ultimate_ffmpeg_patch",  # 超级终极FFmpeg补丁模块
+        "--hidden-import=videotrans.util.ffmpeg_command_enhancer",  # FFmpeg命令增强器模块
+        "--hidden-import=videotrans.util.torch_monkey_patch",  # PyTorch猴子补丁模块
+        "--hidden-import=videotrans.util.torch_fix",  # PyTorch导入修复补丁模块
+        "--hidden-import=videotrans.util.import_fix",  # 通用导入修复补丁模块
+        # 排除不需要的模块
+        "--exclude-module=torch",  # 排除PyTorch
+        "--exclude-module=torchvision",  # 排除torchvision
+        "--exclude-module=torchaudio",  # 排除torchaudio
+        "--exclude-module=whisper",  # 排除Whisper
+        "--exclude-module=faster_whisper",  # 排除Faster Whisper
+        "--exclude-module=edge_tts",  # 排除Edge TTS
+        "--exclude-module=pydub",  # 排除pydub
+        "--exclude-module=librosa",  # 排除librosa
+        "--exclude-module=soundfile",  # 排除soundfile
+        "--exclude-module=transformers",  # 排除transformers
+        "--exclude-module=tokenizers",  # 排除tokenizers
+        "--exclude-module=openai",  # 排除openai
+        "--exclude-module=videotrans.recognition",  # 排除语音识别模块
+        "--exclude-module=videotrans.translator",  # 排除翻译模块
+        "--exclude-module=videotrans.tts",  # 排除TTS模块
+        "--exclude-module=videotrans.task",  # 排除任务模块
+        "--exclude-module=videotrans.separate",  # 排除分离模块
+        "--exclude-module=videotrans.winform",  # 排除WinForm模块
+        "--exclude-module=videotrans.gui",  # 排除GUI模块
+        "--exclude-module=videotrans.mainwin",  # 排除主窗口模块
+        "--exclude-module=videotrans.process",  # 排除处理模块
+        "--exclude-module=videotrans.component",  # 排除组件模块
         "--exclude-module=tensorboard",  # 排除tensorboard模块
         "--exclude-module=matplotlib.tests",  # 排除matplotlib测试模块
         "--exclude-module=numpy.tests",  # 排除numpy测试模块

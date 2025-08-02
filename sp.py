@@ -61,6 +61,102 @@ current_dir = Path(__file__).parent
 sys.path.insert(0, str(current_dir))
 sys.path.insert(0, str(current_dir / "videotrans"))
 
+# PyTorch猴子补丁 - 必须在所有其他导入之前应用
+try:
+    from videotrans.util.torch_monkey_patch import apply_torch_monkey_patch
+    apply_torch_monkey_patch()
+    print("[OK] PyTorch猴子补丁已应用")
+except ImportError as e:
+    print(f"[WARN] PyTorch猴子补丁加载失败: {e}")
+
+# 全局FFmpeg弹窗禁用补丁 - 必须在所有其他导入之前应用
+try:
+    from videotrans.util.subprocess_patch import apply_ffmpeg_popup_patch
+    apply_ffmpeg_popup_patch()
+    print("[OK] FFmpeg弹窗禁用补丁已应用")
+except ImportError as e:
+    print(f"[WARN] FFmpeg弹窗禁用补丁加载失败: {e}")
+
+# 极端FFmpeg弹窗禁用补丁 - 多重保护
+try:
+    from videotrans.util.global_ffmpeg_patch import apply_all_ffmpeg_patches
+    apply_all_ffmpeg_patches()
+    print("[OK] 极端FFmpeg弹窗禁用补丁已应用")
+except ImportError as e:
+    print(f"[WARN] 极端FFmpeg弹窗禁用补丁加载失败: {e}")
+
+# 激进FFmpeg拦截器 - 最激进的弹窗阻止方案
+try:
+    from videotrans.util.aggressive_ffmpeg_blocker import apply_aggressive_ffmpeg_blocker
+    apply_aggressive_ffmpeg_blocker()
+    print("[OK] 激进FFmpeg拦截器已应用")
+except ImportError as e:
+    print(f"[WARN] 激进FFmpeg拦截器加载失败: {e}")
+    
+    # 备用方案1：超级终极FFmpeg补丁
+    try:
+        from videotrans.util.super_ultimate_ffmpeg_patch import apply_super_ultimate_ffmpeg_patch
+        apply_super_ultimate_ffmpeg_patch()
+        print("[OK] 备用超级终极FFmpeg补丁已应用")
+    except ImportError as e2:
+        print(f"[WARN] 备用超级终极FFmpeg补丁加载失败: {e2}")
+        
+        # 备用方案2：增强版终极FFmpeg补丁
+        try:
+            from videotrans.util.enhanced_ultimate_ffmpeg_patch import apply_enhanced_ultimate_ffmpeg_patch
+            apply_enhanced_ultimate_ffmpeg_patch()
+            print("[OK] 备用增强版终极FFmpeg补丁已应用")
+        except ImportError as e3:
+            print(f"[WARN] 备用增强版终极FFmpeg补丁加载失败: {e3}")
+            
+            # 备用方案3：终极FFmpeg补丁
+            try:
+                from videotrans.util.ultimate_ffmpeg_patch import apply_ultimate_ffmpeg_patch
+                apply_ultimate_ffmpeg_patch()
+                print("[OK] 备用终极FFmpeg补丁已应用")
+            except ImportError as e4:
+                print(f"[WARN] 备用终极FFmpeg补丁加载失败: {e4}")
+                
+                # 备用方案4：安全FFmpeg补丁
+                try:
+                    from videotrans.util.safe_ffmpeg_patch import apply_safe_ffmpeg_patch
+                    apply_safe_ffmpeg_patch()
+                    print("[OK] 备用安全FFmpeg补丁已应用")
+                except ImportError as e5:
+                    print(f"[WARN] 备用安全FFmpeg补丁加载失败: {e5}")
+                    
+                    # 最后备用方案：最小FFmpeg补丁
+                    try:
+                        from videotrans.util.minimal_ffmpeg_patch import apply_minimal_ffmpeg_patch
+                        apply_minimal_ffmpeg_patch()
+                        print("[OK] 最后备用最小FFmpeg补丁已应用")
+                    except ImportError as e6:
+                        print(f"[WARN] 最后备用最小FFmpeg补丁加载失败: {e6}")
+
+# FFmpeg命令增强器 - 自动添加静默参数
+try:
+    from videotrans.util.ffmpeg_command_enhancer import patch_ffmpeg_commands
+    patch_ffmpeg_commands()
+    print("[OK] FFmpeg命令增强器已应用")
+except ImportError as e:
+    print(f"[WARN] FFmpeg命令增强器加载失败: {e}")
+
+# PyTorch导入修复补丁 - 解决_C未定义错误
+try:
+    from videotrans.util.torch_fix import fix_torch_import
+    fix_torch_import()
+    print("[OK] PyTorch导入修复补丁已应用")
+except ImportError as e:
+    print(f"[WARN] PyTorch导入修复补丁加载失败: {e}")
+
+# 通用导入修复补丁 - 解决模块导入顺序问题
+try:
+    from videotrans.util.import_fix import fix_import_issues
+    fix_import_issues()
+    print("[OK] 通用导入修复补丁已应用")
+except ImportError as e:
+    print(f"[WARN] 通用导入修复补丁加载失败: {e}")
+
 # 设置环境变量
 os.environ['PYTHONPATH'] = str(current_dir) + os.pathsep + str(current_dir / "videotrans")
 
@@ -5362,10 +5458,14 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             
             ffmpeg_cmd.append(preview_image)
             
-            # 执行命令
-            result = subprocess.run(ffmpeg_cmd, capture_output=True, text=True)
-            if result.returncode != 0:
-                raise Exception(f"FFmpeg执行失败: {result.stderr}")
+            # 执行命令 - 使用FFmpeg管理器避免弹窗
+            from videotrans.util.ffmpeg_manager import run_ffmpeg
+            try:
+                # 移除第一个元素（ffmpeg路径），因为FFmpeg管理器会自动添加
+                ffmpeg_args = ffmpeg_cmd[1:]
+                result = run_ffmpeg(ffmpeg_args, check=True)
+            except Exception as e:
+                raise Exception(f"FFmpeg执行失败: {e}")
             
             # 显示预览图片
             if os.path.exists(preview_image):
@@ -9321,19 +9421,9 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
     def check_ffmpeg_available(self):
         """检查FFmpeg是否可用"""
         try:
-            import subprocess
-            # 检查系统FFmpeg
-            result = subprocess.run(['ffmpeg', '-version'], capture_output=True, text=True, timeout=5)
-            if result.returncode == 0:
-                return True
-                
-            # 检查本地FFmpeg
-            local_ffmpeg = Path("ffmpeg/ffmpeg.exe") if sys.platform == 'win32' else Path("ffmpeg/ffmpeg")
-            if local_ffmpeg.exists():
-                os.environ['PATH'] = str(local_ffmpeg.parent) + os.pathsep + os.environ.get('PATH', '')
-                return True
-                
-            return False
+            # 使用FFmpeg管理器检查，避免弹窗
+            from videotrans.util.ffmpeg_manager import check_ffmpeg_available
+            return check_ffmpeg_available()
         except:
             return False
     
@@ -12253,7 +12343,10 @@ class VoiceCloneWizard(QDialog):
             QApplication.processEvents()
             
             try:
-                subprocess.run(["ffmpeg", "-version"], capture_output=True, check=True)
+                # 使用FFmpeg管理器检查，避免弹窗
+                from videotrans.util.ffmpeg_manager import check_ffmpeg_available
+                if not check_ffmpeg_available():
+                    raise Exception("FFmpeg不可用")
             except:
                 self.env_status_label.setText("[WARN] FFmpeg未安装（视频处理功能可能受限）")
             
@@ -13184,12 +13277,12 @@ class StartWindow(QtWidgets.QWidget):
         except (FileNotFoundError, subprocess.TimeoutExpired):
             env_issues.append("Git未安装")
         
-        # 使用subprocess检查ffmpeg
+        # 使用FFmpeg管理器检查ffmpeg，避免弹窗
         try:
-            result = subprocess.run(["ffmpeg", "-version"], capture_output=True, timeout=3)
-            if result.returncode != 0:
+            from videotrans.util.ffmpeg_manager import check_ffmpeg_available
+            if not check_ffmpeg_available():
                 env_issues.append("FFmpeg未安装")
-        except (FileNotFoundError, subprocess.TimeoutExpired):
+        except:
             env_issues.append("FFmpeg未安装")
 
     def center(self):

@@ -315,7 +315,28 @@ class LicenseManager:
                 conn.close()
                 return False, "卡密已被其他设备绑定"
             
-            # 激活卡密
+            # 如果卡密已经是激活状态，直接返回成功
+            if license_data['status'] == 'active':
+                # 更新最后检查时间
+                cursor.execute("""
+                    UPDATE licenses SET last_check = %s
+                    WHERE license_key = %s
+                """, (datetime.utcnow(), license_key))
+                conn.commit()
+                conn.close()
+                
+                # 保存到缓存
+                cache_data = {
+                    'license_key': license_key,
+                    'activated_at': datetime.utcnow().isoformat(),
+                    'hardware_id': current_hardware_id,
+                    'status': 'active'
+                }
+                self._save_cache(cache_data)
+                
+                return True, "卡密已激活，无需重复激活"
+            
+            # 激活卡密（只有unused状态的卡密才需要激活）
             cursor.execute("""
                 UPDATE licenses SET 
                 status = 'active', 

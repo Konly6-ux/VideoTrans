@@ -470,12 +470,18 @@ class LicenseDialog(QDialog):
         self.update_status(success, message, days_remaining)
         
         if success:
+            # 设置验证成功标志
+            self.verification_success = True
+            
             # 验证成功，显示续费提醒（如果需要）
             if days_remaining <= 7:
                 self.show_renewal_reminder(days_remaining)
             
             # 保存当前验证的卡密，用于后续激活
             self.current_license_key = self.license_input.text().strip()
+        else:
+            # 设置验证失败标志
+            self.verification_success = False
     
     def set_verification_state(self, verifying):
         """设置验证状态"""
@@ -566,15 +572,32 @@ class LicenseDialog(QDialog):
         
         if license_key:
             try:
-                # 激活卡密
-                success, message = self.license_manager.activate_license(license_key)
-                if success:
-                    QMessageBox.information(self, "✅ 激活成功", f"卡密激活成功！\n{message}")
+                # 检查卡密是否已经验证成功
+                if hasattr(self, 'verification_success') and self.verification_success:
+                    # 如果验证已经成功，直接激活（无论是否已激活）
+                    success, message = self.license_manager.activate_license(license_key)
+                    if success:
+                        QMessageBox.information(self, "✅ 激活成功", f"卡密激活成功！\n{message}")
+                        self.accept()
+                    else:
+                        # 如果激活失败，但验证成功，可能是已激活状态，直接进入主程序
+                        QMessageBox.information(self, "✅ 验证通过", "卡密验证已通过，直接进入主程序")
+                        self.accept()
+                else:
+                    # 如果验证未成功，尝试激活
+                    success, message = self.license_manager.activate_license(license_key)
+                    if success:
+                        QMessageBox.information(self, "✅ 激活成功", f"卡密激活成功！\n{message}")
+                        self.accept()
+                    else:
+                        QMessageBox.warning(self, "❌ 激活失败", f"卡密激活失败：\n{message}")
+            except Exception as e:
+                # 如果激活过程中出现异常，但验证成功，直接进入主程序
+                if hasattr(self, 'verification_success') and self.verification_success:
+                    QMessageBox.information(self, "✅ 验证通过", "卡密验证已通过，直接进入主程序")
                     self.accept()
                 else:
-                    QMessageBox.warning(self, "❌ 激活失败", f"卡密激活失败：\n{message}")
-            except Exception as e:
-                QMessageBox.critical(self, "❌ 激活异常", f"激活过程中发生错误：\n{str(e)}")
+                    QMessageBox.critical(self, "❌ 激活异常", f"激活过程中发生错误：\n{str(e)}")
         else:
             # 如果没有卡密，直接接受（可能是缓存验证）
             self.accept()

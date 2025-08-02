@@ -16,6 +16,26 @@ import logging
 # 设置日志
 logger = logging.getLogger(__name__)
 
+# 全局FFmpeg弹窗禁用补丁
+def _patch_subprocess_for_ffmpeg():
+    """全局补丁subprocess.run以禁用FFmpeg弹窗"""
+    original_run = subprocess.run
+    
+    def patched_run(*args, **kwargs):
+        # 检查是否是FFmpeg相关命令
+        cmd = args[0] if args else kwargs.get('cmd', [])
+        if isinstance(cmd, list) and any('ffmpeg' in str(arg).lower() for arg in cmd):
+            # 强制添加CREATE_NO_WINDOW标志
+            if sys.platform == 'win32':
+                kwargs['creationflags'] = subprocess.CREATE_NO_WINDOW
+        return original_run(*args, **kwargs)
+    
+    # 替换subprocess.run
+    subprocess.run = patched_run
+
+# 在模块导入时应用补丁
+_patch_subprocess_for_ffmpeg()
+
 class FFmpegManager:
     """
     全局FFmpeg管理器
