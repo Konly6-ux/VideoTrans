@@ -249,6 +249,64 @@ from PySide6 import QtWidgets
 # 全局调试模式
 DEBUG_MODE = True
 
+# [HOT] 新增：全局状态管理器，防止重复操作
+class GlobalStateManager:
+    """全局状态管理器，防止重复操作和状态混乱"""
+    
+    def __init__(self):
+        self._processing_active = False
+        self._model_downloading = False
+        self._last_process_id = None
+        self._lock = threading.Lock()
+    
+    def start_processing(self, process_id):
+        """开始处理"""
+        with self._lock:
+            if self._processing_active:
+                return False, "已有处理进程正在运行"
+            
+            self._processing_active = True
+            self._last_process_id = process_id
+            return True, "处理开始"
+    
+    def stop_processing(self):
+        """停止处理"""
+        with self._lock:
+            self._processing_active = False
+            self._last_process_id = None
+    
+    def is_processing_active(self):
+        """检查是否有处理进程正在运行"""
+        with self._lock:
+            return self._processing_active
+    
+    def start_model_download(self):
+        """开始模型下载"""
+        with self._lock:
+            if self._model_downloading:
+                return False, "模型下载已在进行中"
+            
+            self._model_downloading = True
+            return True, "模型下载开始"
+    
+    def stop_model_download(self):
+        """停止模型下载"""
+        with self._lock:
+            self._model_downloading = False
+    
+    def is_model_downloading(self):
+        """检查是否正在下载模型"""
+        with self._lock:
+            return self._model_downloading
+    
+    def get_last_process_id(self):
+        """获取最后一个进程ID"""
+        with self._lock:
+            return self._last_process_id
+
+# 创建全局状态管理器实例
+global_state_manager = GlobalStateManager()
+
 def setup_logging():
     """设置日志系统"""
     logging.basicConfig(
@@ -1602,6 +1660,21 @@ class MultiTaskProcessingThread(QThread):
         self.failed_tasks = 0
         # 为日志提供占位方法，防止其它函数调用 self.log 报错
         self._thread_logger_prefix = f"[MTPT-{id(self)}]"
+        
+        # [HOT] 新增：进程ID跟踪，确保每次处理都是新进程
+        self.process_id = id(self)  # 唯一进程ID
+        self.is_new_process = True  # 新进程标志
+        self.process_start_time = time.time()  # 进程开始时间
+        
+        # [HOT] 新增：使用全局状态管理器
+        from sp import global_state_manager
+        success, message = global_state_manager.start_processing(self.process_id)
+        if not success:
+            print(f"[ERROR] 无法开始处理: {message}")
+            self.is_new_process = False
+        else:
+            print(f"[NEW_PROCESS] 创建新处理进程: PID={self.process_id}, 时间={time.strftime('%H:%M:%S')}")
+            print(f"[GLOBAL_STATE] {message}")
     
     # 简易日志函数
     def log(self, msg: str):
@@ -1638,6 +1711,17 @@ class MultiTaskProcessingThread(QThread):
                 config.prepare_queue.clear()
                 print("🧹 已清空处理队列")
             
+            # 重置全局状态
+            self._reset_global_state()
+            
+            # [HOT] 新增：通知全局状态管理器
+            try:
+                from sp import global_state_manager
+                global_state_manager.stop_processing()
+                print(f"[GLOBAL_STATE] 处理已停止 - PID={self.process_id}")
+            except Exception as e:
+                print(f"[WARN] 通知全局状态管理器失败: {e}")
+            
             # 发送停止信号
             self.progress_updated.emit("🛑 用户请求停止处理...")
             
@@ -1647,6 +1731,32 @@ class MultiTaskProcessingThread(QThread):
         
         # 请求线程终止
         self.requestInterruption()
+    
+    def _reset_global_state(self):
+        """重置全局状态，确保下次处理是全新的进程"""
+        try:
+            from videotrans.configure import config
+            
+            # 重置所有全局状态标志
+            config.exit_soft = False
+            config.current_status = 'ready'
+            config.box_recogn = 'ready'
+            config.box_trans = 'ready'
+            config.box_tts = 'ready'
+            
+            # 清空处理队列
+            if hasattr(config, 'prepare_queue'):
+                config.prepare_queue.clear()
+            
+            # 重置处理器状态
+            if self.current_processor:
+                self.current_processor.hasend = False
+                self.current_processor = None
+            
+            print(f"[RESET] 全局状态已重置 - PID={self.process_id}")
+            
+        except Exception as e:
+            print(f"[WARN] 重置全局状态时出错: {e}")
     
     def run(self):
         """处理所有任务 - 增强调试版"""
@@ -1659,9 +1769,17 @@ class MultiTaskProcessingThread(QThread):
             self.progress_updated.emit("[START] MultiTaskProcessingThread.run() 开始执行...")
             self.progress_updated.emit(f"[SEARCH] 线程信息:")
             self.progress_updated.emit(f"   线程对象: {self}")
+            self.progress_updated.emit(f"   进程ID: {self.process_id}")
+            self.progress_updated.emit(f"   新进程标志: {self.is_new_process}")
             self.progress_updated.emit(f"   Python版本: {sys.version.split()[0]}")
             self.progress_updated.emit(f"   工作目录: {os.getcwd()}")
             self.progress_updated.emit(f"   PID: {os.getpid()}")
+            
+            # [HOT] 新增：确保这是新进程
+            if not self.is_new_process:
+                self.progress_updated.emit("[ERROR] 检测到非新进程，拒绝执行")
+                self.all_finished.emit(False, "检测到非新进程，请重新开始处理")
+                return
             
             self.progress_updated.emit(f"[AIM] 任务参数验证:")
             self.progress_updated.emit(f"   任务数量: {len(self.tasks) if self.tasks else 0}")
@@ -1694,6 +1812,9 @@ class MultiTaskProcessingThread(QThread):
                 from videotrans.configure import config
                 self.progress_updated.emit("[OK] config模块导入成功")
                 self.progress_updated.emit(f"   config对象类型: {type(config)}")
+                
+                # [HOT] 新增：重置全局状态
+                self._reset_global_state()
                 
             except ImportError as e:
                 error_msg = f"config模块导入失败: {str(e)}"
@@ -1832,11 +1953,37 @@ class MultiTaskProcessingThread(QThread):
                 success = self.failed_tasks == 0
                 self.all_finished.emit(success, summary)
             
+            # [HOT] 新增：标记进程已完成
+            self.is_new_process = False
+            
+            # [HOT] 新增：通知全局状态管理器
+            try:
+                from sp import global_state_manager
+                global_state_manager.stop_processing()
+                print(f"[GLOBAL_STATE] 处理已完成 - PID={self.process_id}")
+            except Exception as e:
+                print(f"[WARN] 通知全局状态管理器失败: {e}")
+            
+            print(f"[PROCESS_COMPLETE] 处理进程完成 - PID={self.process_id}, 耗时={time.time() - self.process_start_time:.2f}秒")
+            
         except Exception as e:
             import traceback
             error_msg = f"批量处理失败: {str(e)}\n\n详细错误:\n{traceback.format_exc()}"
             self.progress_updated.emit(f"[ERROR] 严重错误: {error_msg}")
             self.all_finished.emit(False, error_msg)
+            
+            # [HOT] 新增：标记进程异常结束
+            self.is_new_process = False
+            
+            # [HOT] 新增：通知全局状态管理器
+            try:
+                from sp import global_state_manager
+                global_state_manager.stop_processing()
+                print(f"[GLOBAL_STATE] 处理异常结束 - PID={self.process_id}")
+            except Exception as e:
+                print(f"[WARN] 通知全局状态管理器失败: {e}")
+            
+            print(f"[PROCESS_ERROR] 处理进程异常结束 - PID={self.process_id}, 耗时={time.time() - self.process_start_time:.2f}秒")
     
     def _process_task_with_retry(self, task_name: str, video_path: str, subtitle_path: str, task_index: int, total_tasks: int) -> bool:
         """带重试机制的任务处理"""
@@ -4991,7 +5138,14 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 # 单文件处理失败
                 QMessageBox.critical(self, title, f"[ERROR] {mode_text}失败\n\n{analysis}")
         
+        # [HOT] 新增：处理完成后确保状态正确重置
+        self.log("[OK] 处理完成，正在重置UI状态...")
         self.reset_ui()
+        
+        # [HOT] 新增：确保下次处理是新进程
+        if self.processing_thread:
+            self.processing_thread.is_new_process = False  # 标记当前进程已完成
+            self.processing_thread = None  # 清空线程引用
     
     def analyze_processing_results(self, message: str) -> str:
         """分析处理结果，提供设置效果对比 - 支持单文件和批量处理"""
@@ -8108,6 +8262,19 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             import inspect
             from PySide6.QtWidgets import QMessageBox
             
+            # [HOT] 新增：使用全局状态管理器检查进程状态
+            from sp import global_state_manager
+            if global_state_manager.is_processing_active():
+                self.log("[WARN] 检测到正在运行的处理进程，请先停止当前处理")
+                QMessageBox.warning(self, "警告", "检测到正在运行的处理进程，请先停止当前处理后再开始新的处理。")
+                return
+            
+            # [HOT] 新增：检查线程是否已正确清理
+            if self.processing_thread and not self.processing_thread.is_new_process:
+                self.log("[WARN] 检测到未正确清理的旧进程，正在清理...")
+                self.reset_ui()
+                QTimer.singleShot(100, lambda: self.log("[OK] 旧进程清理完成"))
+            
             self.log("=" * 80)
             self.log("[START] 【开始处理】 - 增强版错误处理和自动修复系统")
             self.log("=" * 80)
@@ -8285,6 +8452,14 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                     
                 else:
                     self.log(f"[WARN] 警告：未找到本地模型 {recognition_submodel}")
+                    
+                    # [HOT] 新增：检查是否正在下载模型
+                    from sp import global_state_manager
+                    if global_state_manager.is_model_downloading():
+                        self.log("[WARN] 检测到模型正在下载中，请等待下载完成")
+                        QMessageBox.warning(self, "警告", "检测到模型正在下载中，请等待下载完成后再开始处理。")
+                        return
+                    
                     reply = QMessageBox.question(
                         self, 
                         "模型未找到", 
@@ -8295,7 +8470,16 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                         QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                         QMessageBox.StandardButton.No
                     )
-                    if reply != QMessageBox.StandardButton.Yes:
+                    if reply == QMessageBox.StandardButton.Yes:
+                        # [HOT] 新增：标记开始下载模型
+                        success, message = global_state_manager.start_model_download()
+                        if not success:
+                            self.log(f"[ERROR] 无法开始模型下载: {message}")
+                            QMessageBox.warning(self, "警告", f"无法开始模型下载: {message}")
+                            return
+                        else:
+                            self.log(f"[OK] 开始下载模型: {message}")
+                    else:
                         self.log("🚫 用户取消处理，避免模型下载")
                         return
             
@@ -8843,8 +9027,17 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             # 停止CUDA监控
             self.stop_cuda_monitoring()
             
+            # [HOT] 新增：确保停止后状态正确重置
+            def delayed_reset():
+                self.reset_ui()
+                # 确保下次处理是新进程
+                if self.processing_thread:
+                    self.processing_thread.is_new_process = False
+                    self.processing_thread = None
+                self.log("[OK] 处理停止，状态已重置")
+            
             # 等待线程结束
-            QTimer.singleShot(3000, self.reset_ui)
+            QTimer.singleShot(3000, delayed_reset)
     
     def force_terminate_processing(self):
         """强制终止处理 - 清理所有文件"""
@@ -8866,8 +9059,17 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             except Exception as e:
                 self.log(f"清理临时文件失败: {e}")
             
+            # [HOT] 新增：确保强制终止后状态正确重置
+            def delayed_reset():
+                self.reset_ui()
+                # 确保下次处理是新进程
+                if self.processing_thread:
+                    self.processing_thread.is_new_process = False
+                    self.processing_thread = None
+                self.log("[OK] 处理强制终止，状态已重置")
+            
             # 等待线程结束
-            QTimer.singleShot(3000, self.reset_ui)
+            QTimer.singleShot(3000, delayed_reset)
     
     def reset_ui(self):
         """重置UI状态"""
@@ -8880,10 +9082,29 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         # 停止CUDA监控
         self.stop_cuda_monitoring()
         
+        # [HOT] 增强：正确清理处理线程
         if self.processing_thread:
-            self.processing_thread.quit()
-            self.processing_thread.wait()
-            self.processing_thread = None
+            try:
+                # 如果线程还在运行，先停止它
+                if self.processing_thread.isRunning():
+                    self.processing_thread.stop()
+                    self.processing_thread.wait(3000)  # 等待最多3秒
+                
+                # 强制退出线程
+                self.processing_thread.quit()
+                self.processing_thread.wait(2000)  # 等待最多2秒
+                
+                # 如果线程仍然没有结束，强制终止
+                if self.processing_thread.isRunning():
+                    self.processing_thread.terminate()
+                    self.processing_thread.wait(1000)  # 等待最多1秒
+                
+                self.log("[OK] 处理线程已正确清理")
+                
+            except Exception as e:
+                self.log(f"[WARN] 清理线程时出错: {e}")
+            finally:
+                self.processing_thread = None
     
     def log(self, message: str):
         """添加日志 - 线程安全版本"""

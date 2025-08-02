@@ -80,7 +80,7 @@ class OptimizedEdgeTTS(BaseTTS):
     
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.max_concurrent = 10  # 并发数设置为3（稳定版本）
+        self.max_concurrent = 13  # 并发数设置为3（稳定版本）
         self.max_retries = 2
         self.base_delay = 0.5
         self.error_count = 0

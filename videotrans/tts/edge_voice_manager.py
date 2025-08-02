@@ -28,10 +28,25 @@ class EdgeVoiceManager:
         self._voices_cache = {}
         self._last_update = None
         
-        # 日语可用角色定义（基于实际测试）
+        # 日语可用角色定义（包含所有UI界面中的角色）
         self.available_japanese_voices = {
-            'female': ['ja-JP-NanamiNeural', 'ja-JP-AoiNeural', 'ja-JP-ShioriNeural'],
-            'male': ['ja-JP-KeitaNeural', 'ja-JP-NaokiNeural', 'ja-JP-DaichiNeural']
+            'female': [
+                'ja-JP-NanamiNeural',  # 七海 (Neural)
+                'ja-JP-AoiNeural',     # 碧衣 (Neural)
+                'ja-JP-ShioriNeural',  # 志織 (Neural)
+                'ja-JP-MayukiNeural',  # 真夕 (Neural)
+                'ja-JP-AyumiNeural',   # 歩美 (Standard)
+                'ja-JP-HarukaNeural',  # 春香 (Standard)
+                'ja-JP-AyaNeural',     # 彩 (Neural)
+                'ja-JP-MaiNeural'      # 舞 (Neural)
+            ],
+            'male': [
+                'ja-JP-KeitaNeural',   # 圭太 (Neural)
+                'ja-JP-NaokiNeural',   # 直紀 (Neural)
+                'ja-JP-DaichiNeural',  # 大智 (Neural)
+                'ja-JP-IchiroNeural',  # 一郎 (Standard)
+                'ja-JP-MasaruNeural'   # 将 (Neural)
+            ]
         }
         
         # 加载缓存
@@ -142,8 +157,9 @@ class EdgeVoiceManager:
         """检查角色是否可用"""
         # 首先检查日语角色（特殊处理）
         if voice_name.startswith('ja-JP-'):
-            all_japanese = self.available_japanese_voices['female'] + self.available_japanese_voices['male']
-            return voice_name in all_japanese
+            # 只有2个角色是真正可用的
+            actually_available = ['ja-JP-NanamiNeural', 'ja-JP-KeitaNeural']
+            return voice_name in actually_available
         
         # 其他语言使用缓存检查
         lang_code = '-'.join(voice_name.split('-')[:2]) if '-' in voice_name else 'en-US'
@@ -249,24 +265,24 @@ class EdgeVoiceManager:
             
             # 日语角色音调调整逻辑
             if original_voice.startswith('ja-JP-') and replacement_voice.startswith('ja-JP-'):
-                # 定义不同角色的基准音调特征（包括不可用的角色）
+                # 定义不同角色的基准音调特征（包括所有UI界面中的角色）
                 pitch_features = {
-                    # 可用角色
-                    'nanami': 0,    # 基准音调
-                    'aoi': -4,      # 较低
-                    'shiori': 3,    # 较高
-                    'keita': -2,    # 稍低
-                    'naoki': -6,    # 更低
-                    'daichi': 4,    # 较高
+                    # 女性角色
+                    'nanami': 0,    # 七海 - 基准音调
+                    'aoi': -4,      # 碧衣 - 较低
+                    'shiori': 3,    # 志織 - 较高
+                    'mayuki': 1,    # 真夕 - 稍高
+                    'ayumi': 8,     # 歩美 - 高音调
+                    'haruka': 6,    # 春香 - 较高
+                    'aya': -3,      # 彩 - 稍低
+                    'mai': 2,       # 舞 - 稍高
                     
-                    # 不可用角色（但需要保持音调特征）
-                    'ayumi': 8,     # 高音调
-                    'haruka': 6,    # 较高
-                    'aya': -3,      # 稍低
-                    'mai': 2,       # 稍高
-                    'mayuki': 1,    # 稍高
-                    'ichiro': -5,   # 较低
-                    'masaru': -8    # 更低
+                    # 男性角色
+                    'keita': -2,    # 圭太 - 稍低
+                    'naoki': -6,    # 直紀 - 更低
+                    'daichi': 4,    # 大智 - 较高
+                    'ichiro': -5,   # 一郎 - 较低
+                    'masaru': -8    # 将 - 更低
                 }
                 
                 # 获取原角色和目标角色的音调特征
@@ -319,24 +335,24 @@ class EdgeVoiceManager:
             
             # 日语角色音量调整逻辑
             if original_voice.startswith('ja-JP-') and replacement_voice.startswith('ja-JP-'):
-                # 定义不同角色的音量特征（包括不可用的角色）
+                # 定义不同角色的音量特征（包括所有UI界面中的角色）
                 volume_features = {
-                    # 可用角色
-                    'nanami': 0,    # 基准音量
-                    'aoi': -8,      # 较低
-                    'shiori': 6,    # 较高
-                    'keita': -3,    # 稍低
-                    'naoki': -12,   # 更低
-                    'daichi': 8,    # 较高
+                    # 女性角色
+                    'nanami': 0,    # 七海 - 基准音量
+                    'aoi': -8,      # 碧衣 - 较低
+                    'shiori': 6,    # 志織 - 较高
+                    'mayuki': 2,    # 真夕 - 稍高
+                    'ayumi': 12,    # 歩美 - 高音量
+                    'haruka': 8,    # 春香 - 较高
+                    'aya': -5,      # 彩 - 稍低
+                    'mai': 4,       # 舞 - 稍高
                     
-                    # 不可用角色（但需要保持音量特征）
-                    'ayumi': 12,    # 高音量
-                    'haruka': 8,    # 较高
-                    'aya': -5,      # 稍低
-                    'mai': 4,       # 稍高
-                    'mayuki': 2,    # 稍高
-                    'ichiro': -8,   # 较低
-                    'masaru': -15   # 更低
+                    # 男性角色
+                    'keita': -3,    # 圭太 - 稍低
+                    'naoki': -12,   # 直紀 - 更低
+                    'daichi': 8,    # 大智 - 较高
+                    'ichiro': -8,   # 一郎 - 较低
+                    'masaru': -15   # 将 - 更低
                 }
                 
                 # 获取原角色和目标角色的音量特征
