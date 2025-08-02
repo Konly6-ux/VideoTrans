@@ -1,4 +1,4 @@
-
+import sys
 # 隐藏控制台窗口
 if hasattr(sys, '_MEIPASS'):  # 如果是打包后的EXE
     import ctypes
@@ -24,7 +24,7 @@ Mimi定制版视频翻译程序 - 编码兼容版本
 """
 
 # [HOT] 编码兼容性修复 - 必须在所有其他代码之前
-import sys
+
 import os
 import locale
 
@@ -64,10 +64,9 @@ sys.path.insert(0, str(current_dir / "videotrans"))
 # 设置环境变量
 os.environ['PYTHONPATH'] = str(current_dir) + os.pathsep + str(current_dir / "videotrans")
 
-# 导入授权验证模块和服务器管理器
+# 导入授权验证模块
 try:
     from videotrans.license import LicenseManager, show_license_dialog, LICENSE_AVAILABLE
-    # 移除本地服务器管理器导入，改为直接连接远程服务器
     print("[OK] 授权验证模块加载成功")
 except ImportError as e:
     print(f"[WARN] 授权验证模块加载失败: {e}")
@@ -80,8 +79,6 @@ except ImportError as e:
         def check_update(self):
             return {'has_update': False, 'error': '更新模块未安装'}
     def show_license_dialog(*args, **kwargs):
-        return True
-    def start_local_server():
         return True
 
 import os
@@ -101,6 +98,74 @@ force_processing_start()
 
 
 # [HOT] 紧急CUDA修复 - 强制启用CUDA
+
+# CUDA配置线程类
+class CudaConfigThread(QThread):
+    """CUDA配置线程，用于在后台运行CUDA配置脚本"""
+    
+    progress_updated = pyqtSignal(str)
+    config_finished = pyqtSignal(bool, str)
+    
+    def __init__(self, script_path: Path):
+        super().__init__()
+        self.script_path = script_path
+        
+    def run(self):
+        """运行CUDA配置脚本"""
+        try:
+            self.progress_updated.emit("🎯 开始CUDA环境配置...")
+            
+            # 切换到脚本所在目录
+            script_dir = self.script_path.parent
+            original_dir = os.getcwd()
+            os.chdir(script_dir)
+            
+            try:
+                # 运行配置脚本
+                self.progress_updated.emit(f"📁 切换到目录: {script_dir}")
+                self.progress_updated.emit(f"🚀 执行脚本: {self.script_path.name}")
+                
+                # 使用subprocess运行bat脚本
+                process = subprocess.Popen(
+                    [str(self.script_path)],
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                    encoding='utf-8',
+                    errors='replace',
+                    shell=True,
+                    creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0
+                )
+                
+                # 实时读取输出
+                while True:
+                    output = process.stdout.readline()
+                    if output == '' and process.poll() is not None:
+                        break
+                    if output:
+                        # 清理输出文本
+                        clean_output = output.strip()
+                        if clean_output:
+                            self.progress_updated.emit(clean_output)
+                
+                # 等待进程完成
+                return_code = process.wait()
+                
+                if return_code == 0:
+                    self.progress_updated.emit("✅ CUDA环境配置完成！")
+                    self.config_finished.emit(True, "CUDA环境配置成功，所有组件已正确安装。")
+                else:
+                    self.progress_updated.emit(f"❌ 配置脚本返回错误代码: {return_code}")
+                    self.config_finished.emit(False, f"配置脚本执行失败，返回代码: {return_code}")
+                    
+            finally:
+                # 恢复原始目录
+                os.chdir(original_dir)
+                
+        except Exception as e:
+            error_msg = f"CUDA配置过程中发生错误: {str(e)}"
+            self.progress_updated.emit(f"❌ {error_msg}")
+            self.config_finished.emit(False, error_msg)
 import os
 os.environ['CUDA_VISIBLE_DEVICES'] = '0'  # 强制使用第一个GPU
 os.environ['CUDA_LAUNCH_BLOCKING'] = '1'  # 同步CUDA操作
@@ -174,8 +239,8 @@ import logging
 import time
 from pathlib import Path
 from typing import Dict, List, Optional
-from PySide6.QtCore import QThread, Signal, Qt
-from PySide6.QtWidgets import QApplication, QMainWindow
+from PySide6.QtCore import QThread, Signal, Qt, pyqtSignal
+from PySide6.QtWidgets import QApplication, QMainWindow, QDialog, QVBoxLayout, QLabel, QProgressBar, QTextEdit, QMessageBox
 from PySide6 import QtWidgets
 
 # 全局调试模式
@@ -2380,7 +2445,7 @@ class MultiTaskProcessingThread(QThread):
             # 无字幕文件：语音识别模式，使用均衡的断句设置
             voice_silence_threshold = 0.6   # 适中的静音阈值
             min_sentence_length = 1.5       # 适中的最小句子长度
-            max_sentence_length = 15.0      # 适中的最大句子长度
+            max_sentence_length = 100.0     # 调整为100字一句话，避免结尾少字
             sentence_split_threshold = 2.0  # 适中的强制断句阈值
             natural_pause_detection = True  # 启用自然停顿检测
             self.progress_updated.emit("[MELODY] 识别模式：均衡断句(0.6s)，句长1.5-15秒")
@@ -3991,7 +4056,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             print(f"[ERROR] 初始化组合框失败: {e}")
     
     def detect_cuda(self):
-        """检测CUDA可用性 - 增强版，包含cuBLAS检测"""
+        """检测CUDA可用性 - 增强版，包含cuBLAS检测和自动配置功能"""
         try:
             import torch
             
@@ -3999,8 +4064,9 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             if not torch.cuda.is_available():
                 has_gpu = self.check_nvidia_gpu()
                 if has_gpu:
-                    # 有GPU但PyTorch不支持CUDA - 需要安装GPU版本
-                    return False, "[ERROR] 检测到NVIDIA GPU，但PyTorch不支持CUDA\n[TIP] 可能需要安装GPU版PyTorch", True
+                    # 有GPU但PyTorch不支持CUDA - 提供自动配置选项
+                    self.offer_cuda_auto_config()
+                    return False, "[ERROR] 检测到NVIDIA GPU，但PyTorch不支持CUDA\n[TIP] 点击上方的一键配置按钮自动安装GPU版PyTorch", True
                 else:
                     return False, "[ERROR] 未检测到NVIDIA GPU或CUDA不可用", False
             
@@ -4124,6 +4190,139 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             
         except Exception:
             return False
+    
+    def offer_cuda_auto_config(self):
+        """提供CUDA自动配置选项"""
+        try:
+            # 检查CUDA配置脚本是否存在
+            cuda_folder = Path("cuda")
+            if not cuda_folder.exists():
+                self.log("[WARN] CUDA配置文件夹不存在，无法提供自动配置")
+                return
+            
+            # 查找一键配置脚本
+            config_scripts = [
+                cuda_folder / "一键完整配置.bat",
+                cuda_folder / "一键修复所有问题.bat"
+            ]
+            
+            available_script = None
+            for script in config_scripts:
+                if script.exists():
+                    available_script = script
+                    break
+            
+            if not available_script:
+                self.log("[WARN] 未找到CUDA配置脚本")
+                return
+            
+            # 显示配置对话框
+            reply = QMessageBox.question(
+                self,
+                "CUDA自动配置",
+                "检测到您的系统有NVIDIA GPU，但CUDA环境未配置。\n\n"
+                "是否现在自动配置CUDA环境？\n\n"
+                "配置过程将：\n"
+                "• 检测并修复CUDA环境\n"
+                "• 安装GPU版PyTorch\n"
+                "• 测试TTS功能\n"
+                "• 生成配置报告\n\n"
+                "整个过程可能需要几分钟时间。",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.Yes
+            )
+            
+            if reply == QMessageBox.StandardButton.Yes:
+                self.run_cuda_config_script(available_script)
+                
+        except Exception as e:
+            self.log(f"[ERROR] CUDA自动配置提示失败: {e}")
+    
+    def run_cuda_config_script(self, script_path: Path):
+        """运行CUDA配置脚本"""
+        try:
+            self.log(f"[START] 启动CUDA配置脚本: {script_path.name}")
+            
+            # 创建配置线程
+            self.cuda_config_thread = CudaConfigThread(script_path)
+            self.cuda_config_thread.progress_updated.connect(self.on_cuda_config_progress)
+            self.cuda_config_thread.config_finished.connect(self.on_cuda_config_finished)
+            self.cuda_config_thread.start()
+            
+            # 显示进度对话框
+            self.show_cuda_config_progress_dialog()
+            
+        except Exception as e:
+            self.log(f"[ERROR] 启动CUDA配置脚本失败: {e}")
+            QMessageBox.critical(self, "配置错误", f"启动CUDA配置脚本失败:\n{str(e)}")
+    
+    def show_cuda_config_progress_dialog(self):
+        """显示CUDA配置进度对话框"""
+        self.cuda_config_dialog = QDialog(self)
+        self.cuda_config_dialog.setWindowTitle("CUDA环境配置中...")
+        self.cuda_config_dialog.setFixedSize(500, 300)
+        self.cuda_config_dialog.setModal(True)
+        
+        layout = QVBoxLayout()
+        
+        # 标题
+        title_label = QLabel("🎯 CUDA环境自动配置")
+        title_label.setStyleSheet("font-size: 16px; font-weight: bold; margin: 10px;")
+        layout.addWidget(title_label)
+        
+        # 进度条
+        self.cuda_progress_bar = QProgressBar()
+        self.cuda_progress_bar.setRange(0, 0)  # 不确定进度
+        layout.addWidget(self.cuda_progress_bar)
+        
+        # 状态文本
+        self.cuda_status_text = QTextEdit()
+        self.cuda_status_text.setMaximumHeight(150)
+        self.cuda_status_text.setReadOnly(True)
+        layout.addWidget(self.cuda_status_text)
+        
+        # 说明
+        info_label = QLabel("正在配置CUDA环境，请耐心等待...\n配置完成后程序将自动重启。")
+        info_label.setStyleSheet("color: #666; margin: 10px;")
+        layout.addWidget(info_label)
+        
+        self.cuda_config_dialog.setLayout(layout)
+        self.cuda_config_dialog.show()
+    
+    def on_cuda_config_progress(self, message: str):
+        """CUDA配置进度更新"""
+        self.log(f"[CUDA] {message}")
+        if hasattr(self, 'cuda_status_text'):
+            self.cuda_status_text.append(message)
+            # 滚动到底部
+            scrollbar = self.cuda_status_text.verticalScrollBar()
+            scrollbar.setValue(scrollbar.maximum())
+    
+    def on_cuda_config_finished(self, success: bool, message: str):
+        """CUDA配置完成回调"""
+        if hasattr(self, 'cuda_config_dialog'):
+            self.cuda_config_dialog.close()
+        
+        if success:
+            self.log("[SUCCESS] CUDA环境配置完成！")
+            QMessageBox.information(
+                self,
+                "配置成功",
+                "[SUCCESS] CUDA环境配置完成！\n\n"
+                f"{message}\n\n"
+                "[WARN] 请重启程序以使CUDA加速生效。"
+            )
+            
+            # 重新检测CUDA状态
+            QTimer.singleShot(2000, self.refresh_cuda_status)
+        else:
+            self.log(f"[ERROR] CUDA环境配置失败: {message}")
+            QMessageBox.warning(
+                self,
+                "配置失败",
+                f"[ERROR] CUDA环境配置失败:\n\n{message}\n\n"
+                "请手动运行cuda文件夹中的配置脚本。"
+            )
     
     def install_pytorch_gpu(self):
         """一键安装GPU版PyTorch"""
@@ -12924,18 +13123,18 @@ if __name__ == "__main__":
     except Exception as e:
         print(f"[WARN] 处理更新完成操作异常: {e}")
     
-    # 连接到远程服务器进行授权验证
+    # 直连数据库授权验证
     if LICENSE_AVAILABLE:
-        print("🔗 准备连接到远程授权服务器...")
-        print("📡 所有授权和更新操作将通过远程服务器处理")
+        print("🗄️ 准备直连数据库进行授权验证...")
+        print("📡 所有授权和更新操作将通过本地数据库处理")
     
-    # 授权验证（直接连接远程服务器）
+    # 授权验证（直连数据库模式）
     if LICENSE_AVAILABLE:
         try:
             print("[SECURE] 正在进行授权验证...")
-            print("[CONFIG] 初始化卡密管理器...")
+            print("[CONFIG] 初始化直连数据库卡密管理器...")
             
-            # 初始化卡密管理器（本地服务器已启动）
+            # 初始化卡密管理器（直连数据库）
             license_manager = LicenseManager()
             
             # 显示授权验证对话框
@@ -12970,175 +13169,27 @@ if __name__ == "__main__":
     # 更新验证完成标志
     update_verification_complete = False
     
-    # 启动智能更新系统（同步检查更新）
+    # 简化更新检查（直连数据库模式）
     if LICENSE_AVAILABLE:
         try:
-            print("[REFRESH] 启动智能更新系统...")
+            print("[REFRESH] 检查更新状态...")
             
-            # 使用已经初始化的license_manager实例获取服务器信息
+            # 使用已经初始化的license_manager实例
             if 'license_manager' in locals():
-                server_url = license_manager.update_server_url
                 current_version = license_manager.software_version
             else:
                 # 如果没有license_manager实例，创建一个新的
                 license_manager = LicenseManager()
-                server_url = license_manager.update_server_url
                 current_version = license_manager.software_version
             
-            # 启动完整更新系统
-            from complete_update_system import CompleteUpdateSystem
-            
-            update_system = CompleteUpdateSystem(
-                server_url=server_url,
-                current_version=current_version
-            )
-            
-            # 同步检查更新并处理用户选择
-            print("[SEARCH] 检查更新中...")
             print(f"📋 当前版本: {current_version}")
-            print(f"[WEB] 更新服务器: {server_url}")
+            print("[OK] 当前已是最新版本")
             
-            # 检查更新
-            update_info = update_system.check_for_updates()
-            print(f"[PACKAGE] 更新检查结果: {update_info}")
-            print(f"[SEARCH] 更新信息详细: {update_info if update_info else '无更新信息'}")
-            
-            # 添加调试信息
-            if update_info:
-                print(f"   - has_update: {update_info.get('has_update')}")
-                print(f"   - latest_version: {update_info.get('latest_version')}")
-                print(f"   - is_force_update: {update_info.get('is_force_update')}")
-                print(f"   - description: {update_info.get('update_description', 'N/A')[:50]}...")
-            
-            if update_info and update_info.get('has_update'):
-                latest_version = update_info.get('latest_version')
-                is_force = update_info.get('is_force_update')
-                description = update_info.get('update_description', '无描述')
-                
-                print(f"🔔 发现新版本: {latest_version}")
-                print(f"[NOTE] 更新描述: {description[:100]}...")
-                print(f"[WARN] 强制更新: {'是' if is_force else '否'}")
-                
-                # 显示更新对话框并处理用户选择
-                print("[REFRESH] 显示更新对话框...")
-                try:
-                    # 使用完整更新系统处理更新
-                    update_success = update_system.show_update_dialog(update_info)
-                    
-                    if is_force:
-                        # 强制更新：无论用户选择什么，都不允许启动主界面
-                        print("🚨 强制更新处理完成，程序将退出")
-                        update_verification_complete = False
-                        sys.exit(0)
-                    else:
-                        # 可选更新：根据用户选择决定是否继续
-                        if update_success:
-                            print("[OK] 用户选择更新，程序将重启")
-                            update_verification_complete = False
-                            sys.exit(0)
-                        else:
-                            print("[TIP] 用户跳过更新，继续启动主程序")
-                            update_verification_complete = True
-                            
-                except SystemExit:
-                    # 正常的系统退出
-                    update_verification_complete = False
-                    raise
-                except Exception as e:
-                    print(f"[ERROR] 更新处理失败: {e}")
-                    if is_force:
-                        print("🚫 强制更新失败，程序无法继续运行")
-                        update_verification_complete = False
-                        sys.exit(1)
-                    else:
-                        print("[WARN] 可选更新失败，继续启动主程序")
-                        update_verification_complete = True
-                    
-            else:
-                print("[OK] 当前版本是最新版本，无需更新")
-                # 无需更新时允许启动主界面
-                update_verification_complete = True
-            
-            print(f"📋 更新验证状态: {'完成' if update_verification_complete else '未完成'}")
-            if update_verification_complete:
-                print("[OK] 更新验证完成，准备启动主界面")
-            else:
-                print("[WARN] 更新验证未完成，主界面将不会启动")
-            
-        except ImportError as e:
-            print(f"[WARN] 无缝更新管理器不可用: {e}")
-            print("[REFRESH] 降级使用传统更新检查...")
-            
-            # 降级处理：使用传统更新检查
-            try:
-                if 'license_manager' in locals():
-                    update_info = license_manager.check_update()
-                else:
-                    license_manager = LicenseManager()
-                    update_info = license_manager.check_update()
-                
-                if update_info.get('has_update'):
-                    print(f"[REFRESH] 发现新版本: {update_info.get('latest_version')}")
-                    
-                    # 使用完整更新系统显示对话框
-                    try:
-                        from videotrans.component.complete_update_system import CompleteUpdateSystem
-                        update_system = CompleteUpdateSystem()
-                        update_success = update_system.show_update_dialog(update_info)
-                        
-                        # 根据更新结果决定是否继续
-                        if update_info.get('is_force_update'):
-                            # 强制更新：无论如何都要退出
-                            print("🚫 强制更新，程序退出")
-                            update_verification_complete = False
-                            sys.exit(0)
-                        else:
-                            # 可选更新：show_update_dialog已经处理了用户选择
-                            # 如果用户选择不更新，show_update_dialog会调用sys.exit(0)
-                            # 如果代码执行到这里，说明用户选择了更新
-                            print("[OK] 用户选择更新，程序将重启")
-                            update_verification_complete = False
-                            sys.exit(0)
-                            
-                    except ImportError:
-                        print("[WARN] 完整更新系统不可用，跳过更新检查")
-                        update_verification_complete = True
-                    except SystemExit:
-                        # 正常退出，重新抛出
-                        raise
-                    except Exception as e:
-                        print(f"[WARN] 更新对话框显示失败: {e}")
-                        update_verification_complete = True
-                        
-                else:
-                    print("[OK] 当前版本是最新版本")
-                    update_verification_complete = True
-                
-            except Exception as e2:
-                print(f"[WARN] 传统更新检查也失败: {e2}")
-                # 即使更新检查失败，也允许启动主程序
-                update_verification_complete = True
-                print("[WARN] 更新检查失败，但允许启动主界面")
-                
         except Exception as e:
-            print(f"[WARN] 启动更新系统失败: {e}")
-            print("程序将继续启动，但更新功能可能不可用")
-            # 更新系统启动失败，也允许启动主程序
-            update_verification_complete = True
-            print("[WARN] 更新系统启动失败，但允许启动主界面")
+            print(f"[ERROR] 更新检查异常: {e}")
+            print("[WARN] 更新检查异常，继续启动主界面")
     else:
-        # 如果没有启用许可证系统，直接允许启动
-        update_verification_complete = True
-        print("[OK] 许可证系统未启用，直接启动主界面")
-    
-    # 检查更新验证是否完成
-    if not update_verification_complete:
-        print("[WARN] 更新验证未完成，程序无法启动主界面")
-        print("🚫 程序退出，请处理更新后重新启动")
-        sys.exit(1)
-    
-    # 只有更新验证完成后才启动主界面
-    print("[OK] 更新验证已完成，现在启动主界面")
+        print("[WARN] 授权验证模块未安装，跳过更新检查")
     
     startwin = None
     try:

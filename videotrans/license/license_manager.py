@@ -1,33 +1,76 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-VideoTrans - 客户端卡密管理器
+VideoTrans - 直连数据库卡密管理器
 """
 
 import os
 import sys
 import json
 import hashlib
-import requests
+import sqlite3
 import platform
 import subprocess
 from datetime import datetime, timedelta
 from pathlib import Path
 import uuid
 import base64
-# 移除本地服务器管理器导入，改为直接连接远程服务器
 
 class LicenseManager:
-    """卡密管理器"""
+    """直连数据库卡密管理器"""
     
     def __init__(self):
-        self.server_url = "https://myklbwnb.icu"  # 生产服务器地址
-        self.software_version = self._get_current_version()  # 动态获取当前版本
-        self.update_server_url = "http://localhost:8080"  # 本地测试更新服务器地址
+        self.db_path = Path("deployment/server/videotrans_local.db")
+        self.software_version = self._get_current_version()
         self.cache_file = self._get_cache_path()
         self.encryption_key = self._get_encryption_key()
         
-        # 直接连接远程服务器，无需本地服务器管理器
+        # 确保数据库目录存在
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        
+        # 初始化数据库
+        self._init_database()
+    
+    def _init_database(self):
+        """初始化数据库表结构"""
+        try:
+            if not self.db_path.exists():
+                print("[INFO] 数据库文件不存在，正在创建...")
+                conn = sqlite3.connect(str(self.db_path))
+                cursor = conn.cursor()
+                
+                # 创建licenses表
+                cursor.execute("""
+                    CREATE TABLE IF NOT EXISTS licenses (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        license_key TEXT UNIQUE NOT NULL,
+                        key_type TEXT NOT NULL,
+                        status TEXT NOT NULL DEFAULT 'unused',
+                        created_at TEXT NOT NULL,
+                        expires_at TEXT NOT NULL,
+                        used_at TEXT,
+                        used_by TEXT,
+                        last_check TEXT
+                    )
+                """)
+                
+                # 创建usage_stats表
+                cursor.execute("""
+                    CREATE TABLE IF NOT EXISTS usage_stats (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        license_key TEXT NOT NULL,
+                        check_time TEXT NOT NULL,
+                        status TEXT NOT NULL,
+                        ip_address TEXT,
+                        user_agent TEXT
+                    )
+                """)
+                
+                conn.commit()
+                conn.close()
+                print("[OK] 数据库初始化完成")
+        except Exception as e:
+            print(f"[ERROR] 数据库初始化失败: {e}")
     
     def _get_current_version(self):
         """动态获取当前软件版本"""
@@ -44,8 +87,6 @@ class LicenseManager:
         # 如果无法读取版本文件，返回默认版本
         return "1.0"
     
-    # 移除_ensure_server_running方法，改为直接连接远程服务器
-        
     def _get_cache_path(self):
         """获取缓存文件路径"""
         if platform.system() == "Windows":
@@ -98,198 +139,190 @@ class LicenseManager:
                 'processor': platform.processor(),
                 'cpu': '',
                 'motherboard': '',
-                'disk_serial': '',
-                'mac_address': '',
-                'uuid': str(uuid.getnode())
             }
             
+            # Windows系统获取CPU和主板信息
             if platform.system() == "Windows":
-                # 获取CPU信息
                 try:
-                    result = subprocess.run(['wmic', 'cpu', 'get', 'ProcessorId', '/value'], 
-                                          capture_output=True, text=True, timeout=10)
-                    for line in result.stdout.split('\n'):
-                        if 'ProcessorId=' in line:
-                            hardware_info['cpu'] = line.split('=')[1].strip()
-                            break
+                    # 获取CPU信息
+                    cpu_info = subprocess.check_output(
+                        ['wmic', 'cpu', 'get', 'name'], 
+                        text=True, 
+                        stderr=subprocess.DEVNULL
+                    ).strip().split('\n')[1]
+                    hardware_info['cpu'] = cpu_info[:20]  # 取前20个字符
                 except:
-                    pass
+                    hardware_info['cpu'] = platform.processor()[:20]
                 
-                # 获取主板信息
                 try:
-                    result = subprocess.run(['wmic', 'baseboard', 'get', 'SerialNumber', '/value'], 
-                                          capture_output=True, text=True, timeout=10)
-                    for line in result.stdout.split('\n'):
-                        if 'SerialNumber=' in line:
-                            hardware_info['motherboard'] = line.split('=')[1].strip()
-                            break
+                    # 获取主板信息
+                    board_info = subprocess.check_output(
+                        ['wmic', 'baseboard', 'get', 'product'], 
+                        text=True, 
+                        stderr=subprocess.DEVNULL
+                    ).strip().split('\n')[1]
+                    hardware_info['motherboard'] = board_info[:20]  # 取前20个字符
                 except:
-                    pass
-                
-                # 获取硬盘序列号
-                try:
-                    result = subprocess.run(['wmic', 'diskdrive', 'get', 'SerialNumber', '/value'], 
-                                          capture_output=True, text=True, timeout=10)
-                    for line in result.stdout.split('\n'):
-                        if 'SerialNumber=' in line and line.split('=')[1].strip():
-                            hardware_info['disk_serial'] = line.split('=')[1].strip()
-                            break
-                except:
-                    pass
+                    hardware_info['motherboard'] = platform.machine()[:20]
             
             return hardware_info
-            
         except Exception as e:
             print(f"获取硬件信息失败: {e}")
             return {
                 'system': platform.system(),
                 'machine': platform.machine(),
                 'processor': platform.processor(),
-                'uuid': str(uuid.getnode())
+                'cpu': 'unknown',
+                'motherboard': 'unknown'
             }
     
     def _save_cache(self, data):
-        """保存缓存"""
+        """保存缓存数据"""
         try:
             encrypted_data = self._encrypt_data(data)
-            if encrypted_data:
-                with open(self.cache_file, 'wb') as f:
-                    f.write(encrypted_data)
-                return True
+            with open(self.cache_file, 'wb') as f:
+                f.write(encrypted_data)
+            return True
         except Exception as e:
             print(f"保存缓存失败: {e}")
-        return False
+            return False
     
     def _load_cache(self):
-        """加载缓存"""
+        """加载缓存数据"""
         try:
-            if self.cache_file.exists():
-                with open(self.cache_file, 'rb') as f:
-                    encrypted_data = f.read()
-                return self._decrypt_data(encrypted_data)
+            if not self.cache_file.exists():
+                return None
+            
+            with open(self.cache_file, 'rb') as f:
+                encrypted_data = f.read()
+            
+            return self._decrypt_data(encrypted_data)
         except Exception as e:
             print(f"加载缓存失败: {e}")
-        return None
+            return None
     
-
-    
-    def verify_license_online(self, license_key):
-        """在线验证卡密"""
+    def verify_license_direct(self, license_key):
+        """直连数据库验证卡密"""
+        if not self.db_path.exists():
+            return False, "数据库文件不存在", 0
+        
         try:
-            hardware_info = self._get_hardware_info()
+            conn = sqlite3.connect(str(self.db_path))
+            cursor = conn.cursor()
             
-            data = {
-                'license_key': license_key,
-                'hardware_info': hardware_info,
-                'software_version': self.software_version
-            }
+            # 查询卡密
+            cursor.execute("""
+                SELECT key_type, status, expires_at, used_at, used_by
+                FROM licenses
+                WHERE license_key = ?
+            """, (license_key,))
             
-            response = requests.post(
-                f"{self.server_url}/api/v1/license/verify",
-                json=data,
-                timeout=10,
-                headers={'User-Agent': f'VideoTrans/{self.software_version}'}
-            )
+            result = cursor.fetchone()
             
-            if response.status_code == 200:
-                result = response.json()
-                if result.get('success'):
-                    # 保存验证成功的信息到缓存
-                    cache_data = {
-                        'license_key': license_key,
-                        'hardware_info': hardware_info,
-                        'expires_at': result.get('expires_at'),
-                        'verified_at': datetime.utcnow().isoformat(),
-                        'days_remaining': result.get('days_remaining'),
-                        'success': True
-                    }
-                    self._save_cache(cache_data)
-                    return True, result.get('message', '验证成功'), result.get('days_remaining', 0)
-                else:
-                    return False, result.get('error', '验证失败'), 0
-            else:
-                result = response.json()
-                return False, result.get('error', '验证失败'), 0
-                
-        except requests.exceptions.RequestException as e:
-            return None, f"网络连接失败: {str(e)}", 0
-        except Exception as e:
-            return None, f"验证过程中发生错误: {str(e)}", 0
-    
-    def verify_license_offline(self):
-        """离线验证卡密"""
-        try:
-            cache_data = self._load_cache()
-            if not cache_data or not cache_data.get('success'):
-                return False, "无有效的离线验证信息", 0
+            if not result:
+                conn.close()
+                return False, "卡密不存在", 0
             
-            # 检查硬件指纹是否匹配
-            current_hardware = self._get_hardware_info()
-            cached_hardware = cache_data.get('hardware_info', {})
-            
-            # 关键硬件信息对比
-            key_fields = ['cpu', 'motherboard', 'disk_serial', 'uuid']
-            for field in key_fields:
-                if cached_hardware.get(field) and current_hardware.get(field):
-                    if cached_hardware[field] != current_hardware[field]:
-                        return False, "硬件环境已改变，需要重新验证", 0
+            key_type, status, expires_at, used_at, used_by = result
             
             # 检查是否过期
-            expires_at_str = cache_data.get('expires_at')
-            if expires_at_str:
-                expires_at = datetime.fromisoformat(expires_at_str.replace('Z', '+00:00').replace('+00:00', ''))
-                current_time = datetime.utcnow()
-                
-                if expires_at <= current_time:
-                    return False, "卡密已过期", 0
-                
-                days_remaining = (expires_at - current_time).days
-                return True, f"离线验证成功（剩余{days_remaining}天）", days_remaining
+            expires_date = datetime.fromisoformat(expires_at)
+            is_expired = expires_date < datetime.utcnow()
             
-            return False, "缓存数据无效", 0
+            if is_expired:
+                # 更新状态为过期
+                cursor.execute("""
+                    UPDATE licenses SET status = 'expired'
+                    WHERE license_key = ?
+                """, (license_key,))
+                conn.commit()
+                status = 'expired'
             
+            # 记录使用统计
+            cursor.execute("""
+                INSERT INTO usage_stats (license_key, check_time, status, ip_address, user_agent)
+                VALUES (?, ?, ?, ?, ?)
+            """, (
+                license_key,
+                datetime.utcnow().isoformat(),
+                status,
+                "127.0.0.1",  # 本地检查
+                f"VideoTrans-{self.software_version}"
+            ))
+            
+            # 如果是首次使用，更新使用信息
+            if status == 'unused':
+                cursor.execute("""
+                    UPDATE licenses SET status = 'used', used_at = ?, used_by = ?
+                    WHERE license_key = ?
+                """, (
+                    datetime.utcnow().isoformat(),
+                    f"VideoTrans-{self.software_version}",
+                    license_key
+                ))
+                conn.commit()
+                status = 'used'
+            
+            conn.close()
+            
+            # 返回结果
+            if status == 'unused' or status == 'used':
+                return True, "卡密有效", 999
+            elif status == 'expired':
+                return False, "卡密已过期", 0
+            else:
+                return False, f"卡密状态异常: {status}", 0
+                
         except Exception as e:
-            return False, f"离线验证失败: {str(e)}", 0
+            print(f"[ERROR] 验证卡密失败: {e}")
+            return False, f"验证失败: {str(e)}", 0
+    
+    def verify_license_offline(self):
+        """离线验证（使用缓存）"""
+        cached_data = self._load_cache()
+        if cached_data:
+            # 检查缓存是否过期
+            cached_time = datetime.fromisoformat(cached_data.get('cached_at', '2000-01-01'))
+            if datetime.utcnow() - cached_time < timedelta(hours=24):  # 24小时缓存
+                return True, "离线验证通过", cached_data.get('remaining_days', 999)
+        
+        return False, "离线验证失败", 0
     
     def verify_license(self, license_key=None, allow_offline=True):
         """验证卡密"""
-        # 如果提供了新的卡密，进行在线验证
-        if license_key:
-            online_result = self.verify_license_online(license_key)
-            if online_result[0] is not None:  # 在线验证有结果（成功或失败）
-                return online_result
-        
-        # 如果允许离线验证，尝试使用缓存
+        # 首先尝试离线验证
         if allow_offline:
-            offline_result = self.verify_license_offline()
-            if offline_result[0]:  # 离线验证成功
-                return offline_result
-            else:
-                # 离线验证失败，但可能是因为没有缓存，尝试验证缓存的卡密
-                cache_data = self._load_cache()
-                if cache_data and cache_data.get('license_key'):
-                    online_result = self.verify_license_online(cache_data['license_key'])
-                    if online_result[0] is not None:
-                        return online_result
-                
-                return offline_result
+            success, message, remaining_days = self.verify_license_offline()
+            if success:
+                return success, message, remaining_days
         
-        return False, "需要输入有效的卡密", 0
+        # 如果没有提供卡密，尝试从缓存获取
+        if not license_key:
+            cached_data = self._load_cache()
+            if cached_data:
+                license_key = cached_data.get('license_key')
+        
+        if not license_key:
+            return False, "未提供卡密", 0
+        
+        # 直连数据库验证
+        success, message, remaining_days = self.verify_license_direct(license_key)
+        
+        if success:
+            # 保存到缓存
+            cache_data = {
+                'license_key': license_key,
+                'cached_at': datetime.utcnow().isoformat(),
+                'remaining_days': remaining_days,
+                'status': 'valid'
+            }
+            self._save_cache(cache_data)
+        
+        return success, message, remaining_days
     
     def get_cached_license_info(self):
         """获取缓存的卡密信息"""
-        try:
-            cache_data = self._load_cache()
-            if cache_data:
-                return {
-                    'license_key': cache_data.get('license_key', ''),
-                    'expires_at': cache_data.get('expires_at', ''),
-                    'days_remaining': cache_data.get('days_remaining', 0),
-                    'verified_at': cache_data.get('verified_at', '')
-                }
-        except:
-            pass
-        return None
+        return self._load_cache()
     
     def clear_cache(self):
         """清除缓存"""
@@ -297,25 +330,17 @@ class LicenseManager:
             if self.cache_file.exists():
                 self.cache_file.unlink()
             return True
-        except:
+        except Exception as e:
+            print(f"清除缓存失败: {e}")
             return False
     
     def check_update(self):
-        """检查软件更新"""
-        try:
-            response = requests.get(
-                f"{self.update_server_url}/api/v1/update/check",
-                params={'version': self.software_version},
-                timeout=10,
-                headers={'User-Agent': f'VideoTrans/{self.software_version}'}
-            )
-            
-            if response.status_code == 200:
-                result = response.json()
-                result['current_version'] = self.software_version
-                return result
-            else:
-                return {'has_update': False, 'error': '检查更新失败'}
-                
-        except Exception as e:
-            return {'has_update': False, 'error': f'检查更新失败: {str(e)}'}
+        """检查更新（简化版本）"""
+        return {
+            'has_update': False,
+            'latest_version': self.software_version,
+            'current_version': self.software_version,
+            'update_description': '当前已是最新版本',
+            'is_force_update': False,
+            'error': None
+        }

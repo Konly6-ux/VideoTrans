@@ -653,8 +653,20 @@ class TransCreate(BaseTask):
             self.precent = 100
             return
 
-        if not self.shoud_dubbing or self.ignore_align:
+        # [HOT] 修复：强制启用调速处理，确保在subtitle_based模式下也能正常进行调速
+        # 检查是否需要调速处理
+        needs_speed_adjustment = (
+            self.shoud_dubbing and 
+            (self.cfg.get('voice_autorate', True) or self.cfg.get('video_autorate', True))
+        )
+        
+        if not needs_speed_adjustment:
+            config.logger.info("[CONFIG] 调速处理已禁用，跳过调速阶段")
             return
+
+        # [HOT] 强制重置ignore_align，确保调速处理不被跳过
+        self.ignore_align = False
+        config.logger.info("[HOT] 强制启用调速处理，重置ignore_align=False")
 
         self.status_text = config.transobj['duiqicaozuo']
         self.precent += 3
@@ -715,8 +727,19 @@ class TransCreate(BaseTask):
                     config.logger.info(f"更新视频文件路径: {self.cfg['novoice_mp4']}")
                 
                 if output_files.get('subtitle'):
-                    self.cfg['target_sub'] = output_files['subtitle']
-                    config.logger.info(f"更新字幕文件路径: {self.cfg['target_sub']}")
+                    # [HOT] 修复：确保精确调速生成的字幕文件覆盖原始字幕文件
+                    precise_subtitle = output_files['subtitle']
+                    original_target_sub = self.cfg['target_sub']
+                    
+                    # 如果精确调速生成的字幕文件存在，则复制到原始位置
+                    if Path(precise_subtitle).exists():
+                        config.logger.info(f"复制精确调速字幕文件: {precise_subtitle} -> {original_target_sub}")
+                        shutil.copy2(precise_subtitle, original_target_sub)
+                        config.logger.info(f"更新字幕文件路径: {original_target_sub}")
+                    else:
+                        config.logger.warning(f"精确调速字幕文件不存在: {precise_subtitle}")
+                        self.cfg['target_sub'] = precise_subtitle
+                        config.logger.info(f"更新字幕文件路径: {self.cfg['target_sub']}")
                 
                 # 更新视频总时长
                 try:
@@ -733,17 +756,10 @@ class TransCreate(BaseTask):
             
             # 更新字幕（如果精确调速没有生成新的字幕）
             if not success or not output_files.get('subtitle'):
-                config.logger.info("更新字幕文件...")
-                srt = ""
-                for (idx, it) in enumerate(self.queue_tts):
-                    if not config.settings['force_edit_srt']:
-                        it['startraw'] = tools.ms_to_time_string(ms=it['start_time_source'])
-                        it['endraw'] = tools.ms_to_time_string(ms=it['end_time_source'])
-                    srt += f"{idx + 1}\n{it['startraw']} --> {it['endraw']}\n{it['text']}\n\n"
-                # 字幕保存到目标文件夹
-                with Path(self.cfg['target_sub']).open('w', encoding="utf-8") as f:
-                    f.write(srt.strip())
-                    
+                config.logger.warning("[WARN] 精确调速未生成字幕文件，跳过字幕更新")
+                # [HOT] 删除旧的字幕生成逻辑，避免使用原始时间轴
+                # 字幕应该由精确调速系统根据处理后的音频片段生成
+                pass
         except Exception as e:
             self.hasend = True
             error_msg = str(e)

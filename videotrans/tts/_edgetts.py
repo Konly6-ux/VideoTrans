@@ -379,46 +379,39 @@ class EdgeTTS(BaseTTS):
                     tts_rate = self.rate
                     tts_style = 'calm'
                 
-                # [ENHANCED] 增强的重试机制
-                max_retries = 5  # 增加重试次数
-                base_delay = 1.0
+                # [OPTIMIZED] 简化重试机制，减少不必要的测试
+                max_retries = 2  # 减少重试次数
+                base_delay = 0.5
                 success = False
                 
                 original_role = it['role']
                 config.logger.info(f"[DRAMA] 使用用户选择的角色: {original_role}")
                 
-                # 首先尝试使用增强版内置Edge TTS实现
-                try:
-                    config.logger.info("[TRY] 尝试使用增强版内置Edge TTS实现")
-                    builtin_tts = BuiltinEdgeTTS(
-                        voice=original_role,
-                        rate=tts_rate,
-                        volume=self.volume,
-                        pitch=self.pitch
-                    )
-                    
-                    if await builtin_tts.synthesize(it['text'], it['filename']):
-                        if await self._validate_and_repair_audio(it['filename']):
-                            processed_file = remove_excessive_silence(it['filename'])
-                            if processed_file:
-                                config.logger.info(f"[OK] 增强版TTS音频静音处理完成: {it['filename']}")
-                            else:
-                                config.logger.warning(f"[WARN] 增强版TTS音频静音处理失败，使用原文件: {it['filename']}")
-                            
-                            success = True
-                            self.success_count += 1
-                            config.logger.info("[SUCCESS] 增强版Edge TTS合成成功")
-                        else:
-                            config.logger.warning("[WARN] 增强版TTS音频文件验证失败")
-                    else:
-                        config.logger.warning("[WARN] 增强版Edge TTS合成失败")
-                        
-                except Exception as e:
-                    config.logger.warning(f"[WARN] 增强版Edge TTS实现失败: {e}")
+                # [ENHANCED] 智能角色替换逻辑
+                actual_role = original_role
+                actual_rate = tts_rate
+                actual_volume = self.volume
+                actual_pitch = self.pitch
                 
-                # 如果内置实现失败，回退到原始edge-tts库
-                if not success and EDGE_TTS_AVAILABLE:
-                    config.logger.info("[FALLBACK] 回退到原始edge-tts库")
+                # 检查角色是否可用，如果不可用则进行智能替换
+                if not edge_voice_manager.is_voice_available(original_role):
+                    config.logger.warning(f"[VOICE] 角色 {original_role} 不可用，启动智能替换...")
+                    
+                    # 获取替代角色和调整参数
+                    replacement_role, adjustment_params = edge_voice_manager.find_replacement_voice(original_role)
+                    
+                    if replacement_role != original_role:
+                        actual_role = replacement_role
+                        actual_pitch = adjustment_params['pitch']
+                        actual_volume = adjustment_params['volume']
+                        actual_rate = adjustment_params['rate']  # 保持语速不变
+                        
+                        config.logger.info(f"[VOICE] 智能替换完成: {original_role} -> {actual_role}")
+                        config.logger.info(f"[VOICE] 调整参数: pitch={actual_pitch}, volume={actual_volume}, rate={actual_rate}")
+                
+                # [FIXED] 移除不可靠的增强版内置TTS，直接使用稳定的原始edge-tts库
+                if EDGE_TTS_AVAILABLE:
+                    config.logger.info("[STABLE] 使用稳定的原始edge-tts库")
                     
                     for retry in range(max_retries):
                         try:
@@ -430,15 +423,15 @@ class EdgeTTS(BaseTTS):
                             
                             communicate = Communicate(
                                 it['text'],
-                                voice=original_role,
-                                rate=tts_rate, 
-                                volume=self.volume,
+                                voice=actual_role,
+                                rate=actual_rate, 
+                                volume=actual_volume,
                                 proxy=None,  # 强制不使用代理
-                                pitch=self.pitch)
+                                pitch=actual_pitch)
                             await communicate.save(it['filename'])
                             
-                            # [CONFIG] 验证和修复音频文件
-                            if await self._validate_and_repair_audio(it['filename']):
+                            # [OPTIMIZED] 简化验证逻辑，减少不必要的检查
+                            if os.path.exists(it['filename']) and os.path.getsize(it['filename']) > 100:
                                 # [HOT] 立即处理静音问题
                                 processed_file = remove_excessive_silence(it['filename'])
                                 if processed_file:
@@ -636,47 +629,23 @@ class EdgeTTS(BaseTTS):
             
     def _exec(self) -> None:
         # 防止出错，重试一次
-        if self._exit():
-            return
-        
         try:
+            # 设置SSL
+            self._setup_edge_tts_ssl()
+            
             # 强制清除所有代理设置
             self._force_clear_all_proxy()
             
-            # 配置Edge TTS专用SSL设置
-            self._setup_edge_tts_ssl()
-            
-            # 检查edgetts.txt文件中的代理配置
-            if Path(config.ROOT_DIR+'/edgetts.txt').is_file():
-                proxy_config = Path(config.ROOT_DIR+'/edgetts.txt').read_text(encoding='utf-8').strip()
-                if proxy_config:
-                    proxy_url = 'http://' + proxy_config
-                    print(f'检测到代理配置文件: {proxy_url}')
-                    
-                    # 测试代理连接
-                    if self._test_proxy_connection(proxy_url):
-                        print(f'代理连接测试成功，但Edge TTS将不使用代理以确保稳定性')
-                    else:
-                        print(f'代理连接测试失败，禁用代理配置')
-                    
-                    # 无论代理是否可用，都强制禁用代理
-                    self._force_clear_all_proxy()
-                    
-                    # 重命名配置文件以避免下次读取
-                    try:
-                        backup_file = Path(config.ROOT_DIR+'/edgetts.txt.bak')
-                        Path(config.ROOT_DIR+'/edgetts.txt').rename(backup_file)
-                        print(f'已将代理配置文件重命名为: {backup_file}')
-                    except Exception as e:
-                        print(f'重命名代理配置文件失败: {e}')
-            
-            # 最终确保不使用代理
-            self._force_clear_all_proxy()
-            print(f'Edge TTS将不使用代理，直接连接Microsoft服务')
-            
-            # 执行TTS任务
+            # 检查代理设置
+            if self.proxies:
+                print(f'Edge TTS将使用代理: {list(self.proxies.values())[0]}')
+            else:
+                print(f'Edge TTS将不使用代理，直接连接Microsoft服务')
+                
+            # [FIXED] 移除不可靠的并发处理，恢复稳定的顺序处理
+            config.logger.info("[STABLE] 使用稳定的顺序处理")
             asyncio.run(self._task_queue())
-            
+                
         finally:
             # 恢复原始SSL设置
             self._restore_original_ssl_settings()
@@ -689,4 +658,3 @@ class EdgeTTS(BaseTTS):
                 config.logger.info("已恢复原始SSL设置")
         except Exception as e:
             config.logger.warning(f"恢复SSL设置失败: {e}")
-        

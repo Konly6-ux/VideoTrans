@@ -7,6 +7,7 @@ Edge TTS角色管理器 - 提供实时角色验证和修复
 import asyncio
 import json
 import sys
+import re
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 from datetime import datetime, timedelta
@@ -26,6 +27,12 @@ class EdgeVoiceManager:
         self.cache_duration = timedelta(hours=24)  # 缓存24小时
         self._voices_cache = {}
         self._last_update = None
+        
+        # 日语可用角色定义（基于实际测试）
+        self.available_japanese_voices = {
+            'female': ['ja-JP-NanamiNeural', 'ja-JP-AoiNeural', 'ja-JP-ShioriNeural'],
+            'male': ['ja-JP-KeitaNeural', 'ja-JP-NaokiNeural', 'ja-JP-DaichiNeural']
+        }
         
         # 加载缓存
         self.load_cache()
@@ -99,27 +106,27 @@ class EdgeVoiceManager:
                     'short_name': short_name,
                     'friendly_name': voice.get('FriendlyName', short_name),
                     'gender': voice.get('Gender', 'Unknown'),
-                    'locale': voice.get('Locale', lang_code)
+                    'locale': voice.get('Locale', ''),
+                    'style_list': voice.get('StyleList', []),
+                    'sample_rate': voice.get('SampleRateHertz', '')
                 })
-            
-            config.logger.info(f"[OK] 成功获取 {sum(len(v) for v in voices_by_lang.values())} 个Edge TTS角色")
+                
+            config.logger.info(f"[OK] 成功获取 {len(voices)} 个角色")
             return voices_by_lang
             
         except Exception as e:
-            config.logger.error(f"[ERROR] 获取Edge TTS角色列表失败: {e}")
+            config.logger.error(f"[ERROR] 获取角色列表失败: {e}")
             return {}
     
     async def update_voices_cache(self) -> bool:
         """更新角色缓存"""
         try:
-            voices_by_lang = await self.fetch_voices_from_edge()
-            
-            if voices_by_lang:
-                self._voices_cache = voices_by_lang
+            voices = await self.fetch_voices_from_edge()
+            if voices:
+                self._voices_cache = voices
                 self._last_update = datetime.now()
                 self.save_cache()
                 return True
-            
             return False
             
         except Exception as e:
@@ -133,9 +140,216 @@ class EdgeVoiceManager:
     
     def is_voice_available(self, voice_name: str) -> bool:
         """检查角色是否可用"""
+        # 首先检查日语角色（特殊处理）
+        if voice_name.startswith('ja-JP-'):
+            all_japanese = self.available_japanese_voices['female'] + self.available_japanese_voices['male']
+            return voice_name in all_japanese
+        
+        # 其他语言使用缓存检查
         lang_code = '-'.join(voice_name.split('-')[:2]) if '-' in voice_name else 'en-US'
         available_voices = self.get_voices_by_language(lang_code)
         return voice_name in available_voices
+    
+    def detect_voice_gender(self, voice_name: str) -> str:
+        """检测角色性别"""
+        voice_lower = voice_name.lower()
+        
+        # 日语角色性别检测
+        if voice_name.startswith('ja-JP-'):
+            male_keywords = ['keita', 'naoki', 'daichi', 'ichiro', 'masaru']
+            female_keywords = ['nanami', 'aoi', 'shiori', 'mayuki', 'ayumi', 'haruka', 'aya', 'mai']
+            
+            for keyword in male_keywords:
+                if keyword in voice_lower:
+                    return 'male'
+            for keyword in female_keywords:
+                if keyword in voice_lower:
+                    return 'female'
+        
+        # 通用性别检测
+        male_keywords = ['male', 'man', 'guy', 'boy', 'david', 'john', 'mike']
+        female_keywords = ['female', 'woman', 'girl', 'lady', 'sarah', 'emma', 'anna']
+        
+        for keyword in male_keywords:
+            if keyword in voice_lower:
+                return 'male'
+        for keyword in female_keywords:
+            if keyword in voice_lower:
+                return 'female'
+        
+        # 默认返回女性（更常见）
+        return 'female'
+    
+    def find_replacement_voice(self, original_voice: str, target_gender: str = None) -> Tuple[str, Dict[str, str]]:
+        """查找替代角色并返回音调调整参数"""
+        try:
+            # 如果没有指定目标性别，从原角色检测
+            if not target_gender:
+                target_gender = self.detect_voice_gender(original_voice)
+            
+            # 日语角色特殊处理
+            if original_voice.startswith('ja-JP-'):
+                available_voices = self.available_japanese_voices.get(target_gender, [])
+                if available_voices:
+                    replacement_voice = available_voices[0]  # 使用第一个可用角色
+                    
+                    # 计算音调调整参数
+                    pitch_adjustment = self._calculate_pitch_adjustment(original_voice, replacement_voice)
+                    volume_adjustment = self._calculate_volume_adjustment(original_voice, replacement_voice)
+                    
+                    config.logger.info(f"[VOICE] 角色替换: {original_voice} -> {replacement_voice} (性别: {target_gender})")
+                    config.logger.info(f"[VOICE] 音调调整: {pitch_adjustment}, 音量调整: {volume_adjustment}")
+                    
+                    return replacement_voice, {
+                        'pitch': pitch_adjustment,
+                        'volume': volume_adjustment,
+                        'rate': '+0%'  # 保持语速不变
+                    }
+            
+            # 其他语言使用缓存查找
+            lang_code = '-'.join(original_voice.split('-')[:2]) if '-' in original_voice else 'en-US'
+            voices = self._voices_cache.get(lang_code, [])
+            
+            if voices:
+                # 按性别筛选
+                gender_voices = [v for v in voices if v.get('gender', '').lower() == target_gender.lower()]
+                if gender_voices:
+                    replacement_voice = gender_voices[0]['short_name']
+                    
+                    # 计算音调调整参数
+                    pitch_adjustment = self._calculate_pitch_adjustment(original_voice, replacement_voice)
+                    volume_adjustment = self._calculate_volume_adjustment(original_voice, replacement_voice)
+                    
+                    return replacement_voice, {
+                        'pitch': pitch_adjustment,
+                        'volume': volume_adjustment,
+                        'rate': '+0%'
+                    }
+            
+            # 如果找不到合适的替代角色，使用默认角色
+            default_voices = {
+                'ja-JP': 'ja-JP-NanamiNeural' if target_gender == 'female' else 'ja-JP-KeitaNeural',
+                'en-US': 'en-US-AriaNeural' if target_gender == 'female' else 'en-US-GuyNeural',
+                'zh-CN': 'zh-CN-XiaoxiaoNeural' if target_gender == 'female' else 'zh-CN-YunxiNeural'
+            }
+            
+            default_voice = default_voices.get(lang_code, 'en-US-AriaNeural')
+            return default_voice, {'pitch': '+0Hz', 'volume': '+0%', 'rate': '+0%'}
+            
+        except Exception as e:
+            config.logger.error(f"[ERROR] 查找替代角色失败: {e}")
+            return 'ja-JP-NanamiNeural', {'pitch': '+0Hz', 'volume': '+0%', 'rate': '+0%'}
+    
+    def _calculate_pitch_adjustment(self, original_voice: str, replacement_voice: str) -> str:
+        """计算音调调整参数"""
+        try:
+            # 基于角色名称特征计算音调差异
+            original_lower = original_voice.lower()
+            replacement_lower = replacement_voice.lower()
+            
+            # 日语角色音调调整逻辑
+            if original_voice.startswith('ja-JP-') and replacement_voice.startswith('ja-JP-'):
+                # 定义不同角色的基准音调特征
+                pitch_features = {
+                    'nanami': 0,    # 基准音调
+                    'aoi': -2,      # 稍低
+                    'shiori': 1,    # 稍高
+                    'keita': -1,    # 稍低
+                    'naoki': -3,    # 更低
+                    'daichi': 2     # 稍高
+                }
+                
+                # 获取原角色和目标角色的音调特征
+                orig_pitch = 0
+                repl_pitch = 0
+                
+                for name, pitch in pitch_features.items():
+                    if name in original_lower:
+                        orig_pitch = pitch
+                    if name in replacement_lower:
+                        repl_pitch = pitch
+                
+                # 计算音调差异
+                pitch_diff = orig_pitch - repl_pitch
+                
+                if pitch_diff > 0:
+                    return f"+{pitch_diff * 2}Hz"  # 提高音调
+                elif pitch_diff < 0:
+                    return f"{pitch_diff * 2}Hz"   # 降低音调
+                else:
+                    return "+0Hz"
+            
+            # 通用音调调整（基于角色名长度和特征）
+            orig_len = len(original_voice)
+            repl_len = len(replacement_voice)
+            
+            if orig_len > repl_len + 3:
+                return "+4Hz"  # 原角色名更长，可能音调更高
+            elif repl_len > orig_len + 3:
+                return "-4Hz"  # 目标角色名更长，可能音调更低
+            else:
+                # 如果角色名长度相近，基于角色名特征进行微调
+                if 'female' in original_lower or 'woman' in original_lower:
+                    return "+2Hz"  # 女性角色通常音调稍高
+                elif 'male' in original_lower or 'man' in original_lower:
+                    return "-2Hz"  # 男性角色通常音调稍低
+                else:
+                    return "+0Hz"
+                
+        except Exception as e:
+            config.logger.warning(f"[WARN] 音调计算失败: {e}")
+            return "+0Hz"
+    
+    def _calculate_volume_adjustment(self, original_voice: str, replacement_voice: str) -> str:
+        """计算音量调整参数"""
+        try:
+            # 基于角色特征计算音量差异
+            original_lower = original_voice.lower()
+            replacement_lower = replacement_voice.lower()
+            
+            # 日语角色音量调整逻辑
+            if original_voice.startswith('ja-JP-') and replacement_voice.startswith('ja-JP-'):
+                # 定义不同角色的音量特征
+                volume_features = {
+                    'nanami': 0,    # 基准音量
+                    'aoi': -5,      # 稍低
+                    'shiori': 3,    # 稍高
+                    'keita': -2,    # 稍低
+                    'naoki': -8,    # 更低
+                    'daichi': 5     # 稍高
+                }
+                
+                # 获取原角色和目标角色的音量特征
+                orig_volume = 0
+                repl_volume = 0
+                
+                for name, volume in volume_features.items():
+                    if name in original_lower:
+                        orig_volume = volume
+                    if name in replacement_lower:
+                        repl_volume = volume
+                
+                # 计算音量差异
+                volume_diff = orig_volume - repl_volume
+                
+                if volume_diff > 0:
+                    return f"+{volume_diff}%"  # 提高音量
+                elif volume_diff < 0:
+                    return f"{volume_diff}%"   # 降低音量
+                else:
+                    return "+0%"
+            
+            # 通用音量调整（基于角色名特征）
+            if 'female' in original_lower or 'woman' in original_lower:
+                return "+3%"  # 女性角色通常音量稍高
+            elif 'male' in original_lower or 'man' in original_lower:
+                return "-3%"  # 男性角色通常音量稍低
+            else:
+                return "+0%"
+                
+        except Exception as e:
+            config.logger.warning(f"[WARN] 音量计算失败: {e}")
+            return "+0%"
     
     def find_similar_voice(self, voice_name: str, gender_preference: str = None) -> Optional[str]:
         """查找相似的可用角色"""
@@ -172,7 +386,7 @@ class EdgeVoiceManager:
             config.logger.warning(f"[WARN] 角色 {voice_name} 不可用，正在查找替代角色...")
             
             # 提取性别信息（从角色名推测）
-            gender_hint = 'Male' if any(keyword in voice_name.lower() for keyword in ['male', 'man', 'guy', 'daichi', 'keita', 'naoki']) else 'Female'
+            gender_hint = self.detect_voice_gender(voice_name)
             
             similar_voice = self.find_similar_voice(voice_name, gender_hint)
             

@@ -1,0 +1,694 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+VideoTrans 完全自动构建脚本
+自动构建主程序和管理工具的exe文件
+"""
+
+import os
+import sys
+import shutil
+import subprocess
+from pathlib import Path
+import json
+
+def clean_build_directories():
+    """清理构建目录"""
+    print("🧹 清理构建目录...")
+    
+    # 强制结束可能占用exe文件的进程
+    try:
+        import psutil
+        for proc in psutil.process_iter(['pid', 'name']):
+            try:
+                if 'VideoTrans' in proc.info['name']:
+                    print(f"🔄 结束进程: {proc.info['name']} (PID: {proc.info['pid']})")
+                    proc.terminate()
+                    proc.wait(timeout=3)
+            except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.TimeoutExpired):
+                pass
+    except ImportError:
+        print("⚠️ psutil未安装，跳过进程检查")
+    
+    # 等待一下确保进程完全结束
+    import time
+    time.sleep(2)
+    
+    # 清理目录
+    dirs_to_clean = ['build', 'dist']
+    for dir_name in dirs_to_clean:
+        dir_path = Path(dir_name)
+        if dir_path.exists():
+            try:
+                if dir_name == 'dist':
+                    # 特别处理dist目录，只删除exe文件
+                    for exe_file in dir_path.glob("*.exe"):
+                        try:
+                            exe_file.unlink()
+                            print(f"✅ 已删除: {exe_file}")
+                        except PermissionError as e:
+                            print(f"⚠️ 无法删除 {exe_file}，文件可能被占用: {e}")
+                            print("💡 请手动关闭相关程序后重试")
+                else:
+            shutil.rmtree(dir_path)
+            print(f"✅ 已清理: {dir_name}")
+            except PermissionError as e:
+                print(f"⚠️ 无法清理 {dir_name}，文件可能被占用: {e}")
+                print("💡 跳过清理 {dir_name}，继续构建...")
+            except Exception as e:
+                print(f"❌ 清理 {dir_name} 时发生错误: {e}")
+
+def check_dependencies():
+    """检查依赖"""
+    print("🔍 检查依赖...")
+    
+    try:
+        import PyInstaller
+        print("✅ PyInstaller已安装")
+    except ImportError:
+        print("❌ PyInstaller未安装，正在安装...")
+        subprocess.run([sys.executable, "-m", "pip", "install", "pyinstaller"], check=True,
+                      creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0)
+        print("✅ PyInstaller安装完成")
+
+def fix_numpy_compatibility():
+    """修复NumPy兼容性问题"""
+    print("🔧 检查NumPy兼容性...")
+    
+    try:
+        import numpy as np
+        numpy_version = np.__version__
+        print(f"📊 当前NumPy版本: {numpy_version}")
+        
+        # 检查是否是NumPy 2.x版本
+        if numpy_version.startswith('2.'):
+            print("⚠️ 检测到NumPy 2.x版本，与PyTorch 2.1.0+cu121不兼容")
+            print("🔄 正在降级NumPy到1.x版本...")
+            
+            # 卸载当前NumPy
+            import subprocess
+            result = subprocess.run([sys.executable, "-m", "pip", "uninstall", "numpy", "-y"], 
+                                  capture_output=True, text=True,
+                                  creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0)
+            print("✅ NumPy 2.x已卸载")
+            
+            # 安装NumPy 1.x版本 - 使用与CUDA配置脚本一致的版本
+            result = subprocess.run([sys.executable, "-m", "pip", "install", "numpy==1.26.4"], 
+                                  capture_output=True, text=True,
+                                  creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0)
+            
+            if result.returncode == 0:
+                print("✅ NumPy 1.26.4安装成功")
+                # 重新导入验证
+                import importlib
+                import numpy as np
+                print(f"✅ 验证NumPy版本: {np.__version__}")
+            else:
+                print(f"❌ NumPy降级失败: {result.stderr}")
+        else:
+            print("✅ NumPy版本兼容")
+            
+    except ImportError:
+        print("📊 NumPy未安装，跳过兼容性检查")
+    except Exception as e:
+        print(f"⚠️ NumPy兼容性检查失败: {e}")
+
+def fix_emoji_encoding():
+    """修复表情符号编码问题"""
+    print("🎨 检查表情符号编码...")
+    
+    # 检查系统编码支持
+    import locale
+    system_encoding = locale.getpreferredencoding()
+    print(f"📝 系统编码: {system_encoding}")
+    
+    # 检查Python默认编码
+    import sys
+    print(f"🐍 Python默认编码: {sys.getdefaultencoding()}")
+    
+    # 检查文件编码
+    try:
+        with open("sp.py", "r", encoding="utf-8") as f:
+            content = f.read()
+            emoji_count = sum(1 for char in content if ord(char) > 127)
+            print(f"🎭 检测到 {emoji_count} 个可能的Unicode字符")
+            
+            # 检查常见表情符号
+            common_emojis = ["🎯", "📝", "💡", "🌐", "🎙️", "🎵", "🎬", "📋"]
+            found_emojis = [emoji for emoji in common_emojis if emoji in content]
+            print(f"✅ 找到表情符号: {found_emojis}")
+            
+    except Exception as e:
+        print(f"⚠️ 编码检查失败: {e}")
+        print("💡 建议: 确保所有Python文件使用UTF-8编码保存")
+
+def test_tts_functionality():
+    """测试TTS配音功能"""
+    print("\n🎙️ 测试TTS配音功能...")
+    
+    try:
+        import asyncio
+        import tempfile
+        import os
+        from pathlib import Path
+        
+        # 设置FFmpeg环境变量
+        current_dir = Path(__file__).parent
+        ffmpeg_dir = current_dir / "ffmpeg"
+        if ffmpeg_dir.exists():
+            ffmpeg_path = str(ffmpeg_dir)
+            if ffmpeg_path not in os.environ.get('PATH', ''):
+                os.environ['PATH'] = ffmpeg_path + os.pathsep + os.environ.get('PATH', '')
+                print(f"🔧 已设置FFmpeg PATH: {ffmpeg_path}")
+        
+        # 测试Edge TTS
+        try:
+            from edge_tts import Communicate
+            print("✅ Edge TTS库可用")
+            
+            async def test_edge_tts():
+                try:
+                    # 创建临时目录
+                    temp_dir = Path("tmp") / "dubbing_cache"
+                    temp_dir.mkdir(parents=True, exist_ok=True)
+                    
+                    # 测试音频文件路径
+                    test_file = temp_dir / "test_audio.mp3"
+                    print(f"📁 测试音频文件路径: {test_file}")
+                    
+                    # 测试TTS生成
+                    communicate = Communicate(
+                        "Hello, this is a test.",
+                        voice="en-US-AriaNeural",
+                        rate="+0%",
+                        volume="+0%"
+                    )
+                    
+                    await communicate.save(str(test_file))
+                    
+                    # 检查文件是否生成
+                    if test_file.exists() and test_file.stat().st_size > 0:
+                        print(f"✅ TTS测试成功: {test_file}")
+                        print(f"📏 文件大小: {test_file.stat().st_size} bytes")
+                        return True
+                    else:
+                        print(f"❌ TTS文件生成失败: {test_file}")
+                        return False
+                        
+                except Exception as e:
+                    print(f"❌ TTS测试异常: {e}")
+                    return False
+            
+            # 运行测试
+            result = asyncio.run(test_edge_tts())
+            if result:
+                print("✅ Edge TTS功能正常")
+            else:
+                print("❌ Edge TTS功能异常")
+                
+        except ImportError:
+            print("❌ Edge TTS库未安装")
+            return False
+        except Exception as e:
+            print(f"❌ Edge TTS测试失败: {e}")
+            return False
+        
+        # 测试音频处理库
+        try:
+            from pydub import AudioSegment
+            print("✅ pydub库可用")
+            
+            # 设置pydub的FFmpeg路径
+            ffmpeg_paths = [
+                current_dir / "ffmpeg" / "ffmpeg.exe",
+                current_dir / "ffmpeg" / "ffmpeg-master-latest-win64-gpl" / "bin" / "ffmpeg.exe",
+                Path("ffmpeg.exe"),
+                Path("ffmpeg/ffmpeg.exe"),
+            ]
+            
+            ffmpeg_found = False
+            for ffmpeg_path in ffmpeg_paths:
+                if ffmpeg_path.exists():
+                    # 设置pydub的FFmpeg路径
+                    AudioSegment.converter = str(ffmpeg_path)
+                    print(f"🔧 设置pydub FFmpeg路径: {ffmpeg_path}")
+                    ffmpeg_found = True
+                    break
+            
+            if not ffmpeg_found:
+                print("⚠️ 未找到FFmpeg，pydub可能无法正常工作")
+            
+            # 测试音频处理
+            test_audio = AudioSegment.silent(duration=1000)
+            temp_file = tempfile.NamedTemporaryFile(suffix='.mp3', delete=False)
+            temp_file.close()
+            
+            test_audio.export(temp_file.name, format="mp3")
+            
+            if os.path.exists(temp_file.name) and os.path.getsize(temp_file.name) > 0:
+                print("✅ 音频处理测试成功")
+                os.unlink(temp_file.name)
+            else:
+                print("❌ 音频处理测试失败")
+                
+        except ImportError:
+            print("❌ pydub库未安装")
+        except Exception as e:
+            print(f"❌ 音频处理测试失败: {e}")
+        
+        # 测试FFmpeg
+        try:
+            # 检查项目目录中的FFmpeg
+            current_dir = Path(__file__).parent
+            ffmpeg_paths = [
+                current_dir / "ffmpeg" / "ffmpeg.exe",
+                current_dir / "ffmpeg" / "ffmpeg-master-latest-win64-gpl" / "bin" / "ffmpeg.exe",
+                Path("ffmpeg.exe"),  # 当前目录
+                Path("ffmpeg/ffmpeg.exe"),  # 相对路径
+            ]
+            
+            ffmpeg_found = False
+            for ffmpeg_path in ffmpeg_paths:
+                if ffmpeg_path.exists():
+                    print(f"✅ 找到FFmpeg: {ffmpeg_path}")
+                    # 测试FFmpeg是否可用
+                                result = subprocess.run([str(ffmpeg_path), "-version"], 
+                                  capture_output=True, text=True, timeout=10,
+                                  creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0)
+                    if result.returncode == 0:
+                        print("✅ FFmpeg可用")
+                        ffmpeg_found = True
+                        break
+                    else:
+                        print(f"⚠️ FFmpeg文件存在但不可用: {ffmpeg_path}")
+                else:
+                    print(f"❌ FFmpeg不存在: {ffmpeg_path}")
+            
+            if not ffmpeg_found:
+                # 尝试系统PATH中的FFmpeg
+                try:
+                    result = subprocess.run(["ffmpeg", "-version"], 
+                                          capture_output=True, text=True, timeout=10)
+                    if result.returncode == 0:
+                        print("✅ 系统PATH中的FFmpeg可用")
+                        ffmpeg_found = True
+                except Exception:
+                    pass
+            
+            if not ffmpeg_found:
+                print("❌ 未找到可用的FFmpeg")
+                print("💡 建议: 请确保ffmpeg.exe在正确的位置")
+                
+        except Exception as e:
+            print(f"❌ FFmpeg测试失败: {e}")
+        
+        return True
+        
+    except Exception as e:
+        print(f"❌ TTS功能测试失败: {e}")
+        return False
+
+def check_cuda_environment():
+    """检查CUDA环境 - 为客户端准备GPU版本"""
+    print("\n🔧 检查CUDA环境...")
+    
+    try:
+        import torch
+        print(f"📊 PyTorch版本: {torch.__version__}")
+        
+        # 检查是否是CPU版本的PyTorch
+        if '+cpu' in torch.__version__:
+            print("⚠️ 检测到CPU版本的PyTorch，为客户端安装GPU版本...")
+            
+            # 卸载CPU版本
+            print("🔄 卸载CPU版本的PyTorch...")
+            subprocess.run([sys.executable, "-m", "pip", "uninstall", "torch", "torchvision", "torchaudio", "-y"], 
+                          capture_output=True, text=True)
+            
+            # 强制安装CUDA版本 - 为客户端准备
+            print("🔄 为客户端安装CUDA版本的PyTorch...")
+            result = subprocess.run([
+                sys.executable, "-m", "pip", "install", 
+                "torch==2.1.0+cu121", "torchvision==0.16.0+cu121", "torchaudio==2.1.0+cu121", 
+                "--index-url", "https://download.pytorch.org/whl/cu121", "--no-cache-dir"
+            ], capture_output=True, text=True)
+            
+            if result.returncode == 0:
+                print("✅ CUDA版本的PyTorch安装成功（为客户端准备）")
+                # 重新导入验证
+                import importlib
+                import torch
+                print(f"📊 新PyTorch版本: {torch.__version__}")
+                print(f"🎮 编译版本: {torch.version.cuda}")
+                print("💡 注意：开发环境可能不支持CUDA，但客户端将可以使用GPU加速")
+            else:
+                print(f"❌ CUDA版本PyTorch安装失败: {result.stderr}")
+        else:
+            print("✅ PyTorch已经是GPU版本")
+            print(f"🎮 编译版本: {torch.version.cuda}")
+        
+        # 不检查CUDA可用性，因为这是为客户端准备的
+        print("💡 跳过CUDA可用性检查（开发环境限制）")
+        print("💡 客户端环境将自动检测并使用GPU加速")
+            
+        # 检查CUDA文件夹是否存在
+        cuda_folder = Path("cuda")
+        if cuda_folder.exists():
+            print("✅ CUDA配置文件夹存在")
+            cuda_files = list(cuda_folder.glob("*.bat")) + list(cuda_folder.glob("*.py"))
+            print(f"📁 CUDA工具文件数量: {len(cuda_files)}")
+            for file in cuda_files:
+                print(f"   📄 {file.name}")
+        else:
+            print("⚠️ CUDA配置文件夹不存在")
+            
+    except ImportError:
+        print("❌ PyTorch未安装")
+        print("🔄 为客户端安装PyTorch GPU版本...")
+        try:
+            result = subprocess.run([
+                sys.executable, "-m", "pip", "install", 
+                "torch==2.1.0+cu121", "torchvision==0.16.0+cu121", "torchaudio==2.1.0+cu121", 
+                "--index-url", "https://download.pytorch.org/whl/cu121", "--no-cache-dir"
+            ], capture_output=True, text=True)
+            if result.returncode == 0:
+                print("✅ PyTorch GPU版本安装成功（为客户端准备）")
+            else:
+                print(f"❌ PyTorch安装失败: {result.stderr}")
+        except Exception as e:
+            print(f"❌ PyTorch安装异常: {e}")
+    except Exception as e:
+        print(f"❌ CUDA环境检查失败: {e}")
+
+def build_main_program():
+    """构建主程序"""
+    print("\n🚀 开始构建主程序...")
+    
+    # 设置环境变量确保UTF-8编码支持
+    os.environ['PYTHONIOENCODING'] = 'utf-8'
+    os.environ['PYTHONUTF8'] = '1'
+    
+    current_dir = Path(__file__).parent
+    
+    # 检查并处理torchaudio FFmpeg依赖问题
+    print("🔧 检查torchaudio FFmpeg依赖...")
+    try:
+        import torchaudio
+        print(f"✅ torchaudio版本: {torchaudio.__version__}")
+        
+        # 设置环境变量，让torchaudio使用内置的FFmpeg
+        os.environ['TORCHAUDIO_USE_SYSTEM_FFMPEG'] = '0'
+        print("✅ 已设置torchaudio使用内置FFmpeg")
+        
+    except ImportError:
+        print("⚠️ torchaudio未安装")
+    
+    # 构建PyInstaller命令
+    pyinstaller_cmd = [
+        "pyinstaller",
+        "--onefile",  # 打包成单个exe文件
+        "--windowed",  # 不显示控制台窗口
+        "--name=VideoTrans主程序",  # exe文件名
+        # "--icon=videotrans_icon.ico",  # 图标（已注释）
+        f"--add-data={current_dir}/videotrans;videotrans",  # 添加videotrans目录
+        f"--add-data={current_dir}/ffmpeg;ffmpeg",  # 添加ffmpeg目录
+        f"--add-data={current_dir}/models;models",  # 添加models目录
+        f"--add-data={current_dir}/docs;docs",  # 添加docs目录
+        f"--add-data={current_dir}/cuda;cuda",  # 添加cuda目录
+        f"--add-data={current_dir}/videotrans/styles;videotrans/styles",  # 添加styles目录
+        f"--add-data={current_dir}/videotrans/language;videotrans/language",  # 添加language目录
+        f"--add-data={current_dir}/videotrans/prompts;videotrans/prompts",  # 添加prompts目录
+        f"--add-data={current_dir}/videotrans/separate;videotrans/separate",  # 添加separate目录
+        f"--add-data={current_dir}/videotrans/license;videotrans/license",  # 添加license目录
+        f"--add-data={current_dir}/videotrans/util;videotrans/util",  # 添加util目录
+        f"--add-data={current_dir}/videotrans/task;videotrans/task",  # 添加task目录
+        f"--add-data={current_dir}/videotrans/component;videotrans/component",  # 添加component目录
+        f"--add-data={current_dir}/videotrans/configure;videotrans/configure",  # 添加configure目录
+        f"--add-data={current_dir}/videotrans/recognition;videotrans/recognition",  # 添加recognition目录
+        f"--add-data={current_dir}/videotrans/translator;videotrans/translator",  # 添加translator目录
+        f"--add-data={current_dir}/videotrans/tts;videotrans/tts",  # 添加tts目录
+        f"--add-data={current_dir}/videotrans/ui;videotrans/ui",  # 添加ui目录
+        f"--add-data={current_dir}/videotrans/winform;videotrans/winform",  # 添加winform目录
+        f"--add-data={current_dir}/videotrans/gui;videotrans/gui",  # 添加gui目录
+        f"--add-data={current_dir}/videotrans/mainwin;videotrans/mainwin",  # 添加mainwin目录
+        f"--add-data={current_dir}/videotrans/process;videotrans/process",  # 添加process目录
+        f"--add-data={current_dir}/videotrans/separate/lib_v5;videotrans/separate/lib_v5",  # 添加separate/lib_v5目录
+        f"--add-data={current_dir}/videotrans/ui/dark;videotrans/ui/dark",  # 添加dark主题目录
+        f"--add-data={current_dir}/videotrans/styles/themes;videotrans/styles/themes",  # 添加themes目录
+        "--hidden-import=PySide6",  # 隐藏导入
+        "--hidden-import=PyQt5",
+        "--hidden-import=pymysql",
+        "--hidden-import=sqlite3",
+        "--hidden-import=json",
+        "--hidden-import=datetime",
+        "--hidden-import=pathlib",
+        "--hidden-import=shutil",
+        "--hidden-import=subprocess",
+        "--hidden-import=threading",
+        "--hidden-import=queue",
+        "--hidden-import=uuid",
+        "--hidden-import=hashlib",
+        "--hidden-import=platform",
+        "--hidden-import=zipfile",
+        "--hidden-import=tempfile",
+        "--hidden-import=webbrowser",
+        "--hidden-import=requests",
+        "--hidden-import=urllib",
+        "--hidden-import=ssl",
+        "--hidden-import=certifi",
+        "--hidden-import=charset_normalizer",
+        "--hidden-import=idna",
+        "--hidden-import=urllib3",
+        "--hidden-import=torch",  # PyTorch支持
+        "--hidden-import=torch.cuda",  # CUDA支持
+        "--hidden-import=torch.nn",  # 神经网络模块
+        "--hidden-import=torch.optim",  # 优化器模块
+        "--hidden-import=torchvision",  # 计算机视觉模块
+        "--hidden-import=torchaudio",  # 音频处理模块
+        "--hidden-import=edge_tts",  # Edge TTS支持
+        "--hidden-import=pydub",  # 音频处理
+        "--hidden-import=whisper",  # Whisper语音识别
+        "--hidden-import=faster_whisper",  # Faster Whisper
+        "--hidden-import=openai",  # OpenAI API
+        "--hidden-import=transformers",  # Transformers库
+        "--hidden-import=tokenizers",  # Tokenizers库
+        "--hidden-import=numpy",  # NumPy
+        "--hidden-import=scipy",  # SciPy
+        "--hidden-import=librosa",  # 音频分析
+        "--hidden-import=soundfile",  # 音频文件处理
+        "--hidden-import=videotrans",  # 主模块
+        "--hidden-import=videotrans.license",  # 许可证模块
+        "--hidden-import=videotrans.configure",  # 配置模块
+        "--hidden-import=videotrans.recognition",  # 语音识别模块
+        "--hidden-import=videotrans.translator",  # 翻译模块
+        "--hidden-import=videotrans.tts",  # TTS模块
+        "--hidden-import=videotrans.task",  # 任务模块
+        "--hidden-import=videotrans.util",  # 工具模块
+        "--hidden-import=videotrans.ui",  # UI模块
+        "--hidden-import=videotrans.winform",  # WinForm模块
+        "--hidden-import=videotrans.gui",  # GUI模块
+        "--hidden-import=videotrans.mainwin",  # 主窗口模块
+        "--hidden-import=videotrans.process",  # 处理模块
+        "--hidden-import=videotrans.component",  # 组件模块
+        "--hidden-import=videotrans.separate",  # 分离模块
+        "--collect-all=videotrans",  # 收集所有videotrans相关文件
+        "--collect-all=torchaudio",  # 收集所有torchaudio相关文件
+        "--collect-all=torch",  # 收集所有torch相关文件
+        "--collect-all=torchvision",  # 收集所有torchvision相关文件
+        "--exclude-module=tensorboard",  # 排除tensorboard模块
+        "--exclude-module=matplotlib.tests",  # 排除matplotlib测试模块
+        "--exclude-module=numpy.tests",  # 排除numpy测试模块
+        "--exclude-module=scipy.tests",  # 排除scipy测试模块
+        "--distpath=dist",  # 输出到dist目录
+        "--workpath=build",  # 工作目录
+        "--specpath=build",  # spec文件目录
+        "sp.py"  # 主程序入口
+    ]
+    
+    print("🔨 执行主程序打包...")
+    
+    try:
+        # 执行PyInstaller - 修复编码问题
+        result = subprocess.run(pyinstaller_cmd, capture_output=True, text=True, encoding='utf-8', errors='replace')
+        
+        if result.returncode == 0:
+            print("✅ 主程序打包成功！")
+            
+            # 检查生成的exe文件
+            exe_file = Path("dist") / "VideoTrans主程序.exe"
+            if exe_file.exists():
+                file_size = exe_file.stat().st_size / (1024 * 1024)  # MB
+                print(f"📦 主程序EXE文件: {exe_file}")
+                print(f"📏 文件大小: {file_size:.2f} MB")
+                return True
+            else:
+                print("❌ 主程序EXE文件未生成")
+                return False
+        else:
+            print("❌ 主程序打包失败")
+            print(f"错误输出: {result.stderr}")
+            return False
+            
+    except Exception as e:
+        print(f"❌ 主程序打包过程中发生错误: {e}")
+        return False
+
+def copy_essential_folders():
+    """复制重要文件夹到构建目录"""
+    print("\n📁 复制重要文件夹到构建目录...")
+    
+    current_dir = Path(__file__).parent
+    dist_dir = Path("dist")
+    
+    # 需要复制的文件夹列表
+    folders_to_copy = [
+        ("cuda", "cuda"),
+        ("ffmpeg", "ffmpeg"), 
+        ("models", "models"),
+        ("videotrans", "videotrans")
+    ]
+    
+    copied_count = 0
+    for source_name, dest_name in folders_to_copy:
+        source_path = current_dir / source_name
+        dest_path = dist_dir / dest_name
+        
+        try:
+            if source_path.exists():
+                # 如果目标目录已存在，先删除
+                if dest_path.exists():
+                    shutil.rmtree(dest_path)
+                
+                # 复制文件夹
+                shutil.copytree(source_path, dest_path)
+                print(f"✅ 已复制: {source_name} -> {dest_name}")
+                copied_count += 1
+            else:
+                print(f"⚠️ 源文件夹不存在: {source_name}")
+        except Exception as e:
+            print(f"❌ 复制失败 {source_name}: {e}")
+    
+    print(f"📊 成功复制 {copied_count}/{len(folders_to_copy)} 个文件夹")
+    return copied_count
+
+def create_readme():
+    """创建使用说明"""
+    print("\n📝 创建使用说明...")
+    
+    readme_content = """# VideoTrans 程序包
+
+## 包含文件
+
+### VideoTrans主程序.exe
+- 主程序，提供视频字幕提取、翻译、语音合成等功能
+- 双击即可运行，无需安装Python或其他依赖
+
+### VideoTrans管理工具.exe
+- 管理工具，用于许可证管理、用户管理、系统统计等
+- 双击即可运行，无需安装Python或其他依赖
+
+### 重要文件夹
+- **cuda/** - CUDA相关文件和安装工具
+- **ffmpeg/** - FFmpeg视频处理工具
+- **models/** - AI模型文件
+- **videotrans/** - 核心程序模块
+
+## 使用说明
+
+### 主程序使用
+1. 双击 `VideoTrans主程序.exe` 启动程序
+2. 首次运行会弹出许可证验证界面
+3. 输入有效的许可证密钥进行验证
+4. 验证成功后即可使用主程序功能
+
+### 管理工具使用
+1. 双击 `VideoTrans管理工具.exe` 启动管理工具
+2. 输入数据库连接信息（如需要）
+3. 使用管理工具进行许可证管理
+
+### CUDA加速配置
+1. 如需GPU加速，请参考 `cuda/` 文件夹中的安装指南
+2. 运行 `cuda/一键完整配置.bat` 进行一键环境配置
+3. 该脚本会自动检测、安装和配置所有必要的CUDA组件
+4. 配置完成后，程序会自动使用GPU加速功能
+
+## 系统要求
+- Windows 10/11 (64位)
+- 至少 4GB 内存
+- 至少 2GB 可用磁盘空间
+- 网络连接（用于在线功能）
+- NVIDIA GPU（可选，用于CUDA加速）
+
+## 注意事项
+- 首次运行可能需要较长时间加载
+- 请确保网络连接正常以使用在线功能
+- 如遇到问题，请查看程序日志文件
+- 所有文件夹必须与exe文件在同一目录下
+
+## 技术支持
+如有问题请联系技术支持。
+"""
+    
+    readme_file = Path("dist") / "使用说明.txt"
+    with open(readme_file, 'w', encoding='utf-8') as f:
+        f.write(readme_content)
+    
+    print("✅ 使用说明创建完成")
+
+def main():
+    """主函数"""
+    print("🎯 VideoTrans 完全自动构建脚本")
+    print("=" * 50)
+    
+    # 1. 清理构建目录
+    clean_build_directories()
+    
+    # 2. 检查依赖
+    check_dependencies()
+    
+    # 3. 修复NumPy兼容性
+    fix_numpy_compatibility()
+    
+    # 4. 检查表情符号编码
+    fix_emoji_encoding()
+    
+    # 5. 测试TTS配音功能
+    test_tts_functionality()
+    
+    # 6. 检查CUDA环境
+    check_cuda_environment()
+    
+    # 7. 构建主程序
+    main_success = build_main_program()
+    
+    # 8. 复制重要文件夹
+    if main_success:
+        copied_folders = copy_essential_folders()
+    
+    # 9. 创建使用说明
+    if main_success:
+        create_readme()
+    
+    # 10. 输出结果
+    print("\n" + "=" * 50)
+    print("🎉 构建完成！")
+    
+    if main_success:
+        print("✅ 主程序构建成功")
+        print("\n🎊 主程序构建成功！")
+        print("📦 输出目录: dist/")
+        print("📁 已复制重要文件夹到构建目录")
+        print("🚀 用户可以直接双击exe文件运行程序")
+        print("\n📋 构建包含的文件:")
+        print("   • VideoTrans主程序.exe")
+        print("   • cuda/ (CUDA相关文件)")
+        print("   • ffmpeg/ (视频处理工具)")
+        print("   • models/ (AI模型文件)")
+        print("   • videotrans/ (核心模块)")
+        print("   • 使用说明.txt")
+    else:
+        print("❌ 主程序构建失败")
+        print("\n⚠️ 主程序构建失败，请检查错误信息")
+
+if __name__ == "__main__":
+    main() 

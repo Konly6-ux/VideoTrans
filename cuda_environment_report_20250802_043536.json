@@ -1,0 +1,52 @@
+{
+  "timestamp": "2025-08-02T04:35:34.535167",
+  "system_info": {
+    "platform": "Windows-10-10.0.26100-SP0",
+    "python_version": "3.11.0 (main, Oct 24 2022, 18:26:48) [MSC v.1933 64 bit (AMD64)]",
+    "architecture": [
+      "64bit",
+      "WindowsPE"
+    ],
+    "processor": "Intel64 Family 6 Model 151 Stepping 2, GenuineIntel",
+    "machine": "AMD64"
+  },
+  "nvidia_driver": [
+    true,
+    ""
+  ],
+  "cuda_toolkit": [
+    true,
+    ""
+  ],
+  "cuda_env_vars": [
+    false,
+    [
+      "CUDA安装路径未设置",
+      "CUDA主目录未设置",
+      "系统PATH未包含CUDA路径"
+    ]
+  ],
+  "pytorch_cuda": [
+    false,
+    "PyTorch CUDA不可用"
+  ],
+  "numpy_compatibility": [
+    false,
+    "NumPy版本不兼容: 2.2.6"
+  ],
+  "ffmpeg": [
+    true,
+    ""
+  ],
+  "audio_libraries": {
+    "pydub": true,
+    "edge_tts": true,
+    "aiohttp": true,
+    "soundfile": true,
+    "librosa": true
+  },
+  "tts_functionality": [
+    true,
+    "TTS测试成功"
+  ]
+}
