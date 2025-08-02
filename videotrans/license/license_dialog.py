@@ -6,7 +6,7 @@ VideoTrans - 卡密验证对话框
 
 import sys
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 import webbrowser
 
 try:
@@ -59,9 +59,17 @@ class LicenseVerificationThread(QThread):
     
     def run(self):
         try:
-            success, message, days_remaining = self.license_manager.verify_license(self.license_key)
+            print(f"[DEBUG] 验证线程开始，卡密: {self.license_key}")
+            # 强制在线验证，禁用离线验证
+            success, message, days_remaining = self.license_manager.verify_license(
+                self.license_key, 
+                allow_offline=False, 
+                force_online=True
+            )
+            print(f"[DEBUG] 验证线程结果: {success}, {message}, {days_remaining}")
             self.finished.emit(success, message, days_remaining)
         except Exception as e:
+            print(f"[DEBUG] 验证线程异常: {e}")
             self.finished.emit(False, f"验证过程中发生错误: {str(e)}", 0)
 
 class LicenseDialog(QDialog):
@@ -108,106 +116,144 @@ class LicenseDialog(QDialog):
         
         self.setLayout(main_layout)
         
-        # 设置样式
+        # 设置样式 - 完全覆盖全局样式
         self.setStyleSheet("""
             QDialog {
-                background-color: #f8f9fa;
-                font-family: "Microsoft YaHei", "微软雅黑", Arial, sans-serif;
+                background-color: #f8f9fa !important;
+                font-family: "Microsoft YaHei", "微软雅黑", Arial, sans-serif !important;
+                color: #495057 !important;
             }
             QGroupBox {
-                font-weight: bold;
-                border: 2px solid #dee2e6;
-                border-radius: 8px;
-                margin-top: 10px;
-                padding-top: 10px;
-                background-color: white;
+                font-weight: bold !important;
+                border: 2px solid #dee2e6 !important;
+                border-radius: 8px !important;
+                margin-top: 10px !important;
+                padding-top: 10px !important;
+                background-color: white !important;
+                color: #495057 !important;
             }
             QGroupBox::title {
-                subcontrol-origin: margin;
-                left: 10px;
-                padding: 0 8px 0 8px;
-                color: #495057;
+                subcontrol-origin: margin !important;
+                left: 10px !important;
+                padding: 0 8px 0 8px !important;
+                color: #495057 !important;
+                background-color: white !important;
             }
             QLineEdit {
-                padding: 8px 12px;
-                border: 2px solid #ced4da;
-                border-radius: 6px;
-                font-size: 14px;
-                background-color: white;
+                padding: 8px 12px !important;
+                border: 2px solid #ced4da !important;
+                border-radius: 6px !important;
+                font-size: 14px !important;
+                background-color: white !important;
+                color: #495057 !important;
             }
             QLineEdit:focus {
-                border-color: #80bdff;
-                outline: none;
+                border-color: #80bdff !important;
+                outline: none !important;
             }
             QPushButton {
-                padding: 10px 20px;
-                border: none;
-                border-radius: 6px;
-                font-size: 14px;
-                font-weight: bold;
-                min-width: 100px;
+                padding: 10px 20px !important;
+                border: none !important;
+                border-radius: 6px !important;
+                font-size: 14px !important;
+                font-weight: bold !important;
+                min-width: 100px !important;
+                min-height: 20px !important;
+                color: white !important;
             }
             QPushButton#primary {
-                background-color: #007bff;
-                color: white;
+                background-color: #007bff !important;
+                color: white !important;
             }
             QPushButton#primary:hover {
-                background-color: #0056b3;
+                background-color: #0056b3 !important;
+                color: white !important;
+            }
+            QPushButton#primary:pressed {
+                background-color: #004085 !important;
+                color: white !important;
             }
             QPushButton#secondary {
-                background-color: #6c757d;
-                color: white;
+                background-color: #6c757d !important;
+                color: white !important;
             }
             QPushButton#secondary:hover {
-                background-color: #545b62;
+                background-color: #545b62 !important;
+                color: white !important;
+            }
+            QPushButton#secondary:pressed {
+                background-color: #3d4449 !important;
+                color: white !important;
             }
             QPushButton#success {
-                background-color: #28a745;
-                color: white;
+                background-color: #28a745 !important;
+                color: white !important;
             }
             QPushButton#success:hover {
-                background-color: #1e7e34;
+                background-color: #1e7e34 !important;
+                color: white !important;
+            }
+            QPushButton#success:pressed {
+                background-color: #155724 !important;
+                color: white !important;
+            }
+            QPushButton:disabled {
+                background-color: #e9ecef !important;
+                color: #6c757d !important;
             }
             QTextEdit {
-                border: 2px solid #ced4da;
-                border-radius: 6px;
-                padding: 8px;
-                background-color: white;
-                font-family: "Consolas", "Monaco", monospace;
-                font-size: 12px;
+                border: 2px solid #ced4da !important;
+                border-radius: 6px !important;
+                padding: 8px !important;
+                background-color: white !important;
+                font-family: "Consolas", "Monaco", monospace !important;
+                font-size: 12px !important;
+                color: #495057 !important;
+            }
+            QLabel {
+                color: #495057 !important;
+                background-color: transparent !important;
             }
             QLabel#title {
-                font-size: 24px;
-                font-weight: bold;
-                color: #212529;
+                font-size: 24px !important;
+                font-weight: bold !important;
+                color: #212529 !important;
             }
             QLabel#subtitle {
-                font-size: 14px;
-                color: #6c757d;
+                font-size: 14px !important;
+                color: #6c757d !important;
             }
             QLabel#status_success {
-                color: #155724;
-                background-color: #d4edda;
-                border: 1px solid #c3e6cb;
-                border-radius: 4px;
-                padding: 8px;
-                font-weight: bold;
+                color: #155724 !important;
+                background-color: #d4edda !important;
+                border: 1px solid #c3e6cb !important;
+                border-radius: 4px !important;
+                padding: 8px !important;
+                font-weight: bold !important;
             }
             QLabel#status_error {
-                color: #721c24;
-                background-color: #f8d7da;
-                border: 1px solid #f5c6cb;
-                border-radius: 4px;
-                padding: 8px;
-                font-weight: bold;
+                color: #721c24 !important;
+                background-color: #f8d7da !important;
+                border: 1px solid #f5c6cb !important;
+                border-radius: 4px !important;
+                padding: 8px !important;
+                font-weight: bold !important;
             }
             QLabel#status_warning {
-                color: #856404;
-                background-color: #fff3cd;
-                border: 1px solid #ffeaa7;
-                border-radius: 4px;
-                padding: 8px;
-                font-weight: bold;
+                color: #856404 !important;
+                background-color: #fff3cd !important;
+                border: 1px solid #ffeaa7 !important;
+                border-radius: 4px !important;
+                padding: 8px !important;
+                font-weight: bold !important;
+            }
+            QLabel#status_info {
+                color: #0c5460 !important;
+                background-color: #d1ecf1 !important;
+                border: 1px solid #bee5eb !important;
+                border-radius: 4px !important;
+                padding: 8px !important;
+                font-weight: bold !important;
             }
         """)
     
@@ -304,9 +350,9 @@ class LicenseDialog(QDialog):
         # 确认/取消按钮
         confirm_layout = QHBoxLayout()
         
-        self.ok_button = QPushButton("[OK] 确认使用")
+        self.ok_button = QPushButton("[OK] 开始使用")
         self.ok_button.setObjectName("success")
-        self.ok_button.clicked.connect(self.accept)
+        self.ok_button.clicked.connect(self.activate_and_accept)
         self.ok_button.setEnabled(False)
         confirm_layout.addWidget(self.ok_button)
         
@@ -338,22 +384,43 @@ class LicenseDialog(QDialog):
     def on_license_input_changed(self):
         """卡密输入变化时的处理"""
         license_key = self.license_input.text().strip()
-        # 简单的格式验证
-        is_valid_format = len(license_key) >= 10 and 'Kun-' in license_key
+        # 更严格的格式验证
+        is_valid_format = False
+        if len(license_key) >= 10 and 'Kun-' in license_key:
+            # 检查是否是掩码格式（包含*）
+            if '*' in license_key:
+                is_valid_format = True
+            else:
+                # 检查完整格式: Kun-{类型}-{时间戳}-{8位随机字符}
+                parts = license_key.split('-')
+                if len(parts) >= 4:
+                    # 检查时间戳部分（应该是14位数字）
+                    timestamp_part = parts[2] if len(parts) > 2 else ""
+                    # 检查随机字符部分（应该是8位）
+                    random_part = parts[3] if len(parts) > 3 else ""
+                    if len(timestamp_part) == 14 and timestamp_part.isdigit() and len(random_part) == 8:
+                        is_valid_format = True
+        
         self.verify_button.setEnabled(is_valid_format)
     
     def auto_verify(self):
-        """自动验证（启动时检查离线缓存）"""
+        """自动验证（启动时检查缓存）"""
         try:
-            success, message, days_remaining = self.license_manager.verify_license(allow_offline=True)
+            # 首先检查缓存
+            cached_data = self.license_manager.get_cached_license_info()
+            if cached_data:
+                # 检查缓存是否过期
+                cached_time = datetime.fromisoformat(cached_data.get('cached_at', '2000-01-01'))
+                if datetime.utcnow() - cached_time < timedelta(hours=24):  # 24小时缓存
+                    remaining_days = cached_data.get('remaining_days', 0)
+                    self.update_status(True, "缓存验证通过", remaining_days)
+                    # 如果剩余天数少于7天，显示续费提醒
+                    if remaining_days <= 7:
+                        self.show_renewal_reminder(remaining_days)
+                    return
             
-            if success:
-                self.update_status(True, message, days_remaining)
-                # 如果剩余天数少于7天，显示续费提醒
-                if days_remaining <= 7:
-                    self.show_renewal_reminder(days_remaining)
-            else:
-                self.update_status(False, f"需要验证卡密: {message}", 0)
+            # 如果没有有效缓存，显示需要验证
+            self.update_status(False, "需要验证卡密", 0)
                 
         except Exception as e:
             self.update_status(False, f"自动验证失败: {str(e)}", 0)
@@ -361,6 +428,20 @@ class LicenseDialog(QDialog):
     def verify_license(self):
         """验证卡密"""
         license_key = self.license_input.text().strip()
+        print(f"[DEBUG] 验证卡密: '{license_key}'")
+        print(f"[DEBUG] 卡密长度: {len(license_key)}")
+        
+        # 如果输入的是掩码卡密，使用缓存的原始卡密
+        if '*' in license_key and hasattr(self, 'cached_license_key'):
+            license_key = self.cached_license_key
+            print(f"[DEBUG] 使用缓存的原始卡密: '{license_key}'")
+        else:
+            # 如果用户输入了新的卡密，清除缓存的卡密
+            if hasattr(self, 'cached_license_key'):
+                delattr(self, 'cached_license_key')
+            if hasattr(self, 'current_license_key'):
+                delattr(self, 'current_license_key')
+        
         if not license_key:
             QMessageBox.warning(self, "警告", "请输入卡密")
             return
@@ -370,6 +451,7 @@ class LicenseDialog(QDialog):
         # 创建验证线程
         self.verification_thread = LicenseVerificationThread(self.license_manager, license_key)
         self.verification_thread.finished.connect(self.on_verification_finished)
+        print(f"[DEBUG] 启动验证线程，卡密: {license_key}")
         self.verification_thread.start()
     
     def verify_offline(self):
@@ -383,6 +465,7 @@ class LicenseDialog(QDialog):
     
     def on_verification_finished(self, success, message, days_remaining):
         """验证完成的处理"""
+        print(f"[DEBUG] 验证完成回调: {success}, {message}, {days_remaining}")
         self.set_verification_state(False)
         self.update_status(success, message, days_remaining)
         
@@ -390,6 +473,9 @@ class LicenseDialog(QDialog):
             # 验证成功，显示续费提醒（如果需要）
             if days_remaining <= 7:
                 self.show_renewal_reminder(days_remaining)
+            
+            # 保存当前验证的卡密，用于后续激活
+            self.current_license_key = self.license_input.text().strip()
     
     def set_verification_state(self, verifying):
         """设置验证状态"""
@@ -437,6 +523,9 @@ class LicenseDialog(QDialog):
             if cached_info:
                 license_key = cached_info.get('license_key', '')
                 if license_key:
+                    # 保存原始卡密用于验证
+                    self.cached_license_key = license_key
+                    
                     # 显示卡密的前几位和后几位，中间用*代替
                     if len(license_key) > 8:
                         masked_key = license_key[:4] + '*' * (len(license_key) - 8) + license_key[-4:]
@@ -465,6 +554,30 @@ class LicenseDialog(QDialog):
                 QMessageBox.information(self, "成功", "缓存已清除")
             else:
                 QMessageBox.warning(self, "错误", "清除缓存失败")
+    
+    def activate_and_accept(self):
+        """激活卡密并接受"""
+        # 优先使用当前验证的卡密，如果没有则使用缓存的卡密
+        license_key = None
+        if hasattr(self, 'current_license_key') and self.current_license_key:
+            license_key = self.current_license_key
+        elif hasattr(self, 'cached_license_key') and self.cached_license_key:
+            license_key = self.cached_license_key
+        
+        if license_key:
+            try:
+                # 激活卡密
+                success, message = self.license_manager.activate_license(license_key)
+                if success:
+                    QMessageBox.information(self, "✅ 激活成功", f"卡密激活成功！\n{message}")
+                    self.accept()
+                else:
+                    QMessageBox.warning(self, "❌ 激活失败", f"卡密激活失败：\n{message}")
+            except Exception as e:
+                QMessageBox.critical(self, "❌ 激活异常", f"激活过程中发生错误：\n{str(e)}")
+        else:
+            # 如果没有卡密，直接接受（可能是缓存验证）
+            self.accept()
     
     def show_renewal_reminder(self, days_remaining):
         """显示续费提醒"""
@@ -510,9 +623,15 @@ def show_license_dialog(parent=None, software_name="VideoTrans", version="1.0", 
         # 如果对话框被拒绝（用户点击取消或关闭），退出程序
         result = dialog.exec_()
         
+        # 调试信息
+        print(f"[DEBUG] 授权验证对话框结果: {result}")
+        print(f"[DEBUG] QDialog.Accepted: {QDialog.Accepted}")
+        
         if result != QDialog.Accepted:
+            print("[DEBUG] 用户取消或关闭了授权验证对话框")
             return False
         
+        print("[DEBUG] 用户确认了授权验证")
         return True
         
     finally:

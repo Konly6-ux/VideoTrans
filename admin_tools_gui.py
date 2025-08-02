@@ -8,7 +8,8 @@ VideoTrans 管理工具 GUI
 import sys
 import os
 import json
-import sqlite3
+import pymysql
+from pymysql.cursors import DictCursor
 import requests
 import threading
 import time
@@ -36,100 +37,53 @@ os.environ['PYTHONUTF8'] = '1'
 # 直连数据库管理类
 class VideoTransAdmin:
     def __init__(self):
-        self.db_path = Path("deployment/server/videotrans_local.db")
+        # MySQL数据库配置 - 使用外网地址
+        self.db_config = {
+            'host': 'rm-f8z3k8k041qa2u3mcio.mysql.rds.aliyuncs.com',  # 外网地址
+            'port': 3306,
+            'user': 'root',
+            'password': 'm18003918041-',
+            'database': 'mimi',
+            'charset': 'utf8mb4',
+            'cursorclass': DictCursor
+        }
         self.admin_token = "42068654891"
         
-        # 确保数据库目录存在
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        
-        # 初始化数据库
-        self._init_database()
+        # 测试数据库连接
+        self._test_connection()
     
-    def _init_database(self):
-        """初始化数据库表结构"""
+    def _test_connection(self):
+        """测试数据库连接"""
         try:
-            if not self.db_path.exists():
-                print("[INFO] 数据库文件不存在，正在创建...")
-                conn = sqlite3.connect(str(self.db_path))
-                cursor = conn.cursor()
-                
-                # 创建licenses表
-                cursor.execute("""
-                    CREATE TABLE IF NOT EXISTS licenses (
-                        id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        license_key TEXT UNIQUE NOT NULL,
-                        key_type TEXT NOT NULL,
-                        status TEXT NOT NULL DEFAULT 'unused',
-                        created_at TEXT NOT NULL,
-                        expires_at TEXT NOT NULL,
-                        used_at TEXT,
-                        used_by TEXT,
-                        last_check TEXT,
-                        hardware_id TEXT
-                    )
-                """)
-                
-                # 创建usage_stats表
-                cursor.execute("""
-                    CREATE TABLE IF NOT EXISTS usage_stats (
-                        id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        license_key TEXT NOT NULL,
-                        check_time TEXT NOT NULL,
-                        status TEXT NOT NULL,
-                        ip_address TEXT,
-                        user_agent TEXT
-                    )
-                """)
-                
-                # 创建users表
-                cursor.execute("""
-                    CREATE TABLE IF NOT EXISTS users (
-                        id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        license_key TEXT NOT NULL,
-                        hardware_id TEXT,
-                        first_login TEXT NOT NULL,
-                        last_login TEXT NOT NULL,
-                        login_count INTEGER DEFAULT 1,
-                        FOREIGN KEY (license_key) REFERENCES licenses (license_key)
-                    )
-                """)
-                
-                conn.commit()
-                conn.close()
-                print("[OK] 数据库初始化完成")
-            else:
-                print("[OK] 数据库文件已存在")
+            conn = pymysql.connect(**self.db_config)
+            conn.close()
+            print("[OK] MySQL数据库连接成功")
         except Exception as e:
-            print(f"[ERROR] 数据库初始化失败: {e}")
+            print(f"[ERROR] MySQL数据库连接失败: {e}")
+            raise
     
     def test_connection(self):
         """测试数据库连接"""
         try:
-            if not self.db_path.exists():
-                print("[ERROR] 数据库文件不存在")
-                return False
-            
-            conn = sqlite3.connect(str(self.db_path))
+            conn = pymysql.connect(**self.db_config)
             cursor = conn.cursor()
-            cursor.execute("SELECT COUNT(*) FROM licenses")
-            count = cursor.fetchone()[0]
+            cursor.execute("SELECT COUNT(*) as count FROM licenses")
+            result = cursor.fetchone()
+            count = result['count']
             conn.close()
-            print(f"[OK] 数据库连接正常，当前共有 {count} 个卡密")
+            print(f"[OK] MySQL数据库连接正常，当前共有 {count} 个卡密")
             return True
         except Exception as e:
-            print(f"[ERROR] 数据库连接失败: {e}")
+            print(f"[ERROR] MySQL数据库连接失败: {e}")
             return False
     
     def get_licenses(self):
         """获取所有卡密列表"""
         try:
-            if not self.db_path.exists():
-                return []
-            
-            conn = sqlite3.connect(str(self.db_path))
+            conn = pymysql.connect(**self.db_config)
             cursor = conn.cursor()
             cursor.execute("""
-                SELECT license_key, key_type, status, created_at, expires_at, used_at, used_by
+                SELECT license_key, key_type, status, created_at, expires_at, activated_at, hardware_id
                 FROM licenses
                 ORDER BY created_at DESC
             """)
@@ -137,13 +91,13 @@ class VideoTransAdmin:
             licenses = []
             for row in cursor.fetchall():
                 licenses.append({
-                    'license_key': row[0],
-                    'key_type': row[1],
-                    'status': row[2],
-                    'created_at': row[3],
-                    'expires_at': row[4],
-                    'used_at': row[5],
-                    'used_by': row[6]
+                    'license_key': row['license_key'],
+                    'key_type': row['key_type'],
+                    'status': row['status'],
+                    'created_at': row['created_at'],
+                    'expires_at': row['expires_at'],
+                    'activated_at': row['activated_at'],
+                    'hardware_id': row['hardware_id']
                 })
             
             conn.close()
@@ -155,26 +109,23 @@ class VideoTransAdmin:
     def get_usage_stats(self):
         """获取使用统计"""
         try:
-            if not self.db_path.exists():
-                return []
-            
-            conn = sqlite3.connect(str(self.db_path))
+            conn = pymysql.connect(**self.db_config)
             cursor = conn.cursor()
             cursor.execute("""
-                SELECT license_key, check_time, status, ip_address, user_agent
-                FROM usage_stats
-                ORDER BY check_time DESC
+                SELECT license_key, created_at as check_time, status, '' as ip_address, '' as user_agent
+                FROM licenses
+                ORDER BY created_at DESC
                 LIMIT 100
             """)
             
             stats = []
             for row in cursor.fetchall():
                 stats.append({
-                    'license_key': row[0],
-                    'check_time': row[1],
-                    'status': row[2],
-                    'ip_address': row[3],
-                    'user_agent': row[4]
+                    'license_key': row['license_key'],
+                    'check_time': row['check_time'],
+                    'status': row['status'],
+                    'ip_address': row['ip_address'],
+                    'user_agent': row['user_agent']
                 })
             
             conn.close()
@@ -193,35 +144,32 @@ class VideoTransAdmin:
     def get_system_stats(self):
         """获取系统统计信息"""
         try:
-            if not self.db_path.exists():
-                return None
-            
-            conn = sqlite3.connect(str(self.db_path))
+            conn = pymysql.connect(**self.db_config)
             cursor = conn.cursor()
             
             # 获取卡密统计
-            cursor.execute("SELECT COUNT(*) FROM licenses")
-            total_licenses = cursor.fetchone()[0]
+            cursor.execute("SELECT COUNT(*) as count FROM licenses")
+            total_licenses = cursor.fetchone()['count']
             
-            cursor.execute("SELECT COUNT(*) FROM licenses WHERE status = 'unused'")
-            unused_licenses = cursor.fetchone()[0]
+            cursor.execute("SELECT COUNT(*) as count FROM licenses WHERE status = 'unused'")
+            unused_licenses = cursor.fetchone()['count']
             
-            cursor.execute("SELECT COUNT(*) FROM licenses WHERE status = 'used'")
-            used_licenses = cursor.fetchone()[0]
+            cursor.execute("SELECT COUNT(*) as count FROM licenses WHERE status = 'active'")
+            used_licenses = cursor.fetchone()['count']
             
-            cursor.execute("SELECT COUNT(*) FROM licenses WHERE status = 'expired'")
-            expired_licenses = cursor.fetchone()[0]
+            cursor.execute("SELECT COUNT(*) as count FROM licenses WHERE status = 'expired'")
+            expired_licenses = cursor.fetchone()['count']
             
             # 获取使用统计
-            cursor.execute("SELECT COUNT(*) FROM usage_stats")
-            total_checks = cursor.fetchone()[0]
+            cursor.execute("SELECT COUNT(*) as count FROM licenses")
+            total_checks = cursor.fetchone()['count']
             
             # 获取最近7天的使用情况
             cursor.execute("""
-                SELECT COUNT(*) FROM usage_stats 
-                WHERE check_time >= datetime('now', '-7 days')
+                SELECT COUNT(*) as count FROM licenses 
+                WHERE created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)
             """)
-            recent_checks = cursor.fetchone()[0]
+            recent_checks = cursor.fetchone()['count']
             
             conn.close()
             
@@ -232,7 +180,7 @@ class VideoTransAdmin:
                 'expired_licenses': expired_licenses,
                 'total_checks': total_checks,
                 'recent_checks': recent_checks,
-                'database_path': str(self.db_path),
+                'database_path': 'MySQL Cloud Database',
                 'last_update': datetime.now().isoformat()
             }
             
@@ -247,15 +195,11 @@ class VideoTransAdmin:
     
     def _generate_licenses_direct(self, key_type='30d', quantity=1):
         """直接数据库生成卡密"""
-        if not self.db_path.exists():
-            print("[ERROR] 数据库文件不存在")
-            return []
-        
         try:
             import secrets
             import string
             
-            conn = sqlite3.connect(str(self.db_path))
+            conn = pymysql.connect(**self.db_config)
             cursor = conn.cursor()
             
             # 计算过期时间
@@ -272,23 +216,31 @@ class VideoTransAdmin:
             generated_licenses = []
             
             for i in range(quantity):
-                # 生成32位随机卡密
-                license_key = ''.join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(32))
+                # 生成标准格式卡密: Kun-{类型}-{时间戳}-{8位随机字符}
+                # 为每个卡密生成唯一的时间戳，避免重复
+                current_time = datetime.utcnow()
+                timestamp = current_time.strftime('%Y%m%d%H%M%S')
+                random_suffix = ''.join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(8))
+                license_key = f"Kun-{key_type}-{timestamp}-{random_suffix}"
                 
                 # 插入数据库
                 cursor.execute("""
                     INSERT INTO licenses (license_key, key_type, status, created_at, expires_at)
-                    VALUES (?, ?, ?, ?, ?)
+                    VALUES (%s, %s, %s, %s, %s)
                 """, (
                     license_key,
                     key_type,
                     'unused',
-                    datetime.utcnow().isoformat(),
-                    expires_at.isoformat()
+                    current_time,
+                    expires_at
                 ))
                 
                 generated_licenses.append(license_key)
                 print(f"  📋 {license_key}")
+                
+                # 添加小延迟确保时间戳唯一性
+                import time
+                time.sleep(0.001)
             
             conn.commit()
             conn.close()
@@ -302,17 +254,13 @@ class VideoTransAdmin:
     
     def view_database_direct(self, export_to_file=False):
         """直接查看数据库内容"""
-        if not self.db_path.exists():
-            print(f"[ERROR] 数据库文件不存在: {self.db_path}")
-            return None
-        
         try:
-            conn = sqlite3.connect(str(self.db_path))
+            conn = pymysql.connect(**self.db_config)
             cursor = conn.cursor()
             
             # 获取所有卡密
             cursor.execute("""
-                SELECT license_key, key_type, status, created_at, expires_at, used_at, used_by
+                SELECT license_key, key_type, status, created_at, expires_at, activated_at, hardware_id
                 FROM licenses
                 ORDER BY created_at DESC
             """)
@@ -326,22 +274,28 @@ class VideoTransAdmin:
                     f.write("VideoTrans 卡密导出报告\n")
                     f.write("=" * 50 + "\n")
                     f.write(f"导出时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
-                    f.write(f"数据库路径: {self.db_path}\n")
+                    f.write("数据库路径: MySQL Cloud Database\n")
                     f.write(f"总卡密数量: {len(licenses)}\n\n")
                     
                     f.write("卡密列表:\n")
                     f.write("-" * 50 + "\n")
                     for license_data in licenses:
-                        license_key, key_type, status, created_at, expires_at, used_at, used_by = license_data
+                        license_key = license_data['license_key']
+                        key_type = license_data['key_type']
+                        status = license_data['status']
+                        created_at = license_data['created_at']
+                        expires_at = license_data['expires_at']
+                        activated_at = license_data['activated_at']
+                        hardware_id = license_data['hardware_id']
                         f.write(f"卡密: {license_key}\n")
                         f.write(f"类型: {key_type}\n")
                         f.write(f"状态: {status}\n")
                         f.write(f"创建时间: {created_at}\n")
                         f.write(f"过期时间: {expires_at}\n")
-                        if used_at:
-                            f.write(f"使用时间: {used_at}\n")
-                        if used_by:
-                            f.write(f"使用者: {used_by}\n")
+                        if activated_at:
+                            f.write(f"激活时间: {activated_at}\n")
+                        if hardware_id:
+                            f.write(f"硬件ID: {hardware_id}\n")
                         f.write("-" * 30 + "\n")
                 
                 print(f"[OK] 卡密数据已导出到: {export_path}")
@@ -355,11 +309,8 @@ class VideoTransAdmin:
     
     def check_license_status(self, license_key):
         """检查卡密状态"""
-        if not self.db_path.exists():
-            return False, "数据库文件不存在", 0
-        
         try:
-            conn = sqlite3.connect(str(self.db_path))
+            conn = pymysql.connect(**self.db_config)
             cursor = conn.cursor()
             
             # 查询卡密
@@ -405,11 +356,23 @@ class VideoTransAdmin:
             conn.commit()
             conn.close()
             
+            # 计算剩余天数
+            remaining_days = 0
+            if status == 'unused' or status == 'used':
+                if expires_at:
+                    expires_date = datetime.fromisoformat(expires_at)
+                    current_date = datetime.utcnow()
+                    if expires_date > current_date:
+                        remaining_days = (expires_date - current_date).days
+                    else:
+                        remaining_days = 0
+                        status = 'expired'
+            
             # 返回结果
             if status == 'unused':
-                return True, "卡密有效", 999
+                return True, "卡密有效", remaining_days
             elif status == 'used':
-                return True, "卡密已使用", 999
+                return True, "卡密已使用", remaining_days
             elif status == 'expired':
                 return False, "卡密已过期", 0
             else:
@@ -824,15 +787,11 @@ class LicenseTableWidget(QWidget):
         """加载卡密数据"""
         try:
             # 直接访问数据库
-            if not self.admin_tool.db_path.exists():
-                return
-            
-            conn = sqlite3.connect(str(self.admin_tool.db_path))
+            conn = pymysql.connect(**self.admin_tool.db_config)
             cursor = conn.cursor()
             
             cursor.execute("""
-                SELECT license_key, key_type, status, hardware_id,
-                       used_at, expires_at
+                SELECT license_key, key_type, status, activated_at, expires_at, hardware_id
                 FROM licenses
                 ORDER BY created_at DESC
             """)
@@ -843,23 +802,19 @@ class LicenseTableWidget(QWidget):
             # 更新表格
             self.table.setRowCount(len(licenses))
             for i, license_data in enumerate(licenses):
-                self.table.setItem(i, 0, QTableWidgetItem(license_data[0]))
-                self.table.setItem(i, 1, QTableWidgetItem(license_data[1]))
-                self.table.setItem(i, 2, QTableWidgetItem(license_data[2]))
+                self.table.setItem(i, 0, QTableWidgetItem(license_data['license_key']))
+                self.table.setItem(i, 1, QTableWidgetItem(license_data['key_type']))
+                self.table.setItem(i, 2, QTableWidgetItem(license_data['status']))
                 
                 # 硬件绑定信息
-                hw_id = license_data[3]
-                if hw_id:
-                    hw_display = hw_id[:16] + "****"
-                else:
-                    hw_display = "未绑定"
+                hw_display = "已绑定" if license_data['hardware_id'] else "未绑定"
                 self.table.setItem(i, 3, QTableWidgetItem(hw_display))
                 
                 # 时间信息
-                activated = license_data[4] or "未激活"
-                expires = license_data[5] or "未设置"
-                self.table.setItem(i, 4, QTableWidgetItem(activated))
-                self.table.setItem(i, 5, QTableWidgetItem(expires))
+                activated = license_data['activated_at'] or "未激活"
+                expires = license_data['expires_at'] or "未设置"
+                self.table.setItem(i, 4, QTableWidgetItem(str(activated)))
+                self.table.setItem(i, 5, QTableWidgetItem(str(expires)))
                 
         except Exception as e:
             print(f"加载卡密数据失败: {e}")
@@ -1009,34 +964,31 @@ class SystemStatsWidget(QWidget):
     def load_stats_from_db(self):
         """从数据库加载统计"""
         try:
-            if not self.admin_tool.db_path.exists():
-                return
-            
-            conn = sqlite3.connect(str(self.admin_tool.db_path))
+            conn = pymysql.connect(**self.admin_tool.db_config)
             cursor = conn.cursor()
             
             # 卡密统计
-            cursor.execute("SELECT COUNT(*) FROM licenses")
-            total_licenses = cursor.fetchone()[0]
+            cursor.execute("SELECT COUNT(*) as count FROM licenses")
+            total_licenses = cursor.fetchone()['count']
             
-            cursor.execute("SELECT COUNT(*) FROM licenses WHERE status = 'used' OR status = 'active'")
-            used_licenses = cursor.fetchone()[0]
+            cursor.execute("SELECT COUNT(*) as count FROM licenses WHERE status = 'used' OR status = 'active'")
+            used_licenses = cursor.fetchone()['count']
             
-            cursor.execute("SELECT COUNT(*) FROM licenses WHERE status = 'unused'")
-            unused_licenses = cursor.fetchone()[0]
+            cursor.execute("SELECT COUNT(*) as count FROM licenses WHERE status = 'unused'")
+            unused_licenses = cursor.fetchone()['count']
             
-            cursor.execute("SELECT COUNT(*) FROM licenses WHERE status = 'expired'")
-            expired_licenses = cursor.fetchone()[0]
+            cursor.execute("SELECT COUNT(*) as count FROM licenses WHERE status = 'expired'")
+            expired_licenses = cursor.fetchone()['count']
             
-            # 用户统计 - 从usage_stats表统计
-            cursor.execute("SELECT COUNT(DISTINCT license_key) FROM usage_stats")
-            total_users = cursor.fetchone()[0]
+            # 用户统计 - 从licenses表统计（因为usage_stats表可能不存在）
+            cursor.execute("SELECT COUNT(DISTINCT license_key) as count FROM licenses WHERE status = 'active'")
+            total_users = cursor.fetchone()['count']
             
             cursor.execute("""
-                SELECT COUNT(DISTINCT license_key) FROM usage_stats 
-                WHERE check_time >= datetime('now', '-7 days')
+                SELECT COUNT(DISTINCT license_key) as count FROM licenses 
+                WHERE status = 'active' AND created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)
             """)
-            active_last_7_days = cursor.fetchone()[0]
+            active_last_7_days = cursor.fetchone()['count']
             
             conn.close()
             

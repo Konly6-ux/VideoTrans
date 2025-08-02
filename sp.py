@@ -66,18 +66,13 @@ os.environ['PYTHONPATH'] = str(current_dir) + os.pathsep + str(current_dir / "vi
 
 # 导入授权验证模块
 try:
-    from videotrans.license import LicenseManager, show_license_dialog, LICENSE_AVAILABLE
+    from videotrans.license import show_license_dialog, LICENSE_AVAILABLE
     print("[OK] 授权验证模块加载成功")
 except ImportError as e:
     print(f"[WARN] 授权验证模块加载失败: {e}")
     LICENSE_AVAILABLE = False
     
     # 创建占位符，避免程序崩溃
-    class LicenseManager:
-        def verify_license(self, *args, **kwargs):
-            return True, "授权模块未安装", 999
-        def check_update(self):
-            return {'has_update': False, 'error': '更新模块未安装'}
     def show_license_dialog(*args, **kwargs):
         return True
 
@@ -2437,7 +2432,7 @@ class MultiTaskProcessingThread(QThread):
             'ext': os.path.splitext(video_path)[1],  # 文件扩展名
             'dirname': str(output_path.parent),   # 文件所在目录
             'recogn_type': self._get_recognition_type(),  # 识别类型
-            'subtitle_type': 1 if has_subtitle_file else 0,  # 字幕类型（0=无字幕，1=外部字幕）
+            'subtitle_type': 0,  # 字幕类型（0=无字幕，1=硬字幕，2=软字幕）- 默认不嵌入字幕
             
             # [HOT] 新增：解决模型识别失败的关键配置
             'detect_language': source_language.lower() if source_language != '自动检测' else 'auto',
@@ -13347,34 +13342,34 @@ if __name__ == "__main__":
     except Exception as e:
         print(f"[WARN] 处理更新完成操作异常: {e}")
     
-    # 直连数据库授权验证
+    # 云端数据库授权验证
     if LICENSE_AVAILABLE:
-        print("🗄️ 准备直连数据库进行授权验证...")
-        print("📡 所有授权和更新操作将通过本地数据库处理")
+        print("🗄️ 准备连接云端数据库进行授权验证...")
+        print("📡 所有授权和更新操作将通过云端MySQL数据库处理")
     
-    # 授权验证（直连数据库模式）
+    # 授权验证（云端数据库模式）
     if LICENSE_AVAILABLE:
         try:
-            print("[SECURE] 正在进行授权验证...")
-            print("[CONFIG] 初始化直连数据库卡密管理器...")
+            print("[SECURE] 正在进行云端授权验证...")
+            print("[CONFIG] 连接云端MySQL数据库...")
             
-            # 初始化卡密管理器（直连数据库）
-            license_manager = LicenseManager()
-            
-            # 显示授权验证对话框
+            # 直接连接云端数据库进行验证
             result = show_license_dialog(
                 software_name="VideoTrans Mimi定制版",
-                version=license_manager.software_version,  # 使用动态版本号
-                license_manager=license_manager  # 传递license_manager实例
+                version="1.4",  # 使用固定版本号
+                license_manager=None  # 不传递license_manager实例，让对话框内部创建
             )
             
+            print(f"[DEBUG] 授权验证对话框返回结果: {result}")
+            
             if result:
-                print("[OK] 授权验证通过")
+                print("[OK] 云端授权验证通过")
             else:
-                print("[ERROR] 授权验证失败，程序退出")
+                print("[ERROR] 云端授权验证失败，程序退出")
+                print("[DEBUG] 用户取消或关闭了授权验证对话框")
                 sys.exit(1)
         except Exception as e:
-            print(f"[ERROR] 授权验证异常: {e}")
+            print(f"[ERROR] 云端授权验证异常: {e}")
             import traceback
             print(f"详细错误: {traceback.format_exc()}")
             sys.exit(1)
@@ -13393,20 +13388,11 @@ if __name__ == "__main__":
     # 更新验证完成标志
     update_verification_complete = False
     
-    # 简化更新检查（直连数据库模式）
+    # 简化更新检查（云端数据库模式）
     if LICENSE_AVAILABLE:
         try:
             print("[REFRESH] 检查更新状态...")
-            
-            # 使用已经初始化的license_manager实例
-            if 'license_manager' in locals():
-                current_version = license_manager.software_version
-            else:
-                # 如果没有license_manager实例，创建一个新的
-                license_manager = LicenseManager()
-                current_version = license_manager.software_version
-            
-            print(f"📋 当前版本: {current_version}")
+            print(f"📋 当前版本: 1.4")
             print("[OK] 当前已是最新版本")
             
         except Exception as e:

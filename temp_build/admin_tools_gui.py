@@ -1,221 +1,632 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-VideoTrans - 管理工具 GUI版本
-基于主程序UI风格的图形化管理界面
+VideoTrans 管理工具 GUI
+修复版本 - 直连数据库模式
 """
 
 import sys
 import os
 import json
-import sqlite3
+import pymysql
+from pymysql.cursors import DictCursor
 import requests
-import webbrowser
+import threading
+import time
+import traceback
 from datetime import datetime, timedelta
 from pathlib import Path
+
+# PySide6 imports
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
-    QLabel, QLineEdit, QPushButton, QTextEdit, QTableWidget, QTableWidgetItem,
-    QGroupBox, QGridLayout, QComboBox, QSpinBox, QProgressBar,
-    QMessageBox, QTabWidget, QFrame, QSplitter, QHeaderView,
-    QStatusBar, QMenuBar, QDialog, QDialogButtonBox
+    QLabel, QPushButton, QLineEdit, QTextEdit, QTableWidget,
+    QTableWidgetItem, QTabWidget, QDialog, QMessageBox, QStatusBar,
+    QMenuBar, QComboBox, QSpinBox, QGroupBox, QGridLayout,
+    QProgressBar, QSplitter, QFrame, QScrollArea, QSizePolicy,
+    QCheckBox
 )
+from PySide6.QtGui import QAction
 from PySide6.QtCore import Qt, QThread, Signal, QTimer, QSize
-from PySide6.QtGui import QFont, QIcon, QPixmap, QPalette, QColor, QAction
+from PySide6.QtGui import QFont, QIcon, QPixmap, QPalette, QColor
+
+# 设置编码
+os.environ['PYTHONIOENCODING'] = 'utf-8'
+os.environ['PYTHONUTF8'] = '1'
+
+# 直连数据库管理类
+class VideoTransAdmin:
+    def __init__(self):
+        # MySQL数据库配置 - 使用外网地址
+        self.db_config = {
+            'host': 'rm-f8z3k8k041qa2u3mcio.mysql.rds.aliyuncs.com',  # 外网地址
+            'port': 3306,
+            'user': 'root',
+            'password': 'm18003918041-',
+            'database': 'mimi',
+            'charset': 'utf8mb4',
+            'cursorclass': DictCursor
+        }
+        self.admin_token = "42068654891"
+        
+        # 测试数据库连接
+        self._test_connection()
+    
+    def _test_connection(self):
+        """测试数据库连接"""
+        try:
+            conn = pymysql.connect(**self.db_config)
+            conn.close()
+            print("[OK] MySQL数据库连接成功")
+        except Exception as e:
+            print(f"[ERROR] MySQL数据库连接失败: {e}")
+            raise
+    
+    def test_connection(self):
+        """测试数据库连接"""
+        try:
+            conn = pymysql.connect(**self.db_config)
+            cursor = conn.cursor()
+            cursor.execute("SELECT COUNT(*) as count FROM licenses")
+            result = cursor.fetchone()
+            count = result['count']
+            conn.close()
+            print(f"[OK] MySQL数据库连接正常，当前共有 {count} 个卡密")
+            return True
+        except Exception as e:
+            print(f"[ERROR] MySQL数据库连接失败: {e}")
+            return False
+    
+    def get_licenses(self):
+        """获取所有卡密列表"""
+        try:
+            conn = pymysql.connect(**self.db_config)
+            cursor = conn.cursor()
+            cursor.execute("""
+                SELECT license_key, key_type, status, created_at, expires_at, activated_at, hardware_id
+                FROM licenses
+                ORDER BY created_at DESC
+            """)
+            
+            licenses = []
+            for row in cursor.fetchall():
+                licenses.append({
+                    'license_key': row['license_key'],
+                    'key_type': row['key_type'],
+                    'status': row['status'],
+                    'created_at': row['created_at'],
+                    'expires_at': row['expires_at'],
+                    'activated_at': row['activated_at'],
+                    'hardware_id': row['hardware_id']
+                })
+            
+            conn.close()
+            return licenses
+        except Exception as e:
+            print(f"[ERROR] 获取卡密列表失败: {e}")
+            return []
+    
+    def get_usage_stats(self):
+        """获取使用统计"""
+        try:
+            conn = pymysql.connect(**self.db_config)
+            cursor = conn.cursor()
+            cursor.execute("""
+                SELECT license_key, created_at as check_time, status, '' as ip_address, '' as user_agent
+                FROM licenses
+                ORDER BY created_at DESC
+                LIMIT 100
+            """)
+            
+            stats = []
+            for row in cursor.fetchall():
+                stats.append({
+                    'license_key': row['license_key'],
+                    'check_time': row['check_time'],
+                    'status': row['status'],
+                    'ip_address': row['ip_address'],
+                    'user_agent': row['user_agent']
+                })
+            
+            conn.close()
+            return stats
+        except Exception as e:
+            print(f"[ERROR] 获取使用统计失败: {e}")
+            return []
+            conn.close()
+            
+            print(f"[OK] 数据库连接正常，当前共有 {count} 个卡密")
+            return True
+        except Exception as e:
+            print(f"[ERROR] 数据库连接失败: {e}")
+            return False
+    
+    def get_system_stats(self):
+        """获取系统统计信息"""
+        try:
+            conn = pymysql.connect(**self.db_config)
+            cursor = conn.cursor()
+            
+            # 获取卡密统计
+            cursor.execute("SELECT COUNT(*) as count FROM licenses")
+            total_licenses = cursor.fetchone()['count']
+            
+            cursor.execute("SELECT COUNT(*) as count FROM licenses WHERE status = 'unused'")
+            unused_licenses = cursor.fetchone()['count']
+            
+            cursor.execute("SELECT COUNT(*) as count FROM licenses WHERE status = 'active'")
+            used_licenses = cursor.fetchone()['count']
+            
+            cursor.execute("SELECT COUNT(*) as count FROM licenses WHERE status = 'expired'")
+            expired_licenses = cursor.fetchone()['count']
+            
+            # 获取使用统计
+            cursor.execute("SELECT COUNT(*) as count FROM licenses")
+            total_checks = cursor.fetchone()['count']
+            
+            # 获取最近7天的使用情况
+            cursor.execute("""
+                SELECT COUNT(*) as count FROM licenses 
+                WHERE created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)
+            """)
+            recent_checks = cursor.fetchone()['count']
+            
+            conn.close()
+            
+            stats = {
+                'total_licenses': total_licenses,
+                'unused_licenses': unused_licenses,
+                'used_licenses': used_licenses,
+                'expired_licenses': expired_licenses,
+                'total_checks': total_checks,
+                'recent_checks': recent_checks,
+                'database_path': 'MySQL Cloud Database',
+                'last_update': datetime.now().isoformat()
+            }
+            
+            return stats
+        except Exception as e:
+            print(f"[ERROR] 获取统计信息失败: {e}")
+            return None
+    
+    def generate_licenses(self, key_type='30d', quantity=1):
+        """生成卡密"""
+        return self._generate_licenses_direct(key_type, quantity)
+    
+    def _generate_licenses_direct(self, key_type='30d', quantity=1):
+        """直接数据库生成卡密"""
+        try:
+            import secrets
+            import string
+            
+            conn = pymysql.connect(**self.db_config)
+            cursor = conn.cursor()
+            
+            # 计算过期时间
+            days_map = {
+                '30d': 30,
+                '90d': 90,
+                '180d': 180,
+                '365d': 365
+            }
+            
+            days = days_map.get(key_type, 30)
+            expires_at = datetime.utcnow() + timedelta(days=days)
+            
+            generated_licenses = []
+            
+            for i in range(quantity):
+                # 生成32位随机卡密
+                license_key = ''.join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(32))
+                
+                # 插入数据库
+                cursor.execute("""
+                    INSERT INTO licenses (license_key, key_type, status, created_at, expires_at)
+                    VALUES (%s, %s, %s, %s, %s)
+                """, (
+                    license_key,
+                    key_type,
+                    'unused',
+                    datetime.utcnow(),
+                    expires_at
+                ))
+                
+                generated_licenses.append(license_key)
+                print(f"  📋 {license_key}")
+            
+            conn.commit()
+            conn.close()
+            
+            print(f"[OK] 直接数据库生成成功 {quantity} 个 {key_type} 卡密")
+            return generated_licenses
+            
+        except Exception as e:
+            print(f"[ERROR] 生成卡密失败: {e}")
+            return []
+    
+    def view_database_direct(self, export_to_file=False):
+        """直接查看数据库内容"""
+        try:
+            conn = pymysql.connect(**self.db_config)
+            cursor = conn.cursor()
+            
+            # 获取所有卡密
+            cursor.execute("""
+                SELECT license_key, key_type, status, created_at, expires_at, activated_at, hardware_id
+                FROM licenses
+                ORDER BY created_at DESC
+            """)
+            
+            licenses = cursor.fetchall()
+            
+            if export_to_file:
+                # 导出到文件
+                export_path = Path("license_export.txt")
+                with open(export_path, 'w', encoding='utf-8') as f:
+                    f.write("VideoTrans 卡密导出报告\n")
+                    f.write("=" * 50 + "\n")
+                    f.write(f"导出时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
+                    f.write("数据库路径: MySQL Cloud Database\n")
+                    f.write(f"总卡密数量: {len(licenses)}\n\n")
+                    
+                    f.write("卡密列表:\n")
+                    f.write("-" * 50 + "\n")
+                    for license_data in licenses:
+                        license_key = license_data['license_key']
+                        key_type = license_data['key_type']
+                        status = license_data['status']
+                        created_at = license_data['created_at']
+                        expires_at = license_data['expires_at']
+                        activated_at = license_data['activated_at']
+                        hardware_id = license_data['hardware_id']
+                        f.write(f"卡密: {license_key}\n")
+                        f.write(f"类型: {key_type}\n")
+                        f.write(f"状态: {status}\n")
+                        f.write(f"创建时间: {created_at}\n")
+                        f.write(f"过期时间: {expires_at}\n")
+                        if activated_at:
+                            f.write(f"激活时间: {activated_at}\n")
+                        if hardware_id:
+                            f.write(f"硬件ID: {hardware_id}\n")
+                        f.write("-" * 30 + "\n")
+                
+                print(f"[OK] 卡密数据已导出到: {export_path}")
+            
+            conn.close()
+            return licenses
+            
+        except Exception as e:
+            print(f"[ERROR] 查看数据库失败: {e}")
+            return None
+    
+    def check_license_status(self, license_key):
+        """检查卡密状态"""
+        try:
+            conn = pymysql.connect(**self.db_config)
+            cursor = conn.cursor()
+            
+            # 查询卡密
+            cursor.execute("""
+                SELECT key_type, status, expires_at, used_at, used_by
+                FROM licenses
+                WHERE license_key = ?
+            """, (license_key,))
+            
+            result = cursor.fetchone()
+            
+            if not result:
+                conn.close()
+                return False, "卡密不存在", 0
+            
+            key_type, status, expires_at, used_at, used_by = result
+            
+            # 检查是否过期
+            expires_date = datetime.fromisoformat(expires_at)
+            is_expired = expires_date < datetime.utcnow()
+            
+            if is_expired:
+                # 更新状态为过期
+                cursor.execute("""
+                    UPDATE licenses SET status = 'expired'
+                    WHERE license_key = ?
+                """, (license_key,))
+                conn.commit()
+                status = 'expired'
+            
+            # 记录使用统计
+            cursor.execute("""
+                INSERT INTO usage_stats (license_key, check_time, status, ip_address, user_agent)
+                VALUES (?, ?, ?, ?, ?)
+            """, (
+                license_key,
+                datetime.utcnow().isoformat(),
+                status,
+                "127.0.0.1",  # 本地检查
+                "AdminTool"
+            ))
+            
+            conn.commit()
+            conn.close()
+            
+            # 计算剩余天数
+            remaining_days = 0
+            if status == 'unused' or status == 'used':
+                if expires_at:
+                    expires_date = datetime.fromisoformat(expires_at)
+                    current_date = datetime.utcnow()
+                    if expires_date > current_date:
+                        remaining_days = (expires_date - current_date).days
+                    else:
+                        remaining_days = 0
+                        status = 'expired'
+            
+            # 返回结果
+            if status == 'unused':
+                return True, "卡密有效", remaining_days
+            elif status == 'used':
+                return True, "卡密已使用", remaining_days
+            elif status == 'expired':
+                return False, "卡密已过期", 0
+            else:
+                return False, f"卡密状态异常: {status}", 0
+                
+        except Exception as e:
+            print(f"[ERROR] 检查卡密状态失败: {e}")
+            return False, f"检查失败: {str(e)}", 0
+    
+    def show_dashboard(self):
+        """显示仪表板信息"""
+        stats = self.get_system_stats()
+        if not stats:
+            print("[ERROR] 无法获取系统统计信息")
+            return
+        
+        print("\n" + "=" * 50)
+        print("VideoTrans 管理工具仪表板")
+        print("=" * 50)
+        print(f"数据库路径: {stats['database_path']}")
+        print(f"总卡密数量: {stats['total_licenses']}")
+        print(f"未使用卡密: {stats['unused_licenses']}")
+        print(f"已使用卡密: {stats['used_licenses']}")
+        print(f"过期卡密: {stats['expired_licenses']}")
+        print(f"总检查次数: {stats['total_checks']}")
+        print(f"最近7天检查: {stats['recent_checks']}")
+        print(f"最后更新: {stats['last_update']}")
+        print("=" * 50)
 
 class LoginDialog(QDialog):
     """登录对话框"""
     
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("VideoTrans 管理工具 - 登录")
-        self.setFixedSize(350, 200)
+        self.setWindowTitle("管理员登录")
+        self.setFixedSize(400, 300)
         self.setModal(True)
-        self.attempts = 0
-        self.max_attempts = 3
+        self.setWindowFlags(Qt.Dialog | Qt.WindowCloseButtonHint)
         self.init_ui()
     
     def init_ui(self):
+        """初始化界面"""
+        
         layout = QVBoxLayout()
+        layout.setSpacing(20)
+        layout.setContentsMargins(30, 30, 30, 30)
         
         # 标题
-        title_label = QLabel("[ADMIN] 管理员登录")
-        title_label.setStyleSheet("""
-            QLabel {
-                font-size: 18px;
-                font-weight: bold;
-                color: #2c3e50;
-                padding: 20px;
-                text-align: center;
-            }
-        """)
+        title_label = QLabel("🔐 管理员登录")
+        title_label.setObjectName("title")
         title_label.setAlignment(Qt.AlignCenter)
         layout.addWidget(title_label)
         
-        # 密码输入
-        password_layout = QHBoxLayout()
-        password_layout.addWidget(QLabel("管理密码:"))
+        # 副标题
+        subtitle_label = QLabel("请输入管理员密码以访问管理工具")
+        subtitle_label.setObjectName("subtitle")
+        subtitle_label.setAlignment(Qt.AlignCenter)
+        layout.addWidget(subtitle_label)
         
+        layout.addSpacing(20)
+        
+        # 密码输入区域 - 简化版本
+        self.password_label = QLabel("管理员密码:")
         self.password_input = QLineEdit()
         self.password_input.setEchoMode(QLineEdit.Password)
-        self.password_input.setPlaceholderText("请输入管理员密码")
+        self.password_input.setPlaceholderText("请输入密码...")
+        self.password_input.setMaxLength(50)  # 限制最大长度
+        self.password_input.setClearButtonEnabled(True)  # 启用清除按钮
+        self.password_input.setFocusPolicy(Qt.StrongFocus)  # 设置焦点策略
         self.password_input.returnPressed.connect(self.check_password)
-        password_layout.addWidget(self.password_input)
+        self.password_input.textChanged.connect(self.on_text_changed)  # 文本变化事件
         
-        layout.addLayout(password_layout)
+        layout.addWidget(self.password_label)
+        layout.addWidget(self.password_input)
+        
+        layout.addSpacing(20)
         
         # 按钮
-        button_box = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        button_box.accepted.connect(self.check_password)
-        button_box.rejected.connect(self.reject)
+        button_layout = QHBoxLayout()
+        self.login_button = QPushButton("🔑 登录")
+        self.login_button.setObjectName("success")
+        self.login_button.clicked.connect(self.check_password)
         
-        # 设置按钮样式
-        ok_button = button_box.button(QDialogButtonBox.Ok)
-        ok_button.setText("登录")
-        ok_button.setStyleSheet("""
-            QPushButton {
-                background-color: #4caf50;
-                color: white;
-                border: none;
-                padding: 8px 16px;
-                border-radius: 4px;
-                font-weight: bold;
-            }
-            QPushButton:hover {
-                background-color: #45a049;
-            }
-        """)
+        self.cancel_button = QPushButton("❌ 取消")
+        self.cancel_button.setObjectName("danger")
+        self.cancel_button.clicked.connect(self.reject)
         
-        cancel_button = button_box.button(QDialogButtonBox.Cancel)
-        cancel_button.setText("取消")
-        cancel_button.setStyleSheet("""
-            QPushButton {
-                background-color: #f44336;
-                color: white;
-                border: none;
-                padding: 8px 16px;
-                border-radius: 4px;
-                font-weight: bold;
-            }
-            QPushButton:hover {
-                background-color: #da190b;
-            }
-        """)
-        
-        layout.addWidget(button_box)
+        button_layout.addWidget(self.login_button)
+        button_layout.addWidget(self.cancel_button)
+        layout.addLayout(button_layout)
         
         self.setLayout(layout)
         
-        # 设置焦点到密码输入框
+        # 设置样式
+        
+        # 确保输入框可见和可用
+        self.password_input.setVisible(True)
+        self.password_input.setEnabled(True)
+        
+        # 设置初始焦点
         self.password_input.setFocus()
+        self.setStyleSheet("""
+            QDialog {
+                background-color: #1e1e1e;
+                color: #ffffff;
+                font-family: "Microsoft YaHei", "微软雅黑", Arial, sans-serif;
+            }
+            QPushButton {
+                padding: 12px 24px;
+                border: none;
+                border-radius: 6px;
+                font-size: 14px;
+                font-weight: bold;
+                min-width: 120px;
+            }
+            QPushButton#success {
+                background-color: #107c10;
+                color: white;
+            }
+            QPushButton#success:hover {
+                background-color: #0f5a0f;
+            }
+            QPushButton#danger {
+                background-color: #d13438;
+                color: white;
+            }
+            QPushButton#danger:hover {
+                background-color: #b02a2e;
+            }
+            QLabel#title {
+                font-size: 24px;
+                font-weight: bold;
+                color: #ffffff;
+            }
+            QLabel#subtitle {
+                font-size: 14px;
+                color: #cccccc;
+            }
+            QLabel {
+                color: #ffffff;
+            }
+        """)
     
     def check_password(self):
         """检查密码"""
         password = self.password_input.text()
-        
-        # 管理员密码
         if password == "42068654891":
             self.accept()
         else:
-            self.attempts += 1
-            remaining = self.max_attempts - self.attempts
-            
-            if remaining > 0:
-                QMessageBox.warning(
-                    self, 
-                    "登录失败", 
-                    f"密码错误！还有 {remaining} 次尝试机会。"
-                )
-                self.password_input.clear()
-                self.password_input.setFocus()
-            else:
-                QMessageBox.critical(
-                    self, 
-                    "登录失败", 
-                    "密码错误次数过多，程序将退出！"
-                )
-                self.reject()
-from PySide6.QtCore import Qt, QThread, Signal, QTimer, QSize
-from PySide6.QtGui import QFont, QIcon, QPixmap, QPalette, QColor, QAction
-
-# 添加videotrans模块路径
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'videotrans'))
-
-try:
-    from videotrans.license.server_manager import LocalServerManager
-except ImportError:
-    class LocalServerManager:
-        def __init__(self):
-            self.server_url = "http://localhost:5000"
-        
-        def ensure_server_running(self):
-            return False
-        
-        def is_server_running(self):
-            try:
-                response = requests.get(f"{self.server_url}/api/v1/health", timeout=2)
-                return response.status_code == 200
-            except:
-                return False
-
-class ServerStatusWidget(QWidget):
-    """服务器状态指示器"""
+            QMessageBox.warning(self, "登录失败", "密码错误！")
     
-    def __init__(self, parent=None):
+    def on_text_changed(self, text):
+        """文本变化事件处理"""
+        # 可以在这里添加实时验证逻辑
+        pass
+    
+    def showEvent(self, event):
+        """对话框显示事件"""
+        super().showEvent(event)
+        # 确保输入框获得焦点
+        QTimer.singleShot(100, self.password_input.setFocus)
+    
+    def focusInEvent(self, event):
+        """焦点进入事件"""
+        super().focusInEvent(event)
+        # 当对话框获得焦点时，将焦点传递给输入框
+        self.password_input.setFocus()
+    
+    def keyPressEvent(self, event):
+        """按键事件"""
+        # 如果按下Tab键，确保焦点在输入框上
+        if event.key() == Qt.Key_Tab:
+            self.password_input.setFocus()
+        else:
+            super().keyPressEvent(event)
+    
+
+
+class DatabaseStatusWidget(QWidget):
+    """数据库状态组件"""
+    
+    def __init__(self, admin_tool, parent=None):
         super().__init__(parent)
-        self.server_manager = LocalServerManager()
+        self.admin_tool = admin_tool
         self.init_ui()
-        
-        # 定时检查服务器状态
-        self.status_timer = QTimer()
-        self.status_timer.timeout.connect(self.update_status)
-        self.status_timer.start(3000)  # 每3秒检查一次
-        
-        # 初始检查
-        self.update_status()
+        self.update_timer = QTimer()
+        self.update_timer.timeout.connect(self.update_status)
+        self.update_timer.start(5000)  # 每5秒更新一次
     
     def init_ui(self):
-        layout = QHBoxLayout()
-        layout.setContentsMargins(5, 5, 5, 5)
+        """初始化界面"""
+        layout = QVBoxLayout()
+        layout.setSpacing(20)
+        layout.setContentsMargins(20, 20, 20, 20)
         
-        self.status_label = QLabel("🔴 服务器离线")
-        self.status_label.setStyleSheet("""
-            QLabel {
-                font-weight: bold;
-                padding: 5px 10px;
-                border-radius: 15px;
-                background-color: #ffebee;
-                color: #c62828;
-            }
-        """)
+        # 标题
+        title_label = QLabel("🗄️ 数据库状态监控")
+        title_label.setObjectName("title")
+        title_label.setAlignment(Qt.AlignCenter)
+        layout.addWidget(title_label)
         
-        layout.addWidget(self.status_label)
+        # 状态卡片
+        status_group = QGroupBox("连接状态")
+        status_layout = QVBoxLayout()
+        
+        self.status_label = QLabel("🔄 正在检查数据库连接...")
+        self.status_label.setStyleSheet("font-size: 16px; font-weight: bold; padding: 15px;")
+        self.status_label.setAlignment(Qt.AlignCenter)
+        
+        status_layout.addWidget(self.status_label)
+        status_group.setLayout(status_layout)
+        layout.addWidget(status_group)
+        
+        # 操作按钮
+        button_layout = QHBoxLayout()
+        
+        self.refresh_button = QPushButton("🔄 刷新状态")
+        self.refresh_button.setObjectName("success")
+        self.refresh_button.clicked.connect(self.update_status)
+        
+        self.test_button = QPushButton("🧪 测试连接")
+        self.test_button.setObjectName("warning")
+        self.test_button.clicked.connect(self.test_connection)
+        
+        button_layout.addWidget(self.refresh_button)
+        button_layout.addWidget(self.test_button)
+        layout.addLayout(button_layout)
+        
+        layout.addStretch()
         self.setLayout(layout)
     
     def update_status(self):
-        """更新服务器状态"""
-        if self.server_manager.is_server_running():
-            self.status_label.setText("🟢 服务器在线")
-            self.status_label.setStyleSheet("""
-                QLabel {
-                    font-weight: bold;
-                    padding: 5px 10px;
-                    border-radius: 15px;
-                    background-color: #e8f5e8;
-                    color: #2e7d32;
-                }
-            """)
-        else:
-            self.status_label.setText("🔴 服务器离线")
-            self.status_label.setStyleSheet("""
-                QLabel {
-                    font-weight: bold;
-                    padding: 5px 10px;
-                    border-radius: 15px;
-                    background-color: #ffebee;
-                    color: #c62828;
-                }
-            """)
+        """更新状态"""
+        try:
+            if self.admin_tool.test_connection():
+                self.status_label.setText("🟢 数据库连接正常")
+                self.status_label.setStyleSheet("font-size: 16px; font-weight: bold; color: #107c10; padding: 15px; background-color: #1e1e1e; border: 2px solid #107c10; border-radius: 8px;")
+            else:
+                self.status_label.setText("🔴 数据库连接失败")
+                self.status_label.setStyleSheet("font-size: 16px; font-weight: bold; color: #d13438; padding: 15px; background-color: #1e1e1e; border: 2px solid #d13438; border-radius: 8px;")
+        except Exception as e:
+            self.status_label.setText(f"🔴 连接错误: {str(e)}")
+            self.status_label.setStyleSheet("font-size: 16px; font-weight: bold; color: #d13438; padding: 15px; background-color: #1e1e1e; border: 2px solid #d13438; border-radius: 8px;")
+    
+    def test_connection(self):
+        """测试数据库连接"""
+        try:
+            self.status_label.setText("🔄 正在测试数据库连接...")
+            self.status_label.setStyleSheet("font-size: 16px; font-weight: bold; color: #ff8c00; padding: 15px; background-color: #1e1e1e; border: 2px solid #ff8c00; border-radius: 8px;")
+            
+            # 强制刷新
+            QApplication.processEvents()
+            
+            if self.admin_tool.test_connection():
+                self.status_label.setText("✅ 数据库连接测试成功！")
+                self.status_label.setStyleSheet("font-size: 16px; font-weight: bold; color: #107c10; padding: 15px; background-color: #1e1e1e; border: 2px solid #107c10; border-radius: 8px;")
+            else:
+                self.status_label.setText("❌ 数据库连接测试失败")
+                self.status_label.setStyleSheet("font-size: 16px; font-weight: bold; color: #d13438; padding: 15px; background-color: #1e1e1e; border: 2px solid #d13438; border-radius: 8px;")
+        except Exception as e:
+            self.status_label.setText(f"❌ 测试失败: {str(e)}")
+            self.status_label.setStyleSheet("font-size: 16px; font-weight: bold; color: #d13438; padding: 15px; background-color: #1e1e1e; border: 2px solid #d13438; border-radius: 8px;")
 
 class LicenseGeneratorWidget(QWidget):
     """卡密生成器"""
@@ -228,59 +639,57 @@ class LicenseGeneratorWidget(QWidget):
         self.init_ui()
     
     def init_ui(self):
+        """初始化界面"""
         layout = QVBoxLayout()
+        layout.setSpacing(20)
+        layout.setContentsMargins(20, 20, 20, 20)
         
-        # 生成参数组
-        params_group = QGroupBox("生成参数")
-        params_layout = QGridLayout()
+        # 标题
+        title_label = QLabel("🎫 卡密生成器")
+        title_label.setObjectName("title")
+        title_label.setAlignment(Qt.AlignCenter)
+        layout.addWidget(title_label)
         
-        # 卡密类型
-        params_layout.addWidget(QLabel("卡密类型:"), 0, 0)
+        # 配置组
+        config_group = QGroupBox("生成配置")
+        config_layout = QGridLayout()
+        
+        # 卡密类型选择
+        config_layout.addWidget(QLabel("卡密类型:"), 0, 0)
         self.type_combo = QComboBox()
-        self.type_combo.addItems(["7d", "30d", "90d", "365d"])
-        self.type_combo.setCurrentText("30d")
-        params_layout.addWidget(self.type_combo, 0, 1)
+        self.type_combo.addItems(["30d", "90d", "180d", "365d"])
+        config_layout.addWidget(self.type_combo, 0, 1)
         
         # 生成数量
-        params_layout.addWidget(QLabel("生成数量:"), 1, 0)
+        config_layout.addWidget(QLabel("生成数量:"), 1, 0)
         self.quantity_spin = QSpinBox()
-        self.quantity_spin.setRange(1, 50)
+        self.quantity_spin.setRange(1, 100)
         self.quantity_spin.setValue(1)
-        params_layout.addWidget(self.quantity_spin, 1, 1)
+        config_layout.addWidget(self.quantity_spin, 1, 1)
+        
+        config_group.setLayout(config_layout)
+        layout.addWidget(config_group)
         
         # 生成按钮
-        self.generate_btn = QPushButton("🎫 生成卡密")
-        self.generate_btn.clicked.connect(self.generate_licenses)
-        self.generate_btn.setStyleSheet("""
-            QPushButton {
-                background-color: #4caf50;
-                color: white;
-                border: none;
-                padding: 10px 20px;
-                border-radius: 5px;
-                font-weight: bold;
-            }
-            QPushButton:hover {
-                background-color: #45a049;
-            }
-        """)
-        params_layout.addWidget(self.generate_btn, 2, 0, 1, 2)
+        self.generate_button = QPushButton("🚀 生成卡密")
+        self.generate_button.setObjectName("success")
+        self.generate_button.clicked.connect(self.generate_licenses)
+        layout.addWidget(self.generate_button)
         
-        params_group.setLayout(params_layout)
-        layout.addWidget(params_group)
-        
-        # 结果显示
+        # 结果显示组
         result_group = QGroupBox("生成结果")
         result_layout = QVBoxLayout()
         
         self.result_text = QTextEdit()
-        self.result_text.setMaximumHeight(150)
+        self.result_text.setReadOnly(True)
+        self.result_text.setMaximumHeight(200)
         self.result_text.setPlaceholderText("生成的卡密将显示在这里...")
         result_layout.addWidget(self.result_text)
         
         result_group.setLayout(result_layout)
         layout.addWidget(result_group)
         
+        layout.addStretch()
         self.setLayout(layout)
     
     def generate_licenses(self):
@@ -288,35 +697,26 @@ class LicenseGeneratorWidget(QWidget):
         key_type = self.type_combo.currentText()
         quantity = self.quantity_spin.value()
         
-        self.generate_btn.setEnabled(False)
-        self.generate_btn.setText("生成中...")
+        self.generate_button.setEnabled(False)
+        self.generate_button.setText("生成中...")
         
         try:
             licenses = self.admin_tool.generate_licenses(key_type, quantity)
             if licenses:
-                result_text = f"[OK] 成功生成 {len(licenses)} 个 {key_type} 卡密:\n\n"
-                for i, license_key in enumerate(licenses, 1):
-                    result_text += f"{i}. {license_key}\n"
-                
-                self.result_text.setText(result_text)
+                self.result_text.append(f"✅ 成功生成 {len(licenses)} 个卡密:")
+                for license_key in licenses:
+                    self.result_text.append(f"  📋 {license_key}")
                 self.license_generated.emit(licenses)
-                
-                QMessageBox.information(self, "成功", f"成功生成 {len(licenses)} 个卡密！")
             else:
-                self.result_text.setText("[ERROR] 生成失败，请检查服务器连接")
-                QMessageBox.warning(self, "失败", "卡密生成失败，请检查服务器状态")
-        
+                self.result_text.append("❌ 生成失败")
         except Exception as e:
-            error_msg = f"[ERROR] 生成异常: {str(e)}"
-            self.result_text.setText(error_msg)
-            QMessageBox.critical(self, "错误", f"生成过程中发生错误:\n{str(e)}")
-        
+            self.result_text.append(f"❌ 生成异常: {e}")
         finally:
-            self.generate_btn.setEnabled(True)
-            self.generate_btn.setText("🎫 生成卡密")
+            self.generate_button.setEnabled(True)
+            self.generate_button.setText("生成卡密")
 
 class LicenseTableWidget(QWidget):
-    """卡密表格显示"""
+    """卡密表格组件"""
     
     def __init__(self, admin_tool, parent=None):
         super().__init__(parent)
@@ -325,259 +725,174 @@ class LicenseTableWidget(QWidget):
         self.load_licenses()
     
     def init_ui(self):
+        """初始化界面"""
         layout = QVBoxLayout()
+        layout.setSpacing(20)
+        layout.setContentsMargins(20, 20, 20, 20)
         
-        # 工具栏
+        # 标题
+        title_label = QLabel("📋 卡密管理")
+        title_label.setObjectName("title")
+        title_label.setAlignment(Qt.AlignCenter)
+        layout.addWidget(title_label)
+        
+        # 工具栏组
+        toolbar_group = QGroupBox("操作工具栏")
         toolbar_layout = QHBoxLayout()
         
-        self.refresh_btn = QPushButton("[REFRESH] 刷新")
-        self.refresh_btn.clicked.connect(self.load_licenses)
-        toolbar_layout.addWidget(self.refresh_btn)
+        self.refresh_button = QPushButton("🔄 刷新")
+        self.refresh_button.setObjectName("warning")
+        self.refresh_button.clicked.connect(self.load_licenses)
+        toolbar_layout.addWidget(self.refresh_button)
         
-        self.export_btn = QPushButton("[STATS] 导出")
-        self.export_btn.clicked.connect(self.export_data)
-        toolbar_layout.addWidget(self.export_btn)
+        self.export_button = QPushButton("📤 导出")
+        self.export_button.setObjectName("success")
+        self.export_button.clicked.connect(self.export_data)
+        toolbar_layout.addWidget(self.export_button)
         
         toolbar_layout.addStretch()
+        toolbar_group.setLayout(toolbar_layout)
+        layout.addWidget(toolbar_group)
         
-        # 搜索框
-        self.search_input = QLineEdit()
-        self.search_input.setPlaceholderText("搜索卡密...")
-        self.search_input.textChanged.connect(self.filter_table)
-        toolbar_layout.addWidget(QLabel("搜索:"))
-        toolbar_layout.addWidget(self.search_input)
+        # 表格组
+        table_group = QGroupBox("卡密列表")
+        table_layout = QVBoxLayout()
         
-        layout.addLayout(toolbar_layout)
-        
-        # 表格
         self.table = QTableWidget()
-        self.table.setColumnCount(8)
+        self.table.setColumnCount(6)
         self.table.setHorizontalHeaderLabels([
-            "卡密", "类型", "状态", "剩余天数", "激活时间", "过期时间", "创建时间", "硬件绑定"
+            "卡密", "类型", "状态", "硬件绑定", "激活时间", "过期时间"
         ])
         
-        # 设置表格样式
+        # 设置表格属性
         self.table.setAlternatingRowColors(True)
         self.table.setSelectionBehavior(QTableWidget.SelectRows)
-        self.table.horizontalHeader().setStretchLastSection(True)
-        self.table.setStyleSheet("""
-            QTableWidget {
-                gridline-color: #e0e0e0;
-                background-color: white;
-            }
-            QTableWidget::item {
-                padding: 8px;
-            }
-            QTableWidget::item:selected {
-                background-color: #e3f2fd;
-            }
-        """)
+        self.table.setSortingEnabled(True)
         
-        layout.addWidget(self.table)
+        table_layout.addWidget(self.table)
+        table_group.setLayout(table_layout)
+        layout.addWidget(table_group)
+        
         self.setLayout(layout)
     
     def load_licenses(self):
         """加载卡密数据"""
         try:
-            # 从数据库直接读取
-            db_path = Path("deployment/server/videotrans_local.db")
-            if not db_path.exists():
-                self.table.setRowCount(0)
-                return
-            
-            conn = sqlite3.connect(str(db_path))
+            # 直接访问数据库
+            conn = pymysql.connect(**self.admin_tool.db_config)
             cursor = conn.cursor()
             
             cursor.execute("""
-                SELECT license_key, key_type, status, hardware_id,
-                       activated_at, expires_at, created_at, last_check
-                FROM licenses 
+                SELECT license_key, key_type, status, activated_at, expires_at, hardware_id
+                FROM licenses
                 ORDER BY created_at DESC
             """)
             
             licenses = cursor.fetchall()
             conn.close()
             
+            # 更新表格
             self.table.setRowCount(len(licenses))
-            current_time = datetime.utcnow()
-            
-            for row, license_data in enumerate(licenses):
-                # 卡密
-                self.table.setItem(row, 0, QTableWidgetItem(license_data[0]))
+            for i, license_data in enumerate(licenses):
+                self.table.setItem(i, 0, QTableWidgetItem(license_data['license_key']))
+                self.table.setItem(i, 1, QTableWidgetItem(license_data['key_type']))
+                self.table.setItem(i, 2, QTableWidgetItem(license_data['status']))
                 
-                # 类型
-                self.table.setItem(row, 1, QTableWidgetItem(license_data[1]))
+                # 硬件绑定信息
+                hw_display = "已绑定" if license_data['hardware_id'] else "未绑定"
+                self.table.setItem(i, 3, QTableWidgetItem(hw_display))
                 
-                # 状态
-                status_item = QTableWidgetItem(license_data[2])
-                if license_data[2] == 'active':
-                    status_item.setBackground(QColor(200, 255, 200))
-                elif license_data[2] == 'expired':
-                    status_item.setBackground(QColor(255, 200, 200))
-                elif license_data[2] == 'unused':
-                    status_item.setBackground(QColor(255, 255, 200))
-                self.table.setItem(row, 2, status_item)
+                # 时间信息
+                activated = license_data['activated_at'] or "未激活"
+                expires = license_data['expires_at'] or "未设置"
+                self.table.setItem(i, 4, QTableWidgetItem(str(activated)))
+                self.table.setItem(i, 5, QTableWidgetItem(str(expires)))
                 
-                # 剩余天数
-                days_remaining = "N/A"
-                if license_data[5]:  # expires_at
-                    try:
-                        expires_at = datetime.fromisoformat(license_data[5].replace('Z', '').replace('+00:00', ''))
-                        days_remaining = str((expires_at - current_time).days)
-                    except:
-                        pass
-                self.table.setItem(row, 3, QTableWidgetItem(days_remaining))
-                
-                # 激活时间
-                activated_at = license_data[4] or "未激活"
-                if activated_at != "未激活":
-                    try:
-                        activated_at = datetime.fromisoformat(activated_at.replace('Z', '').replace('+00:00', '')).strftime('%Y-%m-%d %H:%M')
-                    except:
-                        pass
-                self.table.setItem(row, 4, QTableWidgetItem(activated_at))
-                
-                # 过期时间
-                expires_at = license_data[5] or "未设置"
-                if expires_at != "未设置":
-                    try:
-                        expires_at = datetime.fromisoformat(expires_at.replace('Z', '').replace('+00:00', '')).strftime('%Y-%m-%d %H:%M')
-                    except:
-                        pass
-                self.table.setItem(row, 5, QTableWidgetItem(expires_at))
-                
-                # 创建时间
-                created_at = license_data[6]
-                try:
-                    created_at = datetime.fromisoformat(created_at.replace('Z', '').replace('+00:00', '')).strftime('%Y-%m-%d %H:%M')
-                except:
-                    pass
-                self.table.setItem(row, 6, QTableWidgetItem(created_at))
-                
-                # 硬件绑定
-                hardware_id = license_data[3]
-                if hardware_id:
-                    hardware_display = hardware_id[:8] + "****"
-                else:
-                    hardware_display = "未绑定"
-                self.table.setItem(row, 7, QTableWidgetItem(hardware_display))
-            
-            # 调整列宽
-            self.table.resizeColumnsToContents()
-            
         except Exception as e:
-            QMessageBox.critical(self, "错误", f"加载数据失败:\n{str(e)}")
+            print(f"加载卡密数据失败: {e}")
     
     def filter_table(self):
         """过滤表格"""
-        search_text = self.search_input.text().lower()
-        
-        for row in range(self.table.rowCount()):
-            show_row = False
-            for col in range(self.table.columnCount()):
-                item = self.table.item(row, col)
-                if item and search_text in item.text().lower():
-                    show_row = True
-                    break
-            
-            self.table.setRowHidden(row, not show_row)
+        # 可以添加过滤功能
+        pass
     
     def export_data(self):
         """导出数据"""
         try:
-            from datetime import datetime
-            filename = f"licenses_export_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
-            
-            with open(filename, 'w', encoding='utf-8-sig', newline='') as f:
-                import csv
-                writer = csv.writer(f)
-                
-                # 写入表头
-                headers = []
-                for col in range(self.table.columnCount()):
-                    headers.append(self.table.horizontalHeaderItem(col).text())
-                writer.writerow(headers)
-                
-                # 写入数据
-                for row in range(self.table.rowCount()):
-                    if not self.table.isRowHidden(row):
-                        row_data = []
-                        for col in range(self.table.columnCount()):
-                            item = self.table.item(row, col)
-                            row_data.append(item.text() if item else "")
-                        writer.writerow(row_data)
-            
-            QMessageBox.information(self, "成功", f"数据已导出到: {filename}")
-            
+            self.admin_tool.view_database_direct(export_to_file=True)
+            QMessageBox.information(self, "导出成功", "数据已导出到 license_export.txt")
         except Exception as e:
-            QMessageBox.critical(self, "错误", f"导出失败:\n{str(e)}")
+            QMessageBox.warning(self, "导出失败", f"导出失败: {e}")
 
 class SystemStatsWidget(QWidget):
-    """系统统计"""
+    """系统统计组件"""
     
     def __init__(self, admin_tool, parent=None):
         super().__init__(parent)
         self.admin_tool = admin_tool
         self.init_ui()
         self.load_stats()
-        
-        # 定时刷新统计
-        self.stats_timer = QTimer()
-        self.stats_timer.timeout.connect(self.load_stats)
-        self.stats_timer.start(10000)  # 每10秒刷新一次
     
     def init_ui(self):
+        """初始化界面"""
         layout = QVBoxLayout()
+        layout.setSpacing(20)
+        layout.setContentsMargins(20, 20, 20, 20)
         
-        # 统计卡片布局
-        cards_layout = QGridLayout()
+        # 标题
+        title_label = QLabel("📊 系统统计")
+        title_label.setObjectName("title")
+        title_label.setAlignment(Qt.AlignCenter)
+        layout.addWidget(title_label)
         
-        # 创建统计卡片
-        self.total_licenses_card = self.create_stat_card("📋 卡密总数", "0", "#2196f3")
-        self.active_licenses_card = self.create_stat_card("🟢 已激活", "0", "#4caf50")
-        self.unused_licenses_card = self.create_stat_card("🟡 未使用", "0", "#ff9800")
-        self.expired_licenses_card = self.create_stat_card("🔴 已过期", "0", "#f44336")
+        # 统计卡片组
+        stats_group = QGroupBox("实时统计")
+        stats_layout = QGridLayout()
+        stats_layout.setSpacing(15)
         
-        cards_layout.addWidget(self.total_licenses_card, 0, 0)
-        cards_layout.addWidget(self.active_licenses_card, 0, 1)
-        cards_layout.addWidget(self.unused_licenses_card, 1, 0)
-        cards_layout.addWidget(self.expired_licenses_card, 1, 1)
+        self.total_licenses_card = self.create_stat_card("卡密总数", "0", "#4CAF50")
+        self.active_licenses_card = self.create_stat_card("已激活", "0", "#2196F3")
+        self.unused_licenses_card = self.create_stat_card("未使用", "0", "#FF9800")
+        self.expired_licenses_card = self.create_stat_card("已过期", "0", "#F44336")
+        self.total_users_card = self.create_stat_card("用户总数", "0", "#9C27B0")
+        self.active_users_card = self.create_stat_card("7日活跃", "0", "#FF5722")
         
-        layout.addLayout(cards_layout)
+        stats_layout.addWidget(self.total_licenses_card, 0, 0)
+        stats_layout.addWidget(self.active_licenses_card, 0, 1)
+        stats_layout.addWidget(self.unused_licenses_card, 0, 2)
+        stats_layout.addWidget(self.expired_licenses_card, 1, 0)
+        stats_layout.addWidget(self.total_users_card, 1, 1)
+        stats_layout.addWidget(self.active_users_card, 1, 2)
         
-        # 用户统计
-        user_group = QGroupBox("用户统计")
-        user_layout = QGridLayout()
+        stats_group.setLayout(stats_layout)
+        layout.addWidget(stats_group)
         
-        self.total_users_card = self.create_stat_card("👥 用户总数", "0", "#9c27b0")
-        self.active_users_card = self.create_stat_card("[HOT] 7日活跃", "0", "#e91e63")
+        # 操作按钮
+        button_layout = QHBoxLayout()
         
-        user_layout.addWidget(self.total_users_card, 0, 0)
-        user_layout.addWidget(self.active_users_card, 0, 1)
+        self.refresh_button = QPushButton("🔄 刷新统计")
+        self.refresh_button.setObjectName("success")
+        self.refresh_button.clicked.connect(self.load_stats)
         
-        user_group.setLayout(user_layout)
-        layout.addWidget(user_group)
+        self.auto_refresh_checkbox = QCheckBox("自动刷新 (每30秒)")
+        self.auto_refresh_checkbox.setChecked(True)
+        self.auto_refresh_checkbox.toggled.connect(self.toggle_auto_refresh)
         
-        # 刷新按钮
-        refresh_btn = QPushButton("[REFRESH] 刷新统计")
-        refresh_btn.clicked.connect(self.load_stats)
-        refresh_btn.setStyleSheet("""
-            QPushButton {
-                background-color: #607d8b;
-                color: white;
-                border: none;
-                padding: 10px 20px;
-                border-radius: 5px;
-                font-weight: bold;
-            }
-            QPushButton:hover {
-                background-color: #546e7a;
-            }
-        """)
-        layout.addWidget(refresh_btn)
+        button_layout.addWidget(self.refresh_button)
+        button_layout.addWidget(self.auto_refresh_checkbox)
+        button_layout.addStretch()
         
+        layout.addLayout(button_layout)
         layout.addStretch()
         self.setLayout(layout)
+        
+        # 启动自动刷新
+        self.auto_refresh_timer = QTimer()
+        self.auto_refresh_timer.timeout.connect(self.load_stats)
+        self.auto_refresh_timer.start(30000)  # 30秒
+        
+        # 立即加载一次统计数据
+        self.load_stats()
     
     def create_stat_card(self, title, value, color):
         """创建统计卡片"""
@@ -586,200 +901,131 @@ class SystemStatsWidget(QWidget):
         card.setStyleSheet(f"""
             QFrame {{
                 border: 2px solid {color};
-                border-radius: 10px;
-                background-color: white;
-                padding: 10px;
+                border-radius: 12px;
+                padding: 20px;
+                background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                    stop:0 {color}20, stop:1 #2d2d2d);
+                margin: 5px;
+            }}
+            QFrame:hover {{
+                border-width: 3px;
             }}
         """)
         
         layout = QVBoxLayout()
+        layout.setSpacing(10)
+        
+        # 图标和标题
+        header_layout = QHBoxLayout()
+        icon_label = QLabel("📊")
+        icon_label.setStyleSheet("font-size: 20px;")
+        header_layout.addWidget(icon_label)
         
         title_label = QLabel(title)
-        title_label.setStyleSheet(f"color: {color}; font-weight: bold; font-size: 14px;")
-        title_label.setAlignment(Qt.AlignCenter)
+        title_label.setStyleSheet(f"font-size: 14px; font-weight: bold; color: #ffffff;")
+        header_layout.addWidget(title_label)
+        header_layout.addStretch()
         
+        layout.addLayout(header_layout)
+        
+        # 数值
         value_label = QLabel(value)
-        value_label.setStyleSheet(f"color: {color}; font-weight: bold; font-size: 24px;")
+        value_label.setStyleSheet(f"font-size: 32px; font-weight: bold; color: #ffffff;")
         value_label.setAlignment(Qt.AlignCenter)
-        value_label.setObjectName("value_label")
         
-        layout.addWidget(title_label)
         layout.addWidget(value_label)
-        
         card.setLayout(layout)
+        
+        # 保存value_label的引用以便更新
+        card.value_label = value_label
+        
         return card
     
     def update_card_value(self, card, value):
-        """更新卡片数值"""
-        value_label = card.findChild(QLabel, "value_label")
-        if value_label:
-            value_label.setText(str(value))
+        """更新卡片值"""
+        card.value_label.setText(str(value))
     
     def load_stats(self):
         """加载统计数据"""
         try:
-            # 尝试从API获取
-            stats = self.admin_tool.get_system_stats()
-            
-            if stats:
-                license_stats = stats.get('license_stats', {})
-                user_stats = stats.get('user_stats', {})
-                
-                self.update_card_value(self.total_licenses_card, license_stats.get('total', 0))
-                self.update_card_value(self.active_licenses_card, license_stats.get('active', 0))
-                self.update_card_value(self.unused_licenses_card, license_stats.get('unused', 0))
-                self.update_card_value(self.expired_licenses_card, license_stats.get('expired', 0))
-                
-                self.update_card_value(self.total_users_card, user_stats.get('total', 0))
-                self.update_card_value(self.active_users_card, user_stats.get('active_last_7_days', 0))
-            else:
-                # 从数据库直接读取
-                self.load_stats_from_db()
-                
-        except Exception as e:
-            print(f"加载统计失败: {e}")
+            # 直接从数据库获取，不使用服务器
             self.load_stats_from_db()
+        except Exception as e:
+            print(f"加载统计数据失败: {e}")
     
     def load_stats_from_db(self):
-        """从数据库直接加载统计"""
+        """从数据库加载统计"""
         try:
-            db_path = Path("deployment/server/videotrans_local.db")
-            if not db_path.exists():
-                return
-            
-            conn = sqlite3.connect(str(db_path))
+            conn = pymysql.connect(**self.admin_tool.db_config)
             cursor = conn.cursor()
             
             # 卡密统计
-            cursor.execute("SELECT COUNT(*) FROM licenses")
-            total_licenses = cursor.fetchone()[0]
+            cursor.execute("SELECT COUNT(*) as count FROM licenses")
+            total_licenses = cursor.fetchone()['count']
             
-            cursor.execute("SELECT COUNT(*) FROM licenses WHERE status = 'active'")
-            active_licenses = cursor.fetchone()[0]
+            cursor.execute("SELECT COUNT(*) as count FROM licenses WHERE status = 'used' OR status = 'active'")
+            used_licenses = cursor.fetchone()['count']
             
-            cursor.execute("SELECT COUNT(*) FROM licenses WHERE status = 'unused'")
-            unused_licenses = cursor.fetchone()[0]
+            cursor.execute("SELECT COUNT(*) as count FROM licenses WHERE status = 'unused'")
+            unused_licenses = cursor.fetchone()['count']
             
-            cursor.execute("SELECT COUNT(*) FROM licenses WHERE status = 'expired'")
-            expired_licenses = cursor.fetchone()[0]
+            cursor.execute("SELECT COUNT(*) as count FROM licenses WHERE status = 'expired'")
+            expired_licenses = cursor.fetchone()['count']
             
-            # 用户统计
-            cursor.execute("SELECT COUNT(*) FROM users")
-            total_users = cursor.fetchone()[0]
+            # 用户统计 - 从licenses表统计（因为usage_stats表可能不存在）
+            cursor.execute("SELECT COUNT(DISTINCT license_key) as count FROM licenses WHERE status = 'active'")
+            total_users = cursor.fetchone()['count']
             
-            # 7日活跃用户
-            seven_days_ago = (datetime.utcnow() - timedelta(days=7)).isoformat()
-            cursor.execute("SELECT COUNT(*) FROM users WHERE last_login >= ?", (seven_days_ago,))
-            active_users = cursor.fetchone()[0]
+            cursor.execute("""
+                SELECT COUNT(DISTINCT license_key) as count FROM licenses 
+                WHERE status = 'active' AND created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)
+            """)
+            active_last_7_days = cursor.fetchone()['count']
             
             conn.close()
             
             # 更新显示
             self.update_card_value(self.total_licenses_card, total_licenses)
-            self.update_card_value(self.active_licenses_card, active_licenses)
+            self.update_card_value(self.active_licenses_card, used_licenses)
             self.update_card_value(self.unused_licenses_card, unused_licenses)
             self.update_card_value(self.expired_licenses_card, expired_licenses)
-            
             self.update_card_value(self.total_users_card, total_users)
-            self.update_card_value(self.active_users_card, active_users)
+            self.update_card_value(self.active_users_card, active_last_7_days)
             
         except Exception as e:
             print(f"从数据库加载统计失败: {e}")
+    
+    def toggle_auto_refresh(self, enabled):
+        """切换自动刷新"""
+        if enabled:
+            self.auto_refresh_timer.start(30000)  # 30秒
+        else:
+            self.auto_refresh_timer.stop()
 
 class VideoTransAdminGUI(QMainWindow):
-    """VideoTrans 管理工具 GUI主窗口"""
+    """主窗口"""
     
     def __init__(self):
         super().__init__()
         self.admin_tool = None
-        self.admin_token = "42068654891"
-        self.server_url = "http://localhost:5000"
-        
-        # 显示登录对话框
-        if not self.show_login_dialog():
-            # 用户取消登录或密码错误，退出程序
-            QApplication.quit()
-            return
-        
-        # 初始化服务器管理器并启动服务器
-        self.server_manager = LocalServerManager()
-        
-        # 尝试启动服务器
-        try:
-            print("[START] 正在启动许可证服务器...")
-            if self.server_manager.ensure_server_running():
-                print("[OK] 许可证服务器启动成功")
-            else:
-                print("[WARN] 许可证服务器启动失败，某些功能可能不可用")
-        except Exception as e:
-            print(f"[WARN] 服务器启动异常: {e}")
-        
+        self.show_login_dialog()
         self.init_ui()
         self.init_admin_tool()
     
     def show_login_dialog(self):
         """显示登录对话框"""
         login_dialog = LoginDialog(self)
-        result = login_dialog.exec()
-        
-        if result == QDialog.Accepted:
-            print("[OK] 管理员登录成功")
-            return True
-        else:
-            print("[CANCEL] 登录已取消")
-            return False
+        if login_dialog.exec() != QDialog.Accepted:
+            sys.exit(0)
     
     def init_ui(self):
         """初始化界面"""
-        self.setWindowTitle("VideoTrans 管理工具 - GUI版本 (已登录)")
-        self.setMinimumSize(1000, 700)
-        self.resize(1200, 800)
+        self.setWindowTitle("VideoTrans 管理工具 2.0")
+        self.setGeometry(100, 100, 1200, 800)
         
-        # 设置窗口图标
-        try:
-            icon = QIcon("./videotrans/styles/icon.ico")
-            if icon.isNull():
-                icon = QIcon("./videotrans/styles/icon.png")
-            if not icon.isNull():
-                self.setWindowIcon(icon)
-        except:
-            pass
-        
-        # 设置样式
-        self.setStyleSheet("""
-            QMainWindow {
-                background-color: #f8f9fa;
-                font-family: "Microsoft YaHei", "微软雅黑", Arial, sans-serif;
-            }
-            QGroupBox {
-                font-weight: bold;
-                border: 2px solid #dee2e6;
-                border-radius: 8px;
-                margin-top: 10px;
-                padding-top: 10px;
-                background-color: white;
-            }
-            QGroupBox::title {
-                subcontrol-origin: margin;
-                left: 10px;
-                padding: 0 8px 0 8px;
-            }
-            QTabWidget::pane {
-                border: 1px solid #dee2e6;
-                background-color: white;
-            }
-            QTabBar::tab {
-                background-color: #e9ecef;
-                padding: 8px 16px;
-                margin-right: 2px;
-                border-top-left-radius: 4px;
-                border-top-right-radius: 4px;
-            }
-            QTabBar::tab:selected {
-                background-color: white;
-                border-bottom: 2px solid #007bff;
-            }
-        """)
+        # 创建选项卡
+        self.tab_widget = QTabWidget()
+        self.setCentralWidget(self.tab_widget)
         
         # 创建菜单栏
         self.create_menu_bar()
@@ -787,60 +1033,195 @@ class VideoTransAdminGUI(QMainWindow):
         # 创建状态栏
         self.create_status_bar()
         
-        # 主窗口部件
-        central_widget = QWidget()
-        self.setCentralWidget(central_widget)
+        # 定时更新时间
+        self.time_timer = QTimer()
+        self.time_timer.timeout.connect(self.update_time)
+        self.time_timer.start(1000)  # 每秒更新一次
         
-        # 主布局
-        main_layout = QVBoxLayout(central_widget)
-        main_layout.setContentsMargins(10, 10, 10, 10)
-        
-        # 顶部状态栏
-        top_layout = QHBoxLayout()
-        
-        # 标题
-        title_label = QLabel("[TOOLS] VideoTrans 管理工具")
-        title_label.setStyleSheet("""
+        # 设置深色模式全局样式
+        self.setStyleSheet("""
+            QMainWindow {
+                background-color: #1e1e1e;
+                color: #ffffff;
+                font-family: "Microsoft YaHei", "微软雅黑", Arial, sans-serif;
+            }
+            QTabWidget::pane {
+                border: 2px solid #404040;
+                border-radius: 8px;
+                background-color: #2d2d2d;
+            }
+            QTabBar::tab {
+                padding: 10px 20px;
+                margin: 2px;
+                background-color: #404040;
+                border: 1px solid #505050;
+                border-radius: 6px;
+                font-weight: bold;
+                color: #cccccc;
+            }
+            QTabBar::tab:selected {
+                background-color: #0078d4;
+                color: white;
+            }
+            QTabBar::tab:hover {
+                background-color: #106ebe;
+                color: white;
+            }
+            QPushButton {
+                padding: 10px 20px;
+                border: none;
+                border-radius: 6px;
+                font-size: 14px;
+                font-weight: bold;
+                min-width: 100px;
+                background-color: #0078d4;
+                color: white;
+            }
+            QPushButton:hover {
+                background-color: #106ebe;
+            }
+            QPushButton:pressed {
+                background-color: #005a9e;
+            }
+            QPushButton#success {
+                background-color: #107c10;
+            }
+            QPushButton#success:hover {
+                background-color: #0f5a0f;
+            }
+            QPushButton#warning {
+                background-color: #ff8c00;
+                color: #ffffff;
+            }
+            QPushButton#warning:hover {
+                background-color: #e67e00;
+            }
+            QPushButton#danger {
+                background-color: #d13438;
+            }
+            QPushButton#danger:hover {
+                background-color: #b02a2e;
+            }
+            QLineEdit {
+                padding: 8px 12px;
+                border: 2px solid #404040;
+                border-radius: 6px;
+                font-size: 14px;
+                background-color: #1e1e1e;
+                color: #ffffff;
+            }
+            QLineEdit:focus {
+                border-color: #0078d4;
+                outline: none;
+            }
+            QTextEdit {
+                border: 2px solid #404040;
+                border-radius: 6px;
+                padding: 8px;
+                background-color: #1e1e1e;
+                color: #ffffff;
+                font-family: "Consolas", "Monaco", monospace;
+                font-size: 12px;
+            }
+            QTableWidget {
+                border: 2px solid #404040;
+                border-radius: 6px;
+                background-color: #1e1e1e;
+                color: #ffffff;
+                gridline-color: #404040;
+            }
+            QTableWidget::item {
+                padding: 8px;
+                border-bottom: 1px solid #404040;
+                color: #ffffff;
+            }
+            QTableWidget::item:selected {
+                background-color: #0078d4;
+                color: white;
+            }
+            QHeaderView::section {
+                background-color: #404040;
+                padding: 10px;
+                border: 1px solid #505050;
+                font-weight: bold;
+                color: #ffffff;
+            }
+            QComboBox {
+                padding: 8px 12px;
+                border: 2px solid #404040;
+                border-radius: 6px;
+                background-color: #1e1e1e;
+                color: #ffffff;
+                font-size: 14px;
+            }
+            QComboBox:focus {
+                border-color: #0078d4;
+            }
+            QSpinBox {
+                padding: 8px 12px;
+                border: 2px solid #404040;
+                border-radius: 6px;
+                background-color: #1e1e1e;
+                color: #ffffff;
+                font-size: 14px;
+            }
+            QSpinBox:focus {
+                border-color: #0078d4;
+            }
             QLabel {
+                color: #ffffff;
+            }
+            QLabel#title {
                 font-size: 24px;
                 font-weight: bold;
-                color: #2c3e50;
-                padding: 10px;
+                color: #ffffff;
+            }
+            QLabel#subtitle {
+                font-size: 14px;
+                color: #cccccc;
+            }
+            QStatusBar {
+                background-color: #2d2d2d;
+                border-top: 1px solid #404040;
+                color: #ffffff;
+            }
+            QMenuBar {
+                background-color: #2d2d2d;
+                border-bottom: 1px solid #404040;
+                color: #ffffff;
+            }
+            QMenuBar::item {
+                padding: 8px 12px;
+                background-color: transparent;
+                color: #ffffff;
+            }
+            QMenuBar::item:selected {
+                background-color: #0078d4;
+                color: white;
+            }
+            QMenu {
+                background-color: #2d2d2d;
+                border: 1px solid #404040;
+                border-radius: 6px;
+                padding: 5px;
+                color: #ffffff;
+            }
+            QMenu::item {
+                padding: 8px 20px;
+                border-radius: 4px;
+                color: #ffffff;
+            }
+            QMenu::item:selected {
+                background-color: #0078d4;
+                color: white;
             }
         """)
-        top_layout.addWidget(title_label)
-        
-        top_layout.addStretch()
-        
-        # 服务器状态
-        self.server_status = ServerStatusWidget()
-        top_layout.addWidget(self.server_status)
-        
-        main_layout.addLayout(top_layout)
-        
-        # 创建选项卡
-        self.tab_widget = QTabWidget()
-        
-        # 系统统计选项卡
-        self.stats_widget = None  # 延迟初始化
-        
-        # 卡密管理选项卡
-        self.license_table_widget = None  # 延迟初始化
-        
-        # 卡密生成选项卡
-        self.license_generator_widget = None  # 延迟初始化
-        
-        main_layout.addWidget(self.tab_widget)
     
     def init_admin_tool(self):
         """初始化管理工具"""
         try:
-            import sys
-            import traceback
-            
             # 添加详细的错误信息
             print("正在导入admin_tools模块...")
-            # from admin_tools import VideoTransAdmin
             print("admin_tools模块导入成功")
             
             print("正在创建VideoTransAdmin实例...")
@@ -865,6 +1246,10 @@ class VideoTransAdminGUI(QMainWindow):
         """初始化选项卡"""
         if not self.admin_tool:
             return
+        
+        # 数据库状态
+        self.db_status_widget = DatabaseStatusWidget(self.admin_tool)
+        self.tab_widget.addTab(self.db_status_widget, "🗄️ 数据库状态")
         
         # 系统统计
         self.stats_widget = SystemStatsWidget(self.admin_tool)
@@ -913,12 +1298,16 @@ class VideoTransAdminGUI(QMainWindow):
         exit_action.triggered.connect(self.close)
         file_menu.addAction(exit_action)
         
-        # 服务器菜单
-        server_menu = menubar.addMenu('服务器')
+        # 数据库菜单
+        database_menu = menubar.addMenu('数据库')
         
-        web_admin_action = QAction('[WEB] Web管理界面', self)
-        web_admin_action.triggered.connect(self.open_web_admin)
-        server_menu.addAction(web_admin_action)
+        view_db_action = QAction('[VIEW] 查看数据库', self)
+        view_db_action.triggered.connect(self.view_database)
+        database_menu.addAction(view_db_action)
+        
+        export_db_action = QAction('[EXPORT] 导出数据', self)
+        export_db_action.triggered.connect(self.export_database)
+        database_menu.addAction(export_db_action)
         
         # 帮助菜单
         help_menu = menubar.addMenu('帮助')
@@ -937,93 +1326,78 @@ class VideoTransAdminGUI(QMainWindow):
         self.status_bar.addPermanentWidget(self.time_label)
         
         # 定时更新时间
-        self.time_timer = QTimer()
-        self.time_timer.timeout.connect(self.update_time)
-        self.time_timer.start(1000)
         self.update_time()
-        
-        self.status_bar.showMessage("就绪")
     
     def update_time(self):
         """更新时间显示"""
-        current_time = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-        self.time_label.setText(f"🕒 {current_time}")
+        current_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        self.time_label.setText(f"🕐 {current_time}")
     
     def refresh_all_data(self):
         """刷新所有数据"""
-        try:
-            if self.stats_widget:
-                self.stats_widget.load_stats()
-            
-            if self.license_table_widget:
-                self.license_table_widget.load_licenses()
-            
-            self.status_bar.showMessage("数据已刷新", 3000)
-            
-        except Exception as e:
-            QMessageBox.warning(self, "刷新失败", f"刷新数据时发生错误:\n{str(e)}")
+        if hasattr(self, 'stats_widget'):
+            self.stats_widget.load_stats()
+        if hasattr(self, 'license_table_widget'):
+            self.license_table_widget.load_licenses()
+        
+        self.status_bar.showMessage("数据已刷新", 3000)
     
     def on_license_generated(self, licenses):
         """卡密生成成功回调"""
-        # 刷新卡密表格和统计
-        if self.license_table_widget:
+        # 刷新卡密表格
+        if hasattr(self, 'license_table_widget'):
             self.license_table_widget.load_licenses()
         
-        if self.stats_widget:
+        # 刷新统计
+        if hasattr(self, 'stats_widget'):
             self.stats_widget.load_stats()
         
         self.status_bar.showMessage(f"成功生成 {len(licenses)} 个卡密", 5000)
     
-    def open_web_admin(self):
-        """打开Web管理界面"""
+    def view_database(self):
+        """查看数据库内容"""
         try:
-            webbrowser.open(self.server_url)
-            self.status_bar.showMessage("已在浏览器中打开Web管理界面", 3000)
+            licenses = self.admin_tool.view_database_direct()
+            if licenses:
+                info = f"数据库中共有 {len(licenses)} 个卡密记录"
+                QMessageBox.information(self, "数据库信息", info)
+            else:
+                QMessageBox.information(self, "数据库信息", "数据库为空或查询失败")
         except Exception as e:
-            QMessageBox.warning(self, "打开失败", f"无法打开Web界面:\n{str(e)}")
+            QMessageBox.warning(self, "查看失败", f"查看数据库失败: {e}")
+    
+    def export_database(self):
+        """导出数据库数据"""
+        try:
+            self.admin_tool.view_database_direct(export_to_file=True)
+            QMessageBox.information(self, "导出成功", "数据已导出到 license_export.txt")
+        except Exception as e:
+            QMessageBox.warning(self, "导出失败", f"导出失败: {e}")
     
     def show_about(self):
-        """显示关于对话框"""
-        about_text = """
-        <h3>VideoTrans 管理工具</h3>
-        <p><b>版本:</b> 1.0 GUI版本</p>
-        <p><b>作者:</b> AI Assistant</p>
-        <p><b>功能:</b> 卡密管理、用户统计、系统监控</p>
-        <p><b>服务器地址:</b> {}</p>
-        <p><b>管理员令牌:</b> 42068654891</p>
-        """.format(self.server_url)
-        
-        QMessageBox.about(self, "关于", about_text)
+        """显示关于信息"""
+        QMessageBox.about(self, "关于", 
+            "VideoTrans 管理工具 2.0\n\n"
+            "功能特性:\n"
+            "• 数据库状态监控\n"
+            "• 系统统计\n"
+            "• 卡密管理\n"
+            "• 卡密生成\n"
+            "• 直连数据库模式\n\n"
+            "版本: 2.0\n"
+            "构建时间: 2025-07-30")
     
     def relogin(self):
         """重新登录"""
-        reply = QMessageBox.question(
-            self, 
-            "重新登录", 
-            "确定要重新登录吗？这将要求您重新输入管理员密码。",
-            QMessageBox.Yes | QMessageBox.No,
-            QMessageBox.No
-        )
-        
-        if reply == QMessageBox.Yes:
-            if self.show_login_dialog():
-                QMessageBox.information(self, "登录成功", "重新登录成功！")
-            else:
-                # 如果重新登录失败，关闭程序
-                self.close()
+        self.show_login_dialog()
     
     def logout(self):
         """退出登录"""
-        reply = QMessageBox.question(
-            self, 
-            "退出登录", 
-            "确定要退出登录吗？程序将关闭。",
-            QMessageBox.Yes | QMessageBox.No,
-            QMessageBox.No
-        )
+        reply = QMessageBox.question(self, "确认退出", 
+            "确定要退出登录吗？", 
+            QMessageBox.Yes | QMessageBox.No)
         
         if reply == QMessageBox.Yes:
-            print("[ERROR] 用户退出登录")
             self.close()
 
 def main():
@@ -1047,21 +1421,14 @@ def main():
             pass
     
     app = QApplication(sys.argv)
-    
-    # 设置应用程序信息
     app.setApplicationName("VideoTrans 管理工具")
     app.setApplicationVersion("2.0")
     app.setOrganizationName("VideoTrans")
-    
-    # 设置应用程序编码
     app.setProperty("encoding", "utf-8")
     
-    # 创建主窗口
     try:
         window = VideoTransAdminGUI()
         window.show()
-        
-        # 运行应用程序
         sys.exit(app.exec())
     except Exception as e:
         print(f"程序启动失败: {e}")

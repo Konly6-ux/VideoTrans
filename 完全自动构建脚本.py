@@ -50,8 +50,8 @@ def clean_build_directories():
                             print(f"⚠️ 无法删除 {exe_file}，文件可能被占用: {e}")
                             print("💡 请手动关闭相关程序后重试")
                 else:
-            shutil.rmtree(dir_path)
-            print(f"✅ 已清理: {dir_name}")
+                    shutil.rmtree(dir_path)
+                    print(f"✅ 已清理: {dir_name}")
             except PermissionError as e:
                 print(f"⚠️ 无法清理 {dir_name}，文件可能被占用: {e}")
                 print("💡 跳过清理 {dir_name}，继续构建...")
@@ -272,9 +272,9 @@ def test_tts_functionality():
                 if ffmpeg_path.exists():
                     print(f"✅ 找到FFmpeg: {ffmpeg_path}")
                     # 测试FFmpeg是否可用
-                                result = subprocess.run([str(ffmpeg_path), "-version"], 
-                                  capture_output=True, text=True, timeout=10,
-                                  creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0)
+                    result = subprocess.run([str(ffmpeg_path), "-version"], 
+                                          capture_output=True, text=True, timeout=10,
+                                          creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0)
                     if result.returncode == 0:
                         print("✅ FFmpeg可用")
                         ffmpeg_found = True
@@ -480,6 +480,7 @@ def build_main_program():
         "--hidden-import=videotrans.license",  # 许可证模块
         "--hidden-import=videotrans.configure",  # 配置模块
         "--hidden-import=videotrans.recognition",  # 语音识别模块
+        "--hidden-import=videotrans.util.ffmpeg_manager",  # FFmpeg管理器模块
         "--hidden-import=videotrans.translator",  # 翻译模块
         "--hidden-import=videotrans.tts",  # TTS模块
         "--hidden-import=videotrans.task",  # 任务模块
@@ -533,6 +534,123 @@ def build_main_program():
         print(f"❌ 主程序打包过程中发生错误: {e}")
         return False
 
+def build_admin_tools():
+    """构建管理工具"""
+    print("\n🔧 开始构建管理工具...")
+    
+    current_dir = Path(__file__).parent
+    
+    # 检查管理工具文件是否存在
+    admin_tools_file = current_dir / "admin_tools_gui.py"
+    if not admin_tools_file.exists():
+        print("❌ admin_tools_gui.py 文件不存在")
+        return False
+    
+    # 构建PyInstaller命令
+    pyinstaller_cmd = [
+        "pyinstaller",
+        "--onefile",  # 打包成单个exe文件
+        "--windowed",  # 不显示控制台窗口
+        "--name=VideoTrans管理工具",  # exe文件名
+        # "--icon=admin_tools_icon.ico",  # 图标（已注释）
+        f"--add-data={current_dir}/videotrans;videotrans",  # 添加videotrans目录
+        f"--add-data={current_dir}/ffmpeg;ffmpeg",  # 添加ffmpeg目录
+        f"--add-data={current_dir}/models;models",  # 添加models目录
+        f"--add-data={current_dir}/docs;docs",  # 添加docs目录
+        f"--add-data={current_dir}/cuda;cuda",  # 添加cuda目录
+        f"--add-data={current_dir}/videotrans/styles;videotrans/styles",  # 添加styles目录
+        f"--add-data={current_dir}/videotrans/language;videotrans/language",  # 添加language目录
+        f"--add-data={current_dir}/videotrans/prompts;videotrans/prompts",  # 添加prompts目录
+        f"--add-data={current_dir}/videotrans/separate;videotrans/separate",  # 添加separate目录
+        f"--add-data={current_dir}/videotrans/license;videotrans/license",  # 添加license目录
+        f"--add-data={current_dir}/videotrans/util;videotrans/util",  # 添加util目录
+        f"--add-data={current_dir}/videotrans/task;videotrans/task",  # 添加task目录
+        f"--add-data={current_dir}/videotrans/component;videotrans/component",  # 添加component目录
+        f"--add-data={current_dir}/videotrans/configure;videotrans/configure",  # 添加configure目录
+        f"--add-data={current_dir}/videotrans/recognition;videotrans/recognition",  # 添加recognition目录
+        f"--add-data={current_dir}/videotrans/translator;videotrans/translator",  # 添加translator目录
+        f"--add-data={current_dir}/videotrans/tts;videotrans/tts",  # 添加tts目录
+        f"--add-data={current_dir}/videotrans/ui;videotrans/ui",  # 添加ui目录
+        f"--add-data={current_dir}/videotrans/winform;videotrans/winform",  # 添加winform目录
+        f"--add-data={current_dir}/videotrans/gui;videotrans/gui",  # 添加gui目录
+        f"--add-data={current_dir}/videotrans/mainwin;videotrans/mainwin",  # 添加mainwin目录
+        f"--add-data={current_dir}/videotrans/process;videotrans/process",  # 添加process目录
+        f"--add-data={current_dir}/videotrans/separate/lib_v5;videotrans/separate/lib_v5",  # 添加separate/lib_v5目录
+        f"--add-data={current_dir}/videotrans/ui/dark;videotrans/ui/dark",  # 添加dark主题目录
+        f"--add-data={current_dir}/videotrans/styles/themes;videotrans/styles/themes",  # 添加themes目录
+        "--hidden-import=PySide6",  # 隐藏导入
+        "--hidden-import=PyQt5",
+        "--hidden-import=pymysql",
+        "--hidden-import=sqlite3",
+        "--hidden-import=json",
+        "--hidden-import=datetime",
+        "--hidden-import=pathlib",
+        "--hidden-import=shutil",
+        "--hidden-import=subprocess",
+        "--hidden-import=threading",
+        "--hidden-import=queue",
+        "--hidden-import=uuid",
+        "--hidden-import=hashlib",
+        "--hidden-import=platform",
+        "--hidden-import=zipfile",
+        "--hidden-import=tempfile",
+        "--hidden-import=webbrowser",
+        "--hidden-import=requests",
+        "--hidden-import=urllib",
+        "--hidden-import=ssl",
+        "--hidden-import=certifi",
+        "--hidden-import=charset_normalizer",
+        "--hidden-import=idna",
+        "--hidden-import=urllib3",
+        "--hidden-import=videotrans",  # 主模块
+        "--hidden-import=videotrans.license",  # 许可证模块
+        "--hidden-import=videotrans.configure",  # 配置模块
+        "--hidden-import=videotrans.util",  # 工具模块
+        "--hidden-import=videotrans.ui",  # UI模块
+        "--hidden-import=videotrans.winform",  # WinForm模块
+        "--hidden-import=videotrans.gui",  # GUI模块
+        "--hidden-import=videotrans.mainwin",  # 主窗口模块
+        "--hidden-import=videotrans.process",  # 处理模块
+        "--hidden-import=videotrans.component",  # 组件模块
+        "--collect-all=videotrans",  # 收集所有videotrans相关文件
+        "--exclude-module=tensorboard",  # 排除tensorboard模块
+        "--exclude-module=matplotlib.tests",  # 排除matplotlib测试模块
+        "--exclude-module=numpy.tests",  # 排除numpy测试模块
+        "--exclude-module=scipy.tests",  # 排除scipy测试模块
+        "--distpath=dist",  # 输出到dist目录
+        "--workpath=build",  # 工作目录
+        "--specpath=build",  # spec文件目录
+        "admin_tools_gui.py"  # 管理工具入口
+    ]
+    
+    print("🔨 执行管理工具打包...")
+    
+    try:
+        # 执行PyInstaller - 修复编码问题
+        result = subprocess.run(pyinstaller_cmd, capture_output=True, text=True, encoding='utf-8', errors='replace')
+        
+        if result.returncode == 0:
+            print("✅ 管理工具打包成功！")
+            
+            # 检查生成的exe文件
+            exe_file = Path("dist") / "VideoTrans管理工具.exe"
+            if exe_file.exists():
+                file_size = exe_file.stat().st_size / (1024 * 1024)  # MB
+                print(f"📦 管理工具EXE文件: {exe_file}")
+                print(f"📏 文件大小: {file_size:.2f} MB")
+                return True
+            else:
+                print("❌ 管理工具EXE文件未生成")
+                return False
+        else:
+            print("❌ 管理工具打包失败")
+            print(f"错误输出: {result.stderr}")
+            return False
+            
+    except Exception as e:
+        print(f"❌ 管理工具打包过程中发生错误: {e}")
+        return False
+
 def copy_essential_folders():
     """复制重要文件夹到构建目录"""
     print("\n📁 复制重要文件夹到构建目录...")
@@ -582,14 +700,16 @@ def create_readme():
 ### VideoTrans主程序.exe
 - 主程序，提供视频字幕提取、翻译、语音合成等功能
 - 双击即可运行，无需安装Python或其他依赖
+- **重要更新**：默认情况下不会在输出视频中嵌入字幕，保持原视频纯净
 
 ### VideoTrans管理工具.exe
 - 管理工具，用于许可证管理、用户管理、系统统计等
 - 双击即可运行，无需安装Python或其他依赖
+- 支持MySQL云数据库连接，可管理云端许可证
 
 ### 重要文件夹
 - **cuda/** - CUDA相关文件和安装工具
-- **ffmpeg/** - FFmpeg视频处理工具
+- **ffmpeg/** - FFmpeg视频处理工具（已优化，无弹窗）
 - **models/** - AI模型文件
 - **videotrans/** - 核心程序模块
 
@@ -600,11 +720,13 @@ def create_readme():
 2. 首次运行会弹出许可证验证界面
 3. 输入有效的许可证密钥进行验证
 4. 验证成功后即可使用主程序功能
+5. **字幕处理**：程序会生成字幕文件，但默认不会嵌入到输出视频中
 
 ### 管理工具使用
 1. 双击 `VideoTrans管理工具.exe` 启动管理工具
 2. 输入数据库连接信息（如需要）
 3. 使用管理工具进行许可证管理
+4. 支持生成、查看、管理许可证密钥
 
 ### CUDA加速配置
 1. 如需GPU加速，请参考 `cuda/` 文件夹中的安装指南
@@ -619,11 +741,30 @@ def create_readme():
 - 网络连接（用于在线功能）
 - NVIDIA GPU（可选，用于CUDA加速）
 
+## 重要更新
+
+### FFmpeg弹窗问题已解决
+- 所有FFmpeg命令现在都使用无窗口模式运行
+- 不会再出现命令行弹窗干扰用户体验
+- 视频处理过程更加流畅
+
+### 字幕处理优化
+- 默认情况下不会在输出视频中嵌入字幕
+- 字幕文件会单独生成，用户可选择是否嵌入
+- 保持输出视频的纯净性
+
+### 许可证系统升级
+- 支持MySQL云数据库
+- 一机一码绑定机制
+- 智能缓存和离线验证
+- 延迟激活机制
+
 ## 注意事项
 - 首次运行可能需要较长时间加载
 - 请确保网络连接正常以使用在线功能
 - 如遇到问题，请查看程序日志文件
 - 所有文件夹必须与exe文件在同一目录下
+- 字幕文件会单独生成，不会自动嵌入视频
 
 ## 技术支持
 如有问题请联系技术支持。
@@ -661,20 +802,38 @@ def main():
     # 7. 构建主程序
     main_success = build_main_program()
     
-    # 8. 复制重要文件夹
-    if main_success:
+    # 8. 构建管理工具
+    admin_success = build_admin_tools()
+    
+    # 9. 复制重要文件夹
+    if main_success or admin_success:
         copied_folders = copy_essential_folders()
     
-    # 9. 创建使用说明
-    if main_success:
+    # 10. 创建使用说明
+    if main_success or admin_success:
         create_readme()
     
-    # 10. 输出结果
+    # 11. 输出结果
     print("\n" + "=" * 50)
     print("🎉 构建完成！")
     
-    if main_success:
+    if main_success and admin_success:
+        print("✅ 主程序和管理工具构建成功")
+        print("\n🎊 构建成功！")
+        print("📦 输出目录: dist/")
+        print("📁 已复制重要文件夹到构建目录")
+        print("🚀 用户可以直接双击exe文件运行程序")
+        print("\n📋 构建包含的文件:")
+        print("   • VideoTrans主程序.exe")
+        print("   • VideoTrans管理工具.exe")
+        print("   • cuda/ (CUDA相关文件)")
+        print("   • ffmpeg/ (视频处理工具)")
+        print("   • models/ (AI模型文件)")
+        print("   • videotrans/ (核心模块)")
+        print("   • 使用说明.txt")
+    elif main_success:
         print("✅ 主程序构建成功")
+        print("❌ 管理工具构建失败")
         print("\n🎊 主程序构建成功！")
         print("📦 输出目录: dist/")
         print("📁 已复制重要文件夹到构建目录")
@@ -686,9 +845,23 @@ def main():
         print("   • models/ (AI模型文件)")
         print("   • videotrans/ (核心模块)")
         print("   • 使用说明.txt")
-    else:
+    elif admin_success:
         print("❌ 主程序构建失败")
-        print("\n⚠️ 主程序构建失败，请检查错误信息")
+        print("✅ 管理工具构建成功")
+        print("\n🎊 管理工具构建成功！")
+        print("📦 输出目录: dist/")
+        print("📁 已复制重要文件夹到构建目录")
+        print("🚀 用户可以直接双击exe文件运行程序")
+        print("\n📋 构建包含的文件:")
+        print("   • VideoTrans管理工具.exe")
+        print("   • cuda/ (CUDA相关文件)")
+        print("   • ffmpeg/ (视频处理工具)")
+        print("   • models/ (AI模型文件)")
+        print("   • videotrans/ (核心模块)")
+        print("   • 使用说明.txt")
+    else:
+        print("❌ 主程序和管理工具构建失败")
+        print("\n⚠️ 构建失败，请检查错误信息")
 
 if __name__ == "__main__":
     main() 

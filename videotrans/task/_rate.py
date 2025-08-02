@@ -32,18 +32,30 @@ if str(project_root) not in sys.path:
 
 from videotrans.configure import config
 from videotrans.util import tools
+from videotrans.util.ffmpeg_manager import run_ffmpeg, run_ffprobe
 
 def run_ffmpeg_command(cmd, timeout=None):
     """
-    [CONFIG] 性能优化版：统一处理FFmpeg命令，解决编码问题
+    [CONFIG] 性能优化版：统一处理FFmpeg命令，使用全局FFmpeg管理器禁止弹窗
     """
     try:
-        if timeout:
-            result = subprocess.run(cmd, capture_output=True, text=True, 
-                                  encoding='utf-8', errors='ignore', timeout=timeout)
+        # 检查命令是否包含ffmpeg或ffprobe
+        if len(cmd) > 0 and ('ffmpeg' in cmd[0].lower() or 'ffprobe' in cmd[0].lower()):
+            # 使用FFmpeg管理器
+            if 'ffprobe' in cmd[0].lower():
+                # FFprobe命令
+                result = run_ffprobe(cmd[1:], timeout=timeout)
+            else:
+                # FFmpeg命令
+                result = run_ffmpeg(cmd[1:], timeout=timeout)
         else:
-            result = subprocess.run(cmd, capture_output=True, text=True, 
-                                  encoding='utf-8', errors='ignore')
+            # 其他命令，使用原始subprocess
+            if timeout:
+                result = subprocess.run(cmd, capture_output=True, text=True, 
+                                      encoding='utf-8', errors='ignore', timeout=timeout)
+            else:
+                result = subprocess.run(cmd, capture_output=True, text=True, 
+                                      encoding='utf-8', errors='ignore')
         return result
     except subprocess.TimeoutExpired:
         config.logger.error(f"FFmpeg命令执行超时: {' '.join(cmd)}")

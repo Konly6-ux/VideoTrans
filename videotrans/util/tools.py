@@ -18,6 +18,7 @@ from pathlib import Path
 import requests
 
 from videotrans.configure import config
+from videotrans.util.ffmpeg_manager import run_ffmpeg, run_ffprobe, get_ffmpeg_manager
 
 
 # 根据 gptsovits config.params['gptsovits_role'] 返回以参考音频为key的dict
@@ -590,14 +591,12 @@ def runffmpeg(arg, *, noextname=None, uuid=None, force_cpu=False):
         config.queue_novice[noextname] = 'ing'
     try:
         config.logger.info(f'{force_cpu=},{cmd=}')
-        subprocess.run(cmd,
-                       stdout=subprocess.PIPE,
-                       stderr=subprocess.PIPE,
-                       encoding="utf-8",
-                       errors='replace',
-                       check=True,
-                       text=True,
-                       creationflags=0 if sys.platform != 'win32' else subprocess.CREATE_NO_WINDOW)
+        
+        # 使用FFmpeg管理器执行命令
+        # 移除第一个元素（ffmpeg路径），因为FFmpeg管理器会自动添加
+        ffmpeg_args = cmd[1:]
+        result = run_ffmpeg(ffmpeg_args, check=True)
+        
         if noextname:
             config.queue_novice[noextname] = "end"
         return True
@@ -649,18 +648,14 @@ def runffprobe(cmd):
     try:
         if Path(cmd[-1]).is_file():
             cmd[-1] = Path(cmd[-1]).as_posix()
-        p = subprocess.run([config.FFPROBE_BIN] + cmd,
-                           stdout=subprocess.PIPE,
-                           stderr=subprocess.PIPE,
-                           encoding="utf-8",
-                           errors='replace',
-                           text=True,
-                           check=True,
-                           creationflags=0 if sys.platform != 'win32' else subprocess.CREATE_NO_WINDOW)
-        if p.stdout:
-            return p.stdout.strip()
-        config.logger.error(str(p.stderr))
-        raise Exception(extract_concise_error(str(p.stderr)))
+        
+        # 使用FFmpeg管理器执行FFprobe命令
+        result = run_ffprobe(cmd, check=True)
+        
+        if result.stdout:
+            return result.stdout.strip()
+        config.logger.error(str(result.stderr))
+        raise Exception(extract_concise_error(str(result.stderr)))
     except FileNotFoundError as e:
         # Specific error: The command executable itself was not found.
         # This often means the program isn't installed or not in the system's PATH.

@@ -15,7 +15,7 @@ except ImportError as e:
     # 创建占位符类，避免程序崩溃
     class LicenseManager:
         def verify_license(self, *args, **kwargs):
-            return True, "授权模块未安装", 999
+            return True, "授权模块未安装", 0
         
         def check_update(self):
             return {'has_update': False, 'error': '更新模块未安装'}
