@@ -404,8 +404,16 @@ def build_main_program():
     os.environ['PYTHONUNBUFFERED'] = '1'
     os.environ['PYTHONIOENCODING'] = 'utf-8'
     
-    # FFmpeg弹窗修复已移除 - 将使用PE文件修改方案
-    print("[BUILD] FFmpeg弹窗修复已移除，将使用构建级解决方案")
+    # 应用PE文件修改方案 - 构建级FFmpeg弹窗解决方案
+    print("[BUILD] 开始应用PE文件修改方案...")
+    try:
+        from videotrans.util.pe_file_modifier import apply_pe_modifications
+        if apply_pe_modifications():
+            print("[BUILD] PE文件修改方案应用成功")
+        else:
+            print("[BUILD] PE文件修改方案应用失败，但继续构建")
+    except Exception as e:
+        print(f"[BUILD] PE文件修改方案应用失败: {e}，但继续构建")
     
     current_dir = Path(__file__).parent
     
@@ -500,6 +508,7 @@ def build_main_program():
         "--hidden-import=videotrans.configure",  # 配置模块
         "--hidden-import=videotrans.recognition",  # 语音识别模块
         "--hidden-import=videotrans.util.ffmpeg_manager",  # FFmpeg管理器模块
+        "--hidden-import=videotrans.util.pe_file_modifier",  # PE文件修改器模块
         "--hidden-import=videotrans.util.torch_monkey_patch",  # PyTorch猴子补丁模块
         "--hidden-import=videotrans.util.torch_fix",  # PyTorch导入修复补丁模块
         "--hidden-import=videotrans.util.import_fix",  # 通用导入修复补丁模块

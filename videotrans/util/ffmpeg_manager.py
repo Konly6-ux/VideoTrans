@@ -79,9 +79,9 @@ class FFmpegManager:
                 # 开发版本：从当前文件获取路径
                 base_path = Path(__file__).parent.parent.parent
             
-            # 查找FFmpeg可执行文件
+            # 查找FFmpeg可执行文件（优先使用PE修改后的版本）
             ffmpeg_paths = [
-                base_path / "ffmpeg" / "ffmpeg.exe",
+                base_path / "ffmpeg" / "ffmpeg.exe",  # PE修改后的版本
                 base_path / "ffmpeg" / "ffmpeg-master-latest-win64-gpl" / "bin" / "ffmpeg.exe",
                 base_path / "ffmpeg.exe",
                 Path("ffmpeg.exe"),
