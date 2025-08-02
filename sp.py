@@ -99,12 +99,15 @@ force_processing_start()
 
 # [HOT] 紧急CUDA修复 - 强制启用CUDA
 
+# 导入必要的PySide6组件
+from PySide6.QtCore import QThread, Signal
+
 # CUDA配置线程类
 class CudaConfigThread(QThread):
     """CUDA配置线程，用于在后台运行CUDA配置脚本"""
     
-    progress_updated = pyqtSignal(str)
-    config_finished = pyqtSignal(bool, str)
+    progress_updated = Signal(str)
+    config_finished = Signal(bool, str)
     
     def __init__(self, script_path: Path):
         super().__init__()
@@ -239,7 +242,7 @@ import logging
 import time
 from pathlib import Path
 from typing import Dict, List, Optional
-from PySide6.QtCore import QThread, Signal, Qt, pyqtSignal
+from PySide6.QtCore import Signal, Qt
 from PySide6.QtWidgets import QApplication, QMainWindow, QDialog, QVBoxLayout, QLabel, QProgressBar, QTextEdit, QMessageBox
 from PySide6 import QtWidgets
 

@@ -249,14 +249,24 @@ class EdgeVoiceManager:
             
             # 日语角色音调调整逻辑
             if original_voice.startswith('ja-JP-') and replacement_voice.startswith('ja-JP-'):
-                # 定义不同角色的基准音调特征
+                # 定义不同角色的基准音调特征（包括不可用的角色）
                 pitch_features = {
+                    # 可用角色
                     'nanami': 0,    # 基准音调
-                    'aoi': -2,      # 稍低
-                    'shiori': 1,    # 稍高
-                    'keita': -1,    # 稍低
-                    'naoki': -3,    # 更低
-                    'daichi': 2     # 稍高
+                    'aoi': -4,      # 较低
+                    'shiori': 3,    # 较高
+                    'keita': -2,    # 稍低
+                    'naoki': -6,    # 更低
+                    'daichi': 4,    # 较高
+                    
+                    # 不可用角色（但需要保持音调特征）
+                    'ayumi': 8,     # 高音调
+                    'haruka': 6,    # 较高
+                    'aya': -3,      # 稍低
+                    'mai': 2,       # 稍高
+                    'mayuki': 1,    # 稍高
+                    'ichiro': -5,   # 较低
+                    'masaru': -8    # 更低
                 }
                 
                 # 获取原角色和目标角色的音调特征
@@ -309,14 +319,24 @@ class EdgeVoiceManager:
             
             # 日语角色音量调整逻辑
             if original_voice.startswith('ja-JP-') and replacement_voice.startswith('ja-JP-'):
-                # 定义不同角色的音量特征
+                # 定义不同角色的音量特征（包括不可用的角色）
                 volume_features = {
+                    # 可用角色
                     'nanami': 0,    # 基准音量
-                    'aoi': -5,      # 稍低
-                    'shiori': 3,    # 稍高
-                    'keita': -2,    # 稍低
-                    'naoki': -8,    # 更低
-                    'daichi': 5     # 稍高
+                    'aoi': -8,      # 较低
+                    'shiori': 6,    # 较高
+                    'keita': -3,    # 稍低
+                    'naoki': -12,   # 更低
+                    'daichi': 8,    # 较高
+                    
+                    # 不可用角色（但需要保持音量特征）
+                    'ayumi': 12,    # 高音量
+                    'haruka': 8,    # 较高
+                    'aya': -5,      # 稍低
+                    'mai': 4,       # 稍高
+                    'mayuki': 2,    # 稍高
+                    'ichiro': -8,   # 较低
+                    'masaru': -15   # 更低
                 }
                 
                 # 获取原角色和目标角色的音量特征

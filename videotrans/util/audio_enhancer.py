@@ -25,6 +25,81 @@ except ImportError:
     config.logger.warning("音频处理库未安装，某些音频增强功能可能不可用")
 
 
+def remove_silence_from_audio(audio_file: str, silence_threshold: float = -40.0, chunk_size: int = 10) -> str:
+    """
+    移除音频文件中的过度静音，保留自然停顿
+    
+    Args:
+        audio_file: 音频文件路径
+        silence_threshold: 静音阈值 (dBFS)，默认-40.0
+        chunk_size: 检测块大小 (ms)，默认10ms
+        
+    Returns:
+        处理后的音频文件路径
+    """
+    try:
+        from pydub import AudioSegment
+        from pydub.silence import detect_leading_silence
+        
+        # 加载音频文件
+        audio = AudioSegment.from_file(audio_file)
+        original_duration = len(audio)
+        
+        # 安全检查：如果音频太短，不进行处理
+        if original_duration < 200:  # 小于200ms的音频不处理
+            config.logger.info(f"[SAFE] 音频过短({original_duration}ms)，跳过静音处理")
+            return audio_file
+        
+        # 检测并移除开头静音（保留50ms，更保守）
+        leading_silence = detect_leading_silence(audio, silence_threshold=silence_threshold, chunk_size=chunk_size)
+        if leading_silence > 50:  # 如果开头静音超过50ms
+            trim_start = max(0, leading_silence - 50)  # 保留50ms
+            # 安全检查：确保不会删除太多内容
+            if trim_start < original_duration * 0.8:  # 最多删除20%的内容
+                audio = audio[trim_start:]
+                config.logger.info(f"   移除开头静音: {leading_silence}ms -> 保留50ms")
+            else:
+                config.logger.warning(f"[SAFE] 开头静音过长({leading_silence}ms)，跳过处理")
+        
+        # 检测并移除结尾静音（保留50ms，更保守）
+        reversed_audio = audio.reverse()
+        trailing_silence = detect_leading_silence(reversed_audio, silence_threshold=silence_threshold, chunk_size=chunk_size)
+        if trailing_silence > 50:  # 如果结尾静音超过50ms
+            trim_end = max(0, trailing_silence - 50)  # 保留50ms
+            # 安全检查：确保不会删除太多内容
+            if trim_end < len(audio) * 0.8:  # 最多删除20%的内容
+                audio = audio[:-trim_end] if trim_end > 0 else audio
+                config.logger.info(f"   移除结尾静音: {trailing_silence}ms -> 保留50ms")
+            else:
+                config.logger.warning(f"[SAFE] 结尾静音过长({trailing_silence}ms)，跳过处理")
+        
+        # 最终安全检查：确保处理后的音频不会太短
+        processed_duration = len(audio)
+        if processed_duration < original_duration * 0.5:  # 如果处理后音频少于原音频的50%
+            config.logger.warning(f"[SAFE] 处理后音频过短({processed_duration}ms < {original_duration}ms*0.5)，恢复原音频")
+            return audio_file
+        
+        # 保存处理后的音频
+        silence_removed = original_duration - processed_duration
+        
+        # 使用更兼容的MP3编码参数
+        audio.export(audio_file, format="mp3", 
+                    parameters=["-codec:a", "libmp3lame", 
+                              "-b:a", "128k", 
+                              "-ar", "22050", 
+                              "-ac", "1"])
+        
+        config.logger.info(f"[OK] 静音处理完成: 移除{silence_removed}ms，剩余{processed_duration}ms")
+        return audio_file
+        
+    except ImportError:
+        config.logger.warning("[WARN] pydub未安装，跳过静音处理")
+        return audio_file
+    except Exception as e:
+        config.logger.warning(f"[WARN] 静音处理失败: {e}")
+        return audio_file
+
+
 class AudioEnhancer:
     """音频增强器 - 提升TTS质量和背景音处理"""
     

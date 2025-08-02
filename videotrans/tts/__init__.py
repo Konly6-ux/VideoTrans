@@ -243,8 +243,14 @@ def run(*, queue_tts=None, language=None, inst=None, uuid=None, play=False, is_t
         from videotrans.tts._azuretts import AzureTTS
         AzureTTS(**kwargs).run()
     elif tts_type == EDGE_TTS:
-        from videotrans.tts._edgetts import EdgeTTS
-        EdgeTTS(**kwargs).run()
+        # 使用优化版本的Edge TTS
+        try:
+            from videotrans.tts._edgetts_optimized import OptimizedEdgeTTS
+            OptimizedEdgeTTS(**kwargs).run()
+        except Exception as e:
+            config.logger.warning(f"优化版Edge TTS失败，回退到原始版本: {e}")
+            from videotrans.tts._edgetts import EdgeTTS
+            EdgeTTS(**kwargs).run()
     elif tts_type == AI302_TTS:
         from videotrans.tts._ai302tts import AI302
         AI302(**kwargs).run()
