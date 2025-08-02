@@ -404,53 +404,8 @@ def build_main_program():
     os.environ['PYTHONUNBUFFERED'] = '1'
     os.environ['PYTHONIOENCODING'] = 'utf-8'
     
-    # 应用激进FFmpeg拦截器到构建环境
-    try:
-        from videotrans.util.aggressive_ffmpeg_blocker import apply_aggressive_ffmpeg_blocker
-        apply_aggressive_ffmpeg_blocker()
-        print("[BUILD] 构建环境激进FFmpeg拦截器已应用")
-    except Exception as e:
-        print(f"[BUILD] 构建环境激进FFmpeg拦截器应用失败: {e}")
-        
-        # 备用方案1：超级终极FFmpeg补丁
-        try:
-            from videotrans.util.super_ultimate_ffmpeg_patch import apply_super_ultimate_ffmpeg_patch
-            apply_super_ultimate_ffmpeg_patch()
-            print("[BUILD] 构建环境超级终极FFmpeg补丁已应用")
-        except Exception as e2:
-            print(f"[BUILD] 构建环境超级终极FFmpeg补丁应用失败: {e2}")
-            
-            # 备用方案2：增强版终极FFmpeg补丁
-            try:
-                from videotrans.util.enhanced_ultimate_ffmpeg_patch import apply_enhanced_ultimate_ffmpeg_patch
-                apply_enhanced_ultimate_ffmpeg_patch()
-                print("[BUILD] 构建环境增强版终极FFmpeg补丁已应用")
-            except Exception as e3:
-                print(f"[BUILD] 构建环境增强版终极FFmpeg补丁应用失败: {e3}")
-                
-                # 备用方案3：终极FFmpeg补丁
-                try:
-                    from videotrans.util.ultimate_ffmpeg_patch import apply_ultimate_ffmpeg_patch
-                    apply_ultimate_ffmpeg_patch()
-                    print("[BUILD] 构建环境终极FFmpeg补丁已应用")
-                except Exception as e4:
-                    print(f"[BUILD] 构建环境终极FFmpeg补丁应用失败: {e4}")
-        
-        # 备用方案：简单的subprocess补丁
-        import subprocess
-        original_run = subprocess.run
-        
-        def patched_run(*args, **kwargs):
-            # 检查是否是FFmpeg相关命令
-            cmd = args[0] if args else kwargs.get('cmd', [])
-            if isinstance(cmd, list) and any('ffmpeg' in str(arg).lower() for arg in cmd):
-                # 强制添加CREATE_NO_WINDOW标志
-                if sys.platform == 'win32':
-                    kwargs['creationflags'] = subprocess.CREATE_NO_WINDOW
-            return original_run(*args, **kwargs)
-        
-        # 替换subprocess.run
-        subprocess.run = patched_run
+    # FFmpeg弹窗修复已移除 - 将使用PE文件修改方案
+    print("[BUILD] FFmpeg弹窗修复已移除，将使用构建级解决方案")
     
     current_dir = Path(__file__).parent
     
@@ -545,11 +500,6 @@ def build_main_program():
         "--hidden-import=videotrans.configure",  # 配置模块
         "--hidden-import=videotrans.recognition",  # 语音识别模块
         "--hidden-import=videotrans.util.ffmpeg_manager",  # FFmpeg管理器模块
-        "--hidden-import=videotrans.util.subprocess_patch",  # 全局subprocess补丁模块
-        "--hidden-import=videotrans.util.global_ffmpeg_patch",  # 极端FFmpeg弹窗禁用补丁模块
-        "--hidden-import=videotrans.util.aggressive_ffmpeg_blocker",  # 激进FFmpeg拦截器模块
-        "--hidden-import=videotrans.util.super_ultimate_ffmpeg_patch",  # 超级终极FFmpeg补丁模块
-        "--hidden-import=videotrans.util.ffmpeg_command_enhancer",  # FFmpeg命令增强器模块
         "--hidden-import=videotrans.util.torch_monkey_patch",  # PyTorch猴子补丁模块
         "--hidden-import=videotrans.util.torch_fix",  # PyTorch导入修复补丁模块
         "--hidden-import=videotrans.util.import_fix",  # 通用导入修复补丁模块
@@ -660,11 +610,8 @@ def build_admin_tools():
         "--hidden-import=videotrans.util",  # 工具模块
         "--hidden-import=videotrans.ui",  # UI模块
         "--hidden-import=videotrans.util.ffmpeg_manager",  # FFmpeg管理器模块
-        "--hidden-import=videotrans.util.subprocess_patch",  # 全局subprocess补丁模块
-        "--hidden-import=videotrans.util.global_ffmpeg_patch",  # 极端FFmpeg弹窗禁用补丁模块
-        "--hidden-import=videotrans.util.aggressive_ffmpeg_blocker",  # 激进FFmpeg拦截器模块
-        "--hidden-import=videotrans.util.super_ultimate_ffmpeg_patch",  # 超级终极FFmpeg补丁模块
-        "--hidden-import=videotrans.util.ffmpeg_command_enhancer",  # FFmpeg命令增强器模块
+
+
         "--hidden-import=videotrans.util.torch_monkey_patch",  # PyTorch猴子补丁模块
         "--hidden-import=videotrans.util.torch_fix",  # PyTorch导入修复补丁模块
         "--hidden-import=videotrans.util.import_fix",  # 通用导入修复补丁模块

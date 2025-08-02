@@ -85,61 +85,8 @@ try:
 except ImportError as e:
     print(f"[WARN] 极端FFmpeg弹窗禁用补丁加载失败: {e}")
 
-# 激进FFmpeg拦截器 - 最激进的弹窗阻止方案
-try:
-    from videotrans.util.aggressive_ffmpeg_blocker import apply_aggressive_ffmpeg_blocker
-    apply_aggressive_ffmpeg_blocker()
-    print("[OK] 激进FFmpeg拦截器已应用")
-except ImportError as e:
-    print(f"[WARN] 激进FFmpeg拦截器加载失败: {e}")
-    
-    # 备用方案1：超级终极FFmpeg补丁
-    try:
-        from videotrans.util.super_ultimate_ffmpeg_patch import apply_super_ultimate_ffmpeg_patch
-        apply_super_ultimate_ffmpeg_patch()
-        print("[OK] 备用超级终极FFmpeg补丁已应用")
-    except ImportError as e2:
-        print(f"[WARN] 备用超级终极FFmpeg补丁加载失败: {e2}")
-        
-        # 备用方案2：增强版终极FFmpeg补丁
-        try:
-            from videotrans.util.enhanced_ultimate_ffmpeg_patch import apply_enhanced_ultimate_ffmpeg_patch
-            apply_enhanced_ultimate_ffmpeg_patch()
-            print("[OK] 备用增强版终极FFmpeg补丁已应用")
-        except ImportError as e3:
-            print(f"[WARN] 备用增强版终极FFmpeg补丁加载失败: {e3}")
-            
-            # 备用方案3：终极FFmpeg补丁
-            try:
-                from videotrans.util.ultimate_ffmpeg_patch import apply_ultimate_ffmpeg_patch
-                apply_ultimate_ffmpeg_patch()
-                print("[OK] 备用终极FFmpeg补丁已应用")
-            except ImportError as e4:
-                print(f"[WARN] 备用终极FFmpeg补丁加载失败: {e4}")
-                
-                # 备用方案4：安全FFmpeg补丁
-                try:
-                    from videotrans.util.safe_ffmpeg_patch import apply_safe_ffmpeg_patch
-                    apply_safe_ffmpeg_patch()
-                    print("[OK] 备用安全FFmpeg补丁已应用")
-                except ImportError as e5:
-                    print(f"[WARN] 备用安全FFmpeg补丁加载失败: {e5}")
-                    
-                    # 最后备用方案：最小FFmpeg补丁
-                    try:
-                        from videotrans.util.minimal_ffmpeg_patch import apply_minimal_ffmpeg_patch
-                        apply_minimal_ffmpeg_patch()
-                        print("[OK] 最后备用最小FFmpeg补丁已应用")
-                    except ImportError as e6:
-                        print(f"[WARN] 最后备用最小FFmpeg补丁加载失败: {e6}")
-
-# FFmpeg命令增强器 - 自动添加静默参数
-try:
-    from videotrans.util.ffmpeg_command_enhancer import patch_ffmpeg_commands
-    patch_ffmpeg_commands()
-    print("[OK] FFmpeg命令增强器已应用")
-except ImportError as e:
-    print(f"[WARN] FFmpeg命令增强器加载失败: {e}")
+# FFmpeg弹窗修复已移除 - 将使用PE文件修改方案
+print("[INFO] FFmpeg弹窗修复已移除，将使用构建级解决方案")
 
 # PyTorch导入修复补丁 - 解决_C未定义错误
 try:
