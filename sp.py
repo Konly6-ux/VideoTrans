@@ -2195,26 +2195,43 @@ class MultiTaskProcessingThread(QThread):
         voice_interval_text = task_settings.get('voice_interval_text', '200毫秒')
         self.progress_updated.emit(f"[MELODY] 配音间隔设置: {voice_interval_text}")
         
-        # [HOT] 简化CUDA配置：使用任务设置中的CUDA配置
+        # [HOT] 增强CUDA配置：使用任务设置中的CUDA配置
         cuda_settings = task_settings.get('cuda_settings', {})
         use_cuda = cuda_settings.get('use_cuda', False)
         device = 'cuda' if use_cuda else 'cpu'
         compute_type = cuda_settings.get('compute_type', 'float32')
         
-        # 简单的CUDA可用性检查
+        # 增强的CUDA可用性检查
         if use_cuda:
             try:
                 import torch
                 if torch.cuda.is_available():
-                    self.progress_updated.emit("[FAST] CUDA可用，使用GPU加速")
+                    # 关键修复：检查GPU设备数量
+                    device_count = torch.cuda.device_count()
+                    if device_count == 0:
+                        # 尝试重新初始化CUDA上下文
+                        try:
+                            torch.cuda.init()
+                            device_count = torch.cuda.device_count()
+                        except:
+                            pass
+                    
+                    if device_count > 0:
+                        self.progress_updated.emit(f"[FAST] CUDA可用，检测到{device_count}个GPU设备，使用GPU加速")
+                        device = 'cuda'
+                    else:
+                        # 即使GPU数量为0，也尝试使用CUDA
+                        self.progress_updated.emit("[WARN] GPU数量为0，但CUDA可用，强制使用GPU模式")
+                        device = 'cuda'
+                        compute_type = 'float32'
                 else:
                     device = 'cpu'
                     compute_type = 'float32'
                     self.progress_updated.emit("[WARN] CUDA不可用，自动切换到CPU")
-            except:
+            except Exception as e:
                 device = 'cpu'
                 compute_type = 'float32'
-                self.progress_updated.emit("[WARN] PyTorch不可用，使用CPU")
+                self.progress_updated.emit(f"[WARN] PyTorch不可用，使用CPU: {e}")
         else:
             self.progress_updated.emit("[DESKTOP] 使用CPU处理")
         
@@ -2527,9 +2544,14 @@ class MultiTaskProcessingThread(QThread):
             # 高质量输出设置
             'video_codec': 'libx264',  # 高质量视频编码
             'audio_codec': 'aac',      # 高质量音频编码
-            'video_quality': 'original', # 保持原画质
+            'video_quality': 18,        # 高质量CRF值（18为高质量）
             'audio_quality': 'high',     # 最高音质
-            'bitrate_mode': 'auto',      # 自动比特率
+            'bitrate_mode': 'high',      # 高质量比特率模式
+            'video_bitrate': '8000k',    # 8Mbps视频码率
+            'audio_bitrate': '320k',     # 320kbps音频码率
+            'video_preset': 'slow',      # 高质量编码预设
+            'audio_channels': '2',       # 立体声
+            'audio_sample_rate': '48000', # 48kHz采样率
             
             # UVR5模型fallback设置
             'uvr5_fallback': True,       # 启用UVR5缺失时的fallback
@@ -2537,10 +2559,7 @@ class MultiTaskProcessingThread(QThread):
             
             # [HOT] 修复CUDA配置参数错误
             'cuda_decode': device == 'cuda',  # 根据设备类型启用CUDA解码
-            'video_codec': 264,              # 使用H.264编码
             'ffmpeg_cmd': '',                # 清空自定义FFmpeg参数，避免冲突
-            'video_quality': 23,             # 设置合理的质量参数（CRF=23）
-            'video_bitrate': '2000k',        # 设置视频码率，避免CUDA编码问题
         }
         
         # [AIM] 根据处理模式更新配置
@@ -4244,29 +4263,26 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             print(f"[ERROR] 初始化组合框失败: {e}")
     
     def detect_cuda(self):
-        """检测CUDA可用性 - 增强版，包含cuBLAS检测和自动配置功能"""
+        """检测CUDA可用性 - 增强版，确保GPU数量正确检测"""
         try:
             import torch
             
             # 检查基本CUDA支持
             if not torch.cuda.is_available():
-                has_gpu = self.check_nvidia_gpu()
-                if has_gpu:
-                    # 有GPU但PyTorch不支持CUDA - 提供自动配置选项
-                    self.offer_cuda_auto_config()
-                    return False, "[ERROR] 检测到NVIDIA GPU，但PyTorch不支持CUDA\n[TIP] 点击上方的一键配置按钮自动安装GPU版PyTorch", True
-                else:
-                    return False, "[ERROR] 未检测到NVIDIA GPU或CUDA不可用", False
+                return False, "[ERROR] PyTorch CUDA不可用", False
             
-            # 检查CUDA设备
+            # 检查CUDA设备数量 - 这是关键修复点
             device_count = torch.cuda.device_count()
             if device_count == 0:
-                return False, "[ERROR] 未检测到可用的CUDA设备", False
-            
-            # 检查cuBLAS库
-            cublas_available = self.check_cublas_availability()
-            if not cublas_available:
-                return False, "[WARN] CUDA可用但缺少cuBLAS库\n[TIP] 可以继续使用，但会自动切换到CPU模式", False
+                # 尝试重新初始化CUDA上下文
+                try:
+                    torch.cuda.init()
+                    device_count = torch.cuda.device_count()
+                except:
+                    pass
+                
+                if device_count == 0:
+                    return False, "[ERROR] 未检测到可用的CUDA设备", False
             
             # 收集GPU信息
             pytorch_version = torch.__version__
@@ -4274,16 +4290,19 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             gpu_info = []
             
             for i in range(device_count):
-                props = torch.cuda.get_device_properties(i)
-                gpu_name = props.name
-                gpu_memory = props.total_memory // (1024**3)
-                total_memory += gpu_memory
-                
-                gpu_info.append(f"GPU {i}: {gpu_name} ({gpu_memory}GB)")
+                try:
+                    props = torch.cuda.get_device_properties(i)
+                    gpu_name = props.name
+                    gpu_memory = props.total_memory // (1024**3)
+                    total_memory += gpu_memory
+                    
+                    gpu_info.append(f"GPU {i}: {gpu_name} ({gpu_memory}GB)")
+                except Exception as e:
+                    continue
             
-            # 检查内存是否足够（至少需要2GB）
-            if total_memory < 2:
-                return False, f"[WARN] GPU内存不足：检测到{total_memory}GB，建议至少2GB\n[TIP] 可以继续使用，但会自动切换到CPU模式", False
+            # 检查内存是否足够（至少需要1GB）
+            if total_memory < 1:
+                return False, f"[WARN] GPU内存不足：检测到{total_memory}GB，建议至少1GB\n[TIP] 可以继续使用，但会自动切换到CPU模式", False
             
             # 测试CUDA运行
             try:
@@ -4633,40 +4652,58 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             import torch
             
             if torch.cuda.is_available():
-                cuda_settings['use_cuda'] = True
-                cuda_settings['device'] = 'cuda'
+                # 关键修复：检查GPU设备数量
+                device_count = torch.cuda.device_count()
+                if device_count == 0:
+                    # 尝试重新初始化CUDA上下文
+                    try:
+                        torch.cuda.init()
+                        device_count = torch.cuda.device_count()
+                    except:
+                        pass
                 
-                # 根据GPU内存优化设置
-                gpu_memory = torch.cuda.get_device_properties(0).total_memory // (1024**3)
-                
-                if gpu_memory >= 8:
-                    # 8GB+: 使用float16精度，最高优化
-                    cuda_settings['compute_type'] = 'float16'
-                    cuda_settings['optimization_level'] = 'high'
-                    cuda_settings['batch_size'] = 16
-                elif gpu_memory >= 4:
-                    # 4-8GB: 使用float16精度，中等优化
-                    cuda_settings['compute_type'] = 'float16'
-                    cuda_settings['optimization_level'] = 'medium'
-                    cuda_settings['batch_size'] = 8
+                if device_count > 0:
+                    cuda_settings['use_cuda'] = True
+                    cuda_settings['device'] = 'cuda'
+                    
+                    # 根据GPU内存优化设置
+                    gpu_memory = torch.cuda.get_device_properties(0).total_memory // (1024**3)
+                    
+                    if gpu_memory >= 8:
+                        # 8GB+: 使用float16精度，最高优化
+                        cuda_settings['compute_type'] = 'float16'
+                        cuda_settings['optimization_level'] = 'high'
+                        cuda_settings['batch_size'] = 16
+                    elif gpu_memory >= 4:
+                        # 4-8GB: 使用float16精度，中等优化
+                        cuda_settings['compute_type'] = 'float16'
+                        cuda_settings['optimization_level'] = 'medium'
+                        cuda_settings['batch_size'] = 8
+                    else:
+                        # 2-4GB: 使用int8精度，基础优化
+                        cuda_settings['compute_type'] = 'int8'
+                        cuda_settings['optimization_level'] = 'low'
+                        cuda_settings['batch_size'] = 4
+                    
+                    # 设置CUDA内存管理
+                    torch.cuda.empty_cache()
+                    # 兼容不同PyTorch版本的内存分配设置
+                    try:
+                        if hasattr(torch.cuda, 'set_per_process_memory_fraction'):
+                            torch.cuda.set_per_process_memory_fraction(0.8)  # 新版本API
+                        elif hasattr(torch.cuda, 'set_memory_fraction'):
+                            torch.cuda.set_memory_fraction(0.8)  # type: ignore # 旧版本API
+                    except Exception:
+                        pass  # 如果设置失败，继续执行
+                    
+                    self.log(f"[HOT] CUDA优化完成: {cuda_settings['compute_type']}精度, {cuda_settings['optimization_level']}级优化")
                 else:
-                    # 2-4GB: 使用int8精度，基础优化
-                    cuda_settings['compute_type'] = 'int8'
+                    self.log(f"[WARN] 检测到GPU数量为0，但CUDA可用，强制启用CUDA模式")
+                    cuda_settings['use_cuda'] = True
+                    cuda_settings['device'] = 'cuda'
+                    cuda_settings['compute_type'] = 'float32'
                     cuda_settings['optimization_level'] = 'low'
                     cuda_settings['batch_size'] = 4
-                
-                # 设置CUDA内存管理
-                torch.cuda.empty_cache()
-                # 兼容不同PyTorch版本的内存分配设置
-                try:
-                    if hasattr(torch.cuda, 'set_per_process_memory_fraction'):
-                        torch.cuda.set_per_process_memory_fraction(0.8)  # 新版本API
-                    elif hasattr(torch.cuda, 'set_memory_fraction'):
-                        torch.cuda.set_memory_fraction(0.8)  # type: ignore # 旧版本API
-                except Exception:
-                    pass  # 如果设置失败，继续执行
-                
-                self.log(f"[HOT] CUDA优化完成: {cuda_settings['compute_type']}精度, {cuda_settings['optimization_level']}级优化")
             
         except Exception as e:
             self.log(f"[WARN] CUDA优化失败: {e}")

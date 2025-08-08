@@ -523,13 +523,48 @@ def extract_concise_error(stderr_text: str, max_lines=3, max_length=250) -> str:
 
 # 执行 ffmpeg
 def runffmpeg(arg, *, noextname=None, uuid=None, force_cpu=False):
+    """执行FFmpeg命令 - 无弹窗版本"""
     arg_copy = copy.deepcopy(arg)
     file_name = ""
 
-    cmd = [config.FFMPEG_BIN, "-hide_banner", "-ignore_unknown"]
+    cmd = [config.FFMPEG_BIN, "-hide_banner", "-ignore_unknown", "-loglevel", "quiet", "-y"]
     # 默认视频编码 libx264 / libx265
     default_codec = f"libx{config.settings['video_codec']}"
+    
+    # 高质量视频输出设置
+    high_quality_settings = {
+        'video_bitrate': '8000k',      # 8Mbps视频码率
+        'audio_bitrate': '320k',       # 320kbps音频码率
+        'video_preset': 'slow',        # 高质量编码预设
+        'crf': '18',                   # 高质量CRF值（18-23为高质量）
+        'audio_codec': 'aac',          # AAC音频编码
+        'audio_channels': '2',         # 立体声
+        'audio_sample_rate': '48000'   # 48kHz采样率
+    }
 
+    # [HOT] 修复：强制启用CUDA加速（如果可用）
+    cuda_available = False
+    try:
+        import torch
+        cuda_available = torch.cuda.is_available()
+    except:
+        pass
+    
+    # [HOT] 修复：确保使用本地FFmpeg
+    if not config.FFMPEG_BIN or not os.path.exists(config.FFMPEG_BIN):
+        # 尝试使用本地FFmpeg
+        local_ffmpeg_paths = [
+            "./ffmpeg/ffmpeg.exe",
+            "ffmpeg/ffmpeg.exe",
+            "ffmpeg.exe"
+        ]
+        
+        for ffmpeg_path in local_ffmpeg_paths:
+            if os.path.exists(ffmpeg_path):
+                config.FFMPEG_BIN = ffmpeg_path
+                config.logger.info(f"[FFMPEG] 使用本地FFmpeg: {ffmpeg_path}")
+                break
+    
     # 尝试cuda加速解码编码
     if not force_cpu and default_codec in arg and config.video_codec != default_codec:
         if not config.video_codec:
@@ -555,15 +590,15 @@ def runffmpeg(arg, *, noextname=None, uuid=None, force_cpu=False):
                 #linux intel amd
                 arg[i+1]='fast' if 'fast' in arg[i+1]  else 'slow'
             elif it=='-preset' and config.video_codec[-3:]=='enc':
-                # cuda
-                arg[i+1]='hp' if 'fast' in arg[i+1]  else 'hq'
+                # cuda - 使用高质量预设
+                arg[i+1]='hq'  # 强制使用高质量预设
+            elif it=='-preset' and config.video_codec in ['libx264', 'libx265']:
+                # 高质量预设
+                arg[i+1]='slow'  # 使用slow预设获得最佳质量
 
-
-        # 第一个 -i 输入是mp4或txt连接文件，并且最终输出是mp4，并且已支持cuda编码，则尝试使用cuda解码
-        # 因显卡兼容性，出错率较高
-        # 启用硬件加速
+        # [HOT] 修复：正确的CUDA硬件加速配置
         if config.video_codec.find('_videotoolbox') > 0:
-            # 移除 preset 防止出错
+            # macOS videotoolbox
             if '-preset' in arg:
                 pos = arg.index('-preset')
                 arg.pop(pos)
@@ -571,14 +606,79 @@ def runffmpeg(arg, *, noextname=None, uuid=None, force_cpu=False):
             if config.settings.get('cuda_decode', False):
                 cmd.append('-hwaccel')
                 cmd.append('videotoolbox')
-        elif config.video_codec[-3:] == 'enc' and config.settings.get('cuda_decode', False) and insert_index > -1 and has_mp4 and arg[-1][-3:] == 'mp4':
+        elif config.video_codec[-3:] == 'enc' and (config.settings.get('cuda_decode', False) or cuda_available) and insert_index > -1 and has_mp4 and arg[-1][-3:] == 'mp4':
+            # [HOT] 修复：使用正确的CUDA硬件加速
             arg.insert(insert_index, 'cuda')
             arg.insert(insert_index, '-hwaccel')
+            config.logger.info("[CUDA] 启用FFmpeg CUDA硬件加速")
+        elif cuda_available and config.settings.get('cuda_decode', False) and insert_index > -1 and has_mp4 and arg[-1][-3:] == 'mp4':
+            # [HOT] 新增：即使不是nvenc编码器，也尝试CUDA解码
+            arg.insert(insert_index, 'cuda')
+            arg.insert(insert_index, '-hwaccel')
+            config.logger.info("[CUDA] 启用FFmpeg CUDA解码加速")
+        elif cuda_available and insert_index > -1 and has_mp4 and arg[-1][-3:] == 'mp4':
+            # [HOT] 新增：强制启用CUDA解码（如果CUDA可用）
+            arg.insert(insert_index, 'cuda')
+            arg.insert(insert_index, '-hwaccel')
+            config.logger.info("[CUDA] 强制启用FFmpeg CUDA解码加速")
 
         # 硬件加速时删掉 crf qp 等，避免某些硬件下出错
         if "-crf" in arg and config.video_codec[-3:] in ['enc','qsv','amf','api','box']:
             crf_index=arg.index("-crf")
             arg=arg[:crf_index]+arg[crf_index+2:]
+        
+        # 注入高质量参数
+        if arg[-1].endswith('.mp4') or arg[-1].endswith('.mkv') or arg[-1].endswith('.avi'):
+            # 查找视频编码参数位置
+            video_codec_index = -1
+            for i, item in enumerate(arg):
+                if item == '-c:v' and i + 1 < len(arg):
+                    video_codec_index = i + 1
+                    break
+            
+            # 如果找到视频编码参数，在之后插入高质量设置
+            if video_codec_index > 0:
+                # 插入高质量视频参数
+                quality_params = [
+                    '-b:v', high_quality_settings['video_bitrate'],
+                    '-crf', high_quality_settings['crf'],
+                    '-preset', high_quality_settings['video_preset']
+                ]
+                
+                # 在视频编码器后插入参数
+                for i, param in enumerate(quality_params):
+                    arg.insert(video_codec_index + 1 + i, param)
+                
+                # 查找音频编码参数位置
+                audio_codec_index = -1
+                for i, item in enumerate(arg):
+                    if item == '-c:a' and i + 1 < len(arg):
+                        audio_codec_index = i + 1
+                        break
+                
+                # 如果找到音频编码参数，在之后插入高质量音频设置
+                if audio_codec_index > 0:
+                    audio_quality_params = [
+                        '-b:a', high_quality_settings['audio_bitrate'],
+                        '-ar', high_quality_settings['audio_sample_rate'],
+                        '-ac', high_quality_settings['audio_channels']
+                    ]
+                    
+                    for i, param in enumerate(audio_quality_params):
+                        arg.insert(audio_codec_index + 1 + i, param)
+                else:
+                    # 如果没有音频编码参数，添加完整的音频编码设置
+                    audio_params = [
+                        '-c:a', high_quality_settings['audio_codec'],
+                        '-b:a', high_quality_settings['audio_bitrate'],
+                        '-ar', high_quality_settings['audio_sample_rate'],
+                        '-ac', high_quality_settings['audio_channels']
+                    ]
+                    
+                    # 在视频参数后插入音频参数
+                    insert_pos = video_codec_index + len(quality_params) + 1
+                    for i, param in enumerate(audio_params):
+                        arg.insert(insert_pos + i, param)
 
     cmd += arg
     if Path(cmd[-1]).is_file():
@@ -589,96 +689,157 @@ def runffmpeg(arg, *, noextname=None, uuid=None, force_cpu=False):
             cmd.insert(-1, str(it))
     if noextname:
         config.queue_novice[noextname] = 'ing'
+    
     try:
-        config.logger.info(f'{force_cpu=},{cmd=}')
+        config.logger.info(f'[NO_POPUP] 执行FFmpeg命令: {cmd}')
         
-        # 使用FFmpeg管理器执行命令
-        # 移除第一个元素（ffmpeg路径），因为FFmpeg管理器会自动添加
-        ffmpeg_args = cmd[1:]
-        result = run_ffmpeg(ffmpeg_args, check=True)
+        # 关键修复：使用无弹窗的subprocess调用
+        creationflags = 0
+        startupinfo = None
         
+        if sys.platform == 'win32':
+            # 方法1：使用CREATE_NO_WINDOW标志
+            creationflags = subprocess.CREATE_NO_WINDOW | subprocess.DETACHED_PROCESS
+            
+            # 方法2：使用STARTUPINFO隐藏窗口（额外保护）
+            startupinfo = subprocess.STARTUPINFO()
+            startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+            startupinfo.wShowWindow = subprocess.SW_HIDE
+        
+        # 设置环境变量禁用FFmpeg日志
+        env = os.environ.copy()
+        env['FFREPORT'] = 'file=ffmpeg.log:level=32'
+        
+        # 执行命令
+        result = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            encoding='utf-8',  # 明确指定UTF-8编码
+            errors='ignore',   # 忽略编码错误
+            creationflags=creationflags,
+            startupinfo=startupinfo,
+            env=env,
+            timeout=3600,  # 1小时超时
+            shell=False  # 避免shell弹窗
+        )
+        
+        if result.returncode == 0:
+            config.logger.info(f'[NO_POPUP] FFmpeg执行成功')
+            if noextname:
+                config.queue_novice[noextname] = "end"
+            return True
+        else:
+            config.logger.error(f'[NO_POPUP] FFmpeg执行失败: {result.stderr}')
+            if noextname:
+                config.queue_novice[noextname] = "error"
+            
+            # 处理视频时如果出错，尝试回退
+            if not force_cpu and cmd[-1].endswith('.mp4'):
+                # 存在视频的copy操作时，尝试回退使用重新编码
+                # 切换为cpu
+                set_process(text=config.transobj['huituicpu'], uuid=uuid)
+                config.logger.error(f'执行出错，退回到CPU执行')
+                for i, it in enumerate(arg_copy):
+                    if i > 0 and arg_copy[i - 1] == '-c:v' and arg_copy[i] not in ['copy', 'libx264', 'libx265']:
+                        arg_copy[i] = default_codec
+                return runffmpeg(arg_copy, noextname=noextname, force_cpu=True)
+            
+            return False
+            
+    except subprocess.TimeoutExpired:
+        config.logger.error(f'[NO_POPUP] FFmpeg执行超时')
         if noextname:
-            config.queue_novice[noextname] = "end"
-        return True
+            config.queue_novice[noextname] = "error"
+        return False
     except FileNotFoundError as e:
-        # Specific error: The command executable itself was not found.
-        # This often means the program isn't installed or not in the system's PATH.
-        config.logger.error(f"Command not found: {cmd[0] if isinstance(cmd, list) else cmd}. "
-                            f"Ensure it's installed and in the PATH. {force_cpu=}. Error: {e}")
+        config.logger.error(f"[NO_POPUP] Command not found: {cmd[0]}. Error: {e}")
+        if noextname:
+            config.queue_novice[noextname] = "error"
         raise
-        # Depending on requirements, you might not want to raise here, just return False.
-        # raise # Or re-raise if the caller needs to handle it specifically
-
     except PermissionError as e:
-        # Specific error: Permission denied to execute the command.
-        # The user running the script doesn't have execute permissions for cmd[0].
-        config.logger.error(f"Permission denied to execute command: {cmd[0] if isinstance(cmd, list) else cmd}. "
-                            f"{force_cpu=}. Error: {e}")
-        raise # Or re-raise
-    except subprocess.CalledProcessError as e:
-        config.logger.exception(f'cmd执行出错抛出异常{force_cpu=}:{cmd=},{str(e.stderr)}', exc_info=True)
-        # 处理视频时如果出错，尝试回退
-        if not force_cpu and cmd[-1].endswith('.mp4'):
-            # 存在视频的copy操作时，尝试回退使用重新编码
-            # 切换为cpu
-            set_process(text=config.transobj['huituicpu'], uuid=uuid)
-            config.logger.error(f'执行出错，退回到CPU执行')
-            for i, it in enumerate(arg_copy):
-                if i > 0 and arg_copy[i - 1] == '-c:v' and arg_copy[i] not in ['copy', 'libx264', 'libx265']:
-                    arg_copy[i] = default_codec
-            return runffmpeg(arg_copy, noextname=noextname, force_cpu=True)
+        config.logger.error(f"[NO_POPUP] Permission denied: {cmd[0]}. Error: {e}")
         if noextname:
             config.queue_novice[noextname] = "error"
-        raise Exception(extract_concise_error(e.stderr))
-    except OSError as e:
-        # Catch other OS-level errors during process creation/execution that aren't
-        # FileNotFoundError or PermissionError (e.g., invalid argument format on some OS, resource issues).
-        config.logger.error(f"An OS error occurred while trying to run command: {cmd=}. "
-                            f"{force_cpu=}. Error: {e}", exc_info=True)
-        raise # Or re-raise
+        raise
     except Exception as e:
+        config.logger.error(f'[NO_POPUP] FFmpeg执行异常: {e}')
         if noextname:
             config.queue_novice[noextname] = "error"
-        config.logger.exception(e)
         raise
 
 
 # run ffprobe 获取视频元信息
 def runffprobe(cmd):
+    """执行FFprobe命令 - 无弹窗版本"""
     try:
         if Path(cmd[-1]).is_file():
             cmd[-1] = Path(cmd[-1]).as_posix()
         
-        # 使用FFmpeg管理器执行FFprobe命令
-        result = run_ffprobe(cmd, check=True)
+        # 构建完整命令
+        full_cmd = [config.FFPROBE_BIN] + cmd
         
-        if result.stdout:
-            return result.stdout.strip()
-        config.logger.error(str(result.stderr))
-        raise Exception(extract_concise_error(str(result.stderr)))
+        config.logger.info(f'[NO_POPUP] 执行FFprobe命令: {full_cmd}')
+        
+        # 关键修复：使用无弹窗的subprocess调用
+        creationflags = 0
+        startupinfo = None
+        
+        if sys.platform == 'win32':
+            # 方法1：使用CREATE_NO_WINDOW标志
+            creationflags = subprocess.CREATE_NO_WINDOW | subprocess.DETACHED_PROCESS
+            
+            # 方法2：使用STARTUPINFO隐藏窗口（额外保护）
+            startupinfo = subprocess.STARTUPINFO()
+            startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+            startupinfo.wShowWindow = subprocess.SW_HIDE
+        
+        # 设置环境变量禁用FFmpeg日志
+        env = os.environ.copy()
+        env['FFREPORT'] = 'file=ffprobe.log:level=32'
+        
+        # 执行命令
+        result = subprocess.run(
+            full_cmd,
+            capture_output=True,
+            text=True,
+            encoding='utf-8',  # 明确指定UTF-8编码
+            errors='ignore',   # 忽略编码错误
+            creationflags=creationflags,
+            startupinfo=startupinfo,
+            env=env,
+            timeout=60,  # 60秒超时
+            shell=False  # 避免shell弹窗
+        )
+        
+        if result.returncode == 0:
+            config.logger.info(f'[NO_POPUP] FFprobe执行成功')
+            # 检查stdout和stderr，优先使用stdout
+            output = result.stdout.strip() if result.stdout else ""
+            if not output and result.stderr:
+                # 如果stdout为空但stderr有内容，可能FFprobe将输出写到了stderr
+                output = result.stderr.strip()
+            
+            if output:
+                return output
+            else:
+                config.logger.error(f'[NO_POPUP] FFprobe无输出')
+                raise Exception("FFprobe无输出")
+        else:
+            config.logger.error(f'[NO_POPUP] FFprobe执行失败: {result.stderr}')
+            raise Exception(extract_concise_error(result.stderr))
+            
+    except subprocess.TimeoutExpired:
+        config.logger.error(f'[NO_POPUP] FFprobe执行超时')
+        raise Exception("FFprobe执行超时")
     except FileNotFoundError as e:
-        # Specific error: The command executable itself was not found.
-        # This often means the program isn't installed or not in the system's PATH.
-        config.logger.error(f"Command not found: {cmd[0] if isinstance(cmd, list) else cmd}. ")
+        config.logger.error(f"[NO_POPUP] Command not found: {cmd[0]}. Error: {e}")
         raise
-        # Depending on requirements, you might not want to raise here, just return False.
-        # raise # Or re-raise if the caller needs to handle it specifically
-
     except PermissionError as e:
-        # Specific error: Permission denied to execute the command.
-        # The user running the script doesn't have execute permissions for cmd[0].
-        config.logger.error(f"Permission denied to execute command: {cmd[0] if isinstance(cmd, list) else cmd}. ")
-        raise # Or re-raise
-    except subprocess.CalledProcessError as e:
-        config.logger.exception(e)
-        msg = extract_concise_error(e.stderr)
-        raise Exception(msg)
-    except OSError as e:
-        # Catch other OS-level errors during process creation/execution that aren't
-        # FileNotFoundError or PermissionError (e.g., invalid argument format on some OS, resource issues).
-        config.logger.error(f"An OS error occurred while trying to run command: {cmd=}. ", exc_info=True)
-        raise # Or re-raise
+        config.logger.error(f"[NO_POPUP] Permission denied: {cmd[0]}. Error: {e}")
+        raise
     except Exception as e:
+        config.logger.error(f'[NO_POPUP] FFprobe执行异常: {e}')
         raise
 
 
@@ -2268,13 +2429,16 @@ def is_srt_string(input_text):
 
 def clean_srt(srt):
     # 替换特殊符号
-    srt = re.sub(r'&gt;', '>', srt)
-    # ：: 换成 :
-    srt = re.sub(r'([：:])\s*', ':', srt)
-    # ,， 换成 ,
-    srt = re.sub(r'([,，])\s*', ',', srt)
-    srt = re.sub(r'([`’\'\"])\s*', '', srt)
-
+    srt = re.sub(r'[^\w\s\-\.\,\:\;\?\!\"\'\(\)\[\]\{\}]', '', srt)
+    # 替换多个空格为单个空格
+    srt = re.sub(r'\s+', ' ', srt)
+    # 替换多个换行为单个换行
+    srt = re.sub(r'\n+', '\n', srt)
+    # 替换多个逗号为单个逗号
+    srt = re.sub(r'[,，]+\s*', ',', srt)
+    # 替换特殊引号 - 使用更简单的方式
+    srt = srt.replace('`', '').replace("'", '').replace('"', '')
+    
     # 秒和毫秒间的.换成,
     srt = re.sub(r'(:\d+)\.\s*?(\d+)', r'\1,\2', srt)
     # 时间行前后加空格

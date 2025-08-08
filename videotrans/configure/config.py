@@ -292,7 +292,7 @@ def parse_init():
 
         "crf": 25,
         "cuda_qp": False,
-        "cuda_decode":False,
+        "cuda_decode":True,  # 启用CUDA解码
         
         "videoslow_hard":True,
         

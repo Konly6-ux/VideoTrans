@@ -430,11 +430,11 @@ def build_main_program():
     except ImportError:
         print("⚠️ torchaudio未安装")
     
-    # 构建PyInstaller命令
+    # 构建PyInstaller命令 - 移除禁用命令行窗口参数
     pyinstaller_cmd = [
         "pyinstaller",
         "--onefile",  # 打包成单个exe文件
-        "--windowed",  # 不显示控制台窗口
+        # "--windowed",  # 移除禁用命令行窗口参数，允许FFmpeg日志显示
         "--name=VideoTrans主程序",  # exe文件名
         # "--icon=videotrans_icon.ico",  # 图标（已注释）
         f"--add-data={current_dir}/videotrans;videotrans",  # 添加videotrans目录
@@ -694,7 +694,6 @@ def copy_essential_folders():
     
     # 需要复制的文件夹列表
     folders_to_copy = [
-        ("cuda", "cuda"),
         ("ffmpeg", "ffmpeg"), 
         ("models", "models"),
         ("videotrans", "videotrans")
@@ -722,6 +721,44 @@ def copy_essential_folders():
     
     print(f"📊 成功复制 {copied_count}/{len(folders_to_copy)} 个文件夹")
     return copied_count
+
+def copy_cuda_installer():
+    """复制CUDA安装脚本到构建目录"""
+    print("\n🔧 复制CUDA安装脚本...")
+    
+    current_dir = Path(__file__).parent
+    dist_dir = Path("dist")
+    
+    copied_files = 0
+    
+    # 复制CUDA安装脚本（保持原名）
+    cuda_installer = current_dir / "cuda_complete_installer.py"
+    if cuda_installer.exists():
+        try:
+            # 直接复制，不重命名
+            dest_file = dist_dir / "cuda_complete_installer.py"
+            shutil.copy2(cuda_installer, dest_file)
+            print("✅ 已复制CUDA安装脚本: cuda_complete_installer.py")
+            copied_files += 1
+        except Exception as e:
+            print(f"❌ 复制CUDA安装脚本失败: {e}")
+    
+    # 复制批处理文件
+    bat_file = current_dir / "启动前请先管理员运行此程序.bat"
+    if bat_file.exists():
+        try:
+            dest_bat = dist_dir / "启动前请先管理员运行此程序.bat"
+            shutil.copy2(bat_file, dest_bat)
+            print("✅ 已复制批处理文件: 启动前请先管理员运行此程序.bat")
+            copied_files += 1
+        except Exception as e:
+            print(f"❌ 复制批处理文件失败: {e}")
+    
+    if copied_files > 0:
+        return True
+    else:
+        print("❌ 没有找到CUDA安装相关文件")
+        return False
 
 def create_readme():
     """创建使用说明"""
@@ -843,7 +880,11 @@ def main():
     if main_success or admin_success:
         copied_folders = copy_essential_folders()
     
-    # 10. 创建使用说明
+    # 10. 复制CUDA安装脚本
+    if main_success or admin_success:
+        copy_cuda_installer()
+    
+    # 11. 创建使用说明
     if main_success or admin_success:
         create_readme()
     
@@ -860,7 +901,8 @@ def main():
         print("\n📋 构建包含的文件:")
         print("   • VideoTrans主程序.exe")
         print("   • VideoTrans管理工具.exe")
-        print("   • cuda/ (CUDA相关文件)")
+        print("   • cuda_complete_installer.py (CUDA安装脚本)")
+        print("   • 启动前请先管理员运行此程序.bat (CUDA安装批处理)")
         print("   • ffmpeg/ (视频处理工具)")
         print("   • models/ (AI模型文件)")
         print("   • videotrans/ (核心模块)")
@@ -874,7 +916,8 @@ def main():
         print("🚀 用户可以直接双击exe文件运行程序")
         print("\n📋 构建包含的文件:")
         print("   • VideoTrans主程序.exe")
-        print("   • cuda/ (CUDA相关文件)")
+        print("   • cuda_complete_installer.py (CUDA安装脚本)")
+        print("   • 启动前请先管理员运行此程序.bat (CUDA安装批处理)")
         print("   • ffmpeg/ (视频处理工具)")
         print("   • models/ (AI模型文件)")
         print("   • videotrans/ (核心模块)")
@@ -888,7 +931,8 @@ def main():
         print("🚀 用户可以直接双击exe文件运行程序")
         print("\n📋 构建包含的文件:")
         print("   • VideoTrans管理工具.exe")
-        print("   • cuda/ (CUDA相关文件)")
+        print("   • cuda_complete_installer.py (CUDA安装脚本)")
+        print("   • 启动前请先管理员运行此程序.bat (CUDA安装批处理)")
         print("   • ffmpeg/ (视频处理工具)")
         print("   • models/ (AI模型文件)")
         print("   • videotrans/ (核心模块)")
