@@ -116,39 +116,26 @@ class DubbingSrt(BaseTask):
             subs = tools.get_subtitle_from_srt(self.cfg['target_sub'])
         except Exception as e:
             raise
+            
         # 取出每一条字幕，行号\n开始时间 --> 结束时间\n内容
         for i, it in enumerate(subs):
             if it['end_time'] <= it['start_time']:
                 continue
-        # 添加文本完整性检查
-        if not it['text'] or len(it['text'].strip()) < 1:
-            print(f"跳过空文本字幕: {i}")
-            continue
-        
-        # 确保文本内容完整
-        original_text = it['text']
-        cleaned_text = original_text.strip()
-        
-        # 如果清理后文本过短，使用原始文本
-        if len(cleaned_text) < len(original_text) * 0.5:
+                
+            # 添加文本完整性检查
+            if not it['text'] or len(it['text'].strip()) < 1:
+                config.logger.warning(f"跳过空文本字幕: {i}")
+                continue
+            
+            # 确保文本内容完整
+            original_text = it['text']
             cleaned_text = original_text.strip()
-        
-        it['text'] = cleaned_text
-
-        # 添加文本完整性检查
-        if not it['text'] or len(it['text'].strip()) < 1:
-            config.logger.warning(f"跳过空文本字幕: {i}")
-            continue
-        
-        # 确保文本内容完整
-        original_text = it['text']
-        cleaned_text = original_text.strip()
-        
-        # 如果清理后文本过短，使用原始文本
-        if len(cleaned_text) < len(original_text) * 0.5:
-            cleaned_text = original_text.strip()
-        
-        it['text'] = cleaned_text
+            
+            # 如果清理后文本过短，使用原始文本
+            if len(cleaned_text) < len(original_text) * 0.5:
+                cleaned_text = original_text.strip()
+            
+            it['text'] = cleaned_text
 
             voice_role = self.cfg['voice_role']
             # 要保存到的文件
@@ -160,6 +147,7 @@ class DubbingSrt(BaseTask):
                        "tts_type": int(self.cfg['tts_type']),
                        "filename": config.TEMP_DIR + f"/dubbing_cache/{filename_md5}.mp3"}
             queue_tts.append(tmp_dict)
+            
         Path(config.TEMP_DIR + "/dubbing_cache").mkdir(parents=True,exist_ok=True)
         self.queue_tts = queue_tts
         if not self.queue_tts or len(self.queue_tts) < 1:

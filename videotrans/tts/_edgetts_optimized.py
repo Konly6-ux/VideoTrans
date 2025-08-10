@@ -80,7 +80,7 @@ class OptimizedEdgeTTS(BaseTTS):
     
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.max_concurrent = 13  # 并发数设置为3（稳定版本）
+        self.max_concurrent = 13  # 恢复为13
         self.max_retries = 2
         self.base_delay = 0.5
         self.error_count = 0
@@ -96,6 +96,10 @@ class OptimizedEdgeTTS(BaseTTS):
             os.environ.pop('HTTPS_PROXY', None)
             os.environ.pop('http_proxy', None)
             os.environ.pop('https_proxy', None)
+            os.environ.pop('ALL_PROXY', None)
+            os.environ.pop('all_proxy', None)
+            os.environ.pop('NO_PROXY', None)
+            os.environ.pop('no_proxy', None)
         except Exception:
             pass
     
@@ -152,7 +156,7 @@ class OptimizedEdgeTTS(BaseTTS):
                         
                         # 验证文件
                         if os.path.exists(task_data['filename']) and os.path.getsize(task_data['filename']) > 100:
-                            # 处理静音
+                            # 恢复静音裁剪
                             remove_excessive_silence(task_data['filename'])
                             
                             success = True

@@ -1111,18 +1111,12 @@ class TransCreate(BaseTask):
         config.logger.info(f"TTS完成，检查目标音频文件: {self.cfg['target_wav']}")
         if not tools.vail_file(self.cfg['target_wav']):
             config.logger.error(f"TTS完成但目标音频文件不存在: {self.cfg['target_wav']}")
-            # 尝试合并分段音频
+            # 尝试合并分段音频（不再触发二次配音）
             if self._merge_tts_segments():
                 config.logger.info("TTS音频合并成功")
             else:
-                config.logger.error("TTS音频合并失败，尝试重新生成")
-                # 重新生成TTS音频
-                run_tts(
-                    queue_tts=copy.deepcopy(self.queue_tts),
-                    language=self.cfg['target_language_code'],
-                    uuid=self.uuid,
-                    inst=self
-                )
+                # 仅记录错误，不再重新调用 run_tts，避免重复配音导致报错
+                config.logger.error("TTS音频合并失败（已禁用二次配音重试）")
         
         # [AIM] 智能调速处理已移至align()方法中统一处理，避免重复调用
         # 这里不再重复调用SmartSpeedRate，由align()方法统一处理
@@ -1664,6 +1658,11 @@ class TransCreate(BaseTask):
         except:
             pass
         config.logger.info("清理完成")
+        try:
+            os.chdir(config.ROOT_DIR)
+            config.logger.info(f"切回到程序根目录: {config.ROOT_DIR}")
+        except Exception as _e:
+            config.logger.warning(f"切回ROOT_DIR失败: {_e}")
 
     # ffmpeg进度日志
     def _hebing_pro(self, protxt) -> None:

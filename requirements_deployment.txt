@@ -22,9 +22,11 @@ numpy==1.26.4
 scipy==1.13.1
 scikit-learn==1.5.1
 
-# 机器学习和AI
-torch==2.3.1
-torchaudio==2.3.1
+# 机器学习和AI - GPU版本
+# 注意：这些包需要从PyTorch官方源安装GPU版本
+# 安装命令：pip install torch==2.3.1+cu121 torchaudio==2.3.1+cu121 --index-url https://download.pytorch.org/whl/cu121
+torch==2.3.1+cu121
+torchaudio==2.3.1+cu121
 transformers==4.44.2
 faster-whisper==1.0.3
 openai-whisper==20240930

@@ -31,12 +31,11 @@ soundfile
 SpeechRecognition
 tencentcloud-sdk-python-common
 tencentcloud-sdk-python-tmt
-# PyTorch - CPU版本 (默认)
-torch==2.2.0+cpu; sys_platform == 'darwin'
-torchaudio==2.2.0+cpu; sys_platform == 'darwin'
-# PyTorch - 通用版本 (支持CUDA检测)
-torch==2.2.0; sys_platform != 'darwin'
-torchaudio==2.2.0; sys_platform != 'darwin'
+# PyTorch - GPU版本 (统一)
+# 注意：这些包需要从PyTorch官方源安装GPU版本
+# 安装命令：pip install torch==2.2.0+cu121 torchaudio==2.2.0+cu121 --index-url https://download.pytorch.org/whl/cu121
+torch==2.2.0+cu121
+torchaudio==2.2.0+cu121
 zhconv
 azure-cognitiveservices-speech
 pydantic

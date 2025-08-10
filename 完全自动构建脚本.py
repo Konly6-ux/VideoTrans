@@ -320,24 +320,51 @@ def test_tts_functionality():
         return False
 
 def check_cuda_environment():
-    """检查CUDA环境 - 为客户端准备GPU版本"""
+    """检查CUDA环境 - 统一安装GPU版本"""
     print("\n🔧 检查CUDA环境...")
     
     try:
         import torch
         print(f"📊 PyTorch版本: {torch.__version__}")
         
-        # 检查是否是CPU版本的PyTorch
-        if '+cpu' in torch.__version__:
-            print("⚠️ 检测到CPU版本的PyTorch，为客户端安装GPU版本...")
+        # 改进的GPU版本检测逻辑
+        is_gpu_version = False
+        
+        # 检查版本字符串中的CUDA标识
+        if '+cu' in torch.__version__:
+            is_gpu_version = True
+            print("✅ 检测到GPU版本标识")
+        
+        # 检查torch.version.cuda属性
+        if hasattr(torch.version, 'cuda') and torch.version.cuda:
+            is_gpu_version = True
+            print(f"✅ 检测到CUDA版本: {torch.version.cuda}")
+        
+        # 检查CUDA是否可用
+        if torch.cuda.is_available():
+            is_gpu_version = True
+            print(f"✅ CUDA可用，设备数量: {torch.cuda.device_count()}")
+            for i in range(torch.cuda.device_count()):
+                print(f"   🎮 GPU {i}: {torch.cuda.get_device_name(i)}")
+        
+        # 检查编译版本
+        if hasattr(torch.version, 'cuda') and torch.version.cuda:
+            print(f"🎮 编译版本: {torch.version.cuda}")
+        else:
+            print("🎮 编译版本: 未知")
+        
+        if is_gpu_version:
+            print("✅ PyTorch已经是GPU版本，无需重新安装")
+        else:
+            print("⚠️ 检测到可能是CPU版本，尝试安装GPU版本...")
             
-            # 卸载CPU版本
-            print("🔄 卸载CPU版本的PyTorch...")
+            # 卸载现有版本
+            print("🔄 卸载现有版本的PyTorch...")
             subprocess.run([sys.executable, "-m", "pip", "uninstall", "torch", "torchvision", "torchaudio", "-y"], 
                           capture_output=True, text=True)
             
-            # 强制安装CUDA版本 - 为客户端准备
-            print("🔄 为客户端安装CUDA版本的PyTorch...")
+            # 强制安装CUDA版本 - 统一使用GPU版本
+            print("🔄 安装PyTorch GPU版本...")
             result = subprocess.run([
                 sys.executable, "-m", "pip", "install", 
                 "torch==2.1.0+cu121", "torchvision==0.16.0+cu121", "torchaudio==2.1.0+cu121", 
@@ -345,23 +372,59 @@ def check_cuda_environment():
             ], capture_output=True, text=True)
             
             if result.returncode == 0:
-                print("✅ CUDA版本的PyTorch安装成功（为客户端准备）")
-                # 重新导入验证
-                import importlib
-                import torch
-                print(f"📊 新PyTorch版本: {torch.__version__}")
-                print(f"🎮 编译版本: {torch.version.cuda}")
-                print("💡 注意：开发环境可能不支持CUDA，但客户端将可以使用GPU加速")
+                print("✅ PyTorch GPU版本安装成功")
+                print("🔄 等待安装完成并重新导入...")
+                
+                # 等待一下确保安装完成
+                import time
+                time.sleep(3)
+                
+                # 强制重新导入验证
+                try:
+                    import importlib
+                    importlib.invalidate_caches()
+                    
+                    # 重新导入torch
+                    import torch
+                    print(f"📊 新PyTorch版本: {torch.__version__}")
+                    
+                    # 检查CUDA信息
+                    if hasattr(torch.version, 'cuda') and torch.version.cuda:
+                        print(f"🎮 编译版本: {torch.version.cuda}")
+                    else:
+                        print("🎮 编译版本: 未知")
+                    
+                    # 检查是否是GPU版本
+                    if '+cu' in torch.__version__ or torch.cuda.is_available():
+                        print("✅ 确认安装的是GPU版本")
+                    else:
+                        print("⚠️ 警告：安装的可能不是GPU版本")
+                    
+                    print("💡 已统一安装GPU版本，支持CUDA加速")
+                    
+                except Exception as e:
+                    print(f"⚠️ 版本验证失败: {e}")
+                    print("💡 继续执行，但建议手动验证PyTorch版本")
             else:
-                print(f"❌ CUDA版本PyTorch安装失败: {result.stderr}")
-        else:
-            print("✅ PyTorch已经是GPU版本")
-            print(f"🎮 编译版本: {torch.version.cuda}")
+                print(f"❌ GPU版本PyTorch安装失败: {result.stderr}")
+                print("🔄 尝试安装最新稳定GPU版本...")
+                
+                # 备用方案：安装最新稳定GPU版本
+                result2 = subprocess.run([
+                    sys.executable, "-m", "pip", "install", 
+                    "torch", "torchvision", "torchaudio", 
+                    "--index-url", "https://download.pytorch.org/whl/cu121", "--no-cache-dir"
+                ], capture_output=True, text=True)
+                
+                if result2.returncode == 0:
+                    print("✅ 最新稳定GPU版本安装成功")
+                    print("🔄 等待安装完成...")
+                    import time
+                    time.sleep(3)
+                else:
+                    print(f"❌ 备用安装方案也失败: {result2.stderr}")
+                    print("💡 建议手动安装: pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121")
         
-        # 不检查CUDA可用性，因为这是为客户端准备的
-        print("💡 跳过CUDA可用性检查（开发环境限制）")
-        print("💡 客户端环境将自动检测并使用GPU加速")
-            
         # 检查CUDA文件夹是否存在
         cuda_folder = Path("cuda")
         if cuda_folder.exists():
@@ -375,7 +438,7 @@ def check_cuda_environment():
             
     except ImportError:
         print("❌ PyTorch未安装")
-        print("🔄 为客户端安装PyTorch GPU版本...")
+        print("🔄 安装PyTorch GPU版本...")
         try:
             result = subprocess.run([
                 sys.executable, "-m", "pip", "install", 
@@ -383,9 +446,22 @@ def check_cuda_environment():
                 "--index-url", "https://download.pytorch.org/whl/cu121", "--no-cache-dir"
             ], capture_output=True, text=True)
             if result.returncode == 0:
-                print("✅ PyTorch GPU版本安装成功（为客户端准备）")
+                print("✅ PyTorch GPU版本安装成功")
             else:
                 print(f"❌ PyTorch安装失败: {result.stderr}")
+                print("🔄 尝试安装最新稳定GPU版本...")
+                
+                # 备用方案：安装最新稳定GPU版本
+                result2 = subprocess.run([
+                    sys.executable, "-m", "pip", "install", 
+                    "torch", "torchvision", "torchaudio", 
+                    "--index-url", "https://download.pytorch.org/whl/cu121", "--no-cache-dir"
+                ], capture_output=True, text=True)
+                
+                if result2.returncode == 0:
+                    print("✅ 最新稳定GPU版本安装成功")
+                else:
+                    print(f"❌ 备用安装方案也失败: {result2.stderr}")
         except Exception as e:
             print(f"❌ PyTorch安装异常: {e}")
     except Exception as e:
@@ -417,6 +493,14 @@ def build_main_program():
     
     current_dir = Path(__file__).parent
     
+    # 检查主程序入口文件是否存在
+    main_entry = current_dir / "sp.py"
+    if not main_entry.exists():
+        print(f"❌ 主程序入口文件不存在: {main_entry}")
+        return False
+    
+    print(f"✅ 找到主程序入口文件: {main_entry}")
+    
     # 检查并处理torchaudio FFmpeg依赖问题
     print("🔧 检查torchaudio FFmpeg依赖...")
     try:
@@ -427,41 +511,42 @@ def build_main_program():
         os.environ['TORCHAUDIO_USE_SYSTEM_FFMPEG'] = '0'
         print("✅ 已设置torchaudio使用内置FFmpeg")
         
-    except ImportError:
-        print("⚠️ torchaudio未安装")
+    except (ImportError, OSError) as e:
+        print(f"⚠️ torchaudio导入失败: {e}")
+        print("⚠️ 跳过torchaudio检查，继续构建...")
     
-    # 构建PyInstaller命令 - 移除禁用命令行窗口参数
+    # 构建PyInstaller命令 - 修复路径分隔符问题
     pyinstaller_cmd = [
-        "pyinstaller",
+        "python", "-m", "PyInstaller",
         "--onefile",  # 打包成单个exe文件
         # "--windowed",  # 移除禁用命令行窗口参数，允许FFmpeg日志显示
         "--name=VideoTrans主程序",  # exe文件名
         # "--icon=videotrans_icon.ico",  # 图标（已注释）
-        f"--add-data={current_dir}/videotrans;videotrans",  # 添加videotrans目录
-        f"--add-data={current_dir}/ffmpeg;ffmpeg",  # 添加ffmpeg目录
-        f"--add-data={current_dir}/models;models",  # 添加models目录
-        f"--add-data={current_dir}/docs;docs",  # 添加docs目录
-        f"--add-data={current_dir}/cuda;cuda",  # 添加cuda目录
-        f"--add-data={current_dir}/videotrans/styles;videotrans/styles",  # 添加styles目录
-        f"--add-data={current_dir}/videotrans/language;videotrans/language",  # 添加language目录
-        f"--add-data={current_dir}/videotrans/prompts;videotrans/prompts",  # 添加prompts目录
-        f"--add-data={current_dir}/videotrans/separate;videotrans/separate",  # 添加separate目录
-        f"--add-data={current_dir}/videotrans/license;videotrans/license",  # 添加license目录
-        f"--add-data={current_dir}/videotrans/util;videotrans/util",  # 添加util目录
-        f"--add-data={current_dir}/videotrans/task;videotrans/task",  # 添加task目录
-        f"--add-data={current_dir}/videotrans/component;videotrans/component",  # 添加component目录
-        f"--add-data={current_dir}/videotrans/configure;videotrans/configure",  # 添加configure目录
-        f"--add-data={current_dir}/videotrans/recognition;videotrans/recognition",  # 添加recognition目录
-        f"--add-data={current_dir}/videotrans/translator;videotrans/translator",  # 添加translator目录
-        f"--add-data={current_dir}/videotrans/tts;videotrans/tts",  # 添加tts目录
-        f"--add-data={current_dir}/videotrans/ui;videotrans/ui",  # 添加ui目录
-        f"--add-data={current_dir}/videotrans/winform;videotrans/winform",  # 添加winform目录
-        f"--add-data={current_dir}/videotrans/gui;videotrans/gui",  # 添加gui目录
-        f"--add-data={current_dir}/videotrans/mainwin;videotrans/mainwin",  # 添加mainwin目录
-        f"--add-data={current_dir}/videotrans/process;videotrans/process",  # 添加process目录
-        f"--add-data={current_dir}/videotrans/separate/lib_v5;videotrans/separate/lib_v5",  # 添加separate/lib_v5目录
-        f"--add-data={current_dir}/videotrans/ui/dark;videotrans/ui/dark",  # 添加dark主题目录
-        f"--add-data={current_dir}/videotrans/styles/themes;videotrans/styles/themes",  # 添加themes目录
+        f"--add-data={current_dir}/videotrans{os.pathsep}videotrans",  # 添加videotrans目录
+        f"--add-data={current_dir}/ffmpeg{os.pathsep}ffmpeg",  # 添加ffmpeg目录
+        f"--add-data={current_dir}/models{os.pathsep}models",  # 添加models目录
+        f"--add-data={current_dir}/docs{os.pathsep}docs",  # 添加docs目录
+        f"--add-data={current_dir}/cuda{os.pathsep}cuda",  # 添加cuda目录
+        f"--add-data={current_dir}/videotrans/styles{os.pathsep}videotrans/styles",  # 添加styles目录
+        f"--add-data={current_dir}/videotrans/language{os.pathsep}videotrans/language",  # 添加language目录
+        f"--add-data={current_dir}/videotrans/prompts{os.pathsep}videotrans/prompts",  # 添加prompts目录
+        f"--add-data={current_dir}/videotrans/separate{os.pathsep}videotrans/separate",  # 添加separate目录
+        f"--add-data={current_dir}/videotrans/license{os.pathsep}videotrans/license",  # 添加license目录
+        f"--add-data={current_dir}/videotrans/util{os.pathsep}videotrans/util",  # 添加util目录
+        f"--add-data={current_dir}/videotrans/task{os.pathsep}videotrans/task",  # 添加task目录
+        f"--add-data={current_dir}/videotrans/component{os.pathsep}videotrans/component",  # 添加component目录
+        f"--add-data={current_dir}/videotrans/configure{os.pathsep}videotrans/configure",  # 添加configure目录
+        f"--add-data={current_dir}/videotrans/recognition{os.pathsep}videotrans/recognition",  # 添加recognition目录
+        f"--add-data={current_dir}/videotrans/translator{os.pathsep}videotrans/translator",  # 添加translator目录
+        f"--add-data={current_dir}/videotrans/tts{os.pathsep}videotrans/tts",  # 添加tts目录
+        f"--add-data={current_dir}/videotrans/ui{os.pathsep}videotrans/ui",  # 添加ui目录
+        f"--add-data={current_dir}/videotrans/winform{os.pathsep}videotrans/winform",  # 添加winform目录
+        f"--add-data={current_dir}/videotrans/gui{os.pathsep}videotrans/gui",  # 添加gui目录
+        f"--add-data={current_dir}/videotrans/mainwin{os.pathsep}videotrans/mainwin",  # 添加mainwin目录
+        f"--add-data={current_dir}/videotrans/process{os.pathsep}videotrans/process",  # 添加process目录
+        f"--add-data={current_dir}/videotrans/separate/lib_v5{os.pathsep}videotrans/separate/lib_v5",  # 添加separate/lib_v5目录
+        f"--add-data={current_dir}/videotrans/ui/dark{os.pathsep}videotrans/ui/dark",  # 添加dark主题目录
+        f"--add-data={current_dir}/videotrans/styles/themes{os.pathsep}videotrans/styles/themes",  # 添加themes目录
         "--hidden-import=PySide6",  # 隐藏导入
         "--hidden-import=PyQt5",
         "--hidden-import=pymysql",
@@ -534,20 +619,30 @@ def build_main_program():
         "--distpath=dist",  # 输出到dist目录
         "--workpath=build",  # 工作目录
         "--specpath=build",  # spec文件目录
-        "sp.py"  # 主程序入口
+        str(main_entry)  # 主程序入口文件路径
     ]
     
     print("🔨 执行主程序打包...")
+    print(f"📁 工作目录: {current_dir}")
+    print(f"📄 入口文件: {main_entry}")
+    
+    # 打印完整的PyInstaller命令用于调试
+    print("🔧 PyInstaller命令:")
+    for i, cmd in enumerate(pyinstaller_cmd):
+        print(f"   {i+1:2d}: {cmd}")
     
     try:
         # 执行PyInstaller - 修复编码问题
-        result = subprocess.run(pyinstaller_cmd, capture_output=True, text=True, encoding='utf-8', errors='replace')
+        print("🚀 开始执行PyInstaller...")
+        result = subprocess.run(pyinstaller_cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', cwd=current_dir)
+        
+        print(f"📊 PyInstaller执行完成，返回码: {result.returncode}")
         
         if result.returncode == 0:
             print("✅ 主程序打包成功！")
             
             # 检查生成的exe文件
-            exe_file = Path("dist") / "VideoTrans主程序.exe"
+            exe_file = current_dir / "dist" / "VideoTrans主程序.exe"
             if exe_file.exists():
                 file_size = exe_file.stat().st_size / (1024 * 1024)  # MB
                 print(f"📦 主程序EXE文件: {exe_file}")
@@ -555,14 +650,51 @@ def build_main_program():
                 return True
             else:
                 print("❌ 主程序EXE文件未生成")
+                # 检查dist目录内容
+                dist_dir = current_dir / "dist"
+                if dist_dir.exists():
+                    print("📁 dist目录内容:")
+                    for item in dist_dir.iterdir():
+                        print(f"   📄 {item.name}")
                 return False
         else:
             print("❌ 主程序打包失败")
             print(f"错误输出: {result.stderr}")
+            print(f"标准输出: {result.stdout}")
+            
+            # 检查build目录中的日志文件
+            build_dir = current_dir / "build"
+            if build_dir.exists():
+                print("📁 build目录内容:")
+                for item in build_dir.iterdir():
+                    print(f"   📄 {item.name}")
+                    if item.is_file() and item.suffix == '.log':
+                        try:
+                            with open(item, 'r', encoding='utf-8', errors='replace') as f:
+                                log_content = f.read()
+                                if len(log_content) > 500:
+                                    print(f"   📝 日志文件 {item.name} 最后500字符:")
+                                    print(f"      {log_content[-500:]}")
+                                else:
+                                    print(f"   📝 日志文件 {item.name} 内容:")
+                                    print(f"      {log_content}")
+                        except Exception as e:
+                            print(f"   ❌ 无法读取日志文件 {item.name}: {e}")
+            
             return False
             
+    except FileNotFoundError as e:
+        print(f"❌ 找不到文件或命令: {e}")
+        print("💡 请确保PyInstaller已正确安装")
+        return False
+    except PermissionError as e:
+        print(f"❌ 权限不足: {e}")
+        print("💡 请以管理员身份运行脚本")
+        return False
     except Exception as e:
         print(f"❌ 主程序打包过程中发生错误: {e}")
+        import traceback
+        traceback.print_exc()
         return False
 
 def build_admin_tools():
@@ -577,19 +709,21 @@ def build_admin_tools():
         print("❌ admin_tools_gui.py 文件不存在")
         return False
     
+    print(f"✅ 找到管理工具文件: {admin_tools_file}")
+    
     # 构建PyInstaller命令 - 管理工具只需要基本功能，不需要AI模型
     pyinstaller_cmd = [
-        "pyinstaller",
+        "python", "-m", "PyInstaller",
         "--onefile",  # 打包成单个exe文件
         "--windowed",  # 不显示控制台窗口
         "--name=VideoTrans管理工具",  # exe文件名
         # "--icon=admin_tools_icon.ico",  # 图标（已注释）
-        f"--add-data={current_dir}/videotrans/license;videotrans/license",  # 只需要许可证模块
-        f"--add-data={current_dir}/videotrans/configure;videotrans/configure",  # 配置模块
-        f"--add-data={current_dir}/videotrans/util;videotrans/util",  # 工具模块
-        f"--add-data={current_dir}/videotrans/ui;videotrans/ui",  # UI模块
-        f"--add-data={current_dir}/videotrans/styles;videotrans/styles",  # 样式模块
-        f"--add-data={current_dir}/videotrans/language;videotrans/language",  # 语言模块
+        f"--add-data={current_dir}/videotrans/license{os.pathsep}videotrans/license",  # 只需要许可证模块
+        f"--add-data={current_dir}/videotrans/configure{os.pathsep}videotrans/configure",  # 配置模块
+        f"--add-data={current_dir}/videotrans/util{os.pathsep}videotrans/util",  # 工具模块
+        f"--add-data={current_dir}/videotrans/ui{os.pathsep}videotrans/ui",  # UI模块
+        f"--add-data={current_dir}/videotrans/styles{os.pathsep}videotrans/styles",  # 样式模块
+        f"--add-data={current_dir}/videotrans/language{os.pathsep}videotrans/language",  # 语言模块
         "--hidden-import=PySide6",  # 隐藏导入
         "--hidden-import=PyQt5",
         "--hidden-import=pymysql",
@@ -619,8 +753,6 @@ def build_admin_tools():
         "--hidden-import=videotrans.util",  # 工具模块
         "--hidden-import=videotrans.ui",  # UI模块
         "--hidden-import=videotrans.util.ffmpeg_manager",  # FFmpeg管理器模块
-
-
         "--hidden-import=videotrans.util.torch_monkey_patch",  # PyTorch猴子补丁模块
         "--hidden-import=videotrans.util.torch_fix",  # PyTorch导入修复补丁模块
         "--hidden-import=videotrans.util.import_fix",  # 通用导入修复补丁模块
@@ -654,20 +786,30 @@ def build_admin_tools():
         "--distpath=dist",  # 输出到dist目录
         "--workpath=build",  # 工作目录
         "--specpath=build",  # spec文件目录
-        "admin_tools_gui.py"  # 管理工具入口
+        str(admin_tools_file)  # 管理工具入口文件路径
     ]
     
     print("🔨 执行管理工具打包...")
+    print(f"📁 工作目录: {current_dir}")
+    print(f"📄 入口文件: {admin_tools_file}")
+    
+    # 打印完整的PyInstaller命令用于调试
+    print("🔧 PyInstaller命令:")
+    for i, cmd in enumerate(pyinstaller_cmd):
+        print(f"   {i+1:2d}: {cmd}")
     
     try:
         # 执行PyInstaller - 修复编码问题
-        result = subprocess.run(pyinstaller_cmd, capture_output=True, text=True, encoding='utf-8', errors='replace')
+        print("🚀 开始执行PyInstaller...")
+        result = subprocess.run(pyinstaller_cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', cwd=current_dir)
+        
+        print(f"📊 PyInstaller执行完成，返回码: {result.returncode}")
         
         if result.returncode == 0:
             print("✅ 管理工具打包成功！")
             
             # 检查生成的exe文件
-            exe_file = Path("dist") / "VideoTrans管理工具.exe"
+            exe_file = current_dir / "dist" / "VideoTrans管理工具.exe"
             if exe_file.exists():
                 file_size = exe_file.stat().st_size / (1024 * 1024)  # MB
                 print(f"📦 管理工具EXE文件: {exe_file}")
@@ -675,14 +817,51 @@ def build_admin_tools():
                 return True
             else:
                 print("❌ 管理工具EXE文件未生成")
+                # 检查dist目录内容
+                dist_dir = current_dir / "dist"
+                if dist_dir.exists():
+                    print("📁 dist目录内容:")
+                    for item in dist_dir.iterdir():
+                        print(f"   📄 {item.name}")
                 return False
         else:
             print("❌ 管理工具打包失败")
             print(f"错误输出: {result.stderr}")
+            print(f"标准输出: {result.stdout}")
+            
+            # 检查build目录中的日志文件
+            build_dir = current_dir / "build"
+            if build_dir.exists():
+                print("📁 build目录内容:")
+                for item in build_dir.iterdir():
+                    print(f"   📄 {item.name}")
+                    if item.is_file() and item.suffix == '.log':
+                        try:
+                            with open(item, 'r', encoding='utf-8', errors='replace') as f:
+                                log_content = f.read()
+                                if len(log_content) > 500:
+                                    print(f"   📝 日志文件 {item.name} 最后500字符:")
+                                    print(f"      {log_content[-500:]}")
+                                else:
+                                    print(f"   📝 日志文件 {item.name} 内容:")
+                                    print(f"      {log_content}")
+                        except Exception as e:
+                            print(f"   ❌ 无法读取日志文件 {item.name}: {e}")
+            
             return False
             
+    except FileNotFoundError as e:
+        print(f"❌ 找不到文件或命令: {e}")
+        print("💡 请确保PyInstaller已正确安装")
+        return False
+    except PermissionError as e:
+        print(f"❌ 权限不足: {e}")
+        print("💡 请以管理员身份运行脚本")
+        return False
     except Exception as e:
         print(f"❌ 管理工具打包过程中发生错误: {e}")
+        import traceback
+        traceback.print_exc()
         return False
 
 def copy_essential_folders():

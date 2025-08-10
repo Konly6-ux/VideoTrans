@@ -631,7 +631,7 @@ class PreciseSpeedRate:
                     config.FFMPEG_BIN, '-y',
                     '-i', input_file,
                     '-filter:a', f'atempo={speed_ratio}',
-                    '-c:a', 'mp3',
+                    '-c:a', 'libmp3lame',
                     '-b:a', '128k',
                     output_file
                 ]
@@ -652,7 +652,7 @@ class PreciseSpeedRate:
                     config.FFMPEG_BIN, '-y',
                     '-i', input_file,
                     '-filter:a', filter_str,
-                    '-c:a', 'mp3',
+                    '-c:a', 'libmp3lame',
                     '-b:a', '128k',
                     output_file
                 ]

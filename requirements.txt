@@ -4,10 +4,12 @@
 # GUI框架
 PySide6>=6.5.0
 
-# 深度学习框架
-torch>=2.0.0
-torchvision>=0.15.0
-torchaudio>=2.0.0
+# 深度学习框架 - GPU版本
+# 注意：这些包需要从PyTorch官方源安装GPU版本
+# 安装命令：pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
+torch>=2.1.0+cu121
+torchvision>=0.16.0+cu121
+torchaudio>=2.1.0+cu121
 
 # 语音识别
 openai-whisper>=20231117

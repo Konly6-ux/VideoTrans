@@ -36,7 +36,7 @@ def openwin():
                     suffix = it.suffix.lower()[1:]
                     if suffix in config.VIDEO_EXTS:
                         videos[it.stem] = it.resolve().as_posix()
-                    elif suffix in config.AUDIO_EXITS:
+                    elif suffix in config.AUDIO_EXTS:
                         audios[it.stem] = it.resolve().as_posix()
 
             vailfiles = {}
@@ -120,6 +120,10 @@ def openwin():
                 except Exception as e:
                     self.post(type='error', text=str(e))
                 finally:
+                    try:
+                        os.chdir(config.ROOT_DIR)
+                    except Exception:
+                        pass
                     percent += round(100 / length, 2)
                     self.post(type='jd', text=f'{percent if percent <= 100 else 99}%')
             self.post(type='ok', text="执行结束" if config.defaulelang == 'zh' else 'Ended')

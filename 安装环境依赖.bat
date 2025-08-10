@@ -143,8 +143,8 @@ if %errorLevel% neq 0 (
 )
 echo [OK] PySide6安装完成
 
-echo [INFO] 安装深度学习框架...
-python -m pip install torch==2.0.1 torchvision==0.15.2 torchaudio==2.0.2 --index-url https://download.pytorch.org/whl/cpu
+echo [INFO] 安装深度学习框架 (GPU版本)...
+python -m pip install torch==2.1.0+cu121 torchvision==0.16.0+cu121 torchaudio==2.1.0+cu121 --index-url https://download.pytorch.org/whl/cu121
 if %errorLevel% neq 0 (
     echo [ERROR] PyTorch安装失败
     goto :install_error

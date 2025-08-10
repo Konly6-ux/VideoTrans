@@ -669,7 +669,8 @@ def run(*, translate_type=None,
         uuid=None) -> Union[List, str, None]:
     # 添加类型检查和默认值
     if translate_type is None:
-        translate_type = GOOGLE_INDEX
+        # 使用全局配置的翻译通道，避免默认回退到 Google
+        translate_type = config.params.get('translate_type', GOOGLE_INDEX)
     translate_type = int(translate_type)
     
     # ai渠道下，target_language是语言名称

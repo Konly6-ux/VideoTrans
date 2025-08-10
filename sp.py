@@ -606,7 +606,8 @@ if cli_args.lang:
 def detect_local_models():
     """检测本地可用的模型并显示信息"""
     try:
-        models_dir = Path("models")
+        from videotrans.configure import config as _cfg
+        models_dir = Path(_cfg.ROOT_DIR) / "models"
         local_models = []
         model_info = []
         
@@ -719,7 +720,7 @@ def detect_local_models():
         return [], []
 
 
-def enhanced_local_model_check(model_name: str, models_dir: str = "models") -> dict:
+def enhanced_local_model_check(model_name: str, models_dir: str = None) -> dict:
     """
     增强的本地模型检测，返回详细的检测结果
     """
@@ -732,9 +733,10 @@ def enhanced_local_model_check(model_name: str, models_dir: str = "models") -> d
     }
     
     try:
-        models_path = Path(models_dir)
+        from videotrans.configure import config as _cfg
+        models_path = Path(models_dir) if models_dir else Path(_cfg.ROOT_DIR) / "models"
         if not models_path.exists():
-            print(f"[ERROR] 模型目录不存在: {models_dir}")
+            print(f"[ERROR] 模型目录不存在: {models_path}")
             return result
             
         print(f"[SEARCH] 检查本地模型: {model_name}")
@@ -1218,6 +1220,31 @@ class PyTorchInstaller(QThread):
             else:
                 torch_url = "https://download.pytorch.org/whl/cu118"  # 默认
                 self.progress_updated.emit("[WARN] 无法检测CUDA版本，使用默认配置")
+
+            # 先安装 CTranslate2 CUDA 版（faster-whisper 依赖GPU加速）
+            try:
+                # 选择最兼容的 CUDA 轮子索引（优先 12.1，不支持则回退 11.8）
+                ctrans_index = "https://opennmt.net/CTranslate2/wheels/cu121"
+                if cuda_version and cuda_version.startswith("11"):
+                    ctrans_index = "https://opennmt.net/CTranslate2/wheels/cu118"
+                self.progress_updated.emit(f"[WEB] 安装 CTranslate2 (GPU) from {ctrans_index}")
+                import subprocess, sys
+                cmd_ctr = [
+                    sys.executable, "-m", "pip", "install", "--upgrade", "--force-reinstall", "--no-cache-dir",
+                    "ctranslate2", "-f", ctrans_index
+                ]
+                result_ctr = subprocess.run(cmd_ctr, capture_output=True, text=True)
+                if result_ctr.returncode != 0:
+                    self.progress_updated.emit(f"[WARN] CTranslate2(GPU) 安装失败，尝试回退到 cu118: {result_ctr.stderr[:300]}")
+                    cmd_ctr = [
+                        sys.executable, "-m", "pip", "install", "--upgrade", "--force-reinstall", "--no-cache-dir",
+                        "ctranslate2", "-f", "https://opennmt.net/CTranslate2/wheels/cu118"
+                    ]
+                    subprocess.run(cmd_ctr, capture_output=True, text=True)
+                else:
+                    self.progress_updated.emit("[OK] CTranslate2(GPU) 安装成功")
+            except Exception as e:
+                self.progress_updated.emit(f"[WARN] 安装CTranslate2(GPU)时出错: {e}")
             
             self.progress_updated.emit("⏬ 开始下载和安装，请耐心等待...")
             
@@ -1366,6 +1393,25 @@ class PyTorchInstaller(QThread):
             except:
                 pass
             
+            # 尝试使用驱动版本推断可用CUDA版本
+            try:
+                import subprocess
+                res = subprocess.run(['nvidia-smi', '--query-gpu=driver_version', '--format=csv,noheader'],
+                                      capture_output=True, text=True, timeout=10)
+                if res.returncode == 0 and res.stdout.strip():
+                    drv = res.stdout.strip().splitlines()[0].strip()
+                    # 简单规则：>= 531 → CUDA 12.1；>= 472 → CUDA 11.8
+                    import re
+                    m = re.match(r'^(\d+)\.(\d+)', drv)
+                    if m:
+                        major = int(m.group(1)); minor = int(m.group(2))
+                        ver = major + minor/100.0
+                        if ver >= 531.0:
+                            return "12.1"
+                        elif ver >= 472.0:
+                            return "11.8"
+            except Exception:
+                pass
             return ""
             
         except Exception:
@@ -4269,7 +4315,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             
             # 检查基本CUDA支持
             if not torch.cuda.is_available():
-                return False, "[ERROR] PyTorch CUDA不可用", False
+                return False, "[ERROR] PyTorch CUDA不可用", self.check_nvidia_gpu()
             
             # 检查CUDA设备数量 - 这是关键修复点
             device_count = torch.cuda.device_count()
@@ -8359,6 +8405,14 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             self.log("=" * 80)
             
             # [HOT] 环境预检查和自动修复
+            # 确保工作目录固定到程序根目录，避免相对路径误判
+            from videotrans.configure import config as _cfg
+            try:
+                os.chdir(_cfg.ROOT_DIR)
+                self.log(f"[CONFIG] 切回程序根目录: {_cfg.ROOT_DIR}")
+            except Exception as _e:
+                self.log(f"[WARN] 切回ROOT_DIR失败: {_e}")
+            
             self.log("[SEARCH] 系统环境预检查...")
             
             # 使用新的check_and_fix_environment方法
@@ -8776,6 +8830,13 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             # [HOT] 关键修复：更新self.settings以确保环境检查使用正确的模型
             self.settings.update(settings)
             self.log(f"[OK] 已更新内部设置，模型: {recognition_model} ({recognition_submodel})")
+            # [FIX] 防御性恢复工作目录，避免相对路径导致模型误判缺失
+            try:
+                from videotrans.configure import config as _cfg
+                os.chdir(_cfg.ROOT_DIR)
+                self.log(f"[CONFIG] 已切回ROOT_DIR: {_cfg.ROOT_DIR}")
+            except Exception as _e:
+                self.log(f"[WARN] 切回ROOT_DIR失败: {_e}")
             
             # [HOT] 优化的模型检查逻辑 - 在处理前确保模型存在
             if "Faster-Whisper" in recognition_model or "OpenAI-Whisper" in recognition_model:
@@ -9343,7 +9404,8 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                     model_name = 'large-v3-turbo'
                     self.log(f"[WARN] 界面未选择模型，使用默认模型: {model_name}")
                     
-                models_dir = Path("models")
+                from videotrans.configure import config as _cfg
+                models_dir = Path(_cfg.ROOT_DIR) / "models"
                 
                 # 检查Faster-Whisper模型（HuggingFace格式）
                 faster_whisper_patterns = [
@@ -9371,12 +9433,23 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                     self.log("📁 创建models目录")
                 
                 if not model_found:
-                    # 自动下载模型
-                    self.log(f"[WARN] 模型文件 {model_name} 不存在，开始自动下载...")
-                    if self.auto_download_model(model_name):
-                        self.log(f"[OK] 模型 {model_name} 下载成功")
+                    # 严格提示后再下载模型
+                    from PySide6.QtWidgets import QMessageBox
+                    reply = QMessageBox.question(
+                        self,
+                        "模型缺失",
+                        f"未检测到模型 '{model_name}'，是否现在自动下载？\n\n下载位置: models\\{model_name}\n提示: 文件较大，可能较久。",
+                        QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                        QMessageBox.StandardButton.No
+                    )
+                    if reply == QMessageBox.StandardButton.Yes:
+                        self.log(f"[WARN] 模型文件 {model_name} 不存在，开始自动下载...")
+                        if self.auto_download_model(model_name):
+                            self.log(f"[OK] 模型 {model_name} 下载成功")
+                        else:
+                            errors.append(f"模型 {model_name} 下载失败")
                     else:
-                        errors.append(f"模型 {model_name} 下载失败")
+                        errors.append(f"用户取消下载模型: {model_name}")
             
             # 2. 检查FFmpeg
             ffmpeg_ok = self.check_ffmpeg_available()
@@ -9463,10 +9536,12 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             self.log(f"[REFRESH] 尝试使用whisper库下载模型: {model_name}")
             
             # 使用whisper库自动下载模型
-            model = whisper.load_model(model_name, download_root="models")
+            from videotrans.configure import config as _cfg
+            model = whisper.load_model(model_name, download_root=os.path.join(_cfg.ROOT_DIR, "models"))
             
             # 检查模型文件是否存在
-            model_file = Path("models") / f"{model_name}.pt"
+            from videotrans.configure import config as _cfg
+            model_file = Path(_cfg.ROOT_DIR) / "models" / f"{model_name}.pt"
             if model_file.exists():
                 self.log(f"[OK] whisper库下载成功: {model_name}")
                 return True
@@ -9503,9 +9578,10 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             proxies = self.get_system_proxy()
             
             # 下载模型
+            from videotrans.configure import config as _cfg
             download_path = snapshot_download(
                 repo_id=repo_id,
-                cache_dir="models",
+                cache_dir=os.path.join(_cfg.ROOT_DIR, "models"),
                 local_files_only=False,
                 proxies=proxies if proxies else None
             )
@@ -9542,7 +9618,8 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             self.log(f"[REFRESH] 尝试直接下载OpenAI Whisper模型: {model_name}")
             
             url = model_urls[model_name]
-            output_path = Path("models") / f"{model_name}.pt"
+            from videotrans.configure import config as _cfg
+            output_path = Path(_cfg.ROOT_DIR) / "models" / f"{model_name}.pt"
             
             # 获取系统代理
             proxies = self.get_system_proxy()
@@ -9579,39 +9656,17 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             return False
     
     def comprehensive_model_check(self, model_name: str) -> bool:
-        """综合模型检查 - 检查模型文件是否存在且完整"""
+        """综合模型检查 - 使用统一检测逻辑，固定根目录models，避免cwd导致误判"""
         try:
-            models_dir = Path("models")
-            
-            # 检查Faster-Whisper模型（HuggingFace格式）
-            faster_whisper_patterns = [
-                f"models--mobiuslabsgmbh--faster-whisper-{model_name}",
-                f"models--Systran--faster-whisper-{model_name}",
-                f"models--systran--faster-whisper-{model_name}"
-            ]
-            
-            for pattern in faster_whisper_patterns:
-                model_path = models_dir / pattern
-                if model_path.exists() and model_path.is_dir():
-                    # 检查模型目录是否包含必要文件
-                    required_files = ['config.json', 'tokenizer.json']
-                    if all((model_path / file).exists() for file in required_files):
-                        self.log(f"[OK] 发现完整的Faster-Whisper模型: {pattern}")
-                        return True
-            
-            # 检查OpenAI Whisper .pt文件
-            pt_file = models_dir / f"{model_name}.pt"
-            if pt_file.exists():
-                # 检查文件大小（至少1MB）
-                if pt_file.stat().st_size > 1000000:
-                    self.log(f"[OK] 发现完整的OpenAI Whisper模型: {model_name}.pt")
-                    return True
-                else:
-                    self.log(f"[WARN] 模型文件过小，可能损坏: {model_name}.pt")
-            
-            self.log(f"[ERROR] 未找到可用的模型: {model_name}")
+            from videotrans.configure import config as _cfg
+            from videotrans.process._overall import check_local_model_exists
+            models_root = Path(_cfg.ROOT_DIR) / "models"
+            info = check_local_model_exists(model_name, models_root)
+            if isinstance(info, dict) and info.get('exists'):
+                self.log(f"[OK] 发现模型: {model_name} ({info.get('type','')}) at {info.get('path','')}")
+                return True
+            self.log(f"[ERROR] 未找到可用的模型: {model_name} (root={models_root})")
             return False
-            
         except Exception as e:
             self.log(f"[ERROR] 模型检查异常: {e}")
             return False

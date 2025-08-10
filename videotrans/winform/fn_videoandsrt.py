@@ -111,7 +111,13 @@ def openwin():
                             f"language={subtitle_language}"
                         ]
                     cmd.append(result_file)
-                    tools.runffmpeg(cmd)
+                    try:
+                        tools.runffmpeg(cmd)
+                    finally:
+                        try:
+                            os.chdir(config.ROOT_DIR)
+                        except Exception:
+                            pass
                 except Exception as e:
                     print(e)
                     self.post(type='error', text=str(e))

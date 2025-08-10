@@ -14,9 +14,11 @@ class Microsoft(BaseTrans):
         super().__init__(*args, **kwargs)
         self.aisendsrt=False
         self.auth = ""
-        pro = self._set_proxy(type='set')
-        if pro:
-            self.proxies = {"https": pro, "http": pro}
+        # 强制无代理：清空环境代理并禁用 requests 代理
+        import os
+        for k in ('HTTP_PROXY','HTTPS_PROXY','http_proxy','https_proxy','ALL_PROXY','all_proxy','NO_PROXY','no_proxy'):
+            os.environ.pop(k, None)
+        self.proxies = {"http": "", "https": ""}
 
     def _item_task(self, data: Union[List[str], str]) -> str:
         headers = {
@@ -28,7 +30,7 @@ class Microsoft(BaseTrans):
             try:
                 if not self.auth:
                     self.auth = requests.get('https://edge.microsoft.com/translate/auth', headers=headers,
-                                             proxies=self.proxies,verify=False)
+                                             proxies=self.proxies,verify=False, timeout=15)
                     if self.auth.status_code!=200:
                         raise Exception(f'[Mircosoft]:status_code={self.auth.status_code} {self.auth.reason}')
             except (requests.ConnectionError,requests.HTTPError,requests.Timeout,requests.exceptions.ProxyError):
