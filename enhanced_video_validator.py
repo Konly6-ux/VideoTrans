@@ -319,12 +319,23 @@ class EnhancedVideoValidator:
             return 0.0
     
     def _get_audio_duration(self, audio_path: str) -> float:
-        """获取音频时长"""
+        """获取音频时长（使用ffprobe）"""
         try:
-            y, sr = librosa.load(audio_path, sr=None)
-            return librosa.get_duration(y=y, sr=sr)
+            import subprocess
+            cmd = [
+                'ffprobe', '-v', 'quiet',
+                '-show_entries', 'format=duration',
+                '-of', 'csv=p=0',
+                audio_path
+            ]
+            result = subprocess.run(cmd, capture_output=True, text=True)
+            if result.returncode == 0 and result.stdout.strip():
+                return float(result.stdout.strip())
+            else:
+                print(f"获取音频时长失败: {result.stderr}")
+                return 0.0
         except Exception as e:
-            print(f"获取音频时长失败: {e}")
+            print(f"获取音频时长异常: {e}")
             return 0.0
 
 # 使用示例

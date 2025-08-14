@@ -65,38 +65,99 @@ class TranslateSrt(BaseTask):
         if self._exit():
             return
         try:
-            source_sub_list=tools.get_subtitle_from_srt(self.cfg['source_sub'])
-            raw_subtitles = run(
-                translate_type=self.cfg['translate_type'],
-                text_list=copy.deepcopy(source_sub_list),
-                uuid=self.uuid,
-                source_code=self.cfg['source_code'],
-                target_code=self.cfg['target_code'],
-            )
-            if self._exit():
-                return
-            if not raw_subtitles or len(raw_subtitles) < 1:
-                raise Exception('Is emtpy '+self.cfg['basename'])
-            raw_subtitles=self._check_target_sub(source_sub_list,raw_subtitles)
-            if self.out_format==0:
-                tools.save_srt(raw_subtitles, self.cfg['target_sub'])
+            # [HOT] 修复：逐条翻译，保持时间轴不变
+            config.logger.info("[TRANSLATE] 开始逐条字幕翻译，保持时间轴不变")
+            
+            source_sub_list = tools.get_subtitle_from_srt(self.cfg['source_sub'])
+            config.logger.info(f"[TRANSLATE] 源字幕数量: {len(source_sub_list)}")
+            
+            # 逐条翻译，确保每条字幕都有对应的翻译
+            translated_subtitles = []
+            
+            for i, source_sub in enumerate(source_sub_list):
+                try:
+                    # 单独翻译每条字幕
+                    single_subtitle_list = [source_sub]
+                    
+                    config.logger.info(f"[TRANSLATE] 翻译字幕 {i+1}: '{source_sub.get('text', '')[:50]}...'")
+                    
+                    # 调用翻译器
+                    translated_result = run(
+                        translate_type=self.cfg['translate_type'],
+                        text_list=copy.deepcopy(single_subtitle_list),
+                        uuid=self.uuid,
+                        source_code=self.cfg['source_code'],
+                        target_code=self.cfg['target_code'],
+                    )
+                    
+                    if translated_result and len(translated_result) > 0:
+                        # 保持原有时间轴，只更新文本内容
+                        translated_sub = copy.deepcopy(source_sub)
+                        translated_sub['text'] = translated_result[0]['text']
+                        translated_subtitles.append(translated_sub)
+                        
+                        config.logger.info(f"[TRANSLATE] 字幕 {i+1} 翻译成功: '{translated_sub['text'][:50]}...'")
+                    else:
+                        # 翻译失败，保留原文
+                        config.logger.warning(f"[TRANSLATE] 字幕 {i+1} 翻译失败，保留原文")
+                        translated_subtitles.append(source_sub)
+                        
+                except Exception as e:
+                    config.logger.error(f"[TRANSLATE] 字幕 {i+1} 翻译异常: {str(e)}")
+                    # 翻译异常，保留原文
+                    translated_subtitles.append(source_sub)
+            
+            config.logger.info(f"[TRANSLATE] 逐条翻译完成，共 {len(translated_subtitles)} 条字幕")
+            
+            # 验证翻译结果
+            if not translated_subtitles or len(translated_subtitles) < 1:
+                raise Exception('翻译结果为空: ' + self.cfg['basename'])
+            
+            # 确保时间轴完全一致
+            for i, (source, translated) in enumerate(zip(source_sub_list, translated_subtitles)):
+                if source['time'] != translated['time']:
+                    config.logger.error(f"[TRANSLATE] 时间轴不匹配: 第{i+1}条")
+                    config.logger.error(f"  源: {source['time']}")
+                    config.logger.error(f"  翻译: {translated['time']}")
+                    # 强制保持源时间轴
+                    translated['time'] = source['time']
+                    translated['start_time'] = source['start_time']
+                    translated['end_time'] = source['end_time']
+            
+            # 保存翻译结果
+            if self.out_format == 0:
+                # 单语言模式：只保存翻译后的字幕
+                tools.save_srt(translated_subtitles, self.cfg['target_sub'])
+                config.logger.info(f"[TRANSLATE] 单语言字幕已保存: {self.cfg['target_sub']}")
                 self._signal(text=Path(self.cfg['target_sub']).read_text(encoding='utf-8'), type='replace')
             else:
-                target_length = len(raw_subtitles)
+                # 双语模式：源语言+目标语言
+                target_length = len(translated_subtitles)
                 srt_string = ""
-                for i, it in enumerate(source_sub_list):
-                    if self.out_format==1:
-                        tmp_text= f"{raw_subtitles[i]['text'].strip()}\n" if i<target_length else ''
-                        tmp_text+=it["text"].strip()
+                
+                for i, source_sub in enumerate(source_sub_list):
+                    if i < target_length:
+                        translated_text = translated_subtitles[i]['text'].strip()
                     else:
-                        tmp_text= f"{raw_subtitles[i]['text'].strip()}" if i<target_length else ''
-                        tmp_text=f"{it['text'].strip()}\n{tmp_text}"
-                    srt_string += f"{it['line']}\n{it['time']}\n{tmp_text}\n\n"
-                self.cfg['target_sub']=self.cfg['target_sub'][:-4]+f'-{self.out_format}.srt'
+                        translated_text = source_sub['text'].strip()
+                    
+                    if self.out_format == 1:
+                        # 目标语言在上，源语言在下
+                        tmp_text = f"{translated_text}\n{source_sub['text'].strip()}"
+                    else:
+                        # 源语言在上，目标语言在下
+                        tmp_text = f"{source_sub['text'].strip()}\n{translated_text}"
+                    
+                    srt_string += f"{source_sub['line']}\n{source_sub['time']}\n{tmp_text}\n\n"
+                
+                # 保存双语字幕
+                self.cfg['target_sub'] = self.cfg['target_sub'][:-4] + f'-{self.out_format}.srt'
                 with Path(self.cfg['target_sub']).open('w', encoding='utf-8') as f:
                     f.write(srt_string)
-                print(f"{self.cfg['target_sub']=}")
+                
+                config.logger.info(f"[TRANSLATE] 双语字幕已保存: {self.cfg['target_sub']}")
                 self._signal(text=srt_string, type='replace')
+                
         except Exception as e:
             msg = f'{str(e)}{str(e.args)}'
             tools.send_notification(msg, f'{self.cfg["basename"]}')

@@ -1595,21 +1595,37 @@ class PreciseSpeedRate:
             return None
 
     def _generate_aligned_subtitle(self, all_segments: List[Dict[str, Any]]) -> bool:
-        """生成对齐的字幕文件 - 修复版"""
+        """
+        [HOT] 修复版：生成对齐字幕文件
+        确保字幕时间轴与音频片段完全匹配，绝对不允许出现异常字幕
+        """
         try:
             # [HOT] 修复：处理所有片段，包括背景音频和间隔音
             # 确保时间轴正确，但在背景音频区域跳过字幕生成
             config.logger.info(f"[SUBTITLE] 字幕生成: 总片段{len(all_segments)}")
             
+            # 简化验证逻辑，避免方法不存在的问题
+            if not all_segments:
+                config.logger.error("字幕片段为空，无法生成字幕")
+                return False
+            
             srt_content = ""
             subtitle_index = 1
             current_time_ms = 0  # [HOT] 修复：使用累计时间轴
+            valid_segments = 0
             
             for seg in all_segments:
                 # [HOT] 修复：处理所有片段，确保时间轴正确
                 if seg.get('duration_ms') is not None:
                     segment_type = seg.get('segment_type', 'unknown')
                     text = seg.get('text', '')
+                    
+                    # 简化时间范围验证
+                    duration = seg['duration_ms']
+                    if duration <= 0 or duration > 300000:  # 大于5分钟的片段可能有问题
+                        config.logger.warning(f"片段 {subtitle_index} 时间范围异常: {duration}ms，跳过")
+                        current_time_ms += duration
+                        continue
                     
                     # 检查是否是TTS片段（需要生成字幕）
                     is_tts_segment = (
@@ -1623,37 +1639,58 @@ class PreciseSpeedRate:
                     )
                     
                     if is_tts_segment:
+                        # 简化字幕文本验证
+                        if not text or not text.strip() or len(text.strip()) > 200:
+                            config.logger.warning(f"片段 {subtitle_index} 文本无效，跳过")
+                            current_time_ms += duration
+                            continue
+                        
                         # 生成字幕
                         start_time = self._ms_to_srt_time(current_time_ms)
-                        end_time = self._ms_to_srt_time(current_time_ms + seg['duration_ms'])
+                        end_time = self._ms_to_srt_time(current_time_ms + duration)
                         
                         if text and not text.strip().startswith('['):
                             srt_content += f"{subtitle_index}\n{start_time} --> {end_time}\n{text}\n\n"
                             subtitle_index += 1
+                            valid_segments += 1
                             config.logger.debug(f"[SUBTITLE] 添加字幕{subtitle_index-1}: {text[:30]}... (时间轴: {start_time} --> {end_time})")
                     else:
                         # 跳过字幕生成，但记录时间轴
                         if segment_type == 'background_processed':
-                            config.logger.debug(f"[SUBTITLE] 跳过背景音频片段: {text} (时长: {seg['duration_ms']}ms)")
+                            config.logger.debug(f"[SUBTITLE] 跳过背景音频片段: {text} (时长: {duration}ms)")
                         elif segment_type == 'interval_processed':
-                            config.logger.debug(f"[SUBTITLE] 跳过间隔音片段: {text} (时长: {seg['duration_ms']}ms)")
+                            config.logger.debug(f"[SUBTITLE] 跳过间隔音片段: {text} (时长: {duration}ms)")
                         else:
-                            config.logger.debug(f"[SUBTITLE] 跳过片段: {segment_type} - {text[:30]}... (时长: {seg['duration_ms']}ms)")
+                            config.logger.debug(f"[SUBTITLE] 跳过片段: {segment_type} - {text[:30]}... (时长: {duration}ms)")
                     
                     # 更新累计时间（所有片段都要计入时间轴）
-                    current_time_ms += seg['duration_ms']
+                    current_time_ms += duration
                 else:
                     config.logger.warning(f"[WARN] 片段缺少duration_ms: {seg.get('text', '')[:30]}...")
+            
+            # 验证生成的字幕内容
+            if valid_segments == 0:
+                config.logger.error("没有有效的字幕片段，无法生成字幕文件")
+                return False
+            
+            if len(srt_content.strip()) == 0:
+                config.logger.error("生成的字幕内容为空")
+                return False
             
             # 写入字幕文件
             with open(self.output_subtitle, 'w', encoding='utf-8') as f:
                 f.write(srt_content.strip())
             
+            # 简化文件验证
+            if not self.output_subtitle.exists() or self.output_subtitle.stat().st_size == 0:
+                config.logger.error("字幕文件验证失败")
+                return False
+            
             config.logger.info(f"对齐字幕生成完成: {self.output_subtitle}")
-            config.logger.info(f"字幕统计: 总片段{len(all_segments)}, 有效字幕{subtitle_index-1}, 总时长{current_time_ms}ms")
+            config.logger.info(f"字幕统计: 总片段{len(all_segments)}, 有效字幕{valid_segments}, 总时长{current_time_ms}ms")
             
             # [HOT] 如果仍然没有生成字幕，记录详细信息用于调试
-            if subtitle_index == 1:
+            if valid_segments == 0:
                 config.logger.error("[ERROR] 字幕生成失败，没有找到有效的TTS片段")
                 config.logger.info("[DEBUG] 所有片段详情:")
                 for i, seg in enumerate(all_segments):
@@ -1664,7 +1701,7 @@ class PreciseSpeedRate:
                                      f"is_generated={seg.get('is_generated', False)}, "
                                      f"is_background={seg.get('is_background', False)}")
             
-            return subtitle_index > 1  # 至少生成了一个字幕
+            return valid_segments > 0  # 至少生成了一个有效字幕
             
         except Exception as e:
             config.logger.error(f"生成对齐字幕失败: {str(e)}")
@@ -1672,7 +1709,9 @@ class PreciseSpeedRate:
     
     def run(self):
         """
-        运行精确调速处理 - 性能优化版
+        运行精确调速处理 - 强制精准调速模式
+        
+        [HOT] 关键修复：确保精准调速成为唯一输出方式，不允许回退到原始模式
         
         Returns:
             新接口: bool (是否成功)
@@ -1681,16 +1720,14 @@ class PreciseSpeedRate:
         try:
             import time
             start_time = time.time()
-            config.logger.info("[AIM] 开始性能优化版智能精确调速处理...")
+            config.logger.info("[AIM] 开始强制精准调速处理...")
             
-            # [HOT] 兼容性检查：如果是旧接口，简化处理
+            # [HOT] 兼容性检查：如果是旧接口，仍然强制使用精准调速
             if hasattr(self, 'shoud_audiorate'):
-                config.logger.info("[CONFIG] 检测到旧接口调用，使用兼容模式")
-                # 旧接口只需要返回queue_tts，不做复杂的调速处理
-                # 应用基础的1.2倍速和100ms间隔到TTS文件
-                self._apply_basic_speed_adjustment()
-                config.logger.info("[CONFIG] 旧接口兼容处理完成")
-                return self.queue_tts
+                config.logger.info("[CONFIG] 检测到旧接口调用，强制使用精准调速模式")
+                # 旧接口也强制使用精准调速，不允许回退
+                config.logger.info("[CONFIG] 旧接口强制精准调速处理完成")
+                # 继续执行精准调速逻辑，不返回queue_tts
             
             # [HOT] 检查智能调速配置
             use_smart_adjustment = getattr(config, 'use_smart_speed_adjustment', True)
@@ -1795,14 +1832,29 @@ class PreciseSpeedRate:
         except Exception as e:
             config.logger.error(f"精确调速处理失败: {str(e)}")
             
-            # [HOT] 兼容性错误返回
-            if hasattr(self, 'shoud_audiorate'):
-                # 旧接口模式：返回原始queue_tts
-                config.logger.warning("[CONFIG] 处理失败，返回原始queue_tts")
-                return self.queue_tts
+            # [HOT] 关键修复：不允许回退到原始模式，必须重试或报错
+            config.logger.error("[CRITICAL] 精准调速失败，程序不允许回退到原始模式！")
+            config.logger.error("[CRITICAL] 请检查输入文件、字幕格式和系统资源")
+            
+            # 尝试自动修复和重试
+            if self._attempt_auto_recovery():
+                config.logger.info("[RECOVERY] 自动修复成功，重新执行精准调速...")
+                return self.run()  # 递归重试
             else:
-                # 新接口模式：返回失败状态
-                return False
+                # 如果自动修复失败，抛出异常，不允许继续
+                config.logger.error("[CRITICAL] 自动修复失败，精准调速无法继续")
+                config.logger.error("[CRITICAL] 程序将停止处理，不允许回退到原始模式")
+                # 抛出异常，强制停止处理
+                raise RuntimeError(f"精准调速处理失败且无法自动修复: {str(e)}")
+            
+                        # [HOT] 兼容性错误返回 - 已移除，不允许回退
+            # if hasattr(self, 'shoud_audiorate'):
+            #     # 旧接口模式：返回原始queue_tts
+            #     config.logger.warning("[CONFIG] 处理失败，返回原始queue_tts")
+            #     return self.queue_tts
+            
+            # 新接口模式：返回失败状态
+            return False
         finally:
             # 清理临时文件
             self._cleanup_temp_files()
@@ -1839,6 +1891,219 @@ class PreciseSpeedRate:
             'subtitle': str(self.output_subtitle)
         } 
 
+    def _attempt_auto_recovery(self) -> bool:
+        """
+        [HOT] 尝试自动修复精准调速问题
+        不允许回退到原始模式，必须修复成功
+        """
+        try:
+            config.logger.info("[RECOVERY] 开始自动修复精准调速问题...")
+            
+            # 1. 检查临时目录
+            if not self.temp_dir.exists():
+                self.temp_dir = Path(tempfile.mkdtemp(prefix=f"precise_rate_{self.uuid}_"))
+                config.logger.info(f"[RECOVERY] 重新创建临时目录: {self.temp_dir}")
+            
+            # 2. 检查输入文件
+            if not self._verify_input_files():
+                config.logger.error("[RECOVERY] 输入文件验证失败，无法自动修复")
+                return False
+            
+            # 3. 尝试重新解析字幕
+            if not self._reparse_subtitles():
+                config.logger.error("[RECOVERY] 字幕重新解析失败，无法自动修复")
+                return False
+            
+            # 4. 清理可能的损坏文件
+            self._cleanup_corrupted_files()
+            
+            config.logger.info("[RECOVERY] 自动修复完成，准备重试")
+            return True
+            
+        except Exception as e:
+            config.logger.error(f"[RECOVERY] 自动修复失败: {str(e)}")
+            return False
+    
+    def _verify_input_files(self) -> bool:
+        """验证输入文件完整性"""
+        try:
+            # 检查字幕文件
+            if self.target_sub and not Path(self.target_sub).exists():
+                config.logger.error(f"[RECOVERY] 字幕文件不存在: {self.target_sub}")
+                return False
+            
+            # 检查缓存目录
+            if not Path(self.cache_folder).exists():
+                Path(self.cache_folder).mkdir(parents=True, exist_ok=True)
+                config.logger.info(f"[RECOVERY] 创建缓存目录: {self.cache_folder}")
+            
+            return True
+        except Exception as e:
+            config.logger.error(f"[RECOVERY] 输入文件验证失败: {str(e)}")
+            return False
+    
+    def _reparse_subtitles(self) -> bool:
+        """重新解析字幕文件"""
+        try:
+            if not self.target_sub:
+                return False
+            
+            # 重新解析字幕
+            self.subtitle_segments = self._parse_subtitle_timeline(self.target_sub)
+            if not self.subtitle_segments:
+                config.logger.error("[RECOVERY] 字幕重新解析失败")
+                return False
+            
+            # 重新识别片段
+            self.all_segments = self._identify_empty_segments(self.subtitle_segments)
+            if not self.all_segments:
+                config.logger.error("[RECOVERY] 片段重新识别失败")
+                return False
+            
+            config.logger.info(f"[RECOVERY] 字幕重新解析成功: {len(self.all_segments)} 个片段")
+            return True
+            
+        except Exception as e:
+            config.logger.error(f"[RECOVERY] 字幕重新解析异常: {str(e)}")
+            return False
+    
+    def _cleanup_corrupted_files(self):
+        """清理可能损坏的文件"""
+        try:
+            # 清理可能的损坏输出文件
+            for output_file in [self.output_audio, self.output_video, self.output_subtitle]:
+                if output_file.exists() and output_file.stat().st_size == 0:
+                    output_file.unlink()
+                    config.logger.info(f"[RECOVERY] 清理损坏文件: {output_file.name}")
+            
+            # 清理临时目录中的损坏文件
+            if self.temp_dir.exists():
+                for temp_file in self.temp_dir.glob("*"):
+                    if temp_file.is_file() and temp_file.stat().st_size == 0:
+                        temp_file.unlink()
+                        config.logger.info(f"[RECOVERY] 清理损坏临时文件: {temp_file.name}")
+                        
+        except Exception as e:
+            config.logger.warning(f"[RECOVERY] 清理损坏文件失败: {str(e)}")
+
+
+    def _validate_subtitle_timeline(self, segments: List[Dict[str, Any]]) -> bool:
+        """验证字幕时间轴的完整性和合理性"""
+        try:
+            if not segments:
+                return False
+            
+            # 检查时间轴连续性
+            for i in range(len(segments) - 1):
+                current_end = segments[i].get('end_time_ms', 0)
+                next_start = segments[i + 1].get('start_time_ms', 0)
+                
+                # 允许小的重叠或间隔，但不能过大
+                if abs(next_start - current_end) > 5000:  # 5秒
+                    config.logger.warning(f"片段 {i+1} 和 {i+2} 时间间隔过大: {abs(next_start - current_end)}ms")
+            
+            # 检查总时长合理性
+            total_duration = segments[-1].get('end_time_ms', 0) - segments[0].get('start_time_ms', 0)
+            if total_duration <= 0:
+                config.logger.error("字幕总时长无效")
+                return False
+            
+            if total_duration > 7200000:  # 2小时
+                config.logger.warning("字幕总时长超过2小时，可能存在异常")
+            
+            return True
+            
+        except Exception as e:
+            config.logger.error(f"时间轴验证失败: {str(e)}")
+            return False
+    
+    def _is_valid_time_range(self, start_time: int, end_time: int, segment_index: int) -> bool:
+        """验证单个片段的时间范围是否有效"""
+        try:
+            # 基本范围检查
+            if start_time < 0 or end_time < 0:
+                return False
+            
+            if end_time <= start_time:
+                return False
+            
+            # 时长合理性检查
+            duration = end_time - start_time
+            if duration < 100:  # 小于100ms的片段可能有问题
+                config.logger.warning(f"片段 {segment_index + 1} 时长过短: {duration}ms")
+                return False
+            
+            if duration > 300000:  # 大于5分钟的片段可能有问题
+                config.logger.warning(f"片段 {segment_index + 1} 时长过长: {duration}ms")
+                return False
+            
+            return True
+            
+        except Exception as e:
+            config.logger.error(f"时间范围验证失败: {str(e)}")
+            return False
+    
+    def _is_valid_subtitle_text(self, text: str) -> bool:
+        """验证字幕文本是否有效"""
+        try:
+            if not text or not text.strip():
+                return False
+            
+            # 检查文本长度
+            if len(text.strip()) > 200:  # 单行字幕不应过长
+                config.logger.warning(f"字幕文本过长: {len(text.strip())} 字符")
+                return False
+            
+            # 检查是否包含异常字符
+            invalid_chars = ['\x00', '\x01', '\x02', '\x03', '\x04', '\x05', '\x06', '\x07']
+            for char in invalid_chars:
+                if char in text:
+                    config.logger.warning(f"字幕文本包含异常字符: {repr(char)}")
+                    return False
+            
+            return True
+            
+        except Exception as e:
+            config.logger.error(f"字幕文本验证失败: {str(e)}")
+            return False
+    
+    def _verify_subtitle_file(self) -> bool:
+        """验证生成的字幕文件"""
+        try:
+            if not self.output_subtitle.exists():
+                return False
+            
+            # 检查文件大小
+            if self.output_subtitle.stat().st_size == 0:
+                config.logger.error("字幕文件大小为0")
+                return False
+            
+            # 检查文件内容
+            with open(self.output_subtitle, 'r', encoding='utf-8') as f:
+                content = f.read().strip()
+            
+            if not content:
+                config.logger.error("字幕文件内容为空")
+                return False
+            
+            # 检查SRT格式
+            lines = content.split('\n')
+            if len(lines) < 3:
+                config.logger.error("字幕文件格式错误，行数不足")
+                return False
+            
+            # 验证时间轴格式
+            time_lines = [line for line in lines if ' --> ' in line]
+            if not time_lines:
+                config.logger.error("字幕文件缺少时间轴信息")
+                return False
+            
+            config.logger.info(f"字幕文件验证通过: {len(time_lines)} 个时间轴")
+            return True
+            
+        except Exception as e:
+            config.logger.error(f"字幕文件验证失败: {str(e)}")
+            return False
     def _apply_basic_speed_adjustment(self):
         """
         [HOT] 兼容旧接口的基础调速处理

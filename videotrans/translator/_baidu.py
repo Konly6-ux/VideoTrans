@@ -127,8 +127,36 @@ class Baidu(BaseTrans):
 
     def _item_task(self, data: Union[List[str], str]) -> str:
         """执行翻译任务"""
-        text = "\n".join(data) if isinstance(data, list) else data
-        
+        # [HOT] 修复：逐条翻译，保持时间轴不变
+        if isinstance(data, list) and len(data) > 1:
+            # 如果是字幕列表，逐条翻译
+            config.logger.info(f"[百度翻译] 检测到字幕列表，开始逐条翻译，共 {len(data)} 条")
+            translated_items = []
+            
+            for i, item in enumerate(data):
+                try:
+                    config.logger.info(f"[百度翻译] 翻译字幕 {i+1}: {item[:50]}...")
+                    
+                    # 单独翻译每条字幕
+                    single_result = self._translate_single_item(item)
+                    translated_items.append(single_result)
+                    
+                    config.logger.info(f"[百度翻译] 字幕 {i+1} 翻译完成")
+                    
+                except Exception as e:
+                    config.logger.error(f"[百度翻译] 字幕 {i+1} 翻译失败: {str(e)}")
+                    # 翻译失败，保留原文
+                    translated_items.append(item)
+            
+            # 返回逐条翻译的结果
+            return "\n".join(translated_items)
+        else:
+            # 单条字幕，直接翻译
+            text = data[0] if isinstance(data, list) else data
+            return self._translate_single_item(text)
+    
+    def _translate_single_item(self, text: str) -> str:
+        """翻译单条字幕"""
         if not text.strip():
             return ""
         
@@ -147,7 +175,7 @@ class Baidu(BaseTrans):
                 
             except Exception as e:
                 error_msg = str(e)
-                config.logger.error(f"百度翻译失败 (尝试 {attempt + 1}/{self.max_retries}): {error_msg}")
+                config.logger.error(f"百度翻译单条翻译失败 (尝试 {attempt + 1}/{self.max_retries}): {error_msg}")
                 
                 # 检查是否是配额耗尽或账号问题
                 if self._is_quota_exceeded(error_msg) or self._is_account_error(error_msg):
@@ -165,7 +193,7 @@ class Baidu(BaseTrans):
                 
                 time.sleep(1)  # 短暂等待后重试
         
-        raise Exception("百度翻译失败，已达到最大重试次数")
+        raise Exception("百度翻译单条翻译失败，已达到最大重试次数")
 
     def _translate_with_current_account(self, text: str) -> str:
         """使用当前账号进行翻译"""

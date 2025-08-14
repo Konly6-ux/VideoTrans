@@ -114,57 +114,56 @@ class BaseTask(BaseCon):
             target_srt_list[0]['line']=1
             return target_srt_list[:1]
         
-        # [CONFIG] 修复：确保按时间顺序排序
-        def sort_by_time(srt_list):
-            """按开始时间排序字幕列表"""
-            try:
-                return sorted(srt_list, key=lambda x: x.get('start_time', 0))
-            except:
-                return srt_list
+        # [HOT] 修复：严格保持时间轴，不允许任何时间轴修改
+        config.logger.info(f'[CHECK] 源字幕数量: {len(source_srt_list)}')
+        config.logger.info(f'[CHECK] 目标字幕数量: {len(target_srt_list)}')
         
-        # 对源字幕和目标字幕都进行时间排序
-        source_srt_list = sort_by_time(source_srt_list)
-        target_srt_list = sort_by_time(target_srt_list)
-        
-        source_len=len(source_srt_list)
-        target_len=len(target_srt_list)
-        config.logger.info(f'排序后源字幕: {source_srt_list}')
-        config.logger.info(f'排序后目标字幕: {target_srt_list}')
-        
-        # 创建新的结果列表，保持时间顺序
+        # 创建新的结果列表，严格保持源字幕的时间轴
         result_list = []
         
-        for i,it in enumerate(source_srt_list):
-            tmp=copy.deepcopy(it)
-            if i>target_len-1:
-                # 超出目标字幕长度
-                tmp['text']='  '
-                print(f'#1 {i=}')
-            elif re.sub(r'\D','',it['time']) == re.sub(r'\D','',target_srt_list[i]['time']):
-                # 正常时间码相等
-                tmp['text']=target_srt_list[i]['text']
-                print(f'#2 {i=}')
-            elif i==0 and source_srt_list[1]['time']==target_srt_list[1]['time']:
-                # 下一行时间码相同
-                tmp['text']=target_srt_list[i]['text']
-                print(f'#3 {i=}')
-            elif i==source_len-1 and source_srt_list[i-1]['time']==target_srt_list[i-1]['time']:
-                # 上一行时间码相同
-                tmp['text']=target_srt_list[i]['text']
-                print(f'#4 {i=}')
-            elif i>0 and i<source_len-1 and target_len>i+1 and  source_srt_list[i-1]['time']==target_srt_list[i-1]['time'] and source_srt_list[i+1]['time']==target_srt_list[i+1]['time']:
-                # 上下两行时间码相同
-                tmp['text']=target_srt_list[i]['text']
-                print(f'#5 {i=}')
+        # [HOT] 严格匹配：按索引一一对应，不允许时间轴变化
+        for i, source_sub in enumerate(source_srt_list):
+            tmp = copy.deepcopy(source_sub)
+            
+            # 严格按索引匹配，不允许时间轴变化
+            if i < len(target_srt_list):
+                # 检查时间轴是否完全一致
+                source_time = source_sub.get('time', '')
+                target_time = target_srt_list[i].get('time', '')
+                
+                if source_time == target_time:
+                    # 时间轴完全一致，使用翻译文本
+                    tmp['text'] = target_srt_list[i].get('text', '')
+                    config.logger.info(f'[CHECK] 字幕 {i+1}: 时间轴匹配，使用翻译')
+                else:
+                    # 时间轴不一致，强制保持源时间轴，使用翻译文本
+                    config.logger.warning(f'[CHECK] 字幕 {i+1}: 时间轴不一致，强制保持源时间轴')
+                    config.logger.warning(f'  源时间轴: {source_time}')
+                    config.logger.warning(f'  目标时间轴: {target_time}')
+                    
+                    # 强制保持源时间轴
+                    tmp['time'] = source_time
+                    tmp['start_time'] = source_sub.get('start_time', 0)
+                    tmp['end_time'] = source_sub.get('end_time', 0)
+                    
+                    # 使用翻译文本
+                    tmp['text'] = target_srt_list[i].get('text', '')
             else:
-                print(f'#6 {i=}')
-                # 其他情况清空目标字幕文字
-                tmp['text']='  '
+                # 超出目标字幕长度，保留原文
+                config.logger.warning(f'[CHECK] 字幕 {i+1}: 超出目标长度，保留原文')
+                tmp['text'] = source_sub.get('text', '')
+            
+            # 确保文本不为空
+            if not tmp['text'] or tmp['text'].strip() == '':
+                tmp['text'] = source_sub.get('text', '') or '[无翻译]'
+                config.logger.warning(f'[CHECK] 字幕 {i+1}: 文本为空，使用原文')
             
             result_list.append(tmp)
         
-        config.logger.info(f'修复后字幕: {result_list}')
+        config.logger.info(f'[CHECK] 字幕检查完成，结果数量: {len(result_list)}')
         return result_list
+    
+
 
     # 完整流程判断是否需退出，子功能需重写
     def _exit(self):

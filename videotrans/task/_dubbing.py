@@ -122,16 +122,21 @@ class DubbingSrt(BaseTask):
             if it['end_time'] <= it['start_time']:
                 continue
                 
-            # 添加文本完整性检查
-            if not it['text'] or len(it['text'].strip()) < 1:
+            # [HOT] 增强文本完整性检查，过滤空内容和无效内容
+            original_text = it.get('text', '')
+            if not original_text or not original_text.strip():
                 config.logger.warning(f"跳过空文本字幕: {i}")
                 continue
             
-            # 确保文本内容完整
-            original_text = it['text']
+            # 过滤掉只包含空格、标点符号或特殊标记的字幕
             cleaned_text = original_text.strip()
+            if (len(cleaned_text) < 1 or 
+                cleaned_text in ['  ', '[无翻译]', '...', '…', '　'] or
+                all(c in ' \t\n\r　' for c in cleaned_text)):
+                config.logger.warning(f"跳过无效内容字幕: {i}, 内容: '{cleaned_text}'")
+                continue
             
-            # 如果清理后文本过短，使用原始文本
+            # 确保文本内容完整
             if len(cleaned_text) < len(original_text) * 0.5:
                 cleaned_text = original_text.strip()
             
@@ -176,15 +181,28 @@ class DubbingSrt(BaseTask):
             target_path=Path(self.cfg['target_wav'])
             if target_path.is_file() and target_path.stat().st_size > 0:
                 self.cfg['target_wav']=self.cfg['target_wav'][:-4]+f'-{tools.get_current_time_as_yymmddhhmmss()}{target_path.suffix}'
+            
+            # [HOT] 强制使用精准调速，不允许回退到原始模式
+            config.logger.info("[CRITICAL] 强制启用精准调速，不允许回退到原始模式")
+            
             rate_inst = SpeedRate(
                 queue_tts=self.queue_tts,
                 uuid=self.uuid,
-                shoud_audiorate=self.cfg['voice_autorate'] and int(float(config.settings.get('audio_rate',1))) > 1,
+                shoud_audiorate=True,  # 强制启用精准调速
                 raw_total_time=self.queue_tts[-1]['end_time'],
                 noextname=self.cfg['noextname'],
                 target_audio=self.cfg['target_wav'],
                 cache_folder=self.cfg['cache_folder']
             )
+            
+            # 设置强制精准调速标志
+            if hasattr(rate_inst, 'force_precise_adjustment'):
+                rate_inst.force_precise_adjustment = True
+            
+            # 强制设置精准调速配置
+            config.use_smart_speed_adjustment = True
+            config.fill_empty_segments_with_background = True
+            config.dynamic_video_segment_adjustment = True
             volume=self.cfg['volume'].strip()
 
             if volume !='+0%':
@@ -194,18 +212,32 @@ class DubbingSrt(BaseTask):
                     tools.runffmpeg(['-y','-i',self.cfg['target_wav'],'-af',f"volume={volume}",tmp_name])
                 except:
                     pass
-            self.queue_tts = rate_inst.run()
-            # 更新字幕
-            if config.settings['force_edit_srt']:
-                srt = ""
-                for (idx, it) in enumerate(self.queue_tts):
-                    it['startraw'] = tools.ms_to_time_string(ms=it['start_time'])
-                    it['endraw'] = tools.ms_to_time_string(ms=it['end_time'])
-                    srt += f"{idx + 1}\n{it['startraw']} --> {it['endraw']}\n{it['text']}\n\n"
-                # 字幕保存到目标文件夹
-                with Path(self.cfg['target_sub'] + "-AlignToAudio.srt").open('w',encoding="utf-8") as f:
-                    f.write(srt.strip())
-                    f.flush()
+            # [HOT] 强制精准调速执行，不允许失败
+            try:
+                result = rate_inst.run()
+                if result is False:
+                    # 精准调速失败，抛出异常不允许继续
+                    raise RuntimeError("精准调速处理失败，程序不允许回退到原始模式")
+                
+                self.queue_tts = result
+                config.logger.info("[SUCCESS] 精准调速处理成功")
+                
+                # 更新字幕
+                if config.settings['force_edit_srt']:
+                    srt = ""
+                    for (idx, it) in enumerate(self.queue_tts):
+                        it['startraw'] = tools.ms_to_time_string(ms=it['start_time'])
+                        it['endraw'] = tools.ms_to_time_string(ms=it['end_time'])
+                        srt += f"{idx + 1}\n{it['startraw']} --> {it['endraw']}\n{it['text']}\n\n"
+                    # 字幕保存到目标文件夹
+                    with Path(self.cfg['target_sub'] + "-AlignToAudio.srt").open('w',encoding="utf-8") as f:
+                        f.write(srt.strip())
+                        f.flush()
+                        
+            except Exception as e:
+                config.logger.error(f"[CRITICAL] 精准调速执行失败: {str(e)}")
+                config.logger.error("[CRITICAL] 程序不允许回退到原始模式，停止处理")
+                raise RuntimeError(f"精准调速处理失败: {str(e)}")
         except Exception as e:
             self.hasend = True
             tools.send_notification(str(e), f'{self.cfg["basename"]}')

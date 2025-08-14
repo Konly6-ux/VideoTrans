@@ -1,0 +1,20 @@
+{
+  "pytorch_cuda_fix": {
+    "success": false,
+    "error": "安装后CUDA仍然不可用"
+  },
+  "environment_variables_fix": {
+    "success": true,
+    "message": "环境变量设置完成"
+  },
+  "cuda_toolchain_fix": {
+    "success": false,
+    "message": "需要手动安装CUDA工具包"
+  },
+  "summary": {
+    "total_fixes": 3,
+    "successful_fixes": 1,
+    "success_rate": 33.33,
+    "cuda_working": false
+  }
+}

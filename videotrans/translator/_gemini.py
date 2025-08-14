@@ -35,26 +35,62 @@ class Gemini(BaseTrans):
     def _item_task(self, data: Union[List[str], str]) -> str:
         if self.refine3:
             return self._item_task_refine3(data)
+        
+        # [NEW] 智能分隔符检测和处理
+        if isinstance(data, str) and "|||" in data:
+            # 检测到智能分隔符，使用特殊处理
+            config.logger.info(f"[Gemini] 检测到智能分隔符，使用智能翻译模式")
+            return self._item_task_smart(data)
+        
+        # [HOT] 修复：逐条翻译，保持时间轴不变
+        if isinstance(data, list) and len(data) > 1:
+            # 如果是字幕列表，逐条翻译
+            config.logger.info(f"[Gemini] 检测到字幕列表，开始逐条翻译，共 {len(data)} 条")
+            translated_items = []
+            
+            for i, item in enumerate(data):
+                try:
+                    config.logger.info(f"[Gemini] 翻译字幕 {i+1}: {item[:50]}...")
+                    
+                    # 单独翻译每条字幕
+                    single_result = self._translate_single_item(item)
+                    translated_items.append(single_result)
+                    
+                    config.logger.info(f"[Gemini] 字幕 {i+1} 翻译完成")
+                    
+                except Exception as e:
+                    config.logger.error(f"[Gemini] 字幕 {i+1} 翻译失败: {str(e)}")
+                    # 翻译失败，保留原文
+                    translated_items.append(item)
+            
+            # 返回逐条翻译的结果
+            return "\n".join(translated_items)
+        else:
+            # 单条字幕，直接翻译
+            text = data[0] if isinstance(data, list) else data
+            return self._translate_single_item(text)
+    
+    def _translate_single_item(self, text: str) -> str:
+        """翻译单条字幕"""
         try:
             response = None
-            text="\n".join([i.strip() for i in data]) if isinstance(data,list) else data
-            message = self.prompt.replace('<INPUT></INPUT>',f'<INPUT>{text}</INPUT>')
-            api_key=self.api_keys.pop(0)
+            message = self.prompt.replace('<INPUT></INPUT>', f'<INPUT>{text}</INPUT>')
+            api_key = self.api_keys.pop(0)
             self.api_keys.append(api_key)
-            config.logger.info(f'[Gemini]请求发送:{api_key=},{config.params["gemini_model"]=}')
+            config.logger.info(f'[Gemini] 翻译单条字幕: {api_key=}, {config.params["gemini_model"]=}')
             genai.configure(api_key=api_key)
             
-            model = genai.GenerativeModel(model_name=config.params['gemini_model'],generation_config={"max_output_tokens": 8192},system_instruction="You are a translation assistant specializing in converting SRT subtitle content from one language to another while maintaining the original format and structure." if config.defaulelang != 'zh' else '您是一名翻译助理，专门负责将 SRT 字幕内容从一种语言转换为另一种语言，同时保持原始格式和结构。')
+            model = genai.GenerativeModel(model_name=config.params['gemini_model'], generation_config={"max_output_tokens": 8192}, system_instruction="You are a translation assistant specializing in converting SRT subtitle content from one language to another while maintaining the original format and structure." if config.defaulelang != 'zh' else '您是一名翻译助理，专门负责将 SRT 字幕内容从一种语言转换为另一种语言，同时保持原始格式和结构。')
             response = model.generate_content(
                 message,
                 safety_settings=safetySettings
             )
 
             result = response.text      
-            config.logger.info(f'[Gemini]返回:{result=}')
+            config.logger.info(f'[Gemini] 单条翻译返回: {result=}')
             if not result:
                 raise Exception("result is empty")
-            match = re.search(r'<TRANSLATE_TEXT>(.*?)</TRANSLATE_TEXT>', response.text,re.S)
+            match = re.search(r'<TRANSLATE_TEXT>(.*?)</TRANSLATE_TEXT>', response.text, re.S)
             if match:
                 return match.group(1)
             return response.text.strip()
@@ -129,13 +165,42 @@ class Gemini(BaseTrans):
         return REASON_EN[num] if type == 'error' else forbid_en[num]
 
     def _item_task_refine3(self, data: Union[List[str], str]) -> str:
-        prompt=self._refine3_prompt()
-        text="\n".join([i.strip() for i in data]) if isinstance(data,list) else data
-        prompt=prompt.replace('{lang}',self.target_language_name).replace('<INPUT></INPUT>',f'<INPUT>{text}</INPUT>')
+        # [HOT] 修复：逐条翻译，保持时间轴不变
+        if isinstance(data, list) and len(data) > 1:
+            # 如果是字幕列表，逐条翻译
+            config.logger.info(f"[Gemini] refine3模式：检测到字幕列表，开始逐条翻译，共 {len(data)} 条")
+            translated_items = []
+            
+            for i, item in enumerate(data):
+                try:
+                    config.logger.info(f"[Gemini] refine3模式：翻译字幕 {i+1}: {item[:50]}...")
+                    
+                    # 单独翻译每条字幕
+                    single_result = self._translate_single_item_refine3(item)
+                    translated_items.append(single_result)
+                    
+                    config.logger.info(f"[Gemini] refine3模式：字幕 {i+1} 翻译完成")
+                    
+                except Exception as e:
+                    config.logger.error(f"[Gemini] refine3模式：字幕 {i+1} 翻译失败: {str(e)}")
+                    # 翻译失败，保留原文
+                    translated_items.append(item)
+            
+            # 返回逐条翻译的结果
+            return "\n".join(translated_items)
+        else:
+            # 单条字幕，直接翻译
+            text = data[0] if isinstance(data, list) else data
+            return self._translate_single_item_refine3(text)
+    
+    def _translate_single_item_refine3(self, text: str) -> str:
+        """refine3模式翻译单条字幕"""
+        prompt = self._refine3_prompt()
+        prompt = prompt.replace('{lang}', self.target_language_name).replace('<INPUT></INPUT>', f'<INPUT>{text}</INPUT>')
 
         response = None
         try:
-            api_key=self.api_keys.pop(0)
+            api_key = self.api_keys.pop(0)
             self.api_keys.append(api_key)
             genai.configure(api_key=api_key)
             model = genai.GenerativeModel(config.params['gemini_model'], safety_settings=safetySettings)
@@ -143,12 +208,12 @@ class Gemini(BaseTrans):
                 prompt,
                 safety_settings=safetySettings
             )
-            config.logger.info(f'[Gemini]请求发送:{prompt=}')
+            config.logger.info(f'[Gemini] refine3模式翻译单条字幕: {prompt=}')
 
-            config.logger.info(f'[Gemini]返回:{response.text=}')
-            match = re.search(r'<step3_refined_translation>(.*?)</step3_refined_translation>', response.text,re.S)
+            config.logger.info(f'[Gemini] refine3模式返回: {response.text=}')
+            match = re.search(r'<step3_refined_translation>(.*?)</step3_refined_translation>', response.text, re.S)
             if not match:
-                match = re.search(r'<TRANSLATE_TEXT>(.*?)</TRANSLATE_TEXT>', re.sub(r'<think>(.*?)</think>','',response.text,re.S|re.I), re.S|re.I)
+                match = re.search(r'<TRANSLATE_TEXT>(.*?)</TRANSLATE_TEXT>', re.sub(r'<think>(.*?)</think>', '', response.text, re.S|re.I), re.S|re.I)
             if match:
                 return match.group(1)
             return response.text.strip()
@@ -179,3 +244,62 @@ class Gemini(BaseTrans):
             if error.find('User location is not supported') > -1:
                 raise Exception("当前请求ip(或代理服务器)所在国家不在Gemini API允许范围")
             raise
+
+    # [NEW] 智能分隔符翻译方法
+    def _item_task_smart(self, data: str) -> str:
+        """
+        处理包含智能分隔符的文本，确保翻译后能正确分割
+        """
+        try:
+            config.logger.info(f'[Gemini] 智能翻译模式，文本长度: {len(data)}')
+            
+            # 构建智能翻译提示词
+            prompt = f"""请将以下文本翻译成{self.target_language_name}，保持原有的序号标记和分隔符格式：
+
+{data}
+
+要求：
+1. 只翻译文本内容，保持序号标记[1], [2], [3]等不变
+2. 保持分隔符|||不变
+3. 确保翻译后的文本结构与原文完全一致
+4. 如果某行无法翻译，请保留原文
+
+翻译结果："""
+            
+            # 调用Gemini API
+            result = self._gemini_request(prompt)
+            
+            config.logger.info(f'[Gemini] 智能翻译完成，结果长度: {len(result)}')
+            return result
+            
+        except Exception as e:
+            config.logger.error(f'[Gemini] 智能翻译失败: {e}')
+            # 失败时降级到备用方法
+            return self._item_task_fallback(data)
+    
+    # [NEW] 备用翻译方法
+    def _item_task_fallback(self, data: str) -> str:
+        """
+        备用翻译方法：当智能翻译失败时使用
+        """
+        config.logger.warning(f'[Gemini] 使用备用翻译方法')
+        
+        # 移除分隔符，按换行符分割
+        lines = [line.strip() for line in data.split('\n') if line.strip() and not line.strip().startswith('|||')]
+        
+        # 逐行翻译
+        translated_lines = []
+        for line in lines:
+            try:
+                # 移除序号标记
+                clean_line = re.sub(r'^\[\d+\]\s*', '', line)
+                if clean_line.strip():
+                    translated_line = self._translate_single_item(clean_line)
+                    translated_lines.append(translated_line)
+                else:
+                    translated_lines.append("")
+            except Exception as e:
+                config.logger.error(f'[Gemini] 备用翻译行失败: {e}')
+                translated_lines.append(line)  # 保留原文
+        
+        return "\n".join(translated_lines)

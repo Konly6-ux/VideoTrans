@@ -1,7 +1,9 @@
 import json
 import time
+import re
 from pathlib import Path
-from typing import Union, List
+from typing import Union, List, Dict
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import requests
 
@@ -59,6 +61,16 @@ class BaseTrans(BaseCon):
         self.split_source_text = []
         self.proxies = None
         self.model_name=""
+        
+        # [NEW] 智能翻译配置
+        self.smart_batch_enabled = True  # 启用智能批量翻译
+        self.max_batch_length = 800      # 最大批量长度
+        self.max_batch_count = 8         # 最大批量数量
+        self.min_batch_length = 20       # 最小批量长度
+        self.parallel_workers = 3        # 并行工作线程数
+        
+        # [NEW] 强制启用智能翻译（覆盖aisendsrt限制）
+        self.force_smart_translation = True
 
     # 发出请求获取内容 data=[text1,text2,text] | text
     def _item_task(self, data: Union[List[str], str]) -> str:
@@ -69,29 +81,409 @@ class BaseTrans(BaseCon):
             return True
         return False
 
+    # [NEW] 智能字幕分组策略
+    def smart_group_subtitles(self, subtitles: List[Dict]) -> List[List[Dict]]:
+        """
+        智能分组：按长度和数量双重限制，确保AI能正确分割
+        """
+        if not subtitles:
+            return []
+            
+        groups = []
+        current_group = []
+        current_length = 0
+        
+        for sub in subtitles:
+            sub_text = sub.get('text', '')
+            sub_length = len(sub_text)
+            
+            # 如果单条字幕过长，单独成组
+            if sub_length > self.max_batch_length:
+                if current_group:
+                    groups.append(current_group)
+                    current_group = []
+                    current_length = 0
+                groups.append([sub])
+                continue
+                
+            # 如果当前组已满，创建新组
+            if (len(current_group) >= self.max_batch_count or 
+                current_length + sub_length > self.max_batch_length):
+                if current_group:
+                    groups.append(current_group)
+                    current_group = []
+                    current_length = 0
+                    
+            current_group.append(sub)
+            current_length += sub_length
+        
+        if current_group:
+            groups.append(current_group)
+        
+        config.logger.info(f"[SMART_GROUP] 字幕分组完成: 共{len(subtitles)}条字幕，分为{len(groups)}组")
+        for i, group in enumerate(groups):
+            config.logger.info(f"[SMART_GROUP] 组{i+1}: {len(group)}条字幕，总长度{sum(len(sub.get('text', '')) for sub in group)}字符")
+        
+        return groups
+
+    # [NEW] 创建智能分隔符
+    def create_smart_separator(self, group: List[Dict]) -> str:
+        """
+        为每组字幕创建智能分隔符，确保AI翻译后能准确分割
+        """
+        separator = "|||"  # 特殊分隔符
+        srt_text = ""
+        
+        for i, sub in enumerate(group):
+            # 添加序号标记和特殊分隔符
+            srt_text += f"[{i+1:02d}] {sub['text']}\n{separator}\n"
+        
+        return srt_text.strip()
+
+    # [NEW] 智能解析翻译结果
+    def parse_smart_result(self, result: str, group_size: int) -> List[str]:
+        """
+        解析智能翻译结果，移除分隔符和序号标记
+        """
+        try:
+            # 使用正则表达式分割结果
+            import re
+            
+            # 匹配模式：序号标记 + 内容 + 分隔符
+            # 支持多种序号格式：[01], [02], 【07】, 【05】等
+            pattern = r'[\[【](\d+)[\]】]\s*(.*?)(?:\s*\|{3}|$)'
+            matches = re.findall(pattern, result, re.DOTALL)
+            
+            if len(matches) == group_size:
+                config.logger.info(f"[PARSE] 正则分割结果: 找到{len(matches)}个匹配项，期望{group_size}个")
+                # 提取纯文本内容，移除序号和分隔符
+                parsed_results = []
+                for match in matches:
+                    # match[0] 是序号，match[1] 是内容
+                    content = match[1].strip()
+                    # 进一步清理可能的残留标记
+                    content = re.sub(r'^\|{3}\s*', '', content)  # 移除开头的分隔符
+                    content = re.sub(r'\s*\|{3}\s*$', '', content)  # 移除结尾的分隔符
+                    # 移除任何残留的序号标记（包括【】格式）
+                    content = re.sub(r'[\[【]\d+[\]】]\s*', '', content)
+                    # 移除多余的空白字符
+                    content = re.sub(r'\s+', ' ', content).strip()
+                    parsed_results.append(content)
+                
+                config.logger.info(f"[PARSE] 解析成功，返回{len(parsed_results)}个结果")
+                return parsed_results
+            else:
+                config.logger.warning(f"[PARSE] 正则分割结果数量不匹配: 期望{group_size}，实际{len(matches)}")
+                # 使用备用解析方案
+                return self.fallback_parsing(result, group_size)
+                
+        except Exception as e:
+            config.logger.error(f"[PARSE] 智能解析失败: {e}")
+            return self.fallback_parsing(result, group_size)
+
+    def fallback_parsing(self, result: str, group_size: int) -> List[str]:
+        """
+        备用解析方案：按换行符分割并清理标记
+        """
+        try:
+            config.logger.info(f"[FALLBACK] 使用备用解析方案")
+            
+            # 按换行符分割
+            lines = result.strip().split('\n')
+            cleaned_lines = []
+            
+            for line in lines:
+                line = line.strip()
+                if not line:
+                    continue
+                    
+                # 清理各种序号标记
+                # 移除 [01], [02] 等格式
+                line = re.sub(r'\[\d+\]\s*', '', line)
+                # 移除 【07】, 【05】 等格式
+                line = re.sub(r'【\d+】\s*', '', line)
+                # 移除 ||| 分隔符
+                line = re.sub(r'\s*\|{3}\s*', '', line)
+                # 移除多余的空白字符
+                line = re.sub(r'\s+', ' ', line).strip()
+                
+                if line:  # 只添加非空行
+                    cleaned_lines.append(line)
+            
+            # 如果清理后的行数不够，尝试其他分割方法
+            if len(cleaned_lines) < group_size:
+                config.logger.warning(f"[FALLBACK] 清理后行数不足: {len(cleaned_lines)} < {group_size}")
+                # 尝试按 ||| 分割
+                if '|||' in result:
+                    parts = result.split('|||')
+                    cleaned_lines = []
+                    for part in parts:
+                        part = part.strip()
+                        if part:
+                            # 清理序号标记
+                            part = re.sub(r'[\[【]\d+[\]】]\s*', '', part)
+                            part = re.sub(r'\s+', ' ', part).strip()
+                            if part:
+                                cleaned_lines.append(part)
+            
+            # 确保结果数量正确
+            if len(cleaned_lines) >= group_size:
+                config.logger.info(f"[FALLBACK] 备用解析成功，返回{len(cleaned_lines)}个结果")
+                return cleaned_lines[:group_size]  # 只返回需要的数量
+            else:
+                config.logger.error(f"[FALLBACK] 备用解析失败，无法获得足够的结果: {len(cleaned_lines)} < {group_size}")
+                # 返回原始结果，但清理标记
+                return [re.sub(r'[\[【]\d+[\]】]\s*', '', result).strip()]
+                
+        except Exception as e:
+            config.logger.error(f"[FALLBACK] 备用解析异常: {e}")
+            # 最后的回退：返回清理后的原始结果
+            return [re.sub(r'[\[【]\d+[\]】]\s*', '', result).strip()]
+
+    # [NEW] 智能批量翻译
+    def smart_batch_translate(self, group: List[Dict]) -> List[str]:
+        """
+        智能批量翻译：根据字幕特征选择最佳翻译策略
+        """
+        if not group:
+            return []
+            
+        avg_length = sum(len(sub.get('text', '')) for sub in group) / len(group)
+        group_size = len(group)
+        
+        config.logger.info(f"[SMART_BATCH] 组信息: {group_size}条字幕，平均长度{avg_length:.1f}字符")
+        
+        # 策略选择
+        if avg_length <= self.min_batch_length and group_size <= 3:
+            # 短字幕组：合并翻译
+            config.logger.info(f"[SMART_BATCH] 选择合并翻译策略")
+            return self.batch_translate(group)
+        elif avg_length > self.max_batch_length or group_size == 1:
+            # 长字幕组：逐条翻译
+            config.logger.info(f"[SMART_BATCH] 选择逐条翻译策略")
+            return self.individual_translate(group)
+        else:
+            # 混合组：智能批量翻译
+            config.logger.info(f"[SMART_BATCH] 选择智能批量翻译策略")
+            return self.intelligent_batch_translate(group)
+
+    # [NEW] 合并翻译策略
+    def batch_translate(self, group: List[Dict]) -> List[str]:
+        """
+        合并翻译：将多条短字幕合并后翻译
+        """
+        try:
+            # 创建智能分隔符
+            combined_text = self.create_smart_separator(group)
+            
+            # 调用翻译API
+            result = self._item_task(combined_text)
+            
+            # 解析结果
+            return self.parse_smart_result(result, len(group))
+            
+        except Exception as e:
+            config.logger.error(f"[BATCH_TRANSLATE] 合并翻译失败: {e}")
+            # 失败时降级到逐条翻译
+            return self.individual_translate(group)
+
+    # [NEW] 逐条翻译策略
+    def individual_translate(self, group: List[Dict]) -> List[str]:
+        """
+        逐条翻译：每条字幕单独翻译，确保准确性
+        """
+        results = []
+        for i, sub in enumerate(group):
+            try:
+                config.logger.info(f"[INDIVIDUAL] 翻译字幕 {i+1}: {sub.get('text', '')[:50]}...")
+                
+                # 单独翻译每条字幕
+                result = self._item_task(sub['text'])
+                results.append(result.strip())
+                
+                config.logger.info(f"[INDIVIDUAL] 字幕 {i+1} 翻译完成")
+                
+            except Exception as e:
+                config.logger.error(f"[INDIVIDUAL] 字幕 {i+1} 翻译失败: {e}")
+                # 翻译失败，保留原文
+                results.append(sub.get('text', ''))
+        
+        return results
+
+    # [NEW] 智能批量翻译策略
+    def intelligent_batch_translate(self, group: List[Dict]) -> List[str]:
+        """
+        智能批量翻译：使用分隔符确保准确分割
+        """
+        try:
+            # 创建智能分隔符
+            combined_text = self.create_smart_separator(group)
+            
+            # 调用翻译API
+            result = self._item_task(combined_text)
+            
+            # 解析结果
+            return self.parse_smart_result(result, len(group))
+            
+        except Exception as e:
+            config.logger.error(f"[INTELLIGENT_BATCH] 智能批量翻译失败: {e}")
+            # 失败时降级到逐条翻译
+            return self.individual_translate(group)
+
+    # [NEW] 优化的翻译流水线
+    def optimized_translation_pipeline(self, subtitles: List[Dict]) -> List[str]:
+        """
+        优化的翻译流水线，包含额外的序号清理
+        """
+        try:
+            config.logger.info(f"[PIPELINE] 开始智能翻译流水线，共{len(subtitles)}条字幕")
+            
+            # 智能分组
+            groups = self.smart_group_subtitles(subtitles)
+            config.logger.info(f"[PIPELINE] 字幕分组完成: 共{len(subtitles)}条字幕，分为{len(groups)}组")
+            
+            # 并行处理各组
+            with ThreadPoolExecutor(max_workers=self.parallel_workers) as executor:
+                # 提交所有任务
+                future_to_group = {
+                    executor.submit(self.smart_batch_translate, group): group 
+                    for group in groups
+                }
+                
+                # 收集结果
+                all_results = []
+                for future in as_completed(future_to_group):
+                    group = future_to_group[future]
+                    try:
+                        group_results = future.result()
+                        # [ENHANCED] 额外的序号清理
+                        cleaned_group_results = self._enhanced_cleaning(group_results)
+                        all_results.extend(cleaned_group_results)
+                        config.logger.info(f"[PIPELINE] 组处理完成，返回{len(cleaned_group_results)}个结果")
+                    except Exception as e:
+                        config.logger.error(f"[PIPELINE] 组处理失败: {e}")
+                        # 回退到逐行翻译
+                        fallback_results = self._fallback_line_by_line(group)
+                        all_results.extend(fallback_results)
+            
+            # 最终验证和清理
+            final_results = self._final_cleaning(all_results, len(subtitles))
+            
+            config.logger.info(f"[PIPELINE] 翻译流水线完成，返回{len(final_results)}个结果")
+            return final_results
+            
+        except Exception as e:
+            config.logger.error(f"[PIPELINE] 翻译流水线失败: {e}")
+            # 回退到逐行翻译
+            return self._fallback_line_by_line(subtitles)
+    
+    def _enhanced_cleaning(self, results: List[str]) -> List[str]:
+        """
+        增强的序号清理，确保TTS阶段不会包含任何序号标记
+        """
+        import re
+        cleaned_results = []
+        
+        for result in results:
+            if not result:
+                continue
+                
+            # 清理各种序号标记
+            cleaned = result
+            
+            # 移除 [01], [02] 等格式
+            cleaned = re.sub(r'\[\d+\]\s*', '', cleaned)
+            # 移除 【07】, 【05】 等格式
+            cleaned = re.sub(r'【\d+】\s*', '', cleaned)
+            # 移除 ||| 分隔符
+            cleaned = re.sub(r'\s*\|{3}\s*', '', cleaned)
+            # 移除多余的空白字符
+            cleaned = re.sub(r'\s+', ' ', cleaned).strip()
+            
+            if cleaned:
+                cleaned_results.append(cleaned)
+                config.logger.debug(f"[CLEANING] 清理结果: '{result}' -> '{cleaned}'")
+        
+        return cleaned_results
+    
+    def _final_cleaning(self, results: List[str], expected_count: int) -> List[str]:
+        """
+        最终清理和验证
+        """
+        # 确保结果数量正确
+        if len(results) != expected_count:
+            config.logger.warning(f"[FINAL] 结果数量不匹配: 期望{expected_count}，实际{len(results)}")
+            
+            if len(results) > expected_count:
+                # 截取前N个结果
+                results = results[:expected_count]
+            elif len(results) < expected_count:
+                # 用空字符串填充
+                results.extend([''] * (expected_count - len(results)))
+        
+        # 最终验证：确保没有任何序号标记
+        import re
+        final_results = []
+        for result in results:
+            # 最后一次清理
+            cleaned = re.sub(r'[\[【]\d+[\]】]\s*', '', result)
+            cleaned = re.sub(r'\s*\|{3}\s*', '', cleaned)
+            cleaned = re.sub(r'\s+', ' ', cleaned).strip()
+            final_results.append(cleaned)
+            
+            # 如果清理后仍有标记，记录警告
+            if re.search(r'[\[【]\d+[\]】]', cleaned):
+                config.logger.warning(f"[FINAL] 警告：结果仍包含序号标记: '{cleaned}'")
+        
+        return final_results
+    
+    def _fallback_line_by_line(self, subtitles: List[Dict]) -> List[str]:
+        """
+        回退到逐行翻译
+        """
+        config.logger.info(f"[FALLBACK] 回退到逐行翻译模式")
+        results = []
+        
+        for subtitle in subtitles:
+            try:
+                text = subtitle.get('text', '')
+                if text:
+                    # 逐行翻译
+                    translated = self._item_task([text])
+                    # 清理序号标记
+                    import re
+                    cleaned = re.sub(r'[\[【]\d+[\]】]\s*', '', translated)
+                    cleaned = re.sub(r'\s*\|{3}\s*', '', cleaned)
+                    cleaned = re.sub(r'\s+', ' ', cleaned).strip()
+                    results.append(cleaned)
+                else:
+                    results.append('')
+            except Exception as e:
+                config.logger.error(f"[FALLBACK] 逐行翻译失败: {e}")
+                results.append('')
+        
+        return results
+
     # 实际操作 # 出错时发送停止信号
     def run(self) -> Union[List, str, None]:
         # 开始对分割后的每一组进行处理
         self._signal(text="")
+        
         if self.is_srt:
-            source_text = [t['text'] for t in self.text_list] if not self.aisendsrt else self.text_list
-            self.split_source_text = [source_text[i:i + self.trans_thread] for i in  range(0, len(self.text_list), self.trans_thread)]
+            # [NEW] 使用智能翻译流水线（强制启用）
+            if self.smart_batch_enabled and (self.aisendsrt or self.force_smart_translation):
+                config.logger.info(f"[RUN] 启用智能批量翻译，共{len(self.text_list)}条字幕")
+                return self.run_smart_srt()
+            else:
+                # 原有逻辑
+                source_text = [t['text'] for t in self.text_list] if not self.aisendsrt else self.text_list
+                self.split_source_text = [source_text[i:i + self.trans_thread] for i in  range(0, len(self.text_list), self.trans_thread)]
+                return self.runsrt()
         else:
             source_text = self.text_list.strip().split("\n")
             self.split_source_text = [source_text[i:i + self.trans_thread] for i in  range(0, len(source_text), self.trans_thread)]
 
-        if self.is_srt and self.aisendsrt:
-            return self.runsrt()
-            """
-            return_raw_list=self.runsrt()
-            if len(return_raw_list)!=len(self.text_list) and self.trans_thread>1:
-                self.trans_thread=1
-                source_text = [t['text'] for t in self.text_list] if not self.aisendsrt else self.text_list
-                self.split_source_text = [source_text[i:i + self.trans_thread] for i in  range(0, len(self.text_list), self.trans_thread)]
-                return_raw_list=self.runsrt()
-            return return_raw_list
-            """
-
+        # 非字幕模式的处理逻辑
         for i, it in enumerate(self.split_source_text):
             # 失败后重试 self.retry 次
             while 1:
@@ -203,6 +595,44 @@ class BaseTrans(BaseCon):
                 self.text_list[i]['text'] = ""
         return self.text_list
 
+    # [NEW] 智能字幕翻译方法
+    def run_smart_srt(self):
+        """
+        智能字幕翻译：使用智能分组和分隔符确保翻译结果与输入格式完全一致
+        """
+        config.logger.info(f"[SMART_SRT] 开始智能字幕翻译，共{len(self.text_list)}条字幕")
+        
+        try:
+            # 使用优化的翻译流水线
+            translated_texts = self.optimized_translation_pipeline(self.text_list)
+            
+            # 验证结果数量
+            if len(translated_texts) != len(self.text_list):
+                config.logger.error(f"[SMART_SRT] 结果数量不匹配: 期望{len(self.text_list)}，实际{len(translated_texts)}")
+                raise Exception(f"翻译结果数量不匹配: {len(translated_texts)} != {len(self.text_list)}")
+            
+            # 更新字幕文本，保持原有格式
+            for i, (subtitle, translated_text) in enumerate(zip(self.text_list, translated_texts)):
+                # 保持原有的所有字段，只更新文本内容
+                subtitle['text'] = translated_text.strip()
+                
+                # 记录翻译进度
+                if self.inst and self.inst.precent < 75:
+                    self.inst.precent += 0.1
+                
+                # 发送翻译进度信号
+                self._signal(text=translated_text, type='subtitle')
+                self._signal(text=config.transobj['starttrans'] + f' {i + 1} ')
+            
+            config.logger.info(f"[SMART_SRT] 智能字幕翻译完成，共{len(self.text_list)}条字幕")
+            return self.text_list
+            
+        except Exception as e:
+            config.logger.error(f"[SMART_SRT] 智能字幕翻译失败: {e}")
+            # 失败时降级到原有方法
+            config.logger.warning(f"[SMART_SRT] 降级到原有字幕翻译方法")
+            return self.runsrt()
+
     # 发送完整字幕格式内容进行翻译
     def runsrt(self):
         result_srt_str_list = []
@@ -230,17 +660,39 @@ class BaseTrans(BaseCon):
                         time.sleep(self.wait_sec)
 
                 try:
-                    for j,srt in enumerate(it):
-                        srt['text']=srt['text'].strip().replace("\n"," ")
-                        it[j]=srt
+                    # [FIX] 修复类型错误：确保it中的元素是字典格式
+                    processed_items = []
+                    for j, srt in enumerate(it):
+                        if isinstance(srt, dict):
+                            # 如果是字典格式，直接使用
+                            srt['text'] = srt['text'].strip().replace("\n", " ")
+                            processed_items.append(srt)
+                        elif isinstance(srt, str):
+                            # 如果是字符串格式，转换为字典格式
+                            processed_items.append({
+                                'line': j + 1,
+                                'time': f"00:00:{j:02d},000 --> 00:00:{j+1:02d},000",
+                                'text': srt.strip().replace("\n", " ")
+                            })
+                        else:
+                            # 其他类型，跳过
+                            config.logger.warning(f"[RUNSRT] 跳过无效字幕项: {type(srt)}")
+                            continue
+                    
+                    if not processed_items:
+                        config.logger.warning(f"[RUNSRT] 组{i}中没有有效字幕项")
+                        continue
+                    
+                    # 构建字幕字符串
                     srt_str = "\n\n".join(
-                        [f"{srtinfo['line']}\n{srtinfo['time']}\n{srtinfo['text'].strip()}" for srtinfo in it])
+                        [f"{srtinfo['line']}\n{srtinfo['time']}\n{srtinfo['text'].strip()}" for srtinfo in processed_items])
+                    
                     result = self._get_cache(srt_str)
                     if not result:                        
                         result = tools.cleartext(self._item_task(srt_str))
                         if not result.strip():
                             raise Exception('无返回翻译结果' if config.defaulelang == 'zh' else 'Translate result is empty')
-                        self._set_cache(it, result)
+                        self._set_cache(srt_str, result)
 
                     if self.inst and self.inst.precent < 75:
                         self.inst.precent += 0.1

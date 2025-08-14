@@ -320,9 +320,36 @@ def test_tts_functionality():
         return False
 
 def check_cuda_environment():
-    """检查CUDA环境 - 统一安装GPU版本"""
+    """检查CUDA环境 - 使用新的CUDA配置修复器"""
     print("\n🔧 检查CUDA环境...")
     
+    try:
+        # 尝试导入CUDA配置修复器
+        try:
+            from cuda_configuration_fixer import CudaConfigurationFixer
+            print("✅ 使用CUDA配置修复器...")
+            
+            fixer = CudaConfigurationFixer()
+            fix_results = fixer.fix_cuda_configuration()
+            
+            # 检查修复结果
+            summary = fix_results.get('summary', {})
+            if summary.get('cuda_working', False):
+                print("✅ CUDA配置修复成功，GPU加速可用")
+            else:
+                print("❌ CUDA配置修复失败，GPU加速不可用")
+                print("💡 建议手动检查NVIDIA驱动和CUDA安装")
+            
+        except ImportError:
+            print("⚠️ CUDA配置修复器不可用，使用传统检查方法...")
+            _traditional_cuda_check()
+            
+    except Exception as e:
+        print(f"❌ CUDA环境检查失败: {e}")
+        print("💡 建议手动检查CUDA环境")
+
+def _traditional_cuda_check():
+    """传统的CUDA检查方法"""
     try:
         import torch
         print(f"📊 PyTorch版本: {torch.__version__}")
@@ -466,6 +493,42 @@ def check_cuda_environment():
             print(f"❌ PyTorch安装异常: {e}")
     except Exception as e:
         print(f"❌ CUDA环境检查失败: {e}")
+
+def check_system_compatibility():
+    """检查系统兼容性"""
+    print("\n🔍 检查系统兼容性...")
+    
+    try:
+        # 尝试导入系统兼容性检查器
+        try:
+            from system_compatibility_checker import SystemCompatibilityChecker
+            print("✅ 使用系统兼容性检查器...")
+            
+            checker = SystemCompatibilityChecker()
+            compatibility_report = checker.check_all_compatibility()
+            
+            # 检查兼容性分数
+            score = compatibility_report.get('compatibility_score', 0)
+            level = compatibility_report.get('compatibility_level', '未知')
+            
+            print(f"📊 系统兼容性分数: {score}/100 ({level})")
+            
+            if score >= 80:
+                print("✅ 系统兼容性良好，可以正常构建")
+            elif score >= 60:
+                print("⚠️ 系统兼容性一般，可能影响构建")
+            else:
+                print("❌ 系统兼容性较差，建议检查环境")
+            
+            # 保存兼容性报告
+            checker.save_report(compatibility_report, "build_compatibility_report.json")
+            
+        except ImportError:
+            print("⚠️ 系统兼容性检查器不可用，跳过检查...")
+            
+    except Exception as e:
+        print(f"❌ 系统兼容性检查失败: {e}")
+        print("💡 继续构建，但可能遇到兼容性问题")
 
 def build_main_program():
     """构建主程序"""
@@ -1049,25 +1112,28 @@ def main():
     # 6. 检查CUDA环境
     check_cuda_environment()
     
-    # 7. 构建主程序
+    # 7. 检查系统兼容性
+    check_system_compatibility()
+    
+    # 8. 构建主程序
     main_success = build_main_program()
     
-    # 8. 构建管理工具
+    # 9. 构建管理工具
     admin_success = build_admin_tools()
     
-    # 9. 复制重要文件夹
+    # 10. 复制重要文件夹
     if main_success or admin_success:
         copied_folders = copy_essential_folders()
     
-    # 10. 复制CUDA安装脚本
+    # 11. 复制CUDA安装脚本
     if main_success or admin_success:
         copy_cuda_installer()
     
-    # 11. 创建使用说明
+    # 12. 创建使用说明
     if main_success or admin_success:
         create_readme()
     
-    # 11. 输出结果
+    # 13. 输出结果
     print("\n" + "=" * 50)
     print("🎉 构建完成！")
     

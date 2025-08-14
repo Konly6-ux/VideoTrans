@@ -1,0 +1,3 @@
+aligned_audio=cache\task_1_e5bf9812\target.m4a
+aligned_video=cache\task_1_e5bf9812\precise_aligned_video_5a4126df0da5.mp4
+aligned_subtitle=cache\task_1_e5bf9812\precise_aligned_subtitle_5a4126df0da5.srt

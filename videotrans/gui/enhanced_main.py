@@ -595,6 +595,8 @@ class RealProcessingThread(QThread):
             'video_autorate': self.settings.get('auto_speed', True),
             'auto_align': self.settings.get('auto_align', True),
             'target_dir': str(output_path),
+            # [FIX] 添加用户选择的输出目录，确保最终文件输出到正确位置
+            'user_output_dir': str(self.current_output_dir),
             'clear_cache': self.settings.get('clear_cache', True),
             'only_video': self.settings.get('only_video', False),
             'is_separate': False,
