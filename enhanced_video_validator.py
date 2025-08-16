@@ -6,16 +6,10 @@
 确保根据配音音频长度对齐视频长度
 """
 
-import os
-import re
-import time
 import shutil
-import librosa
-import soundfile as sf
-import numpy as np
+import subprocess
 from pathlib import Path
-from datetime import datetime
-from typing import Dict, List, Tuple
+from typing import Dict
 
 class EnhancedVideoValidator:
     """增强视频校验和音频对齐处理器"""
@@ -92,7 +86,7 @@ class EnhancedVideoValidator:
     
     def align_audio_to_video(self, audio_path: str, video_path: str, output_audio: str) -> bool:
         """
-        将音频对齐到视频时长
+        将音频对齐到视频时长（使用ffmpeg，避免librosa依赖）
         
         Args:
             audio_path: 输入音频路径
@@ -121,54 +115,100 @@ class EnhancedVideoValidator:
             # 计算调整比例
             speed_ratio = audio_duration / video_duration
             
-            # 加载音频
-            y, sr = librosa.load(audio_path, sr=None)
-            
             # 智能调整策略
             if abs(speed_ratio - 1.0) <= 0.02:
                 # 差异很小，直接复制
                 print("时长差异很小，保持原始音频")
-                sf.write(output_audio, y, sr)
+                shutil.copy2(audio_path, output_audio)
                 return True
             
             elif speed_ratio > 1.0:
                 # 音频比视频长，需要压缩
                 if speed_ratio <= self.max_compression_ratio:
                     print(f"压缩音频: {speed_ratio:.2f}倍")
-                    y_adjusted = librosa.effects.time_stretch(y, rate=speed_ratio)
-                    sf.write(output_audio, y_adjusted, sr)
-                    return True
+                    # 使用ffmpeg压缩音频
+                    cmd = [
+                        'ffmpeg', '-y',
+                        '-i', audio_path,
+                        '-filter:a', f'atempo={speed_ratio}',
+                        '-c:a', 'aac',
+                        '-b:a', '192k',
+                        output_audio
+                    ]
+                    result = subprocess.run(cmd, capture_output=True, text=True)
+                    if result.returncode == 0:
+                        return True
+                    else:
+                        print(f"ffmpeg压缩失败: {result.stderr}")
+                        # 如果压缩失败，截断音频
+                        print(f"音频过长，截断到视频时长")
+                        cmd = [
+                            'ffmpeg', '-y',
+                            '-i', audio_path,
+                            '-t', str(video_duration),
+                            '-c:a', 'aac',
+                            '-b:a', '192k',
+                            output_audio
+                        ]
+                        result = subprocess.run(cmd, capture_output=True, text=True)
+                        return result.returncode == 0
                 else:
                     # 压缩比例过大，截断音频
                     print(f"音频过长，截断到视频时长")
-                    max_samples = int(video_duration * sr)
-                    y_adjusted = y[:max_samples]
-                    sf.write(output_audio, y_adjusted, sr)
-                    return True
+                    cmd = [
+                        'ffmpeg', '-y',
+                        '-i', audio_path,
+                        '-t', str(video_duration),
+                        '-c:a', 'aac',
+                        '-b:a', '192k',
+                        output_audio
+                    ]
+                    result = subprocess.run(cmd, capture_output=True, text=True)
+                    return result.returncode == 0
             
             else:
                 # 音频比视频短，需要延长
                 if speed_ratio >= self.min_duration_ratio:
                     print(f"延长音频: {speed_ratio:.2f}倍")
-                    y_adjusted = librosa.effects.time_stretch(y, rate=speed_ratio)
-                    sf.write(output_audio, y_adjusted, sr)
-                    return True
+                    # 使用ffmpeg延长音频
+                    cmd = [
+                        'ffmpeg', '-y',
+                        '-i', audio_path,
+                        '-filter:a', f'atempo={speed_ratio}',
+                        '-c:a', 'aac',
+                        '-b:a', '192k',
+                        output_audio
+                    ]
+                    result = subprocess.run(cmd, capture_output=True, text=True)
+                    if result.returncode == 0:
+                        return True
+                    else:
+                        print(f"ffmpeg延长失败: {result.stderr}")
+                        # 如果延长失败，添加静音
+                        print(f"音频过短，添加静音到视频时长")
+                        cmd = [
+                            'ffmpeg', '-y',
+                            '-i', audio_path,
+                            '-af', f'apad=pad_dur={video_duration - audio_duration}',
+                            '-c:a', 'aac',
+                            '-b:a', '192k',
+                            output_audio
+                        ]
+                        result = subprocess.run(cmd, capture_output=True, text=True)
+                        return result.returncode == 0
                 else:
                     # 延长比例过大，添加静音
                     print(f"音频过短，添加静音到视频时长")
-                    target_samples = int(video_duration * sr)
-                    current_samples = len(y)
-                    
-                    if current_samples < target_samples:
-                        # 添加静音
-                        silence_samples = target_samples - current_samples
-                        silence = np.zeros(silence_samples)
-                        y_adjusted = np.concatenate([y, silence])
-                    else:
-                        y_adjusted = y
-                    
-                    sf.write(output_audio, y_adjusted, sr)
-                    return True
+                    cmd = [
+                        'ffmpeg', '-y',
+                        '-i', audio_path,
+                        '-af', f'apad=pad_dur={video_duration - audio_duration}',
+                        '-c:a', 'aac',
+                        '-b:a', '192k',
+                        output_audio
+                    ]
+                    result = subprocess.run(cmd, capture_output=True, text=True)
+                    return result.returncode == 0
                     
         except Exception as e:
             print(f"音频对齐失败: {e}")
@@ -212,8 +252,6 @@ class EnhancedVideoValidator:
             print(f"需要延长视频: {extend_duration:.2f}秒")
             
             # 使用FFmpeg延长视频（定格最后一帧）
-            import subprocess
-            
             cmd = [
                 'ffmpeg', '-y',
                 '-i', video_path,
@@ -297,8 +335,6 @@ class EnhancedVideoValidator:
     def _get_video_duration(self, video_path: str) -> float:
         """获取视频时长"""
         try:
-            import subprocess
-            
             cmd = [
                 'ffprobe', '-v', 'quiet',
                 '-show_entries', 'format=duration',
@@ -321,7 +357,6 @@ class EnhancedVideoValidator:
     def _get_audio_duration(self, audio_path: str) -> float:
         """获取音频时长（使用ffprobe）"""
         try:
-            import subprocess
             cmd = [
                 'ffprobe', '-v', 'quiet',
                 '-show_entries', 'format=duration',

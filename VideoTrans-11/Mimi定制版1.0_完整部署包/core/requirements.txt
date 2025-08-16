@@ -1,0 +1,62 @@
+# Mimi定制版 1.0 依赖包列表
+# 专业的视频翻译配音软件
+# 构建日期: 2025-01-18
+# 作者: Mimi定制版开发团队
+
+faster-whisper
+ctranslate2
+aiohttp
+certifi
+deepl
+elevenlabs
+google-ai-generativelanguage
+google-generativeai
+gtts
+httpx
+huggingface-hub
+librosa
+multidict
+numpy==1.26
+onnxruntime
+openai
+openai-whisper
+Pillow
+pydub
+pygame
+PyQt5
+pytz
+PyYAML
+requests
+soundfile
+SpeechRecognition
+tencentcloud-sdk-python-common
+tencentcloud-sdk-python-tmt
+# PyTorch - GPU版本 (统一)
+# 注意：这些包需要从PyTorch官方源安装GPU版本
+# 安装命令：pip install torch==2.2.0+cu121 torchaudio==2.2.0+cu121 --index-url https://download.pytorch.org/whl/cu121
+torch==2.2.0+cu121
+torchaudio==2.2.0+cu121
+zhconv
+azure-cognitiveservices-speech
+pydantic
+pydantic_core
+elevenlabs
+plyer
+flask
+waitress
+edge-tts
+srt
+py7zr
+deepgram-sdk
+deepgram-captions
+funasr
+modelscope
+anthropic
+addict
+datasets==3.0
+simplejson
+gradio_client
+sortedcontainers
+alibabacloud_alimt20181012==1.1.0
+samplerate;sys_platform == 'win32'
+google-cloud-texttospeech>=2.14.0

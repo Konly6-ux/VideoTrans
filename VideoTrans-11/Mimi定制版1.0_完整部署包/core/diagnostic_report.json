@@ -1,0 +1,52 @@
+{
+  "timestamp": "2025-07-14 22:13:59",
+  "duration": 30.624919176101685,
+  "overall_score": 90.70588235294117,
+  "results": {
+    "environment": {
+      "python_version": "3.11.9 (v3.11.9:de54cf5be3, Apr  2 2024, 07:12:50) [Clang 13.0.0 (clang-1300.0.29.30)]",
+      "platform": "macOS-26.0-x86_64-i386-64bit",
+      "architecture": [
+        "64bit",
+        ""
+      ],
+      "processor": "i386",
+      "memory": "16GB total, 6GB available",
+      "current_dir": "/Users/mac/Desktop/test",
+      "gpu_available": "CUDA不可用"
+    },
+    "dependencies": {
+      "completion_rate": 82.35294117647058,
+      "installed": 14,
+      "total": 17
+    },
+    "modules": {
+      "completion_rate": 90.0,
+      "working": 9,
+      "total": 10
+    },
+    "functionality": {},
+    "performance": {},
+    "deployment": {},
+    "errors": [
+      "dependencies: ❌ pillow (图像处理) - 未安装",
+      "dependencies: ❌ openai-whisper (语音识别) - 未安装",
+      "dependencies: ❌ langdetect (语言检测) - 未安装",
+      "modules: ❌ videotrans.component (组件) - No module named 'videotrans.ui.article'"
+    ],
+    "warnings": [
+      "performance: ⚠️ GPU加速不可用 - CUDA不可用"
+    ],
+    "suggestions": []
+  },
+  "suggestions": [
+    "🎯 [MEDIUM] GPU加速: 配置GPU加速以提高语音识别和TTS性能",
+    "🎯 [MEDIUM] 部署优化: 创建一键部署包，包含所有依赖和模型文件",
+    "🎯 [LOW] GUI优化: 添加底部调试信息显示，改进界面布局"
+  ],
+  "reasons_85_percent": [
+    "GPU加速未配置或不可用，影响性能表现",
+    "部分依赖包未完全安装",
+    "部分核心模块存在问题"
+  ]
+}

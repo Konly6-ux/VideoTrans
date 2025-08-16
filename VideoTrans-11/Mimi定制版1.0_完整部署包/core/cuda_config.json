@@ -1,0 +1,11 @@
+{
+  "cuda_available": false,
+  "gpu_info": null,
+  "cuda_info": {
+    "nvcc_available": false,
+    "pytorch_cuda": false,
+    "cuda_runtime": false
+  },
+  "system": "Windows",
+  "timestamp": 1752850234.2772052
+}

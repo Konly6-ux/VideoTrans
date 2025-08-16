@@ -1,0 +1,17 @@
+{
+  "timestamp": "C:\\Users\\mac\\Desktop\\VideoTrans",
+  "issues_found": [
+    "❌ TTS缓存目录不存在",
+    "❌ FFmpeg检查失败: [WinError 2] 系统找不到指定的文件。"
+  ],
+  "fixes_applied": [
+    "修复TTS配置"
+  ],
+  "recommendations": [
+    "1. 检查网络连接，确保可以访问Edge-TTS服务",
+    "2. 尝试使用不同的代理服务器",
+    "3. 检查字幕文件格式是否正确",
+    "4. 确保选择的TTS角色支持目标语言",
+    "5. 重启应用程序并重新尝试"
+  ]
+}

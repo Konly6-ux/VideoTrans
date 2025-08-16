@@ -1,0 +1,129 @@
+# Mimi定制版1.0 依赖包列表
+# 用于打包部署的精确版本控制
+
+# 核心GUI框架
+PySide6==6.7.2
+
+# 音频处理
+pydub==0.25.1
+soundfile==0.12.1
+librosa==0.10.1
+pyaudio==0.2.14
+
+# 视频处理
+opencv-python==4.9.0.80
+pillow==10.4.0
+moviepy==1.0.3
+imageio==2.34.1
+imageio-ffmpeg==0.4.9
+
+# 科学计算
+numpy==1.26.4
+scipy==1.13.1
+scikit-learn==1.5.1
+
+# 机器学习和AI
+torch==2.3.1
+torchaudio==2.3.1
+transformers==4.44.2
+faster-whisper==1.0.3
+openai-whisper==20240930
+ctranslate2==4.3.1
+funasr==1.1.5
+onnxruntime==1.18.1
+
+# 语言处理
+zhconv==1.4.3
+tiktoken==0.7.0
+sentencepiece==0.2.0
+
+# 网络请求
+requests==2.32.3
+aiohttp==3.9.5
+httpx==0.27.0
+urllib3==2.2.2
+certifi==2024.7.4
+
+# 字幕处理
+srt==3.5.3
+chardet==5.2.0
+
+# 进度显示和工具
+tabulate==0.9.0
+psutil==6.0.0
+tqdm==4.66.4
+plyer==2.1.0
+
+# AI服务SDK
+openai==1.40.3
+google-generativeai==0.7.2
+google-ai-generativelanguage==0.6.6
+google-cloud-translate==3.15.5
+google-cloud-texttospeech==2.16.4
+gtts==2.5.1
+anthropic==0.34.0
+
+# 云服务SDK
+azure-cognitiveservices-speech==1.38.0
+azure-ai-translation-text==1.0.0
+baidu-aip==4.16.10
+tencentcloud-sdk-python==3.0.1190
+alibabacloud-alimt20181012==1.1.0
+
+# TTS服务
+edge-tts==6.1.12
+elevenlabs==1.13.5
+
+# 语音识别
+SpeechRecognition==3.10.4
+deepgram-sdk==3.5.0
+
+# 数据处理
+pandas==2.2.2
+pydantic==2.8.2
+pydantic-core==2.20.1
+
+# 压缩和解压
+py7zr==0.21.0
+
+# Web服务
+flask==3.0.3
+waitress==3.0.0
+gradio-client==1.3.0
+
+# 其他工具
+addict==2.4.0
+datasets==2.18.0
+simplejson==3.19.2
+sortedcontainers==2.4.0
+samplerate==0.2.1
+
+# 多媒体
+pygame==2.6.0
+mutagen==1.47.0
+
+# 加密和安全
+cryptography==43.0.0
+keyring==25.2.1
+
+# 数据库
+sqlalchemy==2.0.31
+sqlite3-to-mysql==2.1.7
+
+# 模型下载和管理
+huggingface-hub==0.24.5
+modelscope==1.15.0
+
+# 文本处理
+regex==2024.7.24
+jieba==0.42.1
+pypinyin==0.51.0
+
+# 系统工具
+packaging==24.1
+setuptools==72.1.0
+wheel==0.43.0
+
+# 开发工具
+pyinstaller==6.9.0
+nuitka==2.4.3

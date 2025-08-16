@@ -634,12 +634,13 @@ def build_main_program():
         "--hidden-import=charset_normalizer",
         "--hidden-import=idna",
         "--hidden-import=urllib3",
-        "--hidden-import=torch",  # PyTorch支持
-        "--hidden-import=torch.cuda",  # CUDA支持
-        "--hidden-import=torch.nn",  # 神经网络模块
-        "--hidden-import=torch.optim",  # 优化器模块
-        "--hidden-import=torchvision",  # 计算机视觉模块
-        "--hidden-import=torchaudio",  # 音频处理模块
+        # 移除GPU版本PyTorch，用户需要单独安装CUDA环境
+        # "--hidden-import=torch",  # PyTorch支持
+        # "--hidden-import=torch.cuda",  # CUDA支持
+        # "--hidden-import=torch.nn",  # 神经网络模块
+        # "--hidden-import=torch.optim",  # 优化器模块
+        # "--hidden-import=torchvision",  # 计算机视觉模块
+        # "--hidden-import=torchaudio",  # 音频处理模块
         "--hidden-import=edge_tts",  # Edge TTS支持
         "--hidden-import=pydub",  # 音频处理
         "--hidden-import=whisper",  # Whisper语音识别
@@ -672,9 +673,10 @@ def build_main_program():
         "--hidden-import=videotrans.component",  # 组件模块
         "--hidden-import=videotrans.separate",  # 分离模块
         "--collect-all=videotrans",  # 收集所有videotrans相关文件
-        "--collect-all=torchaudio",  # 收集所有torchaudio相关文件
-        "--collect-all=torch",  # 收集所有torch相关文件
-        "--collect-all=torchvision",  # 收集所有torchvision相关文件
+        # 移除GPU版本PyTorch，用户需要单独安装CUDA环境
+        # "--collect-all=torchaudio",  # 收集所有torchaudio相关文件
+        # "--collect-all=torch",  # 收集所有torch相关文件
+        # "--collect-all=torchvision",  # 收集所有torchvision相关文件
         "--exclude-module=tensorboard",  # 排除tensorboard模块
         "--exclude-module=matplotlib.tests",  # 排除matplotlib测试模块
         "--exclude-module=numpy.tests",  # 排除numpy测试模块

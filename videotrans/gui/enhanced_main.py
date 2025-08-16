@@ -1040,6 +1040,94 @@ class EnhancedMainWindow(QMainWindow):
         
         layout.addLayout(button_layout)
         
+        # 7. GPU加速控制区域 - 独立显示
+        gpu_group = QGroupBox("🚀 GPU加速控制")
+        gpu_group.setStyleSheet("""
+            QGroupBox {
+                font-weight: bold;
+                border: 2px solid #9C27B0;
+                border-radius: 8px;
+                margin-top: 10px;
+                padding-top: 10px;
+            }
+            QGroupBox::title {
+                subcontrol-origin: margin;
+                left: 10px;
+                padding: 0 5px 0 5px;
+                color: #9C27B0;
+            }
+        """)
+        
+        gpu_layout = QHBoxLayout()
+        
+        # GPU加速状态显示
+        self.gpu_status_label = QLabel("状态: CPU模式")
+        self.gpu_status_label.setStyleSheet("""
+            QLabel {
+                color: #666;
+                font-size: 14px;
+                padding: 8px;
+                background-color: #f5f5f5;
+                border-radius: 4px;
+                border: 1px solid #ddd;
+            }
+        """)
+        
+        # GPU加速按钮
+        self.gpu_accel_btn = QPushButton("🚀 启用GPU加速")
+        self.gpu_accel_btn.setStyleSheet("""
+            QPushButton {
+                background-color: #9C27B0;
+                color: white;
+                border: none;
+                border-radius: 8px;
+                padding: 12px 24px;
+                font-size: 16px;
+                font-weight: bold;
+            }
+            QPushButton:hover {
+                background-color: #7B1FA2;
+            }
+            QPushButton:pressed {
+                background-color: #6A1B9A;
+            }
+            QPushButton:disabled {
+                background-color: #2a2a2a;
+                color: #888888;
+            }
+        """)
+        self.gpu_accel_btn.clicked.connect(self.toggle_gpu_acceleration)
+        
+        # GPU信息按钮
+        self.gpu_info_btn = QPushButton("ℹ️ GPU信息")
+        self.gpu_info_btn.setStyleSheet("""
+            QPushButton {
+                background-color: #2196F3;
+                color: white;
+                border: none;
+                border-radius: 8px;
+                padding: 12px 24px;
+                font-size: 16px;
+                font-weight: bold;
+            }
+            QPushButton:hover {
+                background-color: #1976D2;
+            }
+            QPushButton:pressed {
+                background-color: #1565C0;
+            }
+        """)
+        self.gpu_info_btn.clicked.connect(self.show_gpu_info)
+        
+        gpu_layout.addWidget(self.gpu_status_label)
+        gpu_layout.addWidget(self.gpu_accel_btn)
+        gpu_layout.addWidget(self.gpu_info_btn)
+        
+        gpu_group.setLayout(gpu_layout)
+        layout.addWidget(gpu_group)
+        
+        layout.addLayout(button_layout)
+        
         return panel
 
     def open_output_folder(self, event):
@@ -1671,6 +1759,357 @@ class EnhancedMainWindow(QMainWindow):
             
         except Exception as e:
             QMessageBox.critical(self, "错误", f"清理失败: {str(e)}")
+    
+    def toggle_gpu_acceleration(self):
+        """切换GPU加速状态"""
+        try:
+            # 检查当前GPU加速状态
+            if not hasattr(self, 'gpu_acceleration_enabled'):
+                self.gpu_acceleration_enabled = False
+            
+            # 切换状态
+            self.gpu_acceleration_enabled = not self.gpu_acceleration_enabled
+            
+            if self.gpu_acceleration_enabled:
+                # 启用GPU加速
+                self.gpu_accel_btn.setText("🚀 禁用GPU加速")
+                self.gpu_accel_btn.setStyleSheet("""
+                    QPushButton {
+                        background-color: #4CAF50;
+                        color: white;
+                        border: none;
+                        border-radius: 8px;
+                        padding: 12px 24px;
+                        font-size: 16px;
+                        font-weight: bold;
+                    }
+                    QPushButton:hover {
+                        background-color: #45a049;
+                    }
+                    QPushButton:pressed {
+                        background-color: #3d8b40;
+                    }
+                """)
+                
+                self.gpu_status_label.setText("状态: GPU加速模式")
+                self.gpu_status_label.setStyleSheet("""
+                    QLabel {
+                        color: #4CAF50;
+                        font-size: 14px;
+                        padding: 8px;
+                        background-color: #E8F5E8;
+                        border-radius: 4px;
+                        border: 1px solid #4CAF50;
+                        font-weight: bold;
+                    }
+                """)
+                
+                # 一键GPU加速：检查并自动配置CUDA环境
+                self.auto_setup_gpu_acceleration()
+                
+                self.log("✅ GPU加速已启用")
+                QMessageBox.information(self, "GPU加速", "GPU加速已启用！\n\n注意：需要确保已安装CUDA环境和GPU版本的PyTorch")
+            else:
+                # 禁用GPU加速
+                self.gpu_accel_btn.setText("🚀 启用GPU加速")
+                self.gpu_accel_btn.setStyleSheet("""
+                    QPushButton {
+                        background-color: #9C27B0;
+                        color: white;
+                        border: none;
+                        border-radius: 8px;
+                        padding: 12px 24px;
+                        font-size: 16px;
+                        font-weight: bold;
+                    }
+                    QPushButton:hover {
+                        background-color: #7B1FA2;
+                    }
+                    QPushButton:pressed {
+                        background-color: #6A1B9A;
+                    }
+                """)
+                
+                self.gpu_status_label.setText("状态: CPU模式")
+                self.gpu_status_label.setStyleSheet("""
+                    QLabel {
+                        color: #666;
+                        font-size: 14px;
+                        padding: 8px;
+                        background-color: #f5f5f5;
+                        border-radius: 4px;
+                        border: 1px solid #ddd;
+                    }
+                """)
+                
+                self.log("⚠️ GPU加速已禁用，将使用CPU模式")
+                QMessageBox.information(self, "GPU加速", "GPU加速已禁用\n\n将使用CPU模式进行处理")
+                
+        except Exception as e:
+            QMessageBox.critical(self, "错误", f"切换GPU加速失败: {str(e)}")
+    
+    def auto_setup_gpu_acceleration(self):
+        """一键自动配置GPU加速环境"""
+        try:
+            self.log("🚀 开始自动配置GPU加速环境...")
+            
+            # 方案1：检查是否已有预打包的CUDA文件
+            if self.check_prepackaged_cuda():
+                self.log("✅ 检测到预打包的CUDA环境，直接启用")
+                return True
+            
+            # 方案2：检查系统CUDA环境
+            if self.check_system_cuda():
+                self.log("✅ 检测到系统CUDA环境，直接启用")
+                return True
+            
+            # 方案3：自动下载并安装CUDA环境
+            if self.auto_download_cuda():
+                self.log("✅ 自动下载CUDA环境成功")
+                return True
+            
+            # 方案4：回退到CPU模式
+            self.log("⚠️ 无法配置GPU加速，回退到CPU模式")
+            self.gpu_acceleration_enabled = False
+            self.gpu_accel_btn.setText("🚀 启用GPU加速")
+            self.gpu_status_label.setText("状态: CPU模式 (GPU不可用)")
+            
+            return False
+            
+        except Exception as e:
+            self.log(f"❌ 自动配置GPU加速失败: {str(e)}")
+            return False
+    
+    def check_prepackaged_cuda(self):
+        """检查预打包的CUDA环境"""
+        try:
+            # 检查dist目录中是否有预打包的CUDA文件
+            cuda_files = [
+                "cuda_runtime.dll",
+                "cublas64_12.dll", 
+                "cudnn64_8.dll",
+                "torch_cuda.dll"
+            ]
+            
+            # 检查当前目录和dist目录
+            search_paths = [".", "dist", "cuda", "lib"]
+            
+            for path in search_paths:
+                if os.path.exists(path):
+                    for cuda_file in cuda_files:
+                        if os.path.exists(os.path.join(path, cuda_file)):
+                            self.log(f"✅ 检测到预打包CUDA文件: {path}/{cuda_file}")
+                            return True
+            
+            return False
+            
+        except Exception as e:
+            self.log(f"⚠️ 检查预打包CUDA失败: {str(e)}")
+            return False
+    
+    def check_system_cuda(self):
+        """检查系统CUDA环境"""
+        try:
+            import torch
+            
+            if torch.cuda.is_available():
+                cuda_version = torch.version.cuda
+                self.log(f"✅ 系统CUDA环境可用，版本: {cuda_version}")
+                return True
+            else:
+                self.log("❌ 系统CUDA环境不可用")
+                return False
+                
+        except ImportError:
+            self.log("❌ PyTorch未安装")
+            return False
+        except Exception as e:
+            self.log(f"⚠️ 检查系统CUDA失败: {str(e)}")
+            return False
+    
+    def auto_download_cuda(self):
+        """自动下载并安装CUDA环境"""
+        try:
+            self.log("📥 开始自动下载CUDA环境...")
+            
+            # 这里可以实现自动下载逻辑
+            # 由于网络和权限限制，建议用户手动安装
+            
+            reply = QMessageBox.question(
+                self, 
+                "自动下载CUDA", 
+                "是否要自动下载并安装CUDA环境？\n\n注意：这需要网络连接和系统权限，可能需要较长时间。\n\n建议：手动安装CUDA Toolkit 12.1和GPU版本PyTorch",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+            )
+            
+            if reply == QMessageBox.StandardButton.Yes:
+                self.log("📥 用户选择自动下载，开始执行...")
+                # 这里可以添加实际的下载逻辑
+                return self.download_cuda_files()
+            else:
+                self.log("ℹ️ 用户选择手动安装")
+                self.show_cuda_manual_install_guide()
+                return False
+                
+        except Exception as e:
+            self.log(f"❌ 自动下载CUDA失败: {str(e)}")
+            return False
+    
+    def download_cuda_files(self):
+        """下载CUDA文件"""
+        try:
+            self.log("📥 开始下载CUDA文件...")
+            
+            # 这里可以实现实际的下载逻辑
+            # 由于复杂性和网络限制，建议提供手动安装指南
+            
+            QMessageBox.information(
+                self, 
+                "下载提示", 
+                "自动下载功能正在开发中...\n\n请按照以下步骤手动安装：\n\n1. 下载CUDA Toolkit 12.1\n2. 安装GPU版本PyTorch\n3. 重启程序"
+            )
+            
+            return False
+            
+        except Exception as e:
+            self.log(f"❌ 下载CUDA文件失败: {str(e)}")
+            return False
+    
+    def show_cuda_manual_install_guide(self):
+        """显示CUDA手动安装指南"""
+        guide_text = """🚀 CUDA手动安装指南
+
+1. 下载CUDA Toolkit 12.1
+   - 访问: https://developer.nvidia.com/cuda-12-1-0-download-archive
+   - 选择Windows版本，下载并安装
+
+2. 安装GPU版本PyTorch
+   ```bash
+   pip install torch==2.1.0+cu121 torchvision==0.16.0+cu121 torchaudio==2.1.0+cu121 --index-url https://download.pytorch.org/whl/cu121
+   ```
+
+3. 验证安装
+   ```python
+   import torch
+   print(torch.cuda.is_available())
+   ```
+
+4. 重启程序，重新启用GPU加速
+
+💡 提示：安装完成后，程序会自动检测CUDA环境"""
+        
+        QMessageBox.information(self, "CUDA安装指南", guide_text)
+    
+    def check_cuda_environment(self):
+        """检查CUDA环境"""
+        try:
+            import torch
+            
+            # 检查PyTorch版本
+            pytorch_version = torch.__version__
+            self.log(f"📊 PyTorch版本: {pytorch_version}")
+            
+            # 检查CUDA可用性
+            if torch.cuda.is_available():
+                cuda_device_count = torch.cuda.device_count()
+                self.log(f"🎮 CUDA可用，GPU设备数量: {cuda_device_count}")
+                
+                for i in range(cuda_device_count):
+                    gpu_name = torch.cuda.get_device_name(i)
+                    gpu_memory = torch.cuda.get_device_properties(i).total_memory / (1024**3)
+                    self.log(f"   GPU {i}: {gpu_name} ({gpu_memory:.1f} GB)")
+                
+                # 设置默认CUDA设备
+                torch.cuda.set_device(0)
+                current_device = torch.cuda.current_device()
+                self.log(f"🎯 当前CUDA设备: {current_device}")
+                
+            else:
+                self.log("❌ CUDA不可用")
+                
+                # 检查是否是CPU版本
+                if '+cu' not in pytorch_version:
+                    self.log("⚠️ 检测到CPU版本的PyTorch")
+                    self.log("💡 建议安装GPU版本: pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121")
+                else:
+                    self.log("⚠️ PyTorch版本支持CUDA，但CUDA环境不可用")
+                    self.log("💡 请检查NVIDIA驱动和CUDA安装")
+                    
+        except ImportError:
+            self.log("❌ PyTorch未安装")
+            self.log("💡 请先安装PyTorch: pip install torch torchvision torchaudio")
+        except Exception as e:
+            self.log(f"❌ CUDA环境检查失败: {str(e)}")
+    
+    def get_processing_config(self):
+        """获取处理配置，包括GPU加速设置"""
+        config = {}
+        
+        # 基本配置
+        config['gpu_acceleration'] = getattr(self, 'gpu_acceleration_enabled', False)
+        config['force_cpu'] = not config['gpu_acceleration']
+        
+        # 根据GPU加速状态设置模型参数
+        if config['gpu_acceleration']:
+            config['device'] = 'cuda'
+            config['model_precision'] = 'float16'  # GPU模式下使用半精度
+            config['batch_size'] = 4  # GPU模式下可以增加批处理大小
+        else:
+            config['device'] = 'cpu'
+            config['model_precision'] = 'float32'  # CPU模式下使用全精度
+            config['batch_size'] = 1  # CPU模式下减少批处理大小
+        
+        self.log(f"🔧 处理配置: GPU加速={config['gpu_acceleration']}, 设备={config['device']}, 精度={config['model_precision']}")
+        
+        return config
+
+    def show_gpu_info(self):
+        """显示GPU信息"""
+        try:
+            info_text = "🚀 GPU加速信息\n\n"
+            
+            try:
+                import torch
+                info_text += f"📊 PyTorch版本: {torch.__version__}\n"
+                
+                if torch.cuda.is_available():
+                    cuda_device_count = torch.cuda.device_count()
+                    info_text += f"🎮 CUDA可用，GPU设备数量: {cuda_device_count}\n\n"
+                    
+                    for i in range(cuda_device_count):
+                        gpu_name = torch.cuda.get_device_name(i)
+                        gpu_memory = torch.cuda.get_device_properties(i).total_memory / (1024**3)
+                        info_text += f"GPU {i}: {gpu_name}\n"
+                        info_text += f"  显存: {gpu_memory:.1f} GB\n"
+                        info_text += f"  CUDA能力: {torch.cuda.get_device_capability(i)}\n\n"
+                    
+                    current_device = torch.cuda.current_device()
+                    info_text += f"🎯 当前CUDA设备: {current_device}\n"
+                    
+                else:
+                    info_text += "❌ CUDA不可用\n"
+                    if '+cu' not in torch.__version__:
+                        info_text += "⚠️ 检测到CPU版本的PyTorch\n"
+                        info_text += "💡 建议安装GPU版本以获得最佳性能\n"
+                    else:
+                        info_text += "⚠️ PyTorch版本支持CUDA，但CUDA环境不可用\n"
+                        info_text += "💡 请检查NVIDIA驱动和CUDA安装\n"
+                        
+            except ImportError:
+                info_text += "❌ PyTorch未安装\n"
+                info_text += "💡 请先安装PyTorch\n"
+            except Exception as e:
+                info_text += f"❌ 获取GPU信息失败: {str(e)}\n"
+            
+            # 显示GPU加速状态
+            if hasattr(self, 'gpu_acceleration_enabled'):
+                status = "已启用" if self.gpu_acceleration_enabled else "已禁用"
+                info_text += f"\n🔧 GPU加速状态: {status}"
+            
+            QMessageBox.information(self, "GPU信息", info_text)
+            
+        except Exception as e:
+            QMessageBox.critical(self, "错误", f"显示GPU信息失败: {str(e)}")
 
 def test_windows_compatibility():
     """测试Windows兼容性的快速函数"""

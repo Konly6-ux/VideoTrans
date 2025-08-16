@@ -1,0 +1,3 @@
+aligned_audio=cache\fca1d0e3b36e\target.m4a
+aligned_video=cache\fca1d0e3b36e\precise_aligned_video_fca1d0e3b36e.mp4
+aligned_subtitle=cache\fca1d0e3b36e\precise_aligned_subtitle_fca1d0e3b36e.srt
