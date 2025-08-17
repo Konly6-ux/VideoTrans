@@ -6584,7 +6584,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             
         except Exception as e:
             self.log(f"[ERROR] 文本转音频处理失败: {e}")
-            QMessageBox.critical(self, "错误", f"处理失败: {str(e)}")
+            self.show_tts_error_dialog(str(e))
     
     def process_subtitle_to_audio(self, subtitle_path: str):
         """处理字幕转音频"""
@@ -6626,7 +6626,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             
         except Exception as e:
             self.log(f"[ERROR] 字幕转音频处理失败: {e}")
-            QMessageBox.critical(self, "错误", f"处理失败: {str(e)}")
+            self.show_tts_error_dialog(str(e))
     
     def read_subtitle_file(self, file_path: str) -> str:
         """读取字幕文件内容"""
@@ -6654,6 +6654,172 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             self.log(f"[ERROR] 读取字幕文件失败: {e}")
             return ""
     
+    def show_tts_error_dialog(self, error_msg: str):
+        """显示TTS错误对话框，提供用户友好的错误信息"""
+        from PySide6.QtWidgets import QMessageBox, QTextEdit, QVBoxLayout, QDialog, QPushButton, QHBoxLayout, QLabel
+        from PySide6.QtCore import Qt
+        
+        # 检测是否是Edge TTS服务不可用
+        error_lower = error_msg.lower()
+        is_edge_service_unavailable = any(keyword in error_lower for keyword in [
+            "our services aren't available right now",
+            "we're working to restore all services",
+            "please check back soon",
+            "edge tts服务暂时不可用",
+            "edge tts服务限流",
+            "403",
+            "503",
+            "invalid response status"
+        ])
+        
+        if is_edge_service_unavailable:
+            # 创建自定义对话框
+            dialog = QDialog(self)
+            dialog.setWindowTitle("Edge TTS 服务暂时不可用")
+            dialog.setModal(True)
+            dialog.resize(500, 400)
+            
+            layout = QVBoxLayout()
+            
+            # 标题
+            title_label = QLabel("🌐 Edge TTS 服务暂时不可用")
+            title_label.setStyleSheet("font-size: 16px; font-weight: bold; color: #d32f2f; margin: 10px;")
+            layout.addWidget(title_label)
+            
+            # 说明文本
+            info_text = QTextEdit()
+            info_text.setReadOnly(True)
+            info_text.setMaximumHeight(200)
+            info_text.setHtml("""
+            <div style="font-size: 14px; line-height: 1.5;">
+                <p><strong>问题说明：</strong></p>
+                <p>微软 Edge TTS 服务目前暂时不可用，这可能是由于：</p>
+                <ul>
+                    <li>服务维护或升级</li>
+                    <li>网络连接问题</li>
+                    <li>服务限流或地区限制</li>
+                </ul>
+                
+                <p><strong>解决方案：</strong></p>
+                <ol>
+                    <li><strong>等待重试：</strong> 建议等待 10-30 分钟后重试</li>
+                    <li><strong>切换TTS服务：</strong> 在设置中切换到其他TTS服务：
+                        <ul>
+                            <li>Azure TTS（需要API密钥）</li>
+                            <li>Google TTS（免费）</li>
+                            <li>本地TTS服务（如CosyVoice、ChatTTS等）</li>
+                        </ul>
+                    </li>
+                    <li><strong>检查网络：</strong> 确保网络连接正常</li>
+                </ol>
+                
+                <p><strong>当前错误信息：</strong></p>
+                <p style="background-color: #f5f5f5; padding: 10px; border-radius: 5px; font-family: monospace;">
+                    {error_msg}
+                </p>
+            </div>
+            """.format(error_msg=error_msg))
+            layout.addWidget(info_text)
+            
+            # 按钮
+            button_layout = QHBoxLayout()
+            
+            switch_tts_btn = QPushButton("切换到其他TTS服务")
+            switch_tts_btn.setStyleSheet("""
+                QPushButton {{
+                    background-color: #2196f3;
+                    color: white;
+                    border: none;
+                    padding: 8px 16px;
+                    border-radius: 4px;
+                    font-weight: bold;
+                }}
+                QPushButton:hover {{
+                    background-color: #1976d2;
+                }}
+            """)
+            switch_tts_btn.clicked.connect(lambda: self.switch_to_alternative_tts(dialog))
+            
+            retry_btn = QPushButton("稍后重试")
+            retry_btn.setStyleSheet("""
+                QPushButton {{
+                    background-color: #4caf50;
+                    color: white;
+                    border: none;
+                    padding: 8px 16px;
+                    border-radius: 4px;
+                    font-weight: bold;
+                }}
+                QPushButton:hover {{
+                    background-color: #388e3c;
+                }}
+            """)
+            retry_btn.clicked.connect(dialog.accept)
+            
+            close_btn = QPushButton("关闭")
+            close_btn.setStyleSheet("""
+                QPushButton {{
+                    background-color: #757575;
+                    color: white;
+                    border: none;
+                    padding: 8px 16px;
+                    border-radius: 4px;
+                    font-weight: bold;
+                }}
+                QPushButton:hover {{
+                    background-color: #616161;
+                }}
+            """)
+            close_btn.clicked.connect(dialog.reject)
+            
+            button_layout.addWidget(switch_tts_btn)
+            button_layout.addWidget(retry_btn)
+            button_layout.addWidget(close_btn)
+            layout.addLayout(button_layout)
+            
+            dialog.setLayout(layout)
+            dialog.exec_()
+        else:
+            # 其他错误使用标准对话框
+            QMessageBox.critical(self, "处理失败", f"处理失败: {error_msg}")
+    
+    def switch_to_alternative_tts(self, dialog):
+        """切换到其他TTS服务"""
+        try:
+            # 关闭当前对话框
+            dialog.accept()
+            
+            # 显示TTS服务选择提示
+            from PySide6.QtWidgets import QMessageBox
+            
+            reply = QMessageBox.question(
+                self, 
+                "切换TTS服务", 
+                "是否要切换到其他TTS服务？\n\n推荐选择：\n• Azure TTS（需要API密钥）\n• Google TTS（免费）\n• 本地TTS服务",
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.Yes
+            )
+            
+            if reply == QMessageBox.Yes:
+                # 切换到Azure TTS（如果可用）
+                if "Azure" in [self.tts_combo.itemText(i) for i in range(self.tts_combo.count())]:
+                    self.tts_combo.setCurrentText("Azure-TTS")
+                    self.log("[INFO] 已切换到 Azure TTS")
+                # 或者切换到Google TTS
+                elif "Google" in [self.tts_combo.itemText(i) for i in range(self.tts_combo.count())]:
+                    self.tts_combo.setCurrentText("Google TTS")
+                    self.log("[INFO] 已切换到 Google TTS")
+                else:
+                    QMessageBox.information(
+                        self, 
+                        "提示", 
+                        "请在TTS设置中选择其他可用的TTS服务"
+                    )
+                    
+        except Exception as e:
+            self.log(f"[ERROR] 切换TTS服务失败: {e}")
+            QMessageBox.warning(self, "错误", f"切换TTS服务失败: {str(e)}")
+
     def on_tts_model_changed(self):
         """TTS模型变化处理 - 优化版本"""
         try:

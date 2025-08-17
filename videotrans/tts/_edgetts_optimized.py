@@ -5,12 +5,14 @@
 - 支持并发处理（并发数=5）
 - 减少日志输出
 - 优化处理速度
+- 改进错误处理和服务状态检测
 """
 
 import os
 import time
 import asyncio
 import aiohttp
+import re
 from pathlib import Path
 from websockets.exceptions import WebSocketException
 from aiohttp.client_exceptions import ClientError, WSServerHandshakeError
@@ -74,6 +76,44 @@ def remove_excessive_silence(audio_file: str) -> str:
         config.logger.warning(f"[WARN] 静音处理失败: {e}")
         return audio_file
 
+def is_edge_tts_service_unavailable(error_msg: str) -> bool:
+    """
+    检测 Edge TTS 服务是否不可用
+    基于错误信息判断服务状态
+    """
+    error_msg_lower = error_msg.lower()
+    
+    # 检测服务不可用的关键词
+    unavailable_keywords = [
+        "our services aren't available right now",
+        "we're working to restore all services",
+        "please check back soon",
+        "service unavailable",
+        "maintenance",
+        "temporarily unavailable"
+    ]
+    
+    # 检测网络连接问题
+    network_keywords = [
+        "403",
+        "503", 
+        "invalid response status",
+        "wsserverhandshakeerror",
+        "connection refused",
+        "timeout"
+    ]
+    
+    # 如果包含服务不可用关键词，直接返回True
+    for keyword in unavailable_keywords:
+        if keyword in error_msg_lower:
+            return True
+    
+    # 如果包含网络问题关键词，可能是服务不可用
+    network_error_count = sum(1 for keyword in network_keywords if keyword in error_msg_lower)
+    if network_error_count >= 2:  # 多个网络错误同时出现
+        return True
+    
+    return False
 
 class OptimizedEdgeTTS(BaseTTS):
     """优化版本的Edge TTS实现"""
@@ -98,9 +138,7 @@ class OptimizedEdgeTTS(BaseTTS):
             os.environ.pop('https_proxy', None)
             os.environ.pop('ALL_PROXY', None)
             os.environ.pop('all_proxy', None)
-            os.environ.pop('NO_PROXY', None)
-            os.environ.pop('no_proxy', None)
-        except Exception:
+        except:
             pass
     
     async def _process_single_task(self, task_data, task_index, total_length, semaphore):
@@ -166,17 +204,29 @@ class OptimizedEdgeTTS(BaseTTS):
                             continue
                     
                     except WSServerHandshakeError as e:
-                        if "403" in str(e) or "Invalid response status" in str(e):
-                            if retry == 0:
-                                await asyncio.sleep(2.0)
-                            elif retry == self.max_retries - 1:
-                                raise Exception('Edge TTS服务认证失败')
-                        elif "503" in str(e):
+                        error_msg = str(e)
+                        config.logger.warning(f"[WARN] Edge TTS连接错误: {error_msg}")
+                        
+                        # 检测服务是否不可用
+                        if is_edge_tts_service_unavailable(error_msg):
                             if retry == self.max_retries - 1:
-                                raise Exception('Edge TTS服务暂时不可用')
+                                raise Exception('Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务')
+                            else:
+                                # 服务不可用时增加更长的等待时间
+                                wait_time = 5.0 * (2 ** retry)
+                                await asyncio.sleep(wait_time)
+                                continue
+                        
+                        # 其他网络错误
+                        if "403" in error_msg or "Invalid response status" in error_msg:
+                            if retry == self.max_retries - 1:
+                                raise Exception('Edge TTS服务认证失败，请检查网络连接')
+                        elif "503" in error_msg:
+                            if retry == self.max_retries - 1:
+                                raise Exception('Edge TTS服务暂时不可用，请稍后重试')
                         else:
                             if retry == self.max_retries - 1:
-                                raise
+                                raise Exception(f'Edge TTS连接失败: {error_msg}')
                         
                         wait_time = 2.0 * (2 ** retry)
                         await asyncio.sleep(wait_time)
@@ -195,12 +245,27 @@ class OptimizedEdgeTTS(BaseTTS):
                         continue
                     
                     except Exception as e:
-                        if "Invalid response status" in str(e) or "503" in str(e):
+                        error_msg = str(e)
+                        config.logger.warning(f"[WARN] Edge TTS处理异常: {error_msg}")
+                        
+                        # 检测服务是否不可用
+                        if is_edge_tts_service_unavailable(error_msg):
                             if retry == self.max_retries - 1:
-                                raise Exception('Edge TTS服务响应错误')
+                                raise Exception('Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务')
+                            else:
+                                wait_time = 5.0 * (2 ** retry)
+                                await asyncio.sleep(wait_time)
+                                continue
+                        
+                        # 其他错误处理
+                        if "Invalid response status" in error_msg or "503" in error_msg:
+                            if retry == self.max_retries - 1:
+                                raise Exception('Edge TTS服务响应错误，请稍后重试')
                             continue
                         else:
-                            raise
+                            if retry == self.max_retries - 1:
+                                raise Exception(f'Edge TTS处理失败: {error_msg}')
+                            continue
                 
                 if not success:
                     self.error_count += 1
@@ -247,10 +312,23 @@ class OptimizedEdgeTTS(BaseTTS):
                     raise result
                         
         except Exception as e:
+            error_msg = str(e)
             config.logger.exception(e, exc_info=True)
-            if "可能被edge限流" in str(e) or "Invalid response status" in str(e) or "503" in str(e):
+            
+            # 检测服务是否不可用
+            if is_edge_tts_service_unavailable(error_msg):
+                config.logger.error("🚫 Edge TTS服务暂时不可用，建议：")
+                config.logger.error("   1. 等待10-30分钟后重试")
+                config.logger.error("   2. 切换到其他TTS服务（如Azure TTS、Google TTS等）")
+                config.logger.error("   3. 检查网络连接是否正常")
+                raise Exception('Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务')
+            
+            # 检测限流问题
+            if "可能被edge限流" in error_msg or "Invalid response status" in error_msg or "503" in error_msg:
                 config.logger.error("🚫 检测到Edge TTS限流，建议等待10-30分钟后重试")
-                raise Exception('可能被edge限流，请稍后重试')
+                raise Exception('Edge TTS服务限流，请稍后重试')
+            
+            # 其他错误
             raise
         finally:
             task_end = True
