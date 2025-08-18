@@ -126,8 +126,8 @@ def _log_uncaught_exceptions(exc_type, exc_value, exc_traceback):
 # 安装自定义异常钩子
 sys.excepthook = _log_uncaught_exceptions
 
-FFMPEG_BIN = "ffmpeg"
-FFPROBE_BIN = "ffprobe"
+FFMPEG_BIN = os.path.join(ROOT_DIR, "ffmpeg", "ffmpeg.exe") if sys.platform == 'win32' else "ffmpeg"
+FFPROBE_BIN = os.path.join(ROOT_DIR, "ffmpeg", "ffprobe.exe") if sys.platform == 'win32' else "ffprobe"
 # ffmpeg
 if sys.platform == 'win32':
     os.environ['PATH'] = ROOT_DIR + f';{ROOT_DIR}/ffmpeg;' + os.environ['PATH']

@@ -15,7 +15,7 @@ from PySide6.QtGui import QFont, QIcon, QDragEnterEvent, QDropEvent, QGuiApplica
 from PySide6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
     QLabel, QPushButton, QComboBox, QProgressBar, QTextEdit, QFileDialog,
-    QMessageBox, QGroupBox, QCheckBox, QFrame, QSplitter
+    QMessageBox, QGroupBox, QCheckBox, QFrame, QSplitter, QLineEdit
 )
 
 # 导入模型定义
@@ -939,6 +939,28 @@ class EnhancedMainWindow(QMainWindow):
         self.clear_cache_checkbox.setChecked(True)
         advanced_layout.addWidget(self.clear_cache_checkbox)
         
+        # 代理设置
+        proxy_label = QLabel("网络代理:")
+        proxy_label.setToolTip("点击查看网络代理填写教程")
+        proxy_label.setCursor(Qt.PointingHandCursor)
+        proxy_label.mousePressEvent = lambda e: self.open_proxy_tutorial()
+        advanced_layout.addWidget(proxy_label)
+        
+        self.proxy_input = QLineEdit()
+        self.proxy_input.setPlaceholderText("127.0.0.1:端口号")
+        self.proxy_input.setToolTip("填写代理地址，格式：127.0.0.1:端口号 或 http://127.0.0.1:端口号")
+        self.proxy_input.setMaximumWidth(200)
+        self.proxy_input.textChanged.connect(self.on_proxy_changed)
+        advanced_layout.addWidget(self.proxy_input)
+        
+        # 从配置加载代理设置
+        try:
+            from videotrans.configure import config
+            if hasattr(config, 'proxy') and config.proxy:
+                self.proxy_input.setText(config.proxy)
+        except:
+            pass
+        
         layout.addWidget(advanced_group)
         
         # 5. 进度显示区域 - 简化版，只保留日志
@@ -1457,6 +1479,18 @@ class EnhancedMainWindow(QMainWindow):
                 self.log(f"[ERROR] 错误: 视频文件不存在 - {self.current_video_path}")
                 QMessageBox.critical(self, "错误", "视频文件不存在！")
                 return
+            
+            # 检查代理设置
+            self.log("[PROXY] 检查代理设置...")
+            if not self.check_proxy_before_processing():
+                self.log("🚫 代理设置检查失败，用户取消处理")
+                return
+            
+            proxy_setting = self.get_proxy_setting()
+            if proxy_setting:
+                self.log(f"[PROXY] 将使用代理: {proxy_setting}")
+            else:
+                self.log("[PROXY] 无代理设置，将直接连接")
             
             # 检查源语言和目标语言
             source_lang = self.source_lang_combo.currentText()
@@ -2110,6 +2144,82 @@ class EnhancedMainWindow(QMainWindow):
             
         except Exception as e:
             QMessageBox.critical(self, "错误", f"显示GPU信息失败: {str(e)}")
+
+    def open_proxy_tutorial(self):
+        """打开代理设置教程"""
+        QMessageBox.information(self, "代理设置教程", 
+            "网络代理设置说明：\n\n"
+            "1. 代理格式：127.0.0.1:端口号 或 http://127.0.0.1:端口号\n"
+            "2. 如果代理框为空：完全无代理\n"
+            "3. 如果代理框有值：使用指定代理\n"
+            "4. 系统会自动从Windows注册表读取系统代理\n\n"
+            "注意事项：\n"
+            "- 请确保代理地址正确\n"
+            "- 代理仅用于网络请求，不影响本地功能\n"
+            "- 如果不需要代理，请清空代理框")
+
+    def on_proxy_changed(self):
+        """代理设置改变时的处理"""
+        proxy_text = self.proxy_input.text().strip()
+        
+        try:
+            from videotrans.configure import config
+            from videotrans.util import tools
+            
+            if not proxy_text:
+                # 删除代理
+                tools.set_proxy('del')
+                config.proxy = None
+                self.log("[PROXY] 已清除代理设置")
+            else:
+                # 设置代理
+                # 检查代理格式
+                import re
+                if not re.match(r'^(http|sock)', proxy_text, re.I):
+                    proxy_text = f'http://{proxy_text}'
+                
+                if re.match(r'^(http|sock)(s|5)?://(\d+\.){3}\d+:\d+', proxy_text, re.I):
+                    tools.set_proxy(proxy_text)
+                    config.proxy = proxy_text
+                    self.log(f"[PROXY] 已设置代理: {proxy_text}")
+                else:
+                    QMessageBox.warning(self, "代理格式错误", 
+                        f"代理地址格式不正确：{proxy_text}\n\n"
+                        "正确格式：127.0.0.1:端口号 或 http://127.0.0.1:端口号")
+                    self.proxy_input.setText("")
+                    return
+                    
+        except Exception as e:
+            self.log(f"[PROXY] 代理设置失败: {str(e)}")
+            QMessageBox.warning(self, "代理设置失败", f"设置代理时发生错误：{str(e)}")
+    
+    def get_proxy_setting(self):
+        """获取当前代理设置"""
+        return self.proxy_input.text().strip()
+    
+    def check_proxy_before_processing(self):
+        """开始处理前检查代理设置"""
+        proxy_text = self.get_proxy_setting()
+        
+        if proxy_text:
+            # 验证代理格式
+            import re
+            if not re.match(r'^(http|sock)(s|5)?://(\d+\.){3}\d+:\d+', proxy_text, re.I):
+                QMessageBox.warning(self, "代理格式错误", 
+                    f"代理地址格式不正确：{proxy_text}\n\n"
+                    "正确格式：127.0.0.1:端口号 或 http://127.0.0.1:端口号")
+                return False
+            
+            # 确认代理设置
+            reply = QMessageBox.question(self, "确认代理设置", 
+                f"将使用代理：{proxy_text}\n\n"
+                "确认继续处理吗？",
+                QMessageBox.Yes | QMessageBox.No)
+            
+            if reply == QMessageBox.No:
+                return False
+        
+        return True
 
 def test_windows_compatibility():
     """测试Windows兼容性的快速函数"""

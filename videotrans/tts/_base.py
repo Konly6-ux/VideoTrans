@@ -1,3 +1,4 @@
+import asyncio
 import base64
 import copy
 import re
@@ -36,6 +37,10 @@ class BaseTTS(BaseCon):
         self.rate = '+0%'
         self.pitch = '+0Hz'
 
+        # 处理queue_tts为None的情况
+        if queue_tts is None:
+            queue_tts = []
+        
         self.len = len(queue_tts)
         self.has_done = 0
         self.proxies = None  # 代理
@@ -82,7 +87,18 @@ class BaseTTS(BaseCon):
             raise Exception('无需要配音的字幕' if config.defaulelang=='zh' else 'No subtitles required')
         try:
             print('a1==')
-            self._exec()
+            # 检查_exec方法是否为异步方法
+            if asyncio.iscoroutinefunction(self._exec):
+                # 如果是异步方法，创建新的事件循环来运行
+                try:
+                    loop = asyncio.new_event_loop()
+                    asyncio.set_event_loop(loop)
+                    loop.run_until_complete(self._exec())
+                finally:
+                    loop.close()
+            else:
+                # 如果是同步方法，直接调用
+                self._exec()
         except IPLimitExceeded as e:
             raise
         except requests.exceptions.ProxyError as e:

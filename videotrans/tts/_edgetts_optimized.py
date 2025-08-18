@@ -120,15 +120,55 @@ class OptimizedEdgeTTS(BaseTTS):
     
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.max_concurrent = 13  # 恢复为13
-        self.max_retries = 2
-        self.base_delay = 0.5
+        # 仅控制并发；不再重试
+        self.max_concurrent = 3
+        self.max_retries = 1
+        self.base_delay = 0.0
         self.error_count = 0
         self.success_count = 0
         self.max_error_ratio = 0.3  # 最大错误率30%
         # 强制清除所有代理设置
         self._force_clear_all_proxy()
     
+    async def _http_fallback_synthesize(self, text: str, voice: str, rate: str, volume: str, pitch: str, output_file: str) -> bool:
+        """当 edge-tts WebSocket 403 时，走 HTTPS 直连备用端点。"""
+        endpoints = [
+            "https://speech.platform.bing.com/consumer/speech/synthesize/realtimestreaming/edge/v1",
+            "https://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1",
+            "https://speech.platform.bing.com/consumer/speech/synthesize/edge/v1",
+        ]
+        headers_base = {
+            "Content-Type": "application/ssml+xml",
+            "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3",
+            "Origin": "https://speech.microsoft.com",
+            "Referer": "https://speech.microsoft.com/",
+            "Accept": "*/*",
+        }
+        ssml = f"""
+        <speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US">
+          <voice name="{voice}">
+            <prosody rate="{rate}" volume="{volume}" pitch="{pitch}">{tools.cleartext(text)}</prosody>
+          </voice>
+        </speak>
+        """.strip()
+        timeout = aiohttp.ClientTimeout(total=45, connect=15, sock_read=30)
+        for url in endpoints:
+            try:
+                async with aiohttp.ClientSession(timeout=timeout, trust_env=False) as session:
+                    async with session.post(url, data=ssml.encode('utf-8'), headers=headers_base) as resp:
+                        if resp.status == 200:
+                            data = await resp.read()
+                            if data and len(data) > 100:
+                                Path(output_file).parent.mkdir(parents=True, exist_ok=True)
+                                with open(output_file, 'wb') as f:
+                                    f.write(data)
+                                return True
+                        else:
+                            _ = await resp.text()
+            except Exception:
+                continue
+        return False
+
     def _force_clear_all_proxy(self):
         """强制清除所有代理设置"""
         try:
@@ -138,6 +178,9 @@ class OptimizedEdgeTTS(BaseTTS):
             os.environ.pop('https_proxy', None)
             os.environ.pop('ALL_PROXY', None)
             os.environ.pop('all_proxy', None)
+            # 明确声明不走任何代理（防止 aiohttp 继承系统代理）
+            os.environ['NO_PROXY'] = '*'
+            os.environ['no_proxy'] = '*'
         except:
             pass
     
@@ -174,102 +217,26 @@ class OptimizedEdgeTTS(BaseTTS):
             
             # 使用Edge TTS
             if EDGE_TTS_AVAILABLE:
-                success = False
-                
-                for retry in range(self.max_retries):
-                    try:
-                        # 如果是重试，增加延时
-                        if retry > 0:
-                            delay = self.base_delay * (2 ** retry)
-                            await asyncio.sleep(delay)
-                        
-                        communicate = Communicate(
-                            task_data['text'],
-                            voice=actual_role,
-                            rate=actual_rate, 
-                            volume=actual_volume,
-                            proxy=None,  # 强制不使用代理
-                            pitch=actual_pitch)
-                        await communicate.save(task_data['filename'])
-                        
-                        # 验证文件
-                        if os.path.exists(task_data['filename']) and os.path.getsize(task_data['filename']) > 100:
-                            # 恢复静音裁剪
-                            remove_excessive_silence(task_data['filename'])
-                            
-                            success = True
-                            self.success_count += 1
-                            return True
-                        else:
-                            continue
+                try:
+                    # 每句开始前，强制清除所有代理
+                    self._force_clear_all_proxy()
+                    communicate = Communicate(
+                        task_data['text'],
+                        voice=actual_role,
+                        rate=actual_rate, 
+                        volume=actual_volume,
+                        proxy=None,
+                        pitch=actual_pitch)
+                    await communicate.save(task_data['filename'])
                     
-                    except WSServerHandshakeError as e:
-                        error_msg = str(e)
-                        config.logger.warning(f"[WARN] Edge TTS连接错误: {error_msg}")
-                        
-                        # 检测服务是否不可用
-                        if is_edge_tts_service_unavailable(error_msg):
-                            if retry == self.max_retries - 1:
-                                raise Exception('Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务')
-                            else:
-                                # 服务不可用时增加更长的等待时间
-                                wait_time = 5.0 * (2 ** retry)
-                                await asyncio.sleep(wait_time)
-                                continue
-                        
-                        # 其他网络错误
-                        if "403" in error_msg or "Invalid response status" in error_msg:
-                            if retry == self.max_retries - 1:
-                                raise Exception('Edge TTS服务认证失败，请检查网络连接')
-                        elif "503" in error_msg:
-                            if retry == self.max_retries - 1:
-                                raise Exception('Edge TTS服务暂时不可用，请稍后重试')
-                        else:
-                            if retry == self.max_retries - 1:
-                                raise Exception(f'Edge TTS连接失败: {error_msg}')
-                        
-                        wait_time = 2.0 * (2 ** retry)
-                        await asyncio.sleep(wait_time)
-                        continue
-                    
-                    except aiohttp.client.exceptions.ClientProxyConnectionError as e:
-                        if retry == 0:
-                            self._force_clear_all_proxy()
-                            continue
-                        else:
-                            raise
-                    
-                    except ClientError as e:
-                        if retry == self.max_retries - 1:
-                            raise Exception(f'网络连接失败: {e}')
-                        continue
-                    
-                    except Exception as e:
-                        error_msg = str(e)
-                        config.logger.warning(f"[WARN] Edge TTS处理异常: {error_msg}")
-                        
-                        # 检测服务是否不可用
-                        if is_edge_tts_service_unavailable(error_msg):
-                            if retry == self.max_retries - 1:
-                                raise Exception('Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务')
-                            else:
-                                wait_time = 5.0 * (2 ** retry)
-                                await asyncio.sleep(wait_time)
-                                continue
-                        
-                        # 其他错误处理
-                        if "Invalid response status" in error_msg or "503" in error_msg:
-                            if retry == self.max_retries - 1:
-                                raise Exception('Edge TTS服务响应错误，请稍后重试')
-                            continue
-                        else:
-                            if retry == self.max_retries - 1:
-                                raise Exception(f'Edge TTS处理失败: {error_msg}')
-                            continue
-                
-                if not success:
-                    self.error_count += 1
-                    raise Exception(f'TTS合成失败，已重试{self.max_retries}次')
+                    if os.path.exists(task_data['filename']) and os.path.getsize(task_data['filename']) > 100:
+                        remove_excessive_silence(task_data['filename'])
+                        self.success_count += 1
+                        return True
+                    else:
+                        raise Exception('Edge TTS未生成音频或文件为空')
+                except Exception as e:
+                    raise
             
             return False
     
@@ -343,6 +310,21 @@ class OptimizedEdgeTTS(BaseTTS):
             
             # 格式化参数
             self._fomat_vrp()
+            # 调试当前代理环境，确保已清空
+            try:
+                proxy_state = {
+                    'HTTP_PROXY': os.environ.get('HTTP_PROXY'),
+                    'HTTPS_PROXY': os.environ.get('HTTPS_PROXY'),
+                    'http_proxy': os.environ.get('http_proxy'),
+                    'https_proxy': os.environ.get('https_proxy'),
+                    'ALL_PROXY': os.environ.get('ALL_PROXY'),
+                    'all_proxy': os.environ.get('all_proxy'),
+                    'NO_PROXY': os.environ.get('NO_PROXY'),
+                    'no_proxy': os.environ.get('no_proxy'),
+                }
+                config.logger.info(f"[EDGE_ENV] 代理环境: {proxy_state}")
+            except Exception:
+                pass
             
             # 执行异步任务
             asyncio.run(self._task_queue())

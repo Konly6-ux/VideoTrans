@@ -57,6 +57,9 @@ class FreeAI(BaseTrans):
     def _translate_single_item(self, text: str) -> str:
         """翻译单条字幕"""
         try:
+            # [FIX] 关键校验：避免空 Bearer 触发 LocalProtocolError
+            if not getattr(self, 'api_key', '').strip():
+                raise Exception('FreeAI/GLM API Key 未配置')
             message = [
                 {
                     'role': 'system',
@@ -67,7 +70,14 @@ class FreeAI(BaseTrans):
             ]
 
             config.logger.info(f"[FreeAI] 翻译单条字幕: {text[:50]}...")
-            model = OpenAI(api_key=self.api_key, base_url=self.api_url)
+            # 仅当检测到有效代理时才为 SDK 注入 httpx.Client，否则禁用代理
+            import httpx
+            http_client = None
+            if getattr(self, 'proxies', None):
+                http_client = httpx.Client(proxy=self.proxies, timeout=7200)
+            else:
+                http_client = httpx.Client(proxy=None, timeout=7200)
+            model = OpenAI(api_key=self.api_key.strip(), base_url=self.api_url, http_client=http_client)
             
             response = model.chat.completions.create(
                 model=self.model_name,
@@ -124,6 +134,9 @@ class FreeAI(BaseTrans):
     def _translate_single_item_refine3(self, text: str) -> str:
         """refine3模式翻译单条字幕"""
         try:
+            # [FIX] 关键校验：避免空 Bearer 触发 LocalProtocolError
+            if not getattr(self, 'api_key', '').strip():
+                raise Exception('FreeAI/GLM API Key 未配置')
             prompt = self._refine3_prompt()
             prompt = prompt.replace('{lang}', self.target_language_name).replace('<INPUT></INPUT>', f'<INPUT>{text}</INPUT>')
 
@@ -137,7 +150,13 @@ class FreeAI(BaseTrans):
             ]
 
             config.logger.info(f"[FreeAI] refine3模式翻译单条字幕: {text[:50]}...")
-            model = OpenAI(api_key=self.api_key, base_url=self.api_url)
+            import httpx
+            http_client = None
+            if getattr(self, 'proxies', None):
+                http_client = httpx.Client(proxy=self.proxies, timeout=7200)
+            else:
+                http_client = httpx.Client(proxy=None, timeout=7200)
+            model = OpenAI(api_key=self.api_key.strip(), base_url=self.api_url, http_client=http_client)
             
             response = model.chat.completions.create(
                 model=self.model_name,
@@ -169,11 +188,13 @@ class FreeAIGLM(FreeAI):
         super().__init__(*args, **kwargs)
         self.model_name="glm-4-flash"
         self.api_url='https://open.bigmodel.cn/api/paas/v4/'
-        self.api_key=config.params.get('zhipu_key','')
+        # 硬编码智谱key（按用户要求）
+        self.api_key='cfc571ea3e234d82999c87d7d135a8be.gKK3z5RNd0PhOsXy'
 
 class FreeAIQWEN(FreeAI):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.model_name="Qwen/Qwen2.5-7B-Instruct"
         self.api_url="https://api.siliconflow.cn/v1"
-        self.api_key=config.params.get('guiji_key','')
+        # 硅基流动key（按用户要求）
+        self.api_key='sk-mdjzvspmbkgfispxlexwatzhycbgfkzjvkgdijyphbssqucz'

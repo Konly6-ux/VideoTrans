@@ -1,4 +1,5 @@
 from videotrans.configure import config
+import os
 
 
 
@@ -21,6 +22,9 @@ KOKORO_TTS = 14
 GOOGLECLOUD_TTS = 15
 GEMINI_TTS = 16
 
+# 新增：本地系统TTS（避免与已有常量数值冲突）
+SYSTEM_TTS = 100
+
 TTS_NAME_LIST = [
     "Edge-TTS(免费)" if config.defaulelang=='zh' else 'Edge-TTS',
     'CosyVoice(本地)' if config.defaulelang=='zh' else 'CosyVoice',
@@ -38,7 +42,8 @@ TTS_NAME_LIST = [
     "F5-TTS(本地)" if config.defaulelang=='zh' else 'F5-TTS',
     "kokoro-TTS(本地)" if config.defaulelang=='zh' else 'kokoro-TTS',
     "Google Cloud TTS",
-    "Gemini TTS"
+    "Gemini TTS",
+
 ]
 
 DOUBAO_302AI={
@@ -243,13 +248,9 @@ def run(*, queue_tts=None, language=None, inst=None, uuid=None, play=False, is_t
         from videotrans.tts._azuretts import AzureTTS
         AzureTTS(**kwargs).run()
     elif tts_type == EDGE_TTS:
-        # 使用优化版本的Edge TTS（禁用回退，避免重复配音导致的错误）
-        try:
-            from videotrans.tts._edgetts_optimized import OptimizedEdgeTTS
-            OptimizedEdgeTTS(**kwargs).run()
-        except Exception as e:
-            config.logger.error(f"优化版Edge TTS失败（已禁用回退以避免重复配音）: {e}")
-            raise
+        from videotrans.tts._edgetts import EdgeTTS
+        EdgeTTS(**kwargs).run()
+
     elif tts_type == AI302_TTS:
         from videotrans.tts._ai302tts import AI302
         AI302(**kwargs).run()
@@ -295,3 +296,6 @@ def run(*, queue_tts=None, language=None, inst=None, uuid=None, play=False, is_t
     elif tts_type == GEMINI_TTS:
         from videotrans.tts._geminitts import GEMINITTS
         GEMINITTS(**kwargs).run()
+    elif tts_type == SYSTEM_TTS:  # SYSTEM_TTS
+        from videotrans.tts._systemtts import SystemTTS
+        SystemTTS(**kwargs).run()

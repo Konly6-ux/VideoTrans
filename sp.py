@@ -1441,51 +1441,21 @@ class ModelManager:
             }
         }
         
-        # 翻译模型配置
+        # 翻译模型配置 - 精简版本
         self.translation_models = {
-            "Google翻译": {
-                "type": translator.GOOGLE_INDEX,
-                "free": True,
-                "local": False,
-                "description": "Google翻译服务"
-            },
             "微软翻译": {
                 "type": translator.MICROSOFT_INDEX,
                 "free": True,
                 "local": False,
                 "description": "微软翻译服务"
             },
-            "MyMemory API": {
-                "type": translator.MyMemoryAPI_INDEX,
-                "free": True,
-                "local": False,
-                "description": "MyMemory翻译API"
-            },
-            "OTT翻译(本地)": {
-                "type": translator.OTT_INDEX,
-                "free": True,
-                "local": True,
-                "description": "本地离线翻译模型"
-            },
-            "FreeGoogle": {
-                "type": translator.FREEGOOGLE_INDEX,
-                "free": True,
-                "local": False,
-                "description": "Google翻译接口"
-            },
-            "LibreTranslate(本地)": {
-                "type": translator.LIBRE_INDEX,
-                "free": True,
-                "local": True,
-                "description": "开源本地翻译服务"
-            },
-            "GLM-4-flash": {
+            "GLM翻译": {
                 "type": translator.GLM4FLASH_INDEX,
                 "free": True,
                 "local": False,
                 "description": "智谱AI模型"
             },
-            "Qwen2.5-7b": {
+            "Qwen翻译": {
                 "type": translator.QWEN257B_INDEX,
                 "free": True,
                 "local": False,
@@ -1493,7 +1463,7 @@ class ModelManager:
             }
         }
         
-        # TTS模型配置
+        # TTS模型配置 - 精简版本
         self.tts_models = {
             "Edge-TTS": {
                 "type": 0,
@@ -1503,40 +1473,18 @@ class ModelManager:
                 "voices": self.get_edge_voices()
             },
             "Google-TTS": {
-                "type": 1,
+                "type": 10,  # 使用GOOGLE_TTS索引
                 "free": True,
                 "local": False,
                 "description": "Google语音合成，无需API密钥，支持多语言",
-                "voices": ["默认"]
+                "voices": self.get_google_voices()
             },
-            "系统TTS(本地)": {
-                "type": 2,
+            "本地日语TTS": {
+                "type": 100,
                 "free": True,
                 "local": True,
-                "description": "使用系统自带语音引擎，完全本地运行",
-                "voices": ["系统默认"]
-            },
-            "SoVITS音色克隆(本地)": {
-                "type": 15,
-                "free": True,
-                "local": True,
-                "description": "基于so-vits-svc的本地音色克隆，无限制使用",
-                "voices": self.get_sovits_voices()
-            },
-            "RVC音色克隆(本地)": {
-                "type": 16,
-                "free": True,
-                "local": True,
-                "description": "基于RVC的本地音色克隆，无限制使用",
-                "voices": self.get_rvc_voices()
-            },
-            "GPT-SoVITS音色克隆(API)": {
-                "type": 17,
-                "free": True,
-                "local": False,
-                "description": "GPT-SoVITS高级音色克隆，支持情感控制，需要启动API服务",
-                "voices": self.get_gptsovits_voices(),
-                "requires_config": True
+                "description": "本地日语语音合成，完全离线运行",
+                "voices": self.get_local_japanese_voices()
             }
         }
         
@@ -1548,7 +1496,32 @@ class ModelManager:
         }
     
     def get_edge_voices(self) -> Dict[str, List[str]]:
-        """获取Edge-TTS语音角色 - 使用原始API名称"""
+        """获取Edge-TTS语音角色 - 动态获取或使用备用列表"""
+        try:
+            # 尝试动态获取语音列表
+            from videotrans.tts._edgetts import EdgeTTS
+            import asyncio
+            
+            # 创建新的事件循环来运行异步方法
+            loop = asyncio.new_event_loop()
+            asyncio.set_event_loop(loop)
+            try:
+                voices = loop.run_until_complete(EdgeTTS.get_available_voices())
+                if voices and any(len(voice_list) > 0 for voice_list in voices.values()):
+                    print("✓ Edge TTS语音列表动态获取成功")
+                    return voices
+                else:
+                    print("⚠ Edge TTS动态获取失败，使用备用语音列表")
+                    return self._get_edge_fallback_voices()
+            finally:
+                loop.close()
+                
+        except Exception as e:
+            print(f"⚠ Edge TTS动态获取失败: {e}，使用备用语音列表")
+            return self._get_edge_fallback_voices()
+    
+    def _get_edge_fallback_voices(self) -> Dict[str, List[str]]:
+        """获取Edge TTS备用的硬编码语音列表"""
         return {
             "中文": [
                 "zh-CN-XiaoxiaoNeural", "zh-CN-YunxiNeural", "zh-CN-YunyangNeural", 
@@ -1650,6 +1623,55 @@ class ModelManager:
         except:
             return ["默认音色"]
     
+    def get_google_voices(self) -> Dict[str, List[str]]:
+        """获取Google TTS语音角色"""
+        return {
+            "中文": [
+                "zh-CN", "zh-TW", "zh-HK"
+            ],
+            "英语": [
+                "en-US", "en-GB", "en-AU", "en-CA", "en-IN"
+            ],
+            "日语": [
+                "ja-JP", "ja"
+            ],
+            "韩语": [
+                "ko-KR", "ko"
+            ],
+            "法语": [
+                "fr-FR", "fr-CA", "fr"
+            ],
+            "德语": [
+                "de-DE", "de-AT", "de"
+            ],
+            "西班牙语": [
+                "es-ES", "es-MX", "es"
+            ],
+            "俄语": [
+                "ru-RU", "ru"
+            ],
+            "意大利语": [
+                "it-IT", "it"
+            ],
+            "葡萄牙语": [
+                "pt-BR", "pt-PT", "pt"
+            ]
+        }
+    
+    def get_local_japanese_voices(self) -> List[str]:
+        """获取本地日语TTS语音角色"""
+        try:
+            from videotrans.tts._systemtts import SystemTTS
+            system_tts = SystemTTS()
+            voices = system_tts.get_available_voices()
+            return voices
+        except Exception as e:
+            # 如果获取失败，返回默认语音列表
+            return [
+                "日语女声1", "日语女声2", "日语男声1", "日语男声2",
+                "日语童声", "日语老年女声", "日语老年男声"
+            ]
+    
     def get_available_models(self, model_type: str) -> List[str]:
         """获取可用模型列表"""
         if model_type == "recognition":
@@ -1727,6 +1749,87 @@ class ModelManager:
         except Exception as e:
             print(f"[WARN] 检测本地模型时出错: {e}")
             self.local_models = []
+    
+    def get_system_proxy(self) -> str:
+        """获取系统代理设置"""
+        try:
+            import winreg
+            # 尝试从Windows注册表获取代理设置
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, 
+                               r"Software\Microsoft\Windows\CurrentVersion\Internet Settings") as key:
+                proxy_enable = winreg.QueryValueEx(key, "ProxyEnable")[0]
+                if proxy_enable:
+                    proxy_server = winreg.QueryValueEx(key, "ProxyServer")[0]
+                    if proxy_server:
+                        return f"http://{proxy_server}"
+        except:
+            pass
+        
+        # 尝试从环境变量获取代理
+        for env_var in ['HTTP_PROXY', 'HTTPS_PROXY', 'http_proxy', 'https_proxy']:
+            proxy = os.environ.get(env_var)
+            if proxy:
+                return proxy
+        
+        return None
+    
+    def validate_google_service_compatibility(self) -> bool:
+        """验证Google服务兼容性"""
+        translation_model = self.translation_combo.currentText()
+        tts_model = self.tts_combo.currentText()
+        
+        # 检查是否使用Google TTS
+        is_google_tts = "Google-TTS" in tts_model
+        
+        # 如果使用Google TTS，需要检查代理设置
+        if is_google_tts:
+            # 检查是否有代理设置
+            system_proxy = self.get_system_proxy()
+            if not system_proxy:
+                self.log("[WARN] 使用Google TTS但未检测到系统代理，可能无法正常工作")
+        
+        return True  # 当前配置下总是返回True
+    
+    def show_google_service_error(self):
+        """显示Google服务兼容性错误"""
+        from PySide6.QtWidgets import QMessageBox
+        
+        QMessageBox.warning(
+            self,
+            "Google TTS代理警告",
+            "检测到Google TTS代理问题：\n\n"
+            "• 使用Google TTS需要配置代理才能正常工作\n"
+            "• 建议配置系统代理或使用其他TTS服务\n\n"
+            "请检查代理设置或选择其他TTS服务。"
+        )
+    
+    def setup_proxy_for_google_services(self):
+        """为Google服务设置代理"""
+        tts_model = self.tts_combo.currentText()
+        
+        # 检查是否使用Google TTS
+        is_google_tts = "Google-TTS" in tts_model
+        
+        if is_google_tts:
+            # 获取系统代理
+            system_proxy = self.get_system_proxy()
+            if system_proxy:
+                # 设置环境变量
+                os.environ['HTTP_PROXY'] = system_proxy
+                os.environ['HTTPS_PROXY'] = system_proxy
+                os.environ['http_proxy'] = system_proxy
+                os.environ['https_proxy'] = system_proxy
+                self.log(f"[PROXY] 已为Google TTS设置代理: {system_proxy}")
+            else:
+                self.log("[PROXY] 未检测到系统代理，Google TTS可能无法正常工作")
+        else:
+            # 非Google TTS时，强制清空所有代理，避免影响 Edge/Azure 等通道
+            for key in ['HTTP_PROXY','HTTPS_PROXY','http_proxy','https_proxy','ALL_PROXY','all_proxy']:
+                if os.environ.get(key):
+                    os.environ.pop(key, None)
+            # 明确声明不走任何代理，避免系统/环境代理影响 Edge/Azure 等通道
+            os.environ['NO_PROXY'] = '*'
+            os.environ['no_proxy'] = '*'
 
 
 class PyTorchInstaller(QThread):
@@ -2021,6 +2124,12 @@ class PreviewGenerateThread(QThread):
         try:
             import asyncio
             import edge_tts
+            # 预览前强制清空代理
+            import os
+            for key in ['HTTP_PROXY','HTTPS_PROXY','http_proxy','https_proxy','ALL_PROXY','all_proxy']:
+                os.environ.pop(key, None)
+            os.environ['NO_PROXY'] = '*'
+            os.environ['no_proxy'] = '*'
             
             # 异步生成音频
             async def generate():
@@ -2390,6 +2499,54 @@ class MultiTaskProcessingThread(QThread):
             
         except Exception as e:
             print(f"[WARN] 重置全局状态时出错: {e}")
+
+    def handle_google_tts_error(self, error_msg: str) -> bool:
+        """处理Google TTS错误，返回是否应该继续处理"""
+        try:
+            # 检查是否是Google TTS相关的错误
+            if "Google TTS" in error_msg or "proxy" in error_msg.lower():
+                self.log(f"[GOOGLE_TTS_ERROR] 检测到Google TTS错误: {error_msg}")
+                
+                # 获取当前代理信息
+                current_proxy = None
+                for env_var in ['HTTP_PROXY', 'HTTPS_PROXY', 'http_proxy', 'https_proxy']:
+                    proxy = os.environ.get(env_var)
+                    if proxy:
+                        current_proxy = proxy
+                        break
+                
+                # 构建详细的错误信息
+                detailed_error = f"""
+🚫 Google TTS处理失败
+
+错误详情: {error_msg}
+
+当前代理设置:
+• HTTP_PROXY: {os.environ.get('HTTP_PROXY', '未设置')}
+• HTTPS_PROXY: {os.environ.get('HTTPS_PROXY', '未设置')}
+• http_proxy: {os.environ.get('http_proxy', '未设置')}
+• https_proxy: {os.environ.get('https_proxy', '未设置')}
+
+推荐解决方案:
+1. 检查系统代理设置是否正确
+2. 确保代理服务器正常运行
+3. 切换到Edge-TTS或本地日语TTS服务
+4. 检查网络连接是否正常
+
+程序将停止处理以避免更多错误。
+                """
+                
+                self.log(detailed_error)
+                self.progress_updated.emit("[ERROR] Google TTS代理错误，处理已停止")
+                
+                # 返回False表示应该停止处理
+                return False
+            
+            return True  # 其他错误继续处理
+            
+        except Exception as e:
+            self.log(f"[ERROR] 处理Google TTS错误时出错: {e}")
+            return True  # 出错时继续处理
     
     def run(self):
         """处理所有任务 - 增强调试版"""
@@ -2828,12 +2985,19 @@ class MultiTaskProcessingThread(QThread):
             
         except Exception as e:
             error_str = str(e)
-            # 检查是否是cuBLAS相关错误
-            if "cublas" in error_str.lower() and not retry:
-                self.progress_updated.emit(f"[WARN] 检测到cuBLAS错误: {task_name}")
-                return False  # 返回False触发重试
+            
+            # 检查是否是Google TTS相关错误
+            if self.handle_google_tts_error(error_str):
+                # 检查是否是cuBLAS相关错误
+                if "cublas" in error_str.lower() and not retry:
+                    self.progress_updated.emit(f"[WARN] 检测到cuBLAS错误: {task_name}")
+                    return False  # 返回False触发重试
+                else:
+                    self.progress_updated.emit(f"[ERROR] 任务 {task_name} 异常: {error_str}")
+                    return False
             else:
-                self.progress_updated.emit(f"[ERROR] 任务 {task_name} 异常: {error_str}")
+                # Google TTS错误，停止处理
+                self.progress_updated.emit(f"[ERROR] Google TTS错误，停止处理: {task_name}")
                 return False
     
     def _monitor_task_processing(self, task_name: str, task_env: dict) -> bool:
@@ -3026,9 +3190,12 @@ class MultiTaskProcessingThread(QThread):
         if "GPT-SoVITS" in tts_model_name:
             tts_type = 3  # GPTSOVITS_TTS
         elif "Google" in tts_model_name:
-            tts_type = 1  # GOOGLE_TTS  
+            tts_type = 10  # GOOGLE_TTS  
+        elif "本地日语TTS" in tts_model_name:
+            tts_type = 100  # SYSTEM_TTS
         elif "系统" in tts_model_name or "System" in tts_model_name:
             tts_type = 2  # SYSTEM_TTS
+
         else:
             tts_type = 0  # EDGE_TTS
         
@@ -3536,36 +3703,26 @@ class MultiTaskProcessingThread(QThread):
     def _get_translation_type(self) -> int:
         try:
             from videotrans import translator
-            model = self.settings.get('translation_model', 'Google翻译(免费)')
+            model = self.settings.get('translation_model', '微软翻译')
             if "微软" in model:
                 return translator.MICROSOFT_INDEX
-            elif "MyMemory" in model:
-                return translator.MyMemoryAPI_INDEX
-            elif "OTT" in model:
-                return translator.OTT_INDEX
-            elif "FreeGoogle" in model:
-                return translator.FREEGOOGLE_INDEX
-            elif "LibreTranslate" in model:
-                return translator.LIBRE_INDEX
-            elif "GLM-4" in model:
+            elif "GLM翻译" in model:
                 return translator.GLM4FLASH_INDEX
-            elif "Qwen" in model:
+            elif "Qwen翻译" in model:
                 return translator.QWEN257B_INDEX
-            return translator.GOOGLE_INDEX
+            return translator.MICROSOFT_INDEX  # 默认使用微软翻译
         except Exception:
-            return 0  # 默认值
+            return translator.MICROSOFT_INDEX  # 默认值
     
     def _get_tts_type(self) -> int:
         try:
             from videotrans import tts
             model = self.settings.get('tts_model', 'Edge-TTS')
-            if "GPT-SoVITS" in model:
-                return 17
-            elif "Google" in model:
-                return 1
-            elif "系统" in model or "System" in model:
-                return 2
-            return 0
+            if "Google-TTS" in model:
+                return 10  # GOOGLE_TTS
+            elif "本地日语TTS" in model:
+                return 14  # KOKORO_TTS（本地API，支持日语）
+            return 0  # Edge-TTS (默认)
         except Exception:
             return 0  # 默认值
     
@@ -4592,7 +4749,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         voice_role_layout.addWidget(self.voice_combo)
         
         # 音色预览按钮
-        self.preview_voice_btn = QPushButton("[SOUND] 试听")
+        self.preview_voice_btn = QPushButton("试听")
         self.preview_voice_btn.clicked.connect(self.preview_voice)
         self.preview_voice_btn.setMaximumWidth(60)
         self.preview_voice_btn.setStyleSheet("""
@@ -4969,7 +5126,36 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         
         layout.addWidget(cuda_group)
         
-        # 7. 控制按钮
+        # 7. 代理设置和控制按钮
+        # 代理设置区域
+        proxy_group = QGroupBox("🌐 网络代理设置")
+        proxy_layout = QHBoxLayout(proxy_group)
+        
+        proxy_label = QLabel("网络代理:")
+        proxy_label.setToolTip("点击查看网络代理填写教程")
+        proxy_label.setCursor(Qt.PointingHandCursor)
+        proxy_label.mousePressEvent = lambda e: self.open_proxy_tutorial()
+        proxy_layout.addWidget(proxy_label)
+        
+        self.proxy_input = QLineEdit()
+        self.proxy_input.setPlaceholderText("127.0.0.1:端口号")
+        self.proxy_input.setToolTip("填写代理地址，格式：127.0.0.1:端口号 或 http://127.0.0.1:端口号")
+        self.proxy_input.setMaximumWidth(200)
+        self.proxy_input.textChanged.connect(self.on_proxy_changed)
+        proxy_layout.addWidget(self.proxy_input)
+        
+        # 从配置加载代理设置
+        try:
+            from videotrans.configure import config
+            if hasattr(config, 'proxy') and config.proxy:
+                self.proxy_input.setText(config.proxy)
+        except:
+            pass
+        
+        proxy_layout.addStretch()
+        layout.addWidget(proxy_group)
+        
+        # 控制按钮
         button_layout = QHBoxLayout()
         
         self.start_btn = QPushButton("[START] 开始处理")
@@ -9241,14 +9427,52 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                     english_voices = voices.get("英语", ["en-US-AriaNeural"])
                     self.voice_combo.addItems(english_voices)
                     self.voice_combo.setCurrentText(english_voices[0])
-            elif "系统" in tts_model or "System" in tts_model:
-                # 系统TTS使用系统默认声音
-                self.voice_combo.addItems(["系统默认", "系统男声", "系统女声"])
-                self.voice_combo.setCurrentText("系统默认")
+            elif "本地日语TTS" in tts_model:
+                # 本地日语TTS根据目标语言显示对应语音
+                model_info = self.model_manager.get_model_info("tts", tts_model)
+                voices = model_info.get("voices", [])
+                
+                if voices and len(voices) > 0:
+                    self.voice_combo.addItems(voices)
+                    self.voice_combo.setCurrentText(voices[0])
+                else:
+                    # 如果获取失败，使用默认语音列表
+                    default_voices = [
+                        "日语女声1", "日语女声2", "日语男声1", "日语男声2",
+                        "日语童声", "日语老年女声", "日语老年男声"
+                    ]
+                    self.voice_combo.addItems(default_voices)
+                    self.voice_combo.setCurrentText(default_voices[0])
             elif "Google" in tts_model:
-                # Google TTS自动选择语言
-                self.voice_combo.addItems(["自动"])
-                self.voice_combo.setCurrentText("自动")
+                # Google TTS根据目标语言显示对应语音
+                model_info = self.model_manager.get_model_info("tts", tts_model)
+                voices = model_info.get("voices", {})
+                
+                # 语言映射
+                lang_map = {
+                    "中文简": "中文",
+                    "英语": "英语", 
+                    "日语": "日语", 
+                    "韩语": "韩语", 
+                    "法语": "法语",
+                    "德语": "德语", 
+                    "西班牙语": "西班牙语", 
+                    "意大利语": "意大利语",
+                    "俄语": "俄语", 
+                    "葡萄牙语": "葡萄牙语"
+                }
+                
+                mapped_lang = lang_map.get(target_lang, "英语")
+                voice_list = voices.get(mapped_lang, [])
+                
+                if voice_list and len(voice_list) > 0:
+                    self.voice_combo.addItems(voice_list)
+                    self.voice_combo.setCurrentText(voice_list[0])
+                else:
+                    # 使用英语作为后备
+                    english_voices = voices.get("英语", ["en-US"])
+                    self.voice_combo.addItems(english_voices)
+                    self.voice_combo.setCurrentText(english_voices[0])
             else:
                 # 其他TTS模型使用默认角色
                 self.voice_combo.addItems(["默认角色"])
@@ -9404,6 +9628,184 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             self.log(f"[ERROR] 自动修复失败: {e}")
             return False
 
+    def get_system_proxy(self) -> str:
+        """获取系统代理设置"""
+        try:
+            import winreg
+            
+            # 尝试从Windows注册表获取代理设置
+            try:
+                with winreg.OpenKey(winreg.HKEY_CURRENT_USER, 
+                                   r"Software\Microsoft\Windows\CurrentVersion\Internet Settings") as key:
+                    proxy_enable, _ = winreg.QueryValueEx(key, "ProxyEnable")
+                    if proxy_enable:
+                        proxy_server, _ = winreg.QueryValueEx(key, "ProxyServer")
+                        if proxy_server:
+                            # 确保代理地址格式正确
+                            if not proxy_server.startswith(('http://', 'https://')):
+                                proxy_server = f"http://{proxy_server}"
+                            return proxy_server
+            except:
+                pass
+            
+            # 尝试从环境变量获取代理
+            for env_var in ['HTTP_PROXY', 'HTTPS_PROXY', 'http_proxy', 'https_proxy']:
+                proxy = os.environ.get(env_var)
+                if proxy:
+                    return proxy
+            
+            return None
+        except Exception as e:
+            self.log(f"[ERROR] 获取系统代理失败: {e}")
+            return None
+
+    def validate_google_service_compatibility(self) -> bool:
+        """验证Google TTS服务兼容性"""
+        try:
+            tts_model = self.tts_combo.currentText()
+            
+            # 检查是否使用Google TTS
+            is_google_tts = "Google-TTS" in tts_model
+            
+            if is_google_tts:
+                # 检查是否有代理设置
+                system_proxy = self.get_system_proxy()
+                if not system_proxy:
+                    self.log("[WARN] 使用Google TTS但未检测到系统代理，可能无法正常工作")
+                    return False
+                else:
+                    self.log(f"[OK] 检测到系统代理: {system_proxy}")
+            
+            return True
+        except Exception as e:
+            self.log(f"[ERROR] Google服务兼容性验证失败: {e}")
+            return False
+
+    def show_google_service_error(self):
+        """显示Google TTS代理错误"""
+        from PySide6.QtWidgets import QMessageBox
+        
+        system_proxy = self.get_system_proxy()
+        proxy_info = f"当前检测到的代理地址: {system_proxy}" if system_proxy else "未检测到系统代理"
+        
+        QMessageBox.warning(
+            self,
+            "Google TTS代理配置错误",
+            f"检测到Google TTS代理问题：\n\n"
+            f"• 使用Google TTS需要配置代理才能正常工作\n"
+            f"• {proxy_info}\n\n"
+            f"请检查本地代理设置是否正确，或者选择其他TTS服务。\n\n"
+            f"推荐解决方案：\n"
+            f"1. 检查系统代理设置\n"
+            f"2. 确保代理服务器正常运行\n"
+            f"3. 切换到Edge-TTS或本地日语TTS"
+        )
+
+    def setup_proxy_for_google_services(self):
+        """为Google TTS服务设置代理"""
+        try:
+            tts_model = self.tts_combo.currentText()
+            
+            # 检查是否使用Google TTS
+            is_google_tts = "Google-TTS" in tts_model
+            
+            if is_google_tts:
+                # 获取系统代理
+                system_proxy = self.get_system_proxy()
+                if system_proxy:
+                    # 设置环境变量
+                    os.environ['HTTP_PROXY'] = system_proxy
+                    os.environ['HTTPS_PROXY'] = system_proxy
+                    os.environ['http_proxy'] = system_proxy
+                    os.environ['https_proxy'] = system_proxy
+                    self.log(f"[PROXY] 已为Google TTS设置代理: {system_proxy}")
+                else:
+                    self.log("[WARN] 未检测到系统代理，Google TTS可能无法正常工作")
+                    # 不中断处理，让用户自己决定是否继续
+        except Exception as e:
+            self.log(f"[ERROR] 设置Google TTS代理失败: {e}")
+
+    def open_proxy_tutorial(self):
+        """打开代理设置教程"""
+        from PySide6.QtWidgets import QMessageBox
+        QMessageBox.information(self, "代理设置教程", 
+            "网络代理设置说明：\n\n"
+            "1. 代理格式：127.0.0.1:端口号 或 http://127.0.0.1:端口号\n"
+            "2. 如果代理框为空：完全无代理\n"
+            "3. 如果代理框有值：使用指定代理\n"
+            "4. 系统会自动从Windows注册表读取系统代理\n\n"
+            "注意事项：\n"
+            "- 请确保代理地址正确\n"
+            "- 代理仅用于网络请求，不影响本地功能\n"
+            "- 如果不需要代理，请清空代理框")
+
+    def on_proxy_changed(self):
+        """代理设置改变时的处理"""
+        proxy_text = self.proxy_input.text().strip()
+        
+        try:
+            from videotrans.configure import config
+            from videotrans.util import tools
+            
+            if not proxy_text:
+                # 删除代理
+                tools.set_proxy('del')
+                config.proxy = None
+                self.log("[PROXY] 已清除代理设置")
+            else:
+                # 设置代理
+                # 检查代理格式
+                import re
+                if not re.match(r'^(http|sock)', proxy_text, re.I):
+                    proxy_text = f'http://{proxy_text}'
+                
+                if re.match(r'^(http|sock)(s|5)?://(\d+\.){3}\d+:\d+', proxy_text, re.I):
+                    tools.set_proxy(proxy_text)
+                    config.proxy = proxy_text
+                    self.log(f"[PROXY] 已设置代理: {proxy_text}")
+                else:
+                    from PySide6.QtWidgets import QMessageBox
+                    QMessageBox.warning(self, "代理格式错误", 
+                        f"代理地址格式不正确：{proxy_text}\n\n"
+                        "正确格式：127.0.0.1:端口号 或 http://127.0.0.1:端口号")
+                    self.proxy_input.setText("")
+                    return
+                    
+        except Exception as e:
+            self.log(f"[PROXY] 代理设置失败: {str(e)}")
+            from PySide6.QtWidgets import QMessageBox
+            QMessageBox.warning(self, "代理设置失败", f"设置代理时发生错误：{str(e)}")
+    
+    def get_proxy_setting(self):
+        """获取当前代理设置"""
+        return self.proxy_input.text().strip()
+    
+    def check_proxy_before_processing(self):
+        """开始处理前检查代理设置"""
+        proxy_text = self.get_proxy_setting()
+        
+        if proxy_text:
+            # 验证代理格式
+            import re
+            if not re.match(r'^(http|sock)(s|5)?://(\d+\.){3}\d+:\d+', proxy_text, re.I):
+                from PySide6.QtWidgets import QMessageBox
+                QMessageBox.warning(self, "代理格式错误", 
+                    f"代理地址格式不正确：{proxy_text}\n\n"
+                    "正确格式：127.0.0.1:端口号 或 http://127.0.0.1:端口号")
+                return False
+            
+            # 确认代理设置
+            from PySide6.QtWidgets import QMessageBox
+            reply = QMessageBox.question(self, "确认代理设置", 
+                f"将使用代理：{proxy_text}\n\n"
+                "确认继续处理吗？",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+            
+            if reply == QMessageBox.StandardButton.No:
+                return False
+        
+        return True
+
     def start_processing(self):
         """开始处理 - 支持单文件和批量处理，增强错误处理和自动修复"""
         try:
@@ -9469,6 +9871,20 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             
             self.log("=" * 80)
             
+            # 检查代理设置
+            self.log("[PROXY] 检查代理设置...")
+            if not self.check_proxy_before_processing():
+                self.log("🚫 代理设置检查失败，用户取消处理")
+                return
+            
+            proxy_setting = self.get_proxy_setting()
+            if proxy_setting:
+                self.log(f"[PROXY] 将使用代理: {proxy_setting}")
+            else:
+                self.log("[PROXY] 无代理设置，将直接连接")
+            
+            self.log("=" * 80)
+            
             # 系统信息调试
             self.log(f"[GUI] Python版本: {sys.version}")
             self.log(f"[GUI] 当前工作目录: {os.getcwd()}")
@@ -9503,6 +9919,17 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             self.log("☑️ 复选框状态:")
             # 直接使用用户选择的间隔值
             self.log(f"   仅视频输出: {self.only_video_checkbox.isChecked()}")
+            
+            # [NEW] Google服务兼容性验证
+            self.log("[VALIDATE] 检查Google服务兼容性...")
+            if not self.validate_google_service_compatibility():
+                self.log("[ERROR] Google服务兼容性验证失败")
+                self.show_google_service_error()
+                return
+            
+            # [NEW] 为Google服务设置代理
+            self.log("[PROXY] 检查并设置Google服务代理...")
+            self.setup_proxy_for_google_services()
             self.log(f"   清理缓存: {self.clear_cache_checkbox.isChecked()}")
             self.log(f"   CUDA加速: {self.cuda_checkbox.isChecked()}")
             
