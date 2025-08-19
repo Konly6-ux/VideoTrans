@@ -48,7 +48,7 @@
         },
         "numpy": {
           "installed": true,
-          "version": "1.24.3"
+          "version": "1.26.4"
         },
         "opencv-python": {
           "installed": false,
@@ -120,19 +120,19 @@
     "resources": {
       "memory": {
         "total_gb": 31,
-        "available_gb": 19,
-        "percent_used": 39.8,
+        "available_gb": 17,
+        "percent_used": 46.5,
         "compatible": true
       },
       "disk": {
-        "free_gb": 529,
+        "free_gb": 531,
         "total_gb": 731,
-        "percent_used": 27.53283532939628,
+        "percent_used": 27.345812436737248,
         "compatible": true
       },
       "cpu": {
         "count": 16,
-        "usage_percent": 15.4,
+        "usage_percent": 23.1,
         "compatible": true
       },
       "compatible": true

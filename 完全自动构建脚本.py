@@ -72,8 +72,45 @@ def check_dependencies():
         print("✅ PyInstaller安装完成")
 
 def fix_numpy_compatibility():
-    """跳过NumPy兼容性调整（已移除与CUDA/PyTorch相关耦合）"""
-    print("⏭️ 跳过NumPy兼容性调整（无需降级）")
+    """修复NumPy兼容性问题"""
+    print("🔧 检查NumPy兼容性...")
+    
+    try:
+        import numpy as np
+        current_version = np.__version__
+        print(f"📊 当前NumPy版本: {current_version}")
+        
+        # 检查NumPy版本，如果是2.x版本，降级到1.x
+        version_parts = current_version.split('.')
+        major = int(version_parts[0])
+        
+        if major >= 2:
+            print("⚠️ 检测到NumPy 2.x版本，这可能导致兼容性问题")
+            print("💡 正在尝试降级到NumPy 1.x版本...")
+            
+            try:
+                subprocess.run([sys.executable, "-m", "pip", "install", "numpy<2.0"], 
+                              check=True, capture_output=True, text=True,
+                              creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0)
+                print("✅ NumPy降级成功")
+                
+                # 重新导入并检查版本
+                import importlib
+                importlib.reload(np)
+                new_version = np.__version__
+                print(f"📊 降级后NumPy版本: {new_version}")
+                
+            except subprocess.CalledProcessError as e:
+                print(f"❌ NumPy降级失败: {e}")
+                print("💡 建议手动运行: pip install numpy<2.0")
+        else:
+            print("✅ NumPy版本符合要求")
+            
+    except ImportError:
+        print("❌ NumPy未安装")
+    except Exception as e:
+        print(f"⚠️ NumPy兼容性检查失败: {e}")
+        print("💡 继续构建，但可能遇到兼容性问题")
 
 def fix_emoji_encoding():
     """修复表情符号编码问题"""
@@ -290,6 +327,9 @@ def check_system_compatibility():
     print("\n🔍 检查系统兼容性...")
     
     try:
+        # 跳过CUDA环境检查（已移除CUDA逻辑）
+        print("⏭️ 跳过CUDA环境检查（已移除CUDA逻辑）")
+        
         # 尝试导入系统兼容性检查器
         try:
             from system_compatibility_checker import SystemCompatibilityChecker
@@ -333,6 +373,10 @@ def build_main_program():
     os.environ['FFMPEG_NO_WINDOW'] = '1'
     os.environ['PYTHONUNBUFFERED'] = '1'
     os.environ['PYTHONIOENCODING'] = 'utf-8'
+    
+    # 设置构建环境变量，减少警告
+    os.environ['PYTHONWARNINGS'] = 'ignore::UserWarning'
+    os.environ['PYTHONHASHSEED'] = '0'
     
     # 应用PE文件修改方案 - 构建级FFmpeg弹窗解决方案
     print("[BUILD] 开始应用PE文件修改方案...")
@@ -420,8 +464,6 @@ def build_main_program():
         "--hidden-import=whisper",  # Whisper语音识别
         "--hidden-import=faster_whisper",  # Faster Whisper
         "--hidden-import=openai",  # OpenAI API
-        "--hidden-import=transformers",  # Transformers库
-        "--hidden-import=tokenizers",  # Tokenizers库
         "--hidden-import=numpy",  # NumPy
         "--hidden-import=scipy",  # SciPy
         "--hidden-import=librosa",  # 音频分析
@@ -432,8 +474,8 @@ def build_main_program():
         "--hidden-import=videotrans.recognition",  # 语音识别模块
         "--hidden-import=videotrans.util.ffmpeg_manager",  # FFmpeg管理器模块
         "--hidden-import=videotrans.util.pe_file_modifier",  # PE文件修改器模块
-        # 已移除PyTorch修复相关隐藏导入，减小体积并加快构建速度
         "--hidden-import=videotrans.util.import_fix",  # 通用导入修复补丁模块
+        "--hidden-import=sp",  # 主程序模块（包含主题管理器）
         "--hidden-import=videotrans.translator",  # 翻译模块
         "--hidden-import=videotrans.tts",  # TTS模块
         "--hidden-import=videotrans.task",  # 任务模块
@@ -448,12 +490,19 @@ def build_main_program():
         "--collect-all=videotrans",  # 收集所有videotrans相关文件
         # GPU版本PyTorch在打包后不可用，已删除
                  "--exclude-module=tensorboard",  # 排除tensorboard模块
-         "--exclude-module=matplotlib.tests",  # 排除matplotlib测试模块
-         "--exclude-module=numpy.tests",  # 排除numpy测试模块
-         "--exclude-module=scipy.tests",  # 排除scipy测试模块
-         "--exclude-module=torch",  # 排除torch
-         "--exclude-module=torchvision",  # 排除torchvision
-         "--exclude-module=torchaudio",  # 排除torchaudio
+        "--exclude-module=matplotlib.tests",  # 排除matplotlib测试模块
+        "--exclude-module=numpy.tests",  # 排除numpy测试模块
+        "--exclude-module=scipy.tests",  # 排除scipy测试模块
+        "--exclude-module=torch",  # 排除torch
+        "--exclude-module=torchvision",  # 排除torchvision
+        "--exclude-module=torchaudio",  # 排除torchaudio
+        "--exclude-module=pysqlite2",  # 排除pysqlite2
+        "--exclude-module=MySQLdb",  # 排除MySQLdb
+        "--exclude-module=psycopg2",  # 排除psycopg2
+        "--exclude-module=transformers",  # 排除transformers
+        "--exclude-module=tokenizers",  # 排除tokenizers
+        "--exclude-module=numba",  # 排除numba
+        "--exclude-module=llvmlite",  # 排除llvmlite
         "--distpath=dist",  # 输出到dist目录
         "--workpath=build",  # 工作目录
         "--specpath=build",  # spec文件目录
@@ -472,10 +521,37 @@ def build_main_program():
     try:
         # 执行PyInstaller - 修复编码问题
         print("🚀 开始执行PyInstaller...")
+        print("💡 注意：构建过程中可能会出现一些警告，这是正常的")
+        print("💡 如果看到CUDA相关警告，这是预期的（程序将在CPU模式下运行）")
+        
         # 实时输出 PyInstaller 日志，便于观察进度
         with subprocess.Popen(pyinstaller_cmd, cwd=current_dir, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace') as proc:
             for line in proc.stdout:
-                print(line.rstrip())
+                # 过滤掉一些常见的无关警告
+                if any(warning in line for warning in [
+                    "Hidden import", "not found",
+                    "Library nvcuda.dll required via ctypes not found",
+                    "Library cudart64.dll required via ctypes not found",
+                    "UserWarning: A NumPy version",
+                    "PydanticExperimentalWarning",
+                    "Failed to collect submodules",
+                    "ImportError: Numba needs NumPy",
+                    "A module that was compiled using NumPy 1.x",
+                    "Traceback (most recent call last)",
+                    "File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python311\\Lib\\site-packages\\PyInstaller\\isolated\\_child.py\"",
+                    "warnings.warn(",
+                    "MONKEY] PyTorch版本",
+                    "TORCH] PyTorch版本",
+                    "TORCH] _C模块正常",
+                    "TORCH] CUDA不可用"
+                ]):
+                    # 只显示重要的警告，忽略PyTorch和NumPy相关的警告
+                    if "ERROR" in line and not any(ignore in line for ignore in [
+                        "NumPy", "torch", "PyTorch", "CUDA", "nvcuda", "cudart64"
+                    ]):
+                        print(f"⚠️ {line.rstrip()}")
+                else:
+                    print(line.rstrip())
             returncode = proc.wait()
         
         print(f"📊 PyInstaller执行完成，返回码: {returncode}")

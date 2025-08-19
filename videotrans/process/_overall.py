@@ -12,12 +12,16 @@ os.environ['MKL_NUM_THREADS'] = str(os.cpu_count() or 4)
 warnings.filterwarnings('ignore', category=UserWarning)
 warnings.filterwarnings('ignore', category=FutureWarning)
 
-# 禁用Numba调试输出
-import logging
-logging.getLogger('numba').setLevel(logging.ERROR)
-os.environ['NUMBA_DISABLE_JIT'] = '0'
-os.environ['NUMBA_DEBUG'] = '0'
-os.environ['NUMBA_LOGGING_LEVEL'] = '30'
+# 禁用Numba调试输出（可选）
+try:
+    import numba
+    import logging
+    logging.getLogger('numba').setLevel(logging.ERROR)
+    os.environ['NUMBA_DISABLE_JIT'] = '0'
+    os.environ['NUMBA_DEBUG'] = '0'
+    os.environ['NUMBA_LOGGING_LEVEL'] = '30'
+except ImportError:
+    pass
 
 import multiprocessing
 import os
@@ -76,17 +80,23 @@ setup_ffmpeg_path()
 import warnings
 warnings.filterwarnings('ignore', category=UserWarning)
 
-# 禁用Numba的调试输出
-import numba
-import logging
-
-# 设置Numba日志级别为错误级别，禁用调试输出
-logging.getLogger('numba').setLevel(logging.ERROR)
-
-# 设置环境变量禁用调试输出
-os.environ['NUMBA_DISABLE_JIT'] = '0'
-os.environ['NUMBA_DEBUG'] = '0'
-os.environ['NUMBA_LOGGING_LEVEL'] = '30'
+# 可选导入Numba，避免构建时的问题
+try:
+    import numba
+    import logging
+    
+    # 设置Numba日志级别为错误级别，禁用调试输出
+    logging.getLogger('numba').setLevel(logging.ERROR)
+    
+    # 设置环境变量禁用调试输出
+    os.environ['NUMBA_DISABLE_JIT'] = '0'
+    os.environ['NUMBA_DEBUG'] = '0'
+    os.environ['NUMBA_LOGGING_LEVEL'] = '30'
+    
+    NUMBA_AVAILABLE = True
+except ImportError:
+    NUMBA_AVAILABLE = False
+    print("⚠️ Numba未安装，跳过相关优化")
 
 from faster_whisper import WhisperModel
 

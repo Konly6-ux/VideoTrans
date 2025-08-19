@@ -1802,12 +1802,12 @@ class TransCreate(BaseTask):
         try:
             self.status_text = '增强视频音频对齐验证' if config.defaulelang == 'zh' else 'Enhanced video-audio alignment validation'
             
-            # 导入增强视频校验器
+            # 导入增强视频校验器（可选）
             try:
                 from enhanced_video_validator import EnhancedVideoValidator
                 validator = EnhancedVideoValidator()
             except ImportError:
-                config.logger.warning("无法导入增强视频校验器，使用基础验证")
+                config.logger.warning("无法导入增强视频校验器，跳过增强验证")
                 return
             
             # 验证视频音频同步

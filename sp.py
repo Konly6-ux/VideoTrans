@@ -323,6 +323,457 @@ precise_speed_optimizer = PreciseSpeedRateOptimizer()
 # 初始化优化器
 precise_speed_optimizer.setup_temp_directory()
 
+# [THEME] 主题管理器
+class ThemeManager:
+    """主题管理器 - 提供多种UI主题配色方案"""
+    
+    def __init__(self):
+        self.current_theme = "pearl_white"
+        self.themes = {
+            "pearl_white": {
+                "name": "舒适配色",
+                "description": "嫩菊绿+幽谷灰舒适配色",
+                "colors": {
+                    "window_bg": "#d4d9b0",
+                    "widget_bg": "#e0e4c0",
+                    "text_color": "#2B313F",
+                    "button_bg": "#2B313F",
+                    "button_hover": "#3a4254",
+                    "button_pressed": "#1e2329",
+                    "input_bg": "#ffffff",
+                    "input_border": "#2B313F",
+                    "group_bg": "#e0e4c0",
+                    "group_border": "#2B313F",
+                    "progress_bg": "#d0d8a0",
+                    "progress_fill": "#2B313F",
+                    "log_bg": "#2B313F",
+                    "log_text": "#d4d9b0",
+                    "success_color": "#27ae60",
+                    "warning_color": "#f39c12",
+                    "error_color": "#e74c3c",
+                    "accent_color": "#2B313F",
+                    "highlight_bg": "#d0d8a0",
+                    "secondary_text": "#5a6b7a"
+                }
+            },
+            "default": {
+                "name": "经典深色",
+                "description": "经典深色主题（已隐藏）",
+                "hidden": True,
+                "colors": {
+                    "window_bg": "#2b2b2b",
+                    "widget_bg": "#3c3c3c",
+                    "text_color": "#ffffff",
+                    "button_bg": "#4a4a4a",
+                    "button_hover": "#5a5a5a",
+                    "button_pressed": "#3a3a3a",
+                    "input_bg": "#404040",
+                    "input_border": "#555555",
+                    "group_bg": "#383838",
+                    "group_border": "#555555",
+                    "progress_bg": "#404040",
+                    "progress_fill": "#0078d4",
+                    "log_bg": "#1e1e1e",
+                    "log_text": "#cccccc",
+                    "success_color": "#4caf50",
+                    "warning_color": "#ff9800",
+                    "error_color": "#f44336"
+                }
+            },
+            "ocean_blue": {
+                "name": "蓝黄配色",
+                "description": "蓝+淡黄清新配色",
+                "colors": {
+                    "window_bg": "#e0e8f0",
+                    "widget_bg": "#f0d0a0",
+                    "text_color": "#1a365d",
+                    "button_bg": "#8894FF",
+                    "button_hover": "#7a85e6",
+                    "button_pressed": "#6b76d9",
+                    "input_bg": "#ffffff",
+                    "input_border": "#8894FF",
+                    "group_bg": "#f0d0a0",
+                    "group_border": "#8894FF",
+                    "progress_bg": "#d0e0f0",
+                    "progress_fill": "#8894FF",
+                    "log_bg": "#1a365d",
+                    "log_text": "#d0e0f0",
+                    "success_color": "#48bb78",
+                    "warning_color": "#ed8936",
+                    "error_color": "#f56565",
+                    "accent_color": "#8894FF",
+                    "highlight_bg": "#f0d0a0",
+                    "secondary_text": "#4a5568"
+                }
+            },
+            "forest_green": {
+                "name": "黑绿配色",
+                "description": "黑+绿现代配色",
+                "colors": {
+                    "window_bg": "#e0e8e0",
+                    "widget_bg": "#d0e0d0",
+                    "text_color": "#0D0D0D",
+                    "button_bg": "#68E070",
+                    "button_hover": "#5acd62",
+                    "button_pressed": "#4db955",
+                    "input_bg": "#ffffff",
+                    "input_border": "#68E070",
+                    "group_bg": "#d0e0d0",
+                    "group_border": "#0D0D0D",
+                    "progress_bg": "#e0e8e0",
+                    "progress_fill": "#68E070",
+                    "log_bg": "#0D0D0D",
+                    "log_text": "#d0e0d0",
+                    "success_color": "#68E070",
+                    "warning_color": "#ed8936",
+                    "error_color": "#f56565",
+                    "accent_color": "#68E070",
+                    "highlight_bg": "#d0e0d0",
+                    "secondary_text": "#4a5568"
+                }
+            },
+            "sunset_orange": {
+                "name": "黑灰绿配色",
+                "description": "黑+灰绿自然配色",
+                "colors": {
+                    "window_bg": "#e0e4c0",
+                    "widget_bg": "#d0d4a0",
+                    "text_color": "#101010",
+                    "button_bg": "#D7DBCA",
+                    "button_hover": "#c8ccb9",
+                    "button_pressed": "#b9bda8",
+                    "input_bg": "#ffffff",
+                    "input_border": "#D7DBCA",
+                    "group_bg": "#d0d4a0",
+                    "group_border": "#101010",
+                    "progress_bg": "#e0e4c0",
+                    "progress_fill": "#D7DBCA",
+                    "log_bg": "#101010",
+                    "log_text": "#d0d4a0",
+                    "success_color": "#48bb78",
+                    "warning_color": "#ed8936",
+                    "error_color": "#f56565",
+                    "accent_color": "#D7DBCA",
+                    "highlight_bg": "#d0d4a0",
+                    "secondary_text": "#5a6b7a"
+                }
+            },
+            "purple_magic": {
+                "name": "黑红配色",
+                "description": "黑+红电影配色",
+                "colors": {
+                    "window_bg": "#e0e0e0",
+                    "widget_bg": "#f0d0d0",
+                    "text_color": "#100E1B",
+                    "button_bg": "#FD433A",
+                    "button_hover": "#e63a32",
+                    "button_pressed": "#d63129",
+                    "input_bg": "#ffffff",
+                    "input_border": "#FD433A",
+                    "group_bg": "#f0d0d0",
+                    "group_border": "#100E1B",
+                    "progress_bg": "#e0e0e0",
+                    "progress_fill": "#FD433A",
+                    "log_bg": "#100E1B",
+                    "log_text": "#e0e0e0",
+                    "success_color": "#48bb78",
+                    "warning_color": "#ed8936",
+                    "error_color": "#FD433A",
+                    "accent_color": "#FD433A",
+                    "highlight_bg": "#f0d0d0",
+                    "secondary_text": "#5a6b7a"
+                }
+            }
+        }
+    
+    def get_theme(self, theme_name: str = None) -> dict:
+        """获取指定主题的配色方案"""
+        if theme_name is None:
+            theme_name = self.current_theme
+        return self.themes.get(theme_name, self.themes["default"])
+    
+    def get_current_colors(self) -> dict:
+        """获取当前主题的配色方案"""
+        return self.get_theme()["colors"]
+    
+    def set_theme(self, theme_name: str) -> bool:
+        """设置主题"""
+        if theme_name in self.themes:
+            self.current_theme = theme_name
+            return True
+        return False
+    
+    def get_theme_names(self) -> list:
+        """获取所有主题名称"""
+        return list(self.themes.keys())
+    
+    def apply_theme_to_widget(self, widget, theme_name: str = None):
+        """将主题应用到指定控件"""
+        try:
+            # 检查widget是否为None
+            if widget is None:
+                print("[THEME] 警告: widget为None，跳过主题应用")
+                return False
+            
+            colors = self.get_theme(theme_name)["colors"]
+            
+            # 设置样式表 - 增强对比度和美观度
+            style_sheet = f"""
+            QMainWindow {{
+                background-color: {colors['window_bg']};
+                color: {colors['text_color']};
+            }}
+            
+            QWidget {{
+                background-color: {colors['widget_bg']};
+                color: {colors['text_color']};
+                border: none;
+            }}
+            
+            QGroupBox {{
+                background-color: {colors['group_bg']};
+                color: {colors['text_color']};
+                border: 3px solid {colors['group_border']};
+                border-radius: 10px;
+                margin-top: 15px;
+                padding-top: 15px;
+                padding-bottom: 10px;
+                padding-left: 10px;
+                padding-right: 10px;
+                font-weight: bold;
+            }}
+            
+            QGroupBox::title {{
+                subcontrol-origin: margin;
+                left: 15px;
+                padding: 0 10px 0 10px;
+                color: {colors['text_color']};
+                font-weight: bold;
+                font-size: 13px;
+                background-color: {colors['group_bg']};
+            }}
+            
+            QPushButton {{
+                background-color: {colors['button_bg']};
+                color: white;
+                border: 2px solid {colors['button_bg']};
+                border-radius: 8px;
+                padding: 10px 18px;
+                font-weight: bold;
+                font-size: 12px;
+            }}
+            
+            QPushButton:hover {{
+                background-color: {colors['button_hover']};
+                border-color: {colors['button_hover']};
+            }}
+            
+            QPushButton:pressed {{
+                background-color: {colors['button_pressed']};
+                border-color: {colors['button_pressed']};
+            }}
+            
+            QPushButton:disabled {{
+                background-color: {colors.get('secondary_text', '#bdc3c7')};
+                color: white;
+                border-color: {colors.get('secondary_text', '#bdc3c7')};
+            }}
+            
+            QLineEdit, QTextEdit, QPlainTextEdit {{
+                background-color: {colors['input_bg']};
+                color: {colors['text_color']};
+                border: 2px solid {colors['input_border']};
+                border-radius: 8px;
+                padding: 10px;
+                font-size: 12px;
+            }}
+            
+            QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus {{
+                border: 2px solid {colors['button_bg']};
+                background-color: {colors.get('highlight_bg', colors['input_bg'])};
+            }}
+            
+            QComboBox {{
+                background-color: {colors['input_bg']};
+                color: {colors['text_color']};
+                border: 2px solid {colors['input_border']};
+                border-radius: 6px;
+                padding: 8px;
+                font-size: 12px;
+            }}
+            
+            QComboBox::drop-down {{
+                border: none;
+                width: 24px;
+            }}
+            
+            QComboBox::down-arrow {{
+                image: none;
+                border-left: 6px solid transparent;
+                border-right: 6px solid transparent;
+                border-top: 6px solid {colors['text_color']};
+            }}
+            
+            QComboBox QAbstractItemView {{
+                background-color: {colors['group_bg']};
+                color: {colors['text_color']};
+                border: 2px solid {colors['input_border']};
+                selection-background-color: {colors['button_bg']};
+                selection-color: white;
+                border-radius: 6px;
+            }}
+            
+            QCheckBox {{
+                color: {colors['text_color']};
+                spacing: 8px;
+                font-size: 12px;
+            }}
+            
+            QCheckBox::indicator {{
+                width: 18px;
+                height: 18px;
+                border: 2px solid {colors['input_border']};
+                border-radius: 4px;
+                background-color: {colors['group_bg']};
+            }}
+            
+            QCheckBox::indicator:checked {{
+                background-color: {colors['button_bg']};
+                border-color: {colors['button_bg']};
+                image: url(data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTIiIGhlaWdodD0iMTIiIHZpZXdCb3g9IjAgMCAxMiAxMiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTEwIDNMNC41IDguNUwyIDYiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+Cjwvc3ZnPgo=);
+            }}
+            
+            QRadioButton {{
+                color: {colors['text_color']};
+                spacing: 8px;
+                font-size: 12px;
+            }}
+            
+            QRadioButton::indicator {{
+                width: 18px;
+                height: 18px;
+                border: 2px solid {colors['input_border']};
+                border-radius: 9px;
+                background-color: {colors['group_bg']};
+            }}
+            
+            QRadioButton::indicator:checked {{
+                background-color: {colors['button_bg']};
+                border-color: {colors['button_bg']};
+                border: 2px solid {colors['button_bg']};
+            }}
+            
+            QRadioButton::indicator:checked {{
+                background-color: {colors['button_bg']};
+                border-color: {colors['button_bg']};
+                border: 2px solid {colors['button_bg']};
+            }}
+            
+            QProgressBar {{
+                border: 2px solid {colors['input_border']};
+                border-radius: 6px;
+                text-align: center;
+                background-color: {colors['progress_bg']};
+                color: {colors['text_color']};
+                font-weight: bold;
+            }}
+            
+            QProgressBar::chunk {{
+                background-color: {colors['progress_fill']};
+                border-radius: 4px;
+                margin: 1px;
+            }}
+            
+            QScrollBar:vertical {{
+                background-color: {colors['group_bg']};
+                width: 14px;
+                border-radius: 7px;
+                margin: 0px;
+            }}
+            
+            QScrollBar::handle:vertical {{
+                background-color: {colors['button_bg']};
+                border-radius: 7px;
+                min-height: 24px;
+                margin: 2px;
+            }}
+            
+            QScrollBar::handle:vertical:hover {{
+                background-color: {colors['button_hover']};
+            }}
+            
+            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
+                height: 0px;
+            }}
+            
+            QTabWidget::pane {{
+                border: 2px solid {colors['input_border']};
+                background-color: {colors['group_bg']};
+                border-radius: 6px;
+            }}
+            
+            QTabBar::tab {{
+                background-color: {colors['group_bg']};
+                color: {colors['text_color']};
+                padding: 10px 20px;
+                border: 2px solid {colors['input_border']};
+                border-bottom: none;
+                border-top-left-radius: 6px;
+                border-top-right-radius: 6px;
+                font-weight: bold;
+            }}
+            
+            QTabBar::tab:selected {{
+                background-color: {colors['button_bg']};
+                border-color: {colors['button_bg']};
+                color: white;
+            }}
+            
+            QTabBar::tab:hover {{
+                background-color: {colors['button_hover']};
+                color: white;
+            }}
+            
+            QLabel {{
+                color: {colors['text_color']};
+                font-size: 12px;
+            }}
+            
+            QLabel[class="success"] {{
+                color: {colors['success_color']};
+                font-weight: bold;
+            }}
+            
+            QLabel[class="warning"] {{
+                color: {colors['warning_color']};
+                font-weight: bold;
+            }}
+            
+            QLabel[class="error"] {{
+                color: {colors['error_color']};
+                font-weight: bold;
+            }}
+            
+            QLabel[class="accent"] {{
+                color: {colors.get('accent_color', colors['button_bg'])};
+                font-weight: bold;
+            }}
+            
+            QLabel[class="secondary"] {{
+                color: {colors.get('secondary_text', '#7f8c8d')};
+            }}
+            """
+            
+            widget.setStyleSheet(style_sheet)
+            return True
+            
+        except Exception as e:
+            print(f"[THEME] 应用主题失败: {e}")
+            return False
+
+# 创建全局主题管理器实例
+theme_manager = ThemeManager()
+
 # [CRITICAL] 任务隔离和文件保护系统
 class TaskIsolationManager:
     """任务隔离管理器，确保每个任务完全独立"""
@@ -4303,7 +4754,202 @@ class EnhancedMainWindow(QMainWindow):
         
         # 初始化完成
         
+        # [THEME] 应用默认主题
+        try:
+            from sp import theme_manager
+            if theme_manager and hasattr(theme_manager, 'apply_theme_to_widget'):
+                theme_manager.apply_theme_to_widget(self)
+                print(f"[THEME] 默认主题已应用: {theme_manager.current_theme}")
+            else:
+                print("[WARN] 主题管理器不可用，跳过默认主题应用")
+        except Exception as e:
+            print(f"[WARN] 应用默认主题失败: {e}")
+        
         print("[OK] 增强版主界面初始化完成")
+    
+    # [THEME] 主题相关方法
+    def on_theme_changed(self, index):
+        """主题切换事件处理"""
+        print(f"[THEME] 主题切换事件触发，索引: {index}")
+        try:
+            # 检查主题控件是否已初始化
+            if not hasattr(self, 'theme_combo'):
+                print("[THEME] 主题控件未初始化，跳过主题切换")
+                return
+            
+            theme_key = self.theme_combo.itemData(index)
+            if not theme_key:
+                print("[THEME] 无效的主题键值")
+                return
+            
+            print(f"[THEME] 获取到主题键值: {theme_key}")
+            
+            # 检查主题管理器是否可用
+            try:
+                from sp import theme_manager
+            except ImportError:
+                print("[THEME] 主题管理器不可用，跳过主题切换")
+                return
+            
+            # 尝试直接应用主题
+            success = self.apply_theme(theme_key)
+            if success:
+                print(f"[THEME] 主题切换成功: {theme_key}")
+                # 显示成功提示
+                self.show_theme_success_notification(theme_key)
+            else:
+                # 如果直接应用失败，提示重启
+                self.show_theme_restart_notification(theme_key)
+                
+        except Exception as e:
+            print(f"[THEME] 主题切换异常: {e}")
+            import traceback
+            traceback.print_exc()
+            # 显示错误提示
+            self.show_theme_error_notification(str(e))
+    
+    def apply_theme(self, theme_name: str) -> bool:
+        """应用指定主题"""
+        print(f"[THEME] 开始应用主题: {theme_name}")
+        try:
+            # 检查主题管理器是否可用
+            try:
+                from sp import theme_manager
+            except ImportError:
+                print("[THEME] 主题管理器不可用")
+                return False
+            
+            # 设置主题
+            if theme_manager.set_theme(theme_name):
+                print(f"[THEME] 主题设置成功: {theme_name}")
+                
+                # 应用主题到整个窗口
+                result = theme_manager.apply_theme_to_widget(self)
+                print(f"[THEME] 主窗口主题应用结果: {result}")
+                
+                # 应用主题到所有子控件
+                self.apply_theme_to_children(self)
+                print(f"[THEME] 子控件主题应用完成")
+                
+                return True
+            else:
+                print(f"[THEME] 主题不存在: {theme_name}")
+                return False
+                
+        except Exception as e:
+            print(f"[THEME] 应用主题失败: {e}")
+            import traceback
+            traceback.print_exc()
+            return False
+    
+    def apply_theme_to_children(self, parent_widget):
+        """递归应用主题到所有子控件"""
+        try:
+            # 检查主题管理器是否可用
+            try:
+                from sp import theme_manager
+            except ImportError:
+                print("[THEME] 主题管理器不可用，跳过子控件主题应用")
+                return
+            
+            # 获取所有子控件（包括嵌套的）
+            all_children = parent_widget.findChildren(QWidget)
+            
+            # 批量应用主题，避免递归调用
+            for child in all_children:
+                # 跳过主题选择器本身
+                if hasattr(self, 'theme_combo') and child == self.theme_combo:
+                    continue
+                
+                # 应用主题到子控件
+                try:
+                    theme_manager.apply_theme_to_widget(child)
+                except Exception:
+                    pass
+                
+        except Exception as e:
+            print(f"[THEME] 应用主题到子控件失败: {e}")
+    
+    def show_theme_success_notification(self, theme_name: str):
+        """显示主题切换成功通知"""
+        try:
+            from PySide6.QtWidgets import QMessageBox
+            
+            # 获取主题信息
+            try:
+                from sp import theme_manager
+                theme_info = theme_manager.get_theme(theme_name)
+                theme_display_name = theme_info.get('name', '未知主题')
+            except:
+                theme_display_name = theme_name
+            
+            msg = QMessageBox(self)
+            msg.setWindowTitle("主题切换成功")
+            msg.setIcon(QMessageBox.Icon.Information)
+            msg.setText(f"已成功切换到 {theme_display_name} 主题")
+            msg.setInformativeText("主题已立即生效，无需重启程序")
+            msg.setStandardButtons(QMessageBox.StandardButton.Ok)
+            
+            # 应用主题到消息框
+            try:
+                from sp import theme_manager
+                theme_manager.apply_theme_to_widget(msg)
+            except Exception:
+                pass
+            
+            msg.exec()
+            
+        except Exception as e:
+            print(f"[THEME] 显示成功通知失败: {e}")
+    
+    def show_theme_restart_notification(self, theme_name: str):
+        """显示主题需要重启通知"""
+        try:
+            from PySide6.QtWidgets import QMessageBox
+            
+            # 获取主题信息
+            try:
+                from sp import theme_manager
+                theme_info = theme_manager.get_theme(theme_name)
+                theme_display_name = theme_info.get('name', '未知主题')
+            except:
+                theme_display_name = theme_name
+            
+            msg = QMessageBox(self)
+            msg.setWindowTitle("主题切换")
+            msg.setIcon(QMessageBox.Icon.Information)
+            msg.setText(f"已选择 {theme_display_name} 主题")
+            msg.setInformativeText("部分主题效果需要重启程序才能完全生效")
+            msg.setStandardButtons(QMessageBox.StandardButton.Ok)
+            
+            # 应用主题到消息框
+            try:
+                from sp import theme_manager
+                theme_manager.apply_theme_to_widget(msg)
+            except Exception:
+                pass
+            
+            msg.exec()
+            
+        except Exception as e:
+            print(f"[THEME] 显示重启通知失败: {e}")
+    
+    def show_theme_error_notification(self, error_msg: str):
+        """显示主题切换错误通知"""
+        try:
+            from PySide6.QtWidgets import QMessageBox
+            
+            msg = QMessageBox(self)
+            msg.setWindowTitle("主题切换失败")
+            msg.setIcon(QMessageBox.Icon.Warning)
+            msg.setText("主题切换过程中发生错误")
+            msg.setInformativeText(f"错误信息: {error_msg}")
+            msg.setStandardButtons(QMessageBox.StandardButton.Ok)
+            
+            msg.exec()
+            
+        except Exception as e:
+            print(f"[THEME] 显示错误通知失败: {e}")
     
     # 自启动服务器逻辑已删除
     
@@ -4493,9 +5139,59 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         layout.setContentsMargins(15, 15, 15, 15)
         layout.setSpacing(10)
         
-        # 添加界面布局控制按钮
+        # 主题选择器已移到布局控制行中
+        
+        # 添加界面布局控制按钮（包含主题选择器）
         layout_control_layout = QHBoxLayout()
-        layout_info = QLabel("界面布局控制:")
+        
+        # 主题选择器（移到左侧）
+        theme_label = QLabel("主题:")
+        theme_label.setStyleSheet("color: #4CAF50; font-weight: bold; font-size: 14px; background-color: transparent;")
+        layout_control_layout.addWidget(theme_label)
+        
+        # 创建主题选择下拉框
+        self.theme_combo = QComboBox()
+        self.theme_combo.setMaximumWidth(120)
+        self.theme_combo.setMinimumWidth(100)
+        
+        # 添加主题选项
+        try:
+            from sp import theme_manager
+            if theme_manager and hasattr(theme_manager, 'get_theme_names'):
+                theme_names = theme_manager.get_theme_names()
+                for theme_key in theme_names:
+                    theme_info = theme_manager.get_theme(theme_key)
+                    # 跳过隐藏的主题
+                    if theme_info and "name" in theme_info and not theme_info.get("hidden", False):
+                        self.theme_combo.addItem(theme_info["name"], theme_key)
+                
+                # 设置当前主题
+                if hasattr(theme_manager, 'current_theme'):
+                    current_theme = theme_manager.current_theme
+                    current_index = self.theme_combo.findData(current_theme)
+                    if current_index >= 0:
+                        self.theme_combo.setCurrentIndex(current_index)
+                
+                # 连接主题切换信号 - 修复：使用正确的self引用
+                self.theme_combo.currentIndexChanged.connect(lambda index: self.on_theme_changed(index))
+                print(f"[THEME] 主题选择器信号已连接，选项数量: {self.theme_combo.count()}")
+                
+            else:
+                print("[THEME] 主题管理器不可用，使用默认主题")
+                self.theme_combo.addItem("舒适配色", "pearl_white")
+            
+        except Exception as e:
+            print(f"[THEME] 主题管理器初始化失败: {e}")
+            # 添加默认主题选项
+            self.theme_combo.addItem("舒适配色", "pearl_white")
+        
+        layout_control_layout.addWidget(self.theme_combo)
+        
+        # 添加一些间距
+        layout_control_layout.addSpacing(20)
+        
+        # 界面布局控制标签
+        layout_info = QLabel("布局控制:")
         layout_info.setStyleSheet("color: #4CAF50; font-weight: bold; font-size: 14px; background-color: transparent;")
         layout_control_layout.addWidget(layout_info)
         
@@ -14702,6 +15398,8 @@ voice_clone_models/
         except Exception as e:
             print(f"[ERROR] [调试错误] get_voice_config异常: {e}")
             return {}
+
+    # 主题相关方法已移动到EnhancedMainWindow类中
 
 
 class StartWindow(QtWidgets.QWidget):
