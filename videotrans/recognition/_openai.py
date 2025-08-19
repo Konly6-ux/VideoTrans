@@ -2,7 +2,11 @@
 from pathlib import Path
 from typing import Union, List, Dict
 
-import torch,json
+import json
+try:
+	import torch
+except Exception:
+	torch = None
 import zhconv
 from pydub import AudioSegment
 import faulthandler
@@ -129,7 +133,7 @@ class OpenaiWhisperRecogn(BaseRecogn):
             raise
         finally:
             try:
-                if torch.cuda.is_available():
+                if torch is not None and getattr(torch, 'cuda', None) and torch.cuda.is_available():
                     torch.cuda.empty_cache()
                 del self.model
             except Exception:

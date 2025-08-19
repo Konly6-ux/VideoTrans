@@ -610,8 +610,8 @@ try:
     from videotrans.util.torch_monkey_patch import apply_torch_monkey_patch
     apply_torch_monkey_patch()
     print("[OK] PyTorch猴子补丁已应用")
-except ImportError as e:
-    print(f"[WARN] PyTorch猴子补丁加载失败: {e}")
+except Exception as e:
+    print(f"[WARN] PyTorch猴子补丁不可用或跳过: {e}")
 
 # 全局FFmpeg弹窗禁用补丁 - 必须在所有其他导入之前应用
 try:
@@ -637,16 +637,16 @@ try:
     from videotrans.util.torch_fix import fix_torch_import
     fix_torch_import()
     print("[OK] PyTorch导入修复补丁已应用")
-except ImportError as e:
-    print(f"[WARN] PyTorch导入修复补丁加载失败: {e}")
+except Exception as e:
+    print(f"[WARN] PyTorch导入修复补丁不可用或跳过: {e}")
 
 # 通用导入修复补丁 - 解决模块导入顺序问题
 try:
     from videotrans.util.import_fix import fix_import_issues
     fix_import_issues()
     print("[OK] 通用导入修复补丁已应用")
-except ImportError as e:
-    print(f"[WARN] 通用导入修复补丁加载失败: {e}")
+except Exception as e:
+    print(f"[WARN] 通用导入修复补丁不可用或跳过: {e}")
 
 # 设置环境变量
 os.environ['PYTHONPATH'] = str(current_dir) + os.pathsep + str(current_dir / "videotrans")
@@ -2408,6 +2408,11 @@ class MultiTaskProcessingThread(QThread):
         self.file_protection_manager = FileProtectionManager()
         self.resource_manager = ResourceManager()
         
+        # [HOT] 新增：批量处理错误任务汇总重试机制
+        self.failed_tasks_for_retry = []  # 存储失败的任务用于重试
+        self.is_retry_phase = False  # 是否处于重试阶段
+        self.retry_concurrency = 5  # 重试时的并发数
+        
         # [HOT] 新增：使用全局状态管理器
         from sp import global_state_manager
         success, message = global_state_manager.start_processing(self.process_id)
@@ -2455,6 +2460,10 @@ class MultiTaskProcessingThread(QThread):
             
             # 重置全局状态
             self._reset_global_state()
+            
+            # [HOT] 新增：清空失败任务重试队列
+            self.failed_tasks_for_retry.clear()
+            self.is_retry_phase = False
             
             # [HOT] 新增：通知全局状态管理器
             try:
@@ -2680,112 +2689,24 @@ class MultiTaskProcessingThread(QThread):
             total_tasks = len(self.tasks)
             self.progress_updated.emit(f"[STATS] 准备处理 {total_tasks} 个任务")
             
-            for i, task in enumerate(self.tasks, 1):
-                if self.should_stop:
-                    self.progress_updated.emit("🛑 用户停止处理")
-                    break
+            # [HOT] 新增：批量处理错误任务汇总重试机制
+            self._process_tasks_with_retry_logic(self.tasks, total_tasks)
+            
+            # [HOT] 新增：处理失败任务重试
+            if self.failed_tasks_for_retry and not self.should_stop:
+                self._retry_failed_tasks()
+            
+            # 生成总结报告
+            if not self.should_stop:
+                total_processed = self.completed_tasks + self.failed_tasks
+                summary = f"批量处理完成！\n"
+                summary += f"总任务数: {total_tasks}\n"
+                summary += f"成功: {self.completed_tasks}\n"
+                summary += f"失败: {self.failed_tasks}\n"
+                summary += f"输出目录: {self.output_dir}"
                 
-                task_name = task.get('name', f'任务{i}')
-                video_path = task.get('video_path')
-                subtitle_path = task.get('subtitle_path')
-                
-                self.progress_updated.emit(f"📋 [{i}/{total_tasks}] 开始处理: {task_name}")
-                self.progress_updated.emit(f"📹 视频文件: {video_path}")
-                if subtitle_path:
-                    self.progress_updated.emit(f"[NOTE] 字幕文件: {subtitle_path}")
-                else:
-                    self.progress_updated.emit(f"[NOTE] 字幕文件: 无（将进行语音识别）")
-                
-                # [CRITICAL] 创建任务隔离环境
-                task_env = self.task_isolation_manager.create_task_environment(str(i), task_name)
-                if not task_env:
-                    error_msg = f"无法创建任务隔离环境: {task_name}"
-                    self.progress_updated.emit(f"[ERROR] [{i}/{total_tasks}] {error_msg}")
-                    self.failed_tasks += 1
-                    self.task_finished.emit(task_name, False, error_msg)
-                    continue
-                
-                try:
-                    # [CRITICAL] 保护输入文件
-                    if not self.file_protection_manager.protect_file(video_path, task_env['task_id']):
-                        error_msg = f"视频文件被占用: {video_path}"
-                        self.progress_updated.emit(f"[ERROR] [{i}/{total_tasks}] {error_msg}")
-                        self.failed_tasks += 1
-                        self.task_finished.emit(task_name, False, error_msg)
-                        continue
-                    
-                    if subtitle_path and not self.file_protection_manager.protect_file(subtitle_path, task_env['task_id']):
-                        self.progress_updated.emit(f"[WARN] [{i}/{total_tasks}] 字幕文件被占用，将忽略: {subtitle_path}")
-                        task['subtitle_path'] = None
-                        subtitle_path = None
-                    
-                    # 验证文件存在
-                    if not video_path or not os.path.exists(video_path):
-                        error_msg = f"视频文件不存在: {video_path}"
-                        self.progress_updated.emit(f"[ERROR] [{i}/{total_tasks}] {error_msg}")
-                        self.failed_tasks += 1
-                        self.task_finished.emit(task_name, False, error_msg)
-                        continue
-                    
-                    if subtitle_path and not os.path.exists(subtitle_path):
-                        self.progress_updated.emit(f"[WARN] [{i}/{total_tasks}] 字幕文件不存在，将忽略: {subtitle_path}")
-                        task['subtitle_path'] = None
-                        subtitle_path = None
-                    
-                    # [CRITICAL] 分配任务资源
-                    if not self.resource_manager.allocate_resource('ffmpeg', task_env['task_id'], f'ffmpeg_{task_env["task_id"]}'):
-                        error_msg = f"无法分配FFmpeg资源: {task_name}"
-                        self.progress_updated.emit(f"[ERROR] [{i}/{total_tasks}] {error_msg}")
-                        self.failed_tasks += 1
-                        self.task_finished.emit(task_name, False, error_msg)
-                        continue
-                    
-                    # 任务处理带cuBLAS错误重试
-                    try:
-                        subtitle_path_str = subtitle_path if subtitle_path is not None else ""
-                        success = self._process_task_with_retry(task_name, video_path, subtitle_path_str, i, total_tasks, task_env)
-                        
-                        if success:
-                            self.completed_tasks += 1
-                            result_msg = f"任务完成: {task_name}"
-                            self.task_finished.emit(task_name, True, result_msg)
-                            self.progress_updated.emit(f"[OK] [{i}/{total_tasks}] {task_name} 处理完成")
-                        else:
-                            self.failed_tasks += 1
-                            result_msg = f"任务失败: {task_name}"
-                            self.task_finished.emit(task_name, False, result_msg)
-                            self.progress_updated.emit(f"[ERROR] [{i}/{total_tasks}] {task_name} 处理失败")
-                            
-                    except Exception as e:
-                        self.failed_tasks += 1
-                        error_msg = f"任务异常: {task_name} - {str(e)}"
-                        self.progress_updated.emit(f"[ERROR] [{i}/{total_tasks}] {error_msg}")
-                        self.task_finished.emit(task_name, False, error_msg)
-                    
-                    finally:
-                        # [CRITICAL] 清理任务资源和环境
-                        self.resource_manager.release_resource('ffmpeg', task_env['task_id'], f'ffmpeg_{task_env["task_id"]}')
-                        self.file_protection_manager.release_file(video_path, task_env['task_id'])
-                        if subtitle_path:
-                            self.file_protection_manager.release_file(subtitle_path, task_env['task_id'])
-                        self.task_isolation_manager.cleanup_task_environment(task_env['task_id'])
-                        
-                except Exception as e:
-                    # 确保即使出错也清理资源
-                    try:
-                        if 'task_env' in locals():
-                            self.resource_manager.release_resource('ffmpeg', task_env['task_id'], f'ffmpeg_{task_env["task_id"]}')
-                            self.file_protection_manager.release_file(video_path, task_env['task_id'])
-                            if subtitle_path:
-                                self.file_protection_manager.release_file(subtitle_path, task_env['task_id'])
-                            self.task_isolation_manager.cleanup_task_environment(task_env['task_id'])
-                    except:
-                        pass
-                    
-                    self.failed_tasks += 1
-                    error_msg = f"任务环境创建失败: {task_name} - {str(e)}"
-                    self.progress_updated.emit(f"[ERROR] [{i}/{total_tasks}] {error_msg}")
-                    self.task_finished.emit(task_name, False, error_msg)
+                success = self.failed_tasks == 0
+                self.all_finished.emit(success, summary)
             
             # 生成总结报告
             if not self.should_stop:
@@ -2831,9 +2752,295 @@ class MultiTaskProcessingThread(QThread):
             
             print(f"[PROCESS_ERROR] 处理进程异常结束 - PID={self.process_id}, 耗时={time.time() - self.process_start_time:.2f}秒")
     
+    def _process_tasks_with_retry_logic(self, tasks: List[Dict], total_tasks: int):
+        """处理任务列表，支持错误任务汇总重试机制"""
+        for i, task in enumerate(tasks, 1):
+            if self.should_stop:
+                self.progress_updated.emit("🛑 用户停止处理")
+                break
+            
+            task_name = task.get('name', f'任务{i}')
+            video_path = task.get('video_path')
+            subtitle_path = task.get('subtitle_path')
+            
+            self.progress_updated.emit(f"📋 [{i}/{total_tasks}] 开始处理: {task_name}")
+            self.progress_updated.emit(f"📹 视频文件: {video_path}")
+            if subtitle_path:
+                self.progress_updated.emit(f"[NOTE] 字幕文件: {subtitle_path}")
+            else:
+                self.progress_updated.emit(f"[NOTE] 字幕文件: 无（将进行语音识别）")
+            
+            # [CRITICAL] 创建任务隔离环境
+            task_env = self.task_isolation_manager.create_task_environment(str(i), task_name)
+            if not task_env:
+                error_msg = f"无法创建任务隔离环境: {task_name}"
+                self.progress_updated.emit(f"[ERROR] [{i}/{total_tasks}] {error_msg}")
+                self.failed_tasks += 1
+                self.task_finished.emit(task_name, False, error_msg)
+                # 添加到重试队列
+                self.failed_tasks_for_retry.append({
+                    'task': task,
+                    'task_index': i,
+                    'total_tasks': total_tasks,
+                    'error_msg': error_msg
+                })
+                continue
+            
+            try:
+                # [CRITICAL] 保护输入文件
+                if not self.file_protection_manager.protect_file(video_path, task_env['task_id']):
+                    error_msg = f"视频文件被占用: {video_path}"
+                    self.progress_updated.emit(f"[ERROR] [{i}/{total_tasks}] {error_msg}")
+                    self.failed_tasks += 1
+                    self.task_finished.emit(task_name, False, error_msg)
+                    # 添加到重试队列
+                    self.failed_tasks_for_retry.append({
+                        'task': task,
+                        'task_index': i,
+                        'total_tasks': total_tasks,
+                        'error_msg': error_msg
+                    })
+                    continue
+                
+                if subtitle_path and not self.file_protection_manager.protect_file(subtitle_path, task_env['task_id']):
+                    self.progress_updated.emit(f"[WARN] [{i}/{total_tasks}] 字幕文件被占用，将忽略: {subtitle_path}")
+                    task['subtitle_path'] = None
+                    subtitle_path = None
+                
+                # 验证文件存在
+                if not video_path or not os.path.exists(video_path):
+                    error_msg = f"视频文件不存在: {video_path}"
+                    self.progress_updated.emit(f"[ERROR] [{i}/{total_tasks}] {error_msg}")
+                    self.failed_tasks += 1
+                    self.task_finished.emit(task_name, False, error_msg)
+                    # 添加到重试队列
+                    self.failed_tasks_for_retry.append({
+                        'task': task,
+                        'task_index': i,
+                        'total_tasks': total_tasks,
+                        'error_msg': error_msg
+                    })
+                    continue
+                
+                if subtitle_path and not os.path.exists(subtitle_path):
+                    self.progress_updated.emit(f"[WARN] [{i}/{total_tasks}] 字幕文件不存在，将忽略: {subtitle_path}")
+                    task['subtitle_path'] = None
+                    subtitle_path = None
+                
+                # [CRITICAL] 分配任务资源
+                if not self.resource_manager.allocate_resource('ffmpeg', task_env['task_id'], f'ffmpeg_{task_env["task_id"]}'):
+                    error_msg = f"无法分配FFmpeg资源: {task_name}"
+                    self.progress_updated.emit(f"[ERROR] [{i}/{total_tasks}] {error_msg}")
+                    self.failed_tasks += 1
+                    self.task_finished.emit(task_name, False, error_msg)
+                    # 添加到重试队列
+                    self.failed_tasks_for_retry.append({
+                        'task': task,
+                        'task_index': i,
+                        'total_tasks': total_tasks,
+                        'error_msg': error_msg
+                    })
+                    continue
+                
+                # 任务处理带cuBLAS错误重试
+                try:
+                    subtitle_path_str = subtitle_path if subtitle_path is not None else ""
+                    success = self._process_task_with_retry(task_name, video_path, subtitle_path_str, i, total_tasks, task_env)
+                    
+                    if success:
+                        self.completed_tasks += 1
+                        result_msg = f"任务完成: {task_name}"
+                        self.task_finished.emit(task_name, True, result_msg)
+                        self.progress_updated.emit(f"[OK] [{i}/{total_tasks}] {task_name} 处理完成")
+                    else:
+                        self.failed_tasks += 1
+                        result_msg = f"任务失败: {task_name}"
+                        self.task_finished.emit(task_name, False, result_msg)
+                        self.progress_updated.emit(f"[ERROR] [{i}/{total_tasks}] {task_name} 处理失败")
+                        # 添加到重试队列
+                        self.failed_tasks_for_retry.append({
+                            'task': task,
+                            'task_index': i,
+                            'total_tasks': total_tasks,
+                            'error_msg': result_msg
+                        })
+                        
+                except Exception as e:
+                    self.failed_tasks += 1
+                    error_msg = f"任务异常: {task_name} - {str(e)}"
+                    self.progress_updated.emit(f"[ERROR] [{i}/{total_tasks}] {error_msg}")
+                    self.task_finished.emit(task_name, False, error_msg)
+                    # 添加到重试队列
+                    self.failed_tasks_for_retry.append({
+                        'task': task,
+                        'task_index': i,
+                        'total_tasks': total_tasks,
+                        'error_msg': error_msg
+                    })
+                
+                finally:
+                    # [CRITICAL] 清理任务资源和环境
+                    self.resource_manager.release_resource('ffmpeg', task_env['task_id'], f'ffmpeg_{task_env["task_id"]}')
+                    self.file_protection_manager.release_file(video_path, task_env['task_id'])
+                    if subtitle_path:
+                        self.file_protection_manager.release_file(subtitle_path, task_env['task_id'])
+                    self.task_isolation_manager.cleanup_task_environment(task_env['task_id'])
+                    
+            except Exception as e:
+                # 确保即使出错也清理资源
+                try:
+                    if 'task_env' in locals():
+                        self.resource_manager.release_resource('ffmpeg', task_env['task_id'], f'ffmpeg_{task_env["task_id"]}')
+                        self.file_protection_manager.release_file(video_path, task_env['task_id'])
+                        if subtitle_path:
+                            self.file_protection_manager.release_file(subtitle_path, task_env['task_id'])
+                        self.task_isolation_manager.cleanup_task_environment(task_env['task_id'])
+                except:
+                    pass
+                
+                self.failed_tasks += 1
+                error_msg = f"任务环境创建失败: {task_name} - {str(e)}"
+                self.progress_updated.emit(f"[ERROR] [{i}/{total_tasks}] {error_msg}")
+                self.task_finished.emit(task_name, False, error_msg)
+                # 添加到重试队列
+                self.failed_tasks_for_retry.append({
+                    'task': task,
+                    'task_index': i,
+                    'total_tasks': total_tasks,
+                    'error_msg': error_msg
+                })
+
+    def _retry_failed_tasks(self):
+        """重试失败的任务，使用降低的并发数"""
+        if not self.failed_tasks_for_retry:
+            return
+        
+        self.is_retry_phase = True
+        retry_tasks = self.failed_tasks_for_retry.copy()
+        self.failed_tasks_for_retry.clear()
+        
+        self.progress_updated.emit(f"🔄 开始重试 {len(retry_tasks)} 个失败任务，并发数降低至 {self.retry_concurrency}")
+        
+        # 设置重试时的并发数
+        os.environ['EDGE_TTS_MAX_CONCURRENT'] = str(self.retry_concurrency)
+        
+        for i, retry_info in enumerate(retry_tasks, 1):
+            if self.should_stop:
+                self.progress_updated.emit("🛑 用户停止重试处理")
+                break
+            
+            task = retry_info['task']
+            task_name = task.get('name', f'重试任务{i}')
+            video_path = task.get('video_path')
+            subtitle_path = task.get('subtitle_path')
+            original_error = retry_info.get('error_msg', '未知错误')
+            
+            self.progress_updated.emit(f"🔄 [{i}/{len(retry_tasks)}] 重试处理: {task_name}")
+            self.progress_updated.emit(f"📹 视频文件: {video_path}")
+            self.progress_updated.emit(f"⚠️ 原始错误: {original_error}")
+            
+            # 创建重试任务环境
+            task_env = self.task_isolation_manager.create_task_environment(f"retry_{i}", task_name)
+            if not task_env:
+                error_msg = f"无法创建重试任务环境: {task_name}"
+                self.progress_updated.emit(f"[ERROR] [{i}/{len(retry_tasks)}] {error_msg}")
+                self.failed_tasks += 1
+                self.task_finished.emit(task_name, False, error_msg)
+                continue
+            
+            try:
+                # 保护输入文件
+                if not self.file_protection_manager.protect_file(video_path, task_env['task_id']):
+                    error_msg = f"视频文件被占用: {video_path}"
+                    self.progress_updated.emit(f"[ERROR] [{i}/{len(retry_tasks)}] {error_msg}")
+                    self.failed_tasks += 1
+                    self.task_finished.emit(task_name, False, error_msg)
+                    continue
+                
+                if subtitle_path and not self.file_protection_manager.protect_file(subtitle_path, task_env['task_id']):
+                    self.progress_updated.emit(f"[WARN] [{i}/{len(retry_tasks)}] 字幕文件被占用，将忽略: {subtitle_path}")
+                    task['subtitle_path'] = None
+                    subtitle_path = None
+                
+                # 验证文件存在
+                if not video_path or not os.path.exists(video_path):
+                    error_msg = f"视频文件不存在: {video_path}"
+                    self.progress_updated.emit(f"[ERROR] [{i}/{len(retry_tasks)}] {error_msg}")
+                    self.failed_tasks += 1
+                    self.task_finished.emit(task_name, False, error_msg)
+                    continue
+                
+                if subtitle_path and not os.path.exists(subtitle_path):
+                    self.progress_updated.emit(f"[WARN] [{i}/{len(retry_tasks)}] 字幕文件不存在，将忽略: {subtitle_path}")
+                    task['subtitle_path'] = None
+                    subtitle_path = None
+                
+                # 分配任务资源
+                if not self.resource_manager.allocate_resource('ffmpeg', task_env['task_id'], f'ffmpeg_{task_env["task_id"]}'):
+                    error_msg = f"无法分配FFmpeg资源: {task_name}"
+                    self.progress_updated.emit(f"[ERROR] [{i}/{len(retry_tasks)}] {error_msg}")
+                    self.failed_tasks += 1
+                    self.task_finished.emit(task_name, False, error_msg)
+                    continue
+                
+                # 重试任务处理
+                try:
+                    subtitle_path_str = subtitle_path if subtitle_path is not None else ""
+                    success = self._process_task_with_retry(task_name, video_path, subtitle_path_str, i, len(retry_tasks), task_env, retry=True)
+                    
+                    if success:
+                        self.completed_tasks += 1
+                        result_msg = f"重试成功: {task_name}"
+                        self.task_finished.emit(task_name, True, result_msg)
+                        self.progress_updated.emit(f"[OK] [{i}/{len(retry_tasks)}] {task_name} 重试成功")
+                    else:
+                        self.failed_tasks += 1
+                        result_msg = f"重试失败: {task_name}"
+                        self.task_finished.emit(task_name, False, result_msg)
+                        self.progress_updated.emit(f"[ERROR] [{i}/{len(retry_tasks)}] {task_name} 重试失败")
+                        
+                except Exception as e:
+                    self.failed_tasks += 1
+                    error_msg = f"重试异常: {task_name} - {str(e)}"
+                    self.progress_updated.emit(f"[ERROR] [{i}/{len(retry_tasks)}] {error_msg}")
+                    self.task_finished.emit(task_name, False, error_msg)
+                
+                finally:
+                    # 清理任务资源和环境
+                    self.resource_manager.release_resource('ffmpeg', task_env['task_id'], f'ffmpeg_{task_env["task_id"]}')
+                    self.file_protection_manager.release_file(video_path, task_env['task_id'])
+                    if subtitle_path:
+                        self.file_protection_manager.release_file(subtitle_path, task_env['task_id'])
+                    self.task_isolation_manager.cleanup_task_environment(task_env['task_id'])
+                    
+            except Exception as e:
+                # 确保即使出错也清理资源
+                try:
+                    if 'task_env' in locals():
+                        self.resource_manager.release_resource('ffmpeg', task_env['task_id'], f'ffmpeg_{task_env["task_id"]}')
+                        self.file_protection_manager.release_file(video_path, task_env['task_id'])
+                        if subtitle_path:
+                            self.file_protection_manager.release_file(subtitle_path, task_env['task_id'])
+                        self.task_isolation_manager.cleanup_task_environment(task_env['task_id'])
+                except:
+                    pass
+                
+                self.failed_tasks += 1
+                error_msg = f"重试环境创建失败: {task_name} - {str(e)}"
+                self.progress_updated.emit(f"[ERROR] [{i}/{len(retry_tasks)}] {error_msg}")
+                self.task_finished.emit(task_name, False, error_msg)
+        
+        self.is_retry_phase = False
+        self.progress_updated.emit("🔄 失败任务重试完成")
+
     def _process_task_with_retry(self, task_name: str, video_path: str, subtitle_path: str, task_index: int, total_tasks: int, task_env: dict) -> bool:
         """带重试机制的任务处理"""
         try:
+            # [HOT] 增强停止检查：在重试开始前检查
+            if self.should_stop:
+                self.progress_updated.emit(f"🛑 用户停止处理，跳过任务重试: {task_name}")
+                return False
+            
             self.progress_updated.emit(f"[CONFIG] [{task_index}/{total_tasks}] 开始处理任务: {task_name}")
             
             # [CRITICAL] 设置任务专用环境变量
@@ -2847,9 +3054,19 @@ class MultiTaskProcessingThread(QThread):
                 self.progress_updated.emit(f"[OK] [{task_index}/{total_tasks}] 原始设置处理成功")
                 return True
             
+            # [HOT] 增强停止检查：在重试前再次检查
+            if self.should_stop:
+                self.progress_updated.emit(f"🛑 用户停止处理，跳过并发重试: {task_name}")
+                return False
+            
             # 若遇到Edge TTS限流/503，逐步降低并发重试
             dec_list = ['9','7','5','3','2']
             for mc in dec_list:
+                # [HOT] 增强停止检查：每次重试前检查
+                if self.should_stop:
+                    self.progress_updated.emit(f"🛑 用户停止处理，跳过并发{mc}重试: {task_name}")
+                    return False
+                
                 # 降低并发并重试整个流程
                 os.environ['EDGE_TTS_MAX_CONCURRENT'] = mc
                 self.progress_updated.emit(f"[REFRESH] [{task_index}/{total_tasks}] 检测到配音失败，降低并发至 {mc} 后重试...")
@@ -2857,6 +3074,11 @@ class MultiTaskProcessingThread(QThread):
                 if success:
                     self.progress_updated.emit(f"[OK] [{task_index}/{total_tasks}] 低并发({mc})重试成功")
                     return True
+            
+            # [HOT] 增强停止检查：在CPU重试前检查
+            if self.should_stop:
+                self.progress_updated.emit(f"🛑 用户停止处理，跳过CPU重试: {task_name}")
+                return False
             
             # 检查是否是cuBLAS错误并启用了CUDA
             use_cuda = self.settings.get('cuda_settings', {}).get('use_cuda', False)
@@ -3030,15 +3252,27 @@ class MultiTaskProcessingThread(QThread):
             task_id = task_env.get('task_id', 'unknown')
             # 标记批量模式以便EdgeTTS降低并发
             os.environ['APP_MODE'] = 'batch_processing'
-            # 默认批量并发5，可在这里按需更低（自适应时会覆盖）
-            os.environ.setdefault('EDGE_TTS_MAX_CONCURRENT', '5')
+            # 默认批量并发13，重试时降低到5
+            if self.is_retry_phase:
+                os.environ['EDGE_TTS_MAX_CONCURRENT'] = str(self.retry_concurrency)
+            else:
+                os.environ.setdefault('EDGE_TTS_MAX_CONCURRENT', '13')
             self.progress_updated.emit(f"[MONITOR] 开始监控任务 {task_name} (ID: {task_id})")
             
             while wait_time < max_wait_time:
-                # [CONFIG] 修复：只在真正需要停止时才停止
+                # [HOT] 增强停止检查：更频繁地检查停止标志
                 if self.should_stop:
                     self.progress_updated.emit(f"🛑 用户请求停止任务: {task_name}")
+                    # 强制停止当前处理器
+                    if self.current_processor:
+                        self.current_processor.hasend = True
+                        if hasattr(self.current_processor, 'stop') and callable(getattr(self.current_processor, 'stop', None)):
+                            try:
+                                self.current_processor.stop()
+                            except Exception as e:
+                                self.log(f"[WARN] 停止处理器时出错: {e}")
                     return False
+                
                 if config.exit_soft:
                     self.progress_updated.emit(f"🛑 系统请求停止任务: {task_name}")
                     return False
@@ -3063,8 +3297,9 @@ class MultiTaskProcessingThread(QThread):
                             self.progress_updated.emit(f"[FAIL] 任务 {task_name} 处理失败")
                             return False
                 
-                time.sleep(2)
-                wait_time += 2
+                # [HOT] 减少睡眠时间，提高停止响应速度
+                time.sleep(1)
+                wait_time += 1
             
             # 超时
             self.progress_updated.emit(f"[TIME] 任务 {task_name} 处理超时")
@@ -10399,6 +10634,9 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                             self.log(f"用户选择不使用外部字幕文件，将进行语音识别")
                             self.current_subtitle_path = None  # 清除外部字幕
                             self.subtitle_label.setText("可选择字幕文件用于精确分段处理")
+                            # [HOT] 修复：用户选择取消时，不创建任务
+                            self.log(f"用户取消处理，不创建任务")
+                            return
                         else:
                             self.log(f"用户确认使用外部字幕文件: {subtitle_name}")
                     

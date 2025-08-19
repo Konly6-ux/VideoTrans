@@ -20,6 +20,7 @@ from videotrans.tts._base import BaseTTS
 from videotrans.configure import config
 from videotrans.util import tools
 from videotrans.tts.edge_voice_manager import edge_voice_manager
+import random
 
 try:
     import edge_tts
@@ -115,23 +116,52 @@ def is_edge_tts_service_unavailable(error_msg: str) -> bool:
     
     return False
 
+# 批量模式下的错误是否可重试判断
+def _should_retry_for_batch(error: Exception) -> bool:
+    msg = str(error).lower()
+    retriable_keys = [
+        '503', 'invalid response status', 'wsserverhandshakeerror',
+        'connection reset', 'timeout', 'temporarily unavailable', 'service unavailable'
+    ]
+    return any(k in msg for k in retriable_keys)
+
+# 批量模式下对生成的音频进行严格校验（避免空文件/损坏文件）
+def _verify_audio_file_strict(path: str) -> bool:
+    try:
+        if not path or not os.path.exists(path):
+            return False
+        if os.path.getsize(path) < 200:  # 原来是 >100，这里更严格一点
+            return False
+        try:
+            from pydub import AudioSegment
+            audio = AudioSegment.from_file(path)
+            # 至少 0.08s，避免只有少量头数据
+            return len(audio) >= 80
+        except Exception:
+            # pydub 不可用或解析失败，当作失败
+            return False
+    except Exception:
+        return False
+
 class EdgeTTS(BaseTTS):
     """优化版本的Edge TTS实现"""
     
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         # 仅控制并发；不再重试
-        # 在批量模式下容易触发限流，这里默认降到5；可通过环境变量 EDGE_TTS_MAX_CONCURRENT 覆盖
-        # 单文件默认13；批量模式通过环境变量覆盖（由调用方设置）
+        # [HOT] 修改：默认批量模式并发13，重试时降低到5；可通过环境变量 EDGE_TTS_MAX_CONCURRENT 覆盖
+        # 单文件默认13；批量模式默认13，重试时通过环境变量覆盖（由调用方设置）
         try:
             if os.environ.get('APP_MODE') == 'batch_processing':
-                self.max_concurrent = int(os.environ.get('EDGE_TTS_MAX_CONCURRENT', '5'))
+                self.max_concurrent = int(os.environ.get('EDGE_TTS_MAX_CONCURRENT', '13'))
             else:
                 self.max_concurrent = 13
         except Exception:
             self.max_concurrent = 13
-        self.max_retries = 1
-        self.base_delay = 0.0
+        # 批量模式下启用更稳健的重试/退避；单文件保持原行为（不改变体验）
+        self._in_batch_mode = (os.environ.get('APP_MODE') == 'batch_processing')
+        self.max_retries = 3 if self._in_batch_mode else 1
+        self.base_delay = 0.6 if self._in_batch_mode else 0.0
         self.error_count = 0
         self.success_count = 0
         self.max_error_ratio = 0.3  # 最大错误率30%
@@ -223,11 +253,17 @@ class EdgeTTS(BaseTTS):
                     actual_volume = adjustment_params['volume']
                     actual_rate = adjustment_params['rate']
             
-            # 使用Edge TTS
-            if EDGE_TTS_AVAILABLE:
+            # 根据模式决定是否启用重试/严格验证
+            attempts = self.max_retries if self._in_batch_mode else 1
+            last_err = None
+            for attempt in range(1, attempts + 1):
                 try:
-                    # 每句开始前，强制清除所有代理
+                    # 每次尝试前清理代理并可选加入轻微抖动，避免瞬时尖峰
                     self._force_clear_all_proxy()
+                    if self._in_batch_mode and attempt > 1:
+                        delay = self.base_delay * (2 ** (attempt - 2)) + random.uniform(0.0, 0.3)
+                        await asyncio.sleep(delay)
+                    
                     communicate = Communicate(
                         task_data['text'],
                         voice=actual_role,
@@ -237,15 +273,40 @@ class EdgeTTS(BaseTTS):
                         pitch=actual_pitch)
                     await communicate.save(task_data['filename'])
                     
-                    if os.path.exists(task_data['filename']) and os.path.getsize(task_data['filename']) > 100:
-                        remove_excessive_silence(task_data['filename'])
-                        self.success_count += 1
-                        return True
+                    # 批量模式下做严格文件校验
+                    if self._in_batch_mode:
+                        if not _verify_audio_file_strict(task_data['filename']):
+                            raise Exception('Edge TTS生成音频校验失败')
                     else:
-                        raise Exception('Edge TTS未生成音频或文件为空')
+                        if not (os.path.exists(task_data['filename']) and os.path.getsize(task_data['filename']) > 100):
+                            raise Exception('Edge TTS未生成音频或文件为空')
+                    
+                    remove_excessive_silence(task_data['filename'])
+                    self.success_count += 1
+                    return True
                 except Exception as e:
-                    raise
-            
+                    last_err = e
+                    # 批量模式下：可重试错误才进行下一次尝试
+                    if self._in_batch_mode and attempt < attempts and _should_retry_for_batch(e):
+                        continue
+                    # 尝试一次 HTTP 备用通道（仅批量，且最后一次或遇到明显 403/503 错误）
+                    if self._in_batch_mode and (attempt == attempts or not _should_retry_for_batch(e)):
+                        try:
+                            ok = await self._http_fallback_synthesize(
+                                text=task_data['text'], voice=actual_role, rate=actual_rate,
+                                volume=actual_volume, pitch=actual_pitch, output_file=task_data['filename']
+                            )
+                            if ok and _verify_audio_file_strict(task_data['filename']):
+                                remove_excessive_silence(task_data['filename'])
+                                self.success_count += 1
+                                return True
+                        except Exception:
+                            pass
+                    # 最终失败则抛出
+                    raise e
+            # 理论不会到这
+            if last_err:
+                raise last_err
             return False
     
     async def _task_queue(self):
@@ -261,26 +322,73 @@ class EdgeTTS(BaseTTS):
             self.error_count = 0
             self.success_count = 0
             
-            length = len(self.queue_tts)
+            total_len = len(self.queue_tts)
             
-            # 设置并发控制
+            # 批量模式：分轮次执行，失败的再降并发重试
+            if self._in_batch_mode:
+                pending_indices = list(range(total_len))
+                # 降并发阶梯：优先采用环境变量设定的当前并发，然后逐步降低
+                step_plan = []
+                try:
+                    cur = max(1, int(self.max_concurrent))
+                except Exception:
+                    cur = 5
+                # 常见的安全阶梯
+                for s in [cur, 9, 7, 5, 3, 2, 1]:
+                    if s not in step_plan and s >= 1:
+                        step_plan.append(s)
+                step_plan = [s for s in step_plan if s <= cur] + [s for s in [9,7,5,3,2,1] if s < min(step_plan or [cur])]
+                step_plan = [s for s in step_plan if s >= 1]
+                
+                round_no = 0
+                last_error = None
+                while pending_indices and round_no < len(step_plan):
+                    conc = step_plan[round_no]
+                    round_no += 1
+                    semaphore = asyncio.Semaphore(conc)
+                    # 轻微起始抖动，降低同一时刻建连
+                    if conc > 1:
+                        await asyncio.sleep(0.2)
+                    tasks = []
+                    for i in pending_indices:
+                        if task_end or self._exit():
+                            return
+                        tasks.append(self._process_single_task(self.queue_tts[i], i, total_len, semaphore))
+                    results = await asyncio.gather(*tasks, return_exceptions=True)
+                    new_pending = []
+                    for idx, result in zip(pending_indices, results):
+                        if isinstance(result, Exception):
+                            last_error = result
+                            # 仅对可重试错误进行下一轮；其它错误直接记录
+                            if _should_retry_for_batch(result):
+                                new_pending.append(idx)
+                            else:
+                                config.logger.error(f"[ERROR] 任务{idx+1}失败(不可重试): {result}")
+                        else:
+                            # 成功
+                            pass
+                    # 若本轮大面积失败，休息一会儿再降并发
+                    if new_pending and len(new_pending) / max(1, len(pending_indices)) > 0.5:
+                        await asyncio.sleep(1.2)
+                    pending_indices = new_pending
+                if pending_indices:
+                    # 仍有失败，最后抛出最近的错误
+                    if last_error:
+                        raise last_error
+                    raise Exception('部分TTS任务最终失败')
+                return
+            
+            # 非批量：保持原有行为（单轮并发执行，遇到错误直接抛出）
+            length = total_len
             semaphore = asyncio.Semaphore(self.max_concurrent)
-            
-            # 确保不使用代理
             self._force_clear_all_proxy()
-            
-            # 创建并发任务
             tasks = []
             for i, task_data in enumerate(self.queue_tts):
                 if task_end or self._exit():
                     return
                 task = self._process_single_task(task_data, i, length, semaphore)
                 tasks.append(task)
-            
-            # 等待所有任务完成
             results = await asyncio.gather(*tasks, return_exceptions=True)
-            
-            # 检查结果
             for i, result in enumerate(results):
                 if isinstance(result, Exception):
                     config.logger.error(f"[ERROR] 任务{i+1}失败: {result}")

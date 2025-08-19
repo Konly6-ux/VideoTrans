@@ -14,7 +14,10 @@ from typing import List, Dict, Union, Optional
 import librosa
 import numpy as np
 from pydub import AudioSegment
-import torch
+try:
+	import torch
+except Exception:
+	torch = None
 
 from videotrans.configure import config
 from videotrans.recognition._base import BaseRecogn

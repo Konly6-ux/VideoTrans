@@ -1,237 +1,7 @@
-2025-08-19 06:14:00,848 - Mimi定制版 - INFO - [MELODY] 调试配音速度设置:
-2025-08-19 06:14:00,851 - Mimi定制版 - INFO -   - 原始voice_rate配置: +20%
-2025-08-19 06:14:00,851 - Mimi定制版 - INFO -   - use_smart_speed_adjustment: True
-2025-08-19 06:14:00,852 - Mimi定制版 - INFO -   - voice_autorate: True
-2025-08-19 06:14:00,852 - Mimi定制版 - INFO - [MELODY] 智能调速模式：TTS生成使用1.0倍速（rate=0）
-2025-08-19 06:14:00,852 - Mimi定制版 - INFO - [MELODY] 最终配音速度设置: +0%
-2025-08-19 06:14:00,852 - Mimi定制版 - INFO - [MELODY] 配音速度调试完成，将传递给TTS引擎
-2025-08-19 06:14:00,852 - Mimi定制版 - INFO - [CONFIG] 用户选择的配音角色: ja-JP-MayukiNeural
-2025-08-19 06:14:00,853 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-MayukiNeural
-2025-08-19 06:14:00,853 - Mimi定制版 - INFO - [CONFIG] 处理字幕 1: 长度=18, 内容='びしょ濡れの男は凍って死ぬ直前だった'
-2025-08-19 06:14:00,853 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-MayukiNeural
-2025-08-19 06:14:00,853 - Mimi定制版 - INFO - [CONFIG] 处理字幕 2: 长度=19, 内容='残った数発の弾丸を抜いて壊してしまった'
-2025-08-19 06:14:00,853 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-MayukiNeural
-2025-08-19 06:14:00,853 - Mimi定制版 - INFO - [CONFIG] 处理字幕 3: 长度=13, 内容='その後、切り株に火薬を注ぐ'
-2025-08-19 06:14:00,853 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-MayukiNeural
-2025-08-19 06:14:00,854 - Mimi定制版 - INFO - [CONFIG] 处理字幕 4: 长度=10, 内容='横の枝を拾って折った'
-2025-08-19 06:14:00,856 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-MayukiNeural
-2025-08-19 06:14:00,857 - Mimi定制版 - INFO - [CONFIG] 处理字幕 5: 长度=11, 内容='すると弾丸が固定される'
-2025-08-19 06:14:00,857 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-MayukiNeural
-2025-08-19 06:14:00,857 - Mimi定制版 - INFO - [CONFIG] 处理字幕 6: 长度=20, 内容='ナイフの先端を利用して弾丸を狙う点火装置'
-2025-08-19 06:14:00,857 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-MayukiNeural
-2025-08-19 06:14:00,858 - Mimi定制版 - INFO - [CONFIG] 处理字幕 7: 长度=20, 内容='しばらくして、ついに生命の火の山を上げた'
-2025-08-19 06:14:00,858 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-MayukiNeural
-2025-08-19 06:14:00,858 - Mimi定制版 - INFO - [CONFIG] 处理字幕 8: 长度=20, 内容='しかし、この時、強兄はリラックスできない'
-2025-08-19 06:14:00,858 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-MayukiNeural
-2025-08-19 06:14:00,858 - Mimi定制版 - INFO - [CONFIG] 处理字幕 9: 长度=19, 内容='この時、後ろの敵がますます近づいていた'
-2025-08-19 06:14:00,859 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-MayukiNeural
-2025-08-19 06:14:00,859 - Mimi定制版 - INFO - [CONFIG] 处理字幕 10: 长度=16, 内容='去る前に強兄がわざわざ歩き回った'
-2025-08-19 06:14:00,859 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-MayukiNeural
-2025-08-19 06:14:00,859 - Mimi定制版 - INFO - [CONFIG] 处理字幕 11: 长度=17, 内容='最後に実際のルートの足跡が消される'
-2025-08-19 06:14:00,859 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-MayukiNeural
-2025-08-19 06:14:00,859 - Mimi定制版 - INFO - [CONFIG] 处理字幕 12: 长度=4, 内容='まもなく'
-2025-08-19 06:14:00,860 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-MayukiNeural
-2025-08-19 06:14:00,861 - Mimi定制版 - INFO - [CONFIG] 处理字幕 13: 长度=25, 内容='強兄は自分の方法が少し愚かであることに気づきました'
-2025-08-19 06:14:00,861 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-MayukiNeural
-2025-08-19 06:14:00,862 - Mimi定制版 - INFO - [CONFIG] 处理字幕 14: 长度=15, 内容='これは明らかに敵に知らせている'
-2025-08-19 06:14:00,862 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-MayukiNeural
-2025-08-19 06:14:00,863 - Mimi定制版 - INFO - [CONFIG] 处理字幕 15: 长度=12, 内容='ここには銀300両がない'
-2025-08-19 06:14:00,863 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-MayukiNeural
-2025-08-19 06:14:00,863 - Mimi定制版 - INFO - [CONFIG] 处理字幕 16: 长度=12, 内容='追撃から抜け出したかった'
-2025-08-19 06:14:00,863 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-MayukiNeural
-2025-08-19 06:14:00,863 - Mimi定制版 - INFO - [CONFIG] 处理字幕 17: 长度=19, 内容='後ろの敵がじっくりと近づいていたからだ'
-2025-08-19 06:14:00,863 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-MayukiNeural
-2025-08-19 06:14:00,863 - Mimi定制版 - INFO - [CONFIG] 处理字幕 18: 长度=23, 内容='早く体調を整えて再び出発しなければならなかった'
-2025-08-19 06:14:00,863 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-MayukiNeural
-2025-08-19 06:14:00,864 - Mimi定制版 - INFO - [CONFIG] 处理字幕 19: 长度=16, 内容='それで断固として傷に精神を注いだ'
-2025-08-19 06:14:00,864 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-MayukiNeural
-2025-08-19 06:14:00,864 - Mimi定制版 - INFO - [CONFIG] 处理字幕 20: 长度=22, 内容='その後、ナイフの先端を使って腕から弾丸を抜く'
-2025-08-19 06:14:00,864 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-MayukiNeural
-2025-08-19 06:14:00,864 - Mimi定制版 - INFO - [CONFIG] 处理字幕 21: 长度=14, 内容='しかし、これだけでは足りない'
-2025-08-19 06:14:00,864 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-MayukiNeural
-2025-08-19 06:14:00,864 - Mimi定制版 - INFO - [CONFIG] 处理字幕 22: 长度=14, 内容='傷のさらなる感染を防ぐために'
-2025-08-19 06:14:00,864 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-MayukiNeural
-2025-08-19 06:14:00,864 - Mimi定制版 - INFO - [CONFIG] 处理字幕 23: 长度=13, 内容='そして短剣を火の中に投げた'
-2025-08-19 06:14:00,864 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-MayukiNeural
-2025-08-19 06:14:00,865 - Mimi定制版 - INFO - [CONFIG] 处理字幕 24: 长度=16, 内容='火傷が赤くなった後、傷に直接塗る'
-2025-08-19 06:14:00,865 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-MayukiNeural
-2025-08-19 06:14:00,865 - Mimi定制版 - INFO - [CONFIG] 处理字幕 25: 长度=18, 内容='確実な解決策を考案しなければならない'
-2025-08-19 06:14:00,866 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-MayukiNeural
-2025-08-19 06:14:00,867 - Mimi定制版 - INFO - [CONFIG] 处理字幕 26: 长度=10, 内容='横の大きな木を眺める'
-2025-08-19 06:14:00,867 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-MayukiNeural
-2025-08-19 06:14:00,868 - Mimi定制版 - INFO - [CONFIG] 处理字幕 27: 长度=10, 内容='完璧な計画が浮かんだ'
-2025-08-19 06:14:00,868 - Mimi定制版 - INFO - [CONFIG] TTS队列准备完成，共 27 个任务
-2025-08-19 06:14:00,868 - Mimi定制版 - INFO - [CONFIG] 任务 1: 角色=ja-JP-MayukiNeural, 文本长度=18, 内容='びしょ濡れの男は凍って死ぬ直前だった'
-2025-08-19 06:14:00,868 - Mimi定制版 - INFO - [CONFIG] 任务 2: 角色=ja-JP-MayukiNeural, 文本长度=19, 内容='残った数発の弾丸を抜いて壊してしまった'
-2025-08-19 06:14:00,868 - Mimi定制版 - INFO - [CONFIG] 任务 3: 角色=ja-JP-MayukiNeural, 文本长度=13, 内容='その後、切り株に火薬を注ぐ'
-2025-08-19 06:14:00,869 - Mimi定制版 - INFO - [EDGE_ENV] 代理环境: {'HTTP_PROXY': None, 'HTTPS_PROXY': None, 'http_proxy': None, 'https_proxy': None, 'ALL_PROXY': None, 'all_proxy': None, 'NO_PROXY': '*', 'no_proxy': '*'}
-2025-08-19 06:14:00,870 - Mimi定制版 - INFO - 配音阶段 [1/27]
-2025-08-19 06:14:00,870 - Mimi定制版 - INFO - [VOICE] 角色替换: ja-JP-MayukiNeural -> ja-JP-NanamiNeural (性别: female)
-2025-08-19 06:14:00,870 - Mimi定制版 - INFO - [VOICE] 音调调整: +2Hz, 音量调整: +2%
-2025-08-19 06:14:00,881 - Mimi定制版 - INFO - [VOICE] 角色替换: ja-JP-MayukiNeural -> ja-JP-NanamiNeural (性别: female)
-2025-08-19 06:14:00,881 - Mimi定制版 - INFO - [VOICE] 音调调整: +2Hz, 音量调整: +2%
-2025-08-19 06:14:00,889 - Mimi定制版 - INFO - [VOICE] 角色替换: ja-JP-MayukiNeural -> ja-JP-NanamiNeural (性别: female)
-2025-08-19 06:14:00,890 - Mimi定制版 - INFO - [VOICE] 音调调整: +2Hz, 音量调整: +2%
-2025-08-19 06:14:00,903 - Mimi定制版 - INFO - [VOICE] 角色替换: ja-JP-MayukiNeural -> ja-JP-NanamiNeural (性别: female)
-2025-08-19 06:14:00,903 - Mimi定制版 - INFO - [VOICE] 音调调整: +2Hz, 音量调整: +2%
-2025-08-19 06:14:00,911 - Mimi定制版 - INFO - [VOICE] 角色替换: ja-JP-MayukiNeural -> ja-JP-NanamiNeural (性别: female)
-2025-08-19 06:14:00,912 - Mimi定制版 - INFO - [VOICE] 音调调整: +2Hz, 音量调整: +2%
-2025-08-19 06:14:00,923 - Mimi定制版 - INFO - 配音阶段 [6/27]
-2025-08-19 06:14:00,924 - Mimi定制版 - INFO - [VOICE] 角色替换: ja-JP-MayukiNeural -> ja-JP-NanamiNeural (性别: female)
-2025-08-19 06:14:00,924 - Mimi定制版 - INFO - [VOICE] 音调调整: +2Hz, 音量调整: +2%
-2025-08-19 06:14:00,932 - Mimi定制版 - INFO - [VOICE] 角色替换: ja-JP-MayukiNeural -> ja-JP-NanamiNeural (性别: female)
-2025-08-19 06:14:00,933 - Mimi定制版 - INFO - [VOICE] 音调调整: +2Hz, 音量调整: +2%
-2025-08-19 06:14:00,945 - Mimi定制版 - INFO - [VOICE] 角色替换: ja-JP-MayukiNeural -> ja-JP-NanamiNeural (性别: female)
-2025-08-19 06:14:00,945 - Mimi定制版 - INFO - [VOICE] 音调调整: +2Hz, 音量调整: +2%
-2025-08-19 06:14:00,956 - Mimi定制版 - INFO - [VOICE] 角色替换: ja-JP-MayukiNeural -> ja-JP-NanamiNeural (性别: female)
-2025-08-19 06:14:00,956 - Mimi定制版 - INFO - [VOICE] 音调调整: +2Hz, 音量调整: +2%
-2025-08-19 06:14:00,963 - Mimi定制版 - INFO - [VOICE] 角色替换: ja-JP-MayukiNeural -> ja-JP-NanamiNeural (性别: female)
-2025-08-19 06:14:00,963 - Mimi定制版 - INFO - [VOICE] 音调调整: +2Hz, 音量调整: +2%
-2025-08-19 06:14:00,970 - Mimi定制版 - INFO - 配音阶段 [11/27]
-2025-08-19 06:14:00,970 - Mimi定制版 - INFO - [VOICE] 角色替换: ja-JP-MayukiNeural -> ja-JP-NanamiNeural (性别: female)
-2025-08-19 06:14:00,970 - Mimi定制版 - INFO - [VOICE] 音调调整: +2Hz, 音量调整: +2%
-2025-08-19 06:14:00,984 - Mimi定制版 - INFO - [VOICE] 角色替换: ja-JP-MayukiNeural -> ja-JP-NanamiNeural (性别: female)
-2025-08-19 06:14:00,984 - Mimi定制版 - INFO - [VOICE] 音调调整: +2Hz, 音量调整: +2%
-2025-08-19 06:14:00,990 - Mimi定制版 - INFO - [VOICE] 角色替换: ja-JP-MayukiNeural -> ja-JP-NanamiNeural (性别: female)
-2025-08-19 06:14:00,991 - Mimi定制版 - INFO - [VOICE] 音调调整: +2Hz, 音量调整: +2%
-2025-08-19 06:14:02,268 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: d:/12312321321321/VideoTrans/tmp/dubbing_cache/7d4bcea610397e25f5a38af1ad910d81.mp3
-2025-08-19 06:14:02,317 - Mimi定制版 - INFO -    移除开头静音: 240ms -> 保留100ms
-2025-08-19 06:14:02,317 - Mimi定制版 - INFO -    移除结尾静音: 900ms -> 保留100ms
-2025-08-19 06:14:02,358 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除940ms，剩余3692ms
-2025-08-19 06:14:02,358 - Mimi定制版 - INFO - [VOICE] 角色替换: ja-JP-MayukiNeural -> ja-JP-NanamiNeural (性别: female)
-2025-08-19 06:14:02,359 - Mimi定制版 - INFO - [VOICE] 音调调整: +2Hz, 音量调整: +2%
-2025-08-19 06:14:02,523 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: d:/12312321321321/VideoTrans/tmp/dubbing_cache/adc1c426547fd247862d7016006c4f02.mp3
-2025-08-19 06:14:02,579 - Mimi定制版 - INFO -    移除开头静音: 220ms -> 保留100ms
-2025-08-19 06:14:02,580 - Mimi定制版 - INFO -    移除结尾静音: 880ms -> 保留100ms
-2025-08-19 06:14:02,640 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除900ms，剩余3564ms
-2025-08-19 06:14:02,640 - Mimi定制版 - INFO - [VOICE] 角色替换: ja-JP-MayukiNeural -> ja-JP-NanamiNeural (性别: female)
-2025-08-19 06:14:02,641 - Mimi定制版 - INFO - [VOICE] 音调调整: +2Hz, 音量调整: +2%
-2025-08-19 06:14:02,655 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: d:/12312321321321/VideoTrans/tmp/dubbing_cache/2ff9c060d7747e2a10854ef69af066cf.mp3
-2025-08-19 06:14:02,703 - Mimi定制版 - INFO -    移除开头静音: 260ms -> 保留100ms
-2025-08-19 06:14:02,704 - Mimi定制版 - INFO -    移除结尾静音: 870ms -> 保留100ms
-2025-08-19 06:14:02,742 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除930ms，剩余2958ms
-2025-08-19 06:14:02,743 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: d:/12312321321321/VideoTrans/tmp/dubbing_cache/eac757f1b606278aa9f923139bd5fbee.mp3
-2025-08-19 06:14:02,789 - Mimi定制版 - INFO -    移除开头静音: 240ms -> 保留100ms
-2025-08-19 06:14:02,790 - Mimi定制版 - INFO -    移除结尾静音: 870ms -> 保留100ms
-2025-08-19 06:14:02,868 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除910ms，剩余1946ms
-2025-08-19 06:14:02,875 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: d:/12312321321321/VideoTrans/tmp/dubbing_cache/4f4ea675231f11855346e49ca70a5d98.mp3
-2025-08-19 06:14:02,927 - Mimi定制版 - INFO -    移除开头静音: 240ms -> 保留100ms
-2025-08-19 06:14:02,928 - Mimi定制版 - INFO -    移除结尾静音: 880ms -> 保留100ms
-2025-08-19 06:14:02,969 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除920ms，剩余3472ms
-2025-08-19 06:14:02,970 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: d:/12312321321321/VideoTrans/tmp/dubbing_cache/793da4431b727c885253375a61cd90d4.mp3
-2025-08-19 06:14:03,016 - Mimi定制版 - INFO -    移除开头静音: 230ms -> 保留100ms
-2025-08-19 06:14:03,016 - Mimi定制版 - INFO -    移除结尾静音: 860ms -> 保留100ms
-2025-08-19 06:14:03,058 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除890ms，剩余4342ms
-2025-08-19 06:14:03,059 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: d:/12312321321321/VideoTrans/tmp/dubbing_cache/44922cbedb34cd20d46b2ce02ae38aa1.mp3
-2025-08-19 06:14:03,106 - Mimi定制版 - INFO -    移除开头静音: 260ms -> 保留100ms
-2025-08-19 06:14:03,107 - Mimi定制版 - INFO -    移除结尾静音: 880ms -> 保留100ms
-2025-08-19 06:14:03,152 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除940ms，剩余2780ms
-2025-08-19 06:14:03,153 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: d:/12312321321321/VideoTrans/tmp/dubbing_cache/0aa8cba68a4c4543c7806dbf61a54d33.mp3
-2025-08-19 06:14:03,201 - Mimi定制版 - INFO -    移除开头静音: 240ms -> 保留100ms
-2025-08-19 06:14:03,201 - Mimi定制版 - INFO -    移除结尾静音: 880ms -> 保留100ms
-2025-08-19 06:14:03,241 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除920ms，剩余3712ms
-2025-08-19 06:14:03,242 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: d:/12312321321321/VideoTrans/tmp/dubbing_cache/5e451e1296c00c440d53fdc3b9998958.mp3
-2025-08-19 06:14:03,286 - Mimi定制版 - INFO -    移除开头静音: 240ms -> 保留100ms
-2025-08-19 06:14:03,287 - Mimi定制版 - INFO -    移除结尾静音: 860ms -> 保留100ms
-2025-08-19 06:14:03,316 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除900ms，剩余780ms
-2025-08-19 06:14:03,317 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: d:/12312321321321/VideoTrans/tmp/dubbing_cache/067c1482922193451c34ca1c9e3b781c.mp3
-2025-08-19 06:14:03,363 - Mimi定制版 - INFO -    移除开头静音: 260ms -> 保留100ms
-2025-08-19 06:14:03,364 - Mimi定制版 - INFO -    移除结尾静音: 890ms -> 保留100ms
-2025-08-19 06:14:03,399 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除950ms，剩余1930ms
-2025-08-19 06:14:03,400 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: d:/12312321321321/VideoTrans/tmp/dubbing_cache/f24284768ffe6aff62d13775d56b4bb5.mp3
-2025-08-19 06:14:03,444 - Mimi定制版 - INFO -    移除开头静音: 240ms -> 保留100ms
-2025-08-19 06:14:03,446 - Mimi定制版 - INFO -    移除结尾静音: 880ms -> 保留100ms
-2025-08-19 06:14:03,487 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除920ms，剩余3400ms
-2025-08-19 06:14:03,489 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: d:/12312321321321/VideoTrans/tmp/dubbing_cache/11fbd15561b0d3dcd3523cf1e219cec2.mp3
-2025-08-19 06:14:03,535 - Mimi定制版 - INFO -    移除开头静音: 220ms -> 保留100ms
-2025-08-19 06:14:03,536 - Mimi定制版 - INFO -    移除结尾静音: 870ms -> 保留100ms
-2025-08-19 06:14:03,575 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除890ms，剩余3118ms
-2025-08-19 06:14:03,575 - Mimi定制版 - INFO - 配音阶段 [16/27]
-2025-08-19 06:14:03,575 - Mimi定制版 - INFO - [VOICE] 角色替换: ja-JP-MayukiNeural -> ja-JP-NanamiNeural (性别: female)
-2025-08-19 06:14:03,575 - Mimi定制版 - INFO - [VOICE] 音调调整: +2Hz, 音量调整: +2%
-2025-08-19 06:14:03,582 - Mimi定制版 - INFO - [VOICE] 角色替换: ja-JP-MayukiNeural -> ja-JP-NanamiNeural (性别: female)
-2025-08-19 06:14:03,582 - Mimi定制版 - INFO - [VOICE] 音调调整: +2Hz, 音量调整: +2%
-2025-08-19 06:14:03,589 - Mimi定制版 - INFO - [VOICE] 角色替换: ja-JP-MayukiNeural -> ja-JP-NanamiNeural (性别: female)
-2025-08-19 06:14:03,589 - Mimi定制版 - INFO - [VOICE] 音调调整: +2Hz, 音量调整: +2%
-2025-08-19 06:14:03,596 - Mimi定制版 - INFO - [VOICE] 角色替换: ja-JP-MayukiNeural -> ja-JP-NanamiNeural (性别: female)
-2025-08-19 06:14:03,596 - Mimi定制版 - INFO - [VOICE] 音调调整: +2Hz, 音量调整: +2%
-2025-08-19 06:14:03,602 - Mimi定制版 - INFO - [VOICE] 角色替换: ja-JP-MayukiNeural -> ja-JP-NanamiNeural (性别: female)
-2025-08-19 06:14:03,603 - Mimi定制版 - INFO - [VOICE] 音调调整: +2Hz, 音量调整: +2%
-2025-08-19 06:14:03,609 - Mimi定制版 - INFO - 配音阶段 [21/27]
-2025-08-19 06:14:03,610 - Mimi定制版 - INFO - [VOICE] 角色替换: ja-JP-MayukiNeural -> ja-JP-NanamiNeural (性别: female)
-2025-08-19 06:14:03,610 - Mimi定制版 - INFO - [VOICE] 音调调整: +2Hz, 音量调整: +2%
-2025-08-19 06:14:03,623 - Mimi定制版 - INFO - [VOICE] 角色替换: ja-JP-MayukiNeural -> ja-JP-NanamiNeural (性别: female)
-2025-08-19 06:14:03,623 - Mimi定制版 - INFO - [VOICE] 音调调整: +2Hz, 音量调整: +2%
-2025-08-19 06:14:03,634 - Mimi定制版 - INFO - [VOICE] 角色替换: ja-JP-MayukiNeural -> ja-JP-NanamiNeural (性别: female)
-2025-08-19 06:14:03,634 - Mimi定制版 - INFO - [VOICE] 音调调整: +2Hz, 音量调整: +2%
-2025-08-19 06:14:03,643 - Mimi定制版 - INFO - [VOICE] 角色替换: ja-JP-MayukiNeural -> ja-JP-NanamiNeural (性别: female)
-2025-08-19 06:14:03,644 - Mimi定制版 - INFO - [VOICE] 音调调整: +2Hz, 音量调整: +2%
-2025-08-19 06:14:03,655 - Mimi定制版 - INFO - [VOICE] 角色替换: ja-JP-MayukiNeural -> ja-JP-NanamiNeural (性别: female)
-2025-08-19 06:14:03,655 - Mimi定制版 - INFO - [VOICE] 音调调整: +2Hz, 音量调整: +2%
-2025-08-19 06:14:04,222 - Mimi定制版 - INFO - 配音阶段 [26/27]
-2025-08-19 06:14:04,222 - Mimi定制版 - INFO - [VOICE] 角色替换: ja-JP-MayukiNeural -> ja-JP-NanamiNeural (性别: female)
-2025-08-19 06:14:04,222 - Mimi定制版 - INFO - [VOICE] 音调调整: +2Hz, 音量调整: +2%
-2025-08-19 06:14:04,810 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: d:/12312321321321/VideoTrans/tmp/dubbing_cache/02bda82afc71924af15bbfcbe598427a.mp3
-2025-08-19 06:14:04,858 - Mimi定制版 - INFO -    移除开头静音: 230ms -> 保留100ms
-2025-08-19 06:14:04,859 - Mimi定制版 - INFO -    移除结尾静音: 890ms -> 保留100ms
-2025-08-19 06:14:04,897 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除920ms，剩余2536ms
-2025-08-19 06:14:04,897 - Mimi定制版 - INFO - 配音阶段 [27/27]
-2025-08-19 06:14:04,897 - Mimi定制版 - INFO - [VOICE] 角色替换: ja-JP-MayukiNeural -> ja-JP-NanamiNeural (性别: female)
-2025-08-19 06:14:04,897 - Mimi定制版 - INFO - [VOICE] 音调调整: +2Hz, 音量调整: +2%
-2025-08-19 06:14:04,951 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: d:/12312321321321/VideoTrans/tmp/dubbing_cache/b22ec18a8edbb0886aaa8a0019d7f78f.mp3
-2025-08-19 06:14:04,994 - Mimi定制版 - INFO -    移除开头静音: 220ms -> 保留100ms
-2025-08-19 06:14:04,994 - Mimi定制版 - INFO -    移除结尾静音: 880ms -> 保留100ms
-2025-08-19 06:14:05,031 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除900ms，剩余2508ms
-2025-08-19 06:14:05,033 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: d:/12312321321321/VideoTrans/tmp/dubbing_cache/0d766df88f8126c501c35aed5acc4993.mp3
-2025-08-19 06:14:05,077 - Mimi定制版 - INFO -    移除开头静音: 230ms -> 保留100ms
-2025-08-19 06:14:05,077 - Mimi定制版 - INFO -    移除结尾静音: 880ms -> 保留100ms
-2025-08-19 06:14:05,114 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除910ms，剩余2378ms
-2025-08-19 06:14:05,116 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: d:/12312321321321/VideoTrans/tmp/dubbing_cache/b234c0a8bb96e84faf47e0aff71f1b70.mp3
-2025-08-19 06:14:05,160 - Mimi定制版 - INFO -    移除开头静音: 220ms -> 保留100ms
-2025-08-19 06:14:05,160 - Mimi定制版 - INFO -    移除结尾静音: 890ms -> 保留100ms
-2025-08-19 06:14:05,196 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除910ms，剩余2162ms
-2025-08-19 06:14:05,197 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: d:/12312321321321/VideoTrans/tmp/dubbing_cache/0c3fd38e9e38472ad925f6feba2e0f21.mp3
-2025-08-19 06:14:05,243 - Mimi定制版 - INFO -    移除开头静音: 240ms -> 保留100ms
-2025-08-19 06:14:05,244 - Mimi定制版 - INFO -    移除结尾静音: 860ms -> 保留100ms
-2025-08-19 06:14:05,285 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除900ms，剩余2988ms
-2025-08-19 06:14:05,286 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: d:/12312321321321/VideoTrans/tmp/dubbing_cache/23c9d9728b7a5e62511808c7e3862dc6.mp3
-2025-08-19 06:14:05,331 - Mimi定制版 - INFO -    移除开头静音: 220ms -> 保留100ms
-2025-08-19 06:14:05,331 - Mimi定制版 - INFO -    移除结尾静音: 880ms -> 保留100ms
-2025-08-19 06:14:05,369 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除900ms，剩余3324ms
-2025-08-19 06:14:05,370 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: d:/12312321321321/VideoTrans/tmp/dubbing_cache/f1f57cba7624c0741f1e7a5c8fc93326.mp3
-2025-08-19 06:14:05,414 - Mimi定制版 - INFO -    移除开头静音: 250ms -> 保留100ms
-2025-08-19 06:14:05,414 - Mimi定制版 - INFO -    移除结尾静音: 880ms -> 保留100ms
-2025-08-19 06:14:05,450 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除930ms，剩余2382ms
-2025-08-19 06:14:05,451 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: d:/12312321321321/VideoTrans/tmp/dubbing_cache/8d3326457e07750ba17d2a3d389588e4.mp3
-2025-08-19 06:14:05,495 - Mimi定制版 - INFO -    移除开头静音: 240ms -> 保留100ms
-2025-08-19 06:14:05,496 - Mimi定制版 - INFO -    移除结尾静音: 890ms -> 保留100ms
-2025-08-19 06:14:05,533 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除930ms，剩余3366ms
-2025-08-19 06:14:05,535 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: d:/12312321321321/VideoTrans/tmp/dubbing_cache/08c9479f3d2d4e53c03895dc6c0d714a.mp3
-2025-08-19 06:14:05,577 - Mimi定制版 - INFO -    移除开头静音: 250ms -> 保留100ms
-2025-08-19 06:14:05,578 - Mimi定制版 - INFO -    移除结尾静音: 870ms -> 保留100ms
-2025-08-19 06:14:05,613 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除920ms，剩余2032ms
-2025-08-19 06:14:05,614 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: d:/12312321321321/VideoTrans/tmp/dubbing_cache/d1d1198d169909775924547e08388ce9.mp3
-2025-08-19 06:14:05,658 - Mimi定制版 - INFO -    移除开头静音: 260ms -> 保留100ms
-2025-08-19 06:14:05,659 - Mimi定制版 - INFO -    移除结尾静音: 850ms -> 保留100ms
-2025-08-19 06:14:05,698 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除910ms，剩余3050ms
-2025-08-19 06:14:05,704 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: d:/12312321321321/VideoTrans/tmp/dubbing_cache/f90bef91006c2a4486443af154741410.mp3
-2025-08-19 06:14:05,752 - Mimi定制版 - INFO -    移除开头静音: 240ms -> 保留100ms
-2025-08-19 06:14:05,753 - Mimi定制版 - INFO -    移除结尾静音: 910ms -> 保留100ms
-2025-08-19 06:14:05,796 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除950ms，剩余4474ms
-2025-08-19 06:14:05,797 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: d:/12312321321321/VideoTrans/tmp/dubbing_cache/b07b6f9acb9af07d152d770db77868aa.mp3
-2025-08-19 06:14:05,843 - Mimi定制版 - INFO -    移除开头静音: 260ms -> 保留100ms
-2025-08-19 06:14:05,843 - Mimi定制版 - INFO -    移除结尾静音: 850ms -> 保留100ms
-2025-08-19 06:14:05,886 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除910ms，剩余4178ms
-2025-08-19 06:14:05,890 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: d:/12312321321321/VideoTrans/tmp/dubbing_cache/0c1587135bee3f3c34d82e3fd88299c8.mp3
-2025-08-19 06:14:05,936 - Mimi定制版 - INFO -    移除开头静音: 240ms -> 保留100ms
-2025-08-19 06:14:05,936 - Mimi定制版 - INFO -    移除结尾静音: 890ms -> 保留100ms
-2025-08-19 06:14:05,972 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除930ms，剩余1998ms
-2025-08-19 06:14:07,510 - Mimi定制版 - ERROR - [ERROR] 任务10失败: 503, message='Invalid response status', url='wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1?TrustedClientToken=6A5AA1D4EAFF4E9FB37E23D68491D6F4&Sec-MS-GEC=8AB6E202C52C68BE8C32A2CFDDDFA205595A3F0B93D8650F03F63C05B43CB768&Sec-MS-GEC-Version=1-130.0.2849.68&ConnectionId=8cde7f87ce0d48978110e334c0041c39'
-2025-08-19 06:14:07,510 - Mimi定制版 - ERROR - 503, message='Invalid response status', url='wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1?TrustedClientToken=6A5AA1D4EAFF4E9FB37E23D68491D6F4&Sec-MS-GEC=8AB6E202C52C68BE8C32A2CFDDDFA205595A3F0B93D8650F03F63C05B43CB768&Sec-MS-GEC-Version=1-130.0.2849.68&ConnectionId=8cde7f87ce0d48978110e334c0041c39'
 Traceback (most recent call last):
-  File "d:\12312321321321\VideoTrans\videotrans\tts\_edgetts.py", line 279, in _task_queue
+  File "d:\12312321321321\VideoTrans\videotrans\tts\_edgetts.py", line 287, in _task_queue
     raise result
-  File "d:\12312321321321\VideoTrans\videotrans\tts\_edgetts.py", line 230, in _process_single_task
+  File "d:\12312321321321\VideoTrans\videotrans\tts\_edgetts.py", line 238, in _process_single_task
     await communicate.save(task_data['filename'])
   File "C:\Users\Administrator\AppData\Local\Programs\Python\Python311\Lib\site-packages\edge_tts\communicate.py", line 603, in save
     async for message in self.stream():
@@ -244,19 +14,19 @@ Traceback (most recent call last):
                            ^^^^^^^^^^^^^^^^
   File "C:\Users\Administrator\AppData\Local\Programs\Python\Python311\Lib\site-packages\aiohttp\client.py", line 1084, in _ws_connect
     raise WSServerHandshakeError(
-aiohttp.client_exceptions.WSServerHandshakeError: 503, message='Invalid response status', url='wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1?TrustedClientToken=6A5AA1D4EAFF4E9FB37E23D68491D6F4&Sec-MS-GEC=8AB6E202C52C68BE8C32A2CFDDDFA205595A3F0B93D8650F03F63C05B43CB768&Sec-MS-GEC-Version=1-130.0.2849.68&ConnectionId=8cde7f87ce0d48978110e334c0041c39'
-2025-08-19 06:14:07,512 - Mimi定制版 - ERROR - 🚫 Edge TTS服务暂时不可用，建议：
-2025-08-19 06:14:07,512 - Mimi定制版 - ERROR -    1. 等待10-30分钟后重试
-2025-08-19 06:14:07,512 - Mimi定制版 - ERROR -    2. 切换到其他TTS服务（如Azure TTS、Google TTS等）
-2025-08-19 06:14:07,512 - Mimi定制版 - ERROR -    3. 检查网络连接是否正常
-2025-08-19 06:14:07,514 - Mimi定制版 - ERROR - TTS处理失败: Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务
-2025-08-19 06:14:07,515 - Mimi定制版 - ERROR - Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务
-2025-08-19 06:14:07,516 - Mimi定制版 - ERROR - EdgeTTS: self.error='Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务'
-2025-08-19 06:14:07,517 - Mimi定制版 - ERROR - 配音阶段出错: Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务:Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务
+aiohttp.client_exceptions.WSServerHandshakeError: 503, message='Invalid response status', url='wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1?TrustedClientToken=6A5AA1D4EAFF4E9FB37E23D68491D6F4&Sec-MS-GEC=13FB525992A1E6205EFE0D6393669A4D7A94E86C28AD1C4535508EF6D28C04D0&Sec-MS-GEC-Version=1-130.0.2849.68&ConnectionId=1895f9554ca844f4b6328aa152dccbd1'
+2025-08-19 17:58:55,842 - Mimi定制版 - ERROR - 🚫 Edge TTS服务暂时不可用，建议：
+2025-08-19 17:58:55,842 - Mimi定制版 - ERROR -    1. 等待10-30分钟后重试
+2025-08-19 17:58:55,842 - Mimi定制版 - ERROR -    2. 切换到其他TTS服务（如Azure TTS、Google TTS等）
+2025-08-19 17:58:55,843 - Mimi定制版 - ERROR -    3. 检查网络连接是否正常
+2025-08-19 17:58:55,845 - Mimi定制版 - ERROR - TTS处理失败: Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务
+2025-08-19 17:58:55,845 - Mimi定制版 - ERROR - Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务
+2025-08-19 17:58:55,845 - Mimi定制版 - ERROR - EdgeTTS: self.error='Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务'
+2025-08-19 17:58:55,845 - Mimi定制版 - ERROR - 配音阶段出错: Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务:Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务
 Traceback (most recent call last):
-  File "d:\12312321321321\VideoTrans\videotrans\tts\_edgetts.py", line 279, in _task_queue
+  File "d:\12312321321321\VideoTrans\videotrans\tts\_edgetts.py", line 287, in _task_queue
     raise result
-  File "d:\12312321321321\VideoTrans\videotrans\tts\_edgetts.py", line 230, in _process_single_task
+  File "d:\12312321321321\VideoTrans\videotrans\tts\_edgetts.py", line 238, in _process_single_task
     await communicate.save(task_data['filename'])
   File "C:\Users\Administrator\AppData\Local\Programs\Python\Python311\Lib\site-packages\edge_tts\communicate.py", line 603, in save
     async for message in self.stream():
@@ -269,14 +39,14 @@ Traceback (most recent call last):
                            ^^^^^^^^^^^^^^^^
   File "C:\Users\Administrator\AppData\Local\Programs\Python\Python311\Lib\site-packages\aiohttp\client.py", line 1084, in _ws_connect
     raise WSServerHandshakeError(
-aiohttp.client_exceptions.WSServerHandshakeError: 503, message='Invalid response status', url='wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1?TrustedClientToken=6A5AA1D4EAFF4E9FB37E23D68491D6F4&Sec-MS-GEC=8AB6E202C52C68BE8C32A2CFDDDFA205595A3F0B93D8650F03F63C05B43CB768&Sec-MS-GEC-Version=1-130.0.2849.68&ConnectionId=8cde7f87ce0d48978110e334c0041c39'
+aiohttp.client_exceptions.WSServerHandshakeError: 503, message='Invalid response status', url='wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1?TrustedClientToken=6A5AA1D4EAFF4E9FB37E23D68491D6F4&Sec-MS-GEC=13FB525992A1E6205EFE0D6393669A4D7A94E86C28AD1C4535508EF6D28C04D0&Sec-MS-GEC-Version=1-130.0.2849.68&ConnectionId=1895f9554ca844f4b6328aa152dccbd1'
 
 During handling of the above exception, another exception occurred:
 
 Traceback (most recent call last):
   File "d:\12312321321321\VideoTrans\videotrans\tts\_base.py", line 101, in run
     self._exec()
-  File "d:\12312321321321\VideoTrans\videotrans\tts\_edgetts.py", line 330, in _exec
+  File "d:\12312321321321\VideoTrans\videotrans\tts\_edgetts.py", line 338, in _exec
     asyncio.run(self._task_queue())
   File "C:\Users\Administrator\AppData\Local\Programs\Python\Python311\Lib\asyncio\runners.py", line 190, in run
     return runner.run(main)
@@ -287,7 +57,7 @@ Traceback (most recent call last):
   File "C:\Users\Administrator\AppData\Local\Programs\Python\Python311\Lib\asyncio\base_events.py", line 650, in run_until_complete
     return future.result()
            ^^^^^^^^^^^^^^^
-  File "d:\12312321321321\VideoTrans\videotrans\tts\_edgetts.py", line 291, in _task_queue
+  File "d:\12312321321321\VideoTrans\videotrans\tts\_edgetts.py", line 299, in _task_queue
     raise Exception('Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务')
 Exception: Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务
 
@@ -296,19 +66,19 @@ During handling of the above exception, another exception occurred:
 Traceback (most recent call last):
   File "d:\12312321321321\VideoTrans\videotrans\task\trans_create.py", line 705, in dubbing
     self._tts()
-  File "d:\12312321321321\VideoTrans\videotrans\task\trans_create.py", line 1175, in _tts
+  File "d:\12312321321321\VideoTrans\videotrans\task\trans_create.py", line 1195, in _tts
     run_tts(
   File "d:\12312321321321\VideoTrans\videotrans\tts\__init__.py", line 252, in run
     EdgeTTS(**kwargs).run()
   File "d:\12312321321321\VideoTrans\videotrans\tts\_base.py", line 115, in run
     raise Exception(f'{self.error}:{e}')
 Exception: Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务:Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务
-2025-08-19 06:14:07,523 - Mimi定制版 - ERROR - 配音阶段出错: Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务:Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务
-2025-08-19 06:14:07,524 - Mimi定制版 - ERROR - Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务:Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务
+2025-08-19 17:58:55,847 - Mimi定制版 - ERROR - 配音阶段出错: Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务:Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务
+2025-08-19 17:58:55,848 - Mimi定制版 - ERROR - Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务:Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务
 Traceback (most recent call last):
-  File "d:\12312321321321\VideoTrans\videotrans\tts\_edgetts.py", line 279, in _task_queue
+  File "d:\12312321321321\VideoTrans\videotrans\tts\_edgetts.py", line 287, in _task_queue
     raise result
-  File "d:\12312321321321\VideoTrans\videotrans\tts\_edgetts.py", line 230, in _process_single_task
+  File "d:\12312321321321\VideoTrans\videotrans\tts\_edgetts.py", line 238, in _process_single_task
     await communicate.save(task_data['filename'])
   File "C:\Users\Administrator\AppData\Local\Programs\Python\Python311\Lib\site-packages\edge_tts\communicate.py", line 603, in save
     async for message in self.stream():
@@ -321,14 +91,14 @@ Traceback (most recent call last):
                            ^^^^^^^^^^^^^^^^
   File "C:\Users\Administrator\AppData\Local\Programs\Python\Python311\Lib\site-packages\aiohttp\client.py", line 1084, in _ws_connect
     raise WSServerHandshakeError(
-aiohttp.client_exceptions.WSServerHandshakeError: 503, message='Invalid response status', url='wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1?TrustedClientToken=6A5AA1D4EAFF4E9FB37E23D68491D6F4&Sec-MS-GEC=8AB6E202C52C68BE8C32A2CFDDDFA205595A3F0B93D8650F03F63C05B43CB768&Sec-MS-GEC-Version=1-130.0.2849.68&ConnectionId=8cde7f87ce0d48978110e334c0041c39'
+aiohttp.client_exceptions.WSServerHandshakeError: 503, message='Invalid response status', url='wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1?TrustedClientToken=6A5AA1D4EAFF4E9FB37E23D68491D6F4&Sec-MS-GEC=13FB525992A1E6205EFE0D6393669A4D7A94E86C28AD1C4535508EF6D28C04D0&Sec-MS-GEC-Version=1-130.0.2849.68&ConnectionId=1895f9554ca844f4b6328aa152dccbd1'
 
 During handling of the above exception, another exception occurred:
 
 Traceback (most recent call last):
   File "d:\12312321321321\VideoTrans\videotrans\tts\_base.py", line 101, in run
     self._exec()
-  File "d:\12312321321321\VideoTrans\videotrans\tts\_edgetts.py", line 330, in _exec
+  File "d:\12312321321321\VideoTrans\videotrans\tts\_edgetts.py", line 338, in _exec
     asyncio.run(self._task_queue())
   File "C:\Users\Administrator\AppData\Local\Programs\Python\Python311\Lib\asyncio\runners.py", line 190, in run
     return runner.run(main)
@@ -339,7 +109,7 @@ Traceback (most recent call last):
   File "C:\Users\Administrator\AppData\Local\Programs\Python\Python311\Lib\asyncio\base_events.py", line 650, in run_until_complete
     return future.result()
            ^^^^^^^^^^^^^^^
-  File "d:\12312321321321\VideoTrans\videotrans\tts\_edgetts.py", line 291, in _task_queue
+  File "d:\12312321321321\VideoTrans\videotrans\tts\_edgetts.py", line 299, in _task_queue
     raise Exception('Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务')
 Exception: Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务
 
@@ -350,31 +120,11 @@ Traceback (most recent call last):
     trk.dubbing()
   File "d:\12312321321321\VideoTrans\videotrans\task\trans_create.py", line 705, in dubbing
     self._tts()
-  File "d:\12312321321321\VideoTrans\videotrans\task\trans_create.py", line 1175, in _tts
+  File "d:\12312321321321\VideoTrans\videotrans\task\trans_create.py", line 1195, in _tts
     run_tts(
   File "d:\12312321321321\VideoTrans\videotrans\tts\__init__.py", line 252, in run
     EdgeTTS(**kwargs).run()
   File "d:\12312321321321\VideoTrans\videotrans\tts\_base.py", line 115, in run
     raise Exception(f'{self.error}:{e}')
 Exception: Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务:Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务
-2025-08-19 06:14:07,525 - Mimi定制版 - ERROR - 配音阶段出错:Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务:Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务
-2025-08-19 06:14:09,693 - Mimi定制版 - INFO - 分析视频数据，用时可能较久请稍等..
-2025-08-19 06:14:09,694 - Mimi定制版 - INFO - [NO_POPUP] 执行FFprobe命令: ['d:/12312321321321/VideoTrans\\ffmpeg\\ffprobe.exe', '-v', 'quiet', '-print_format', 'json', '-show_format', '-show_streams', 'D:/范元元/13.mp4']
-2025-08-19 06:14:09,733 - Mimi定制版 - INFO - [NO_POPUP] FFprobe执行成功
-2025-08-19 06:14:09,734 - Mimi定制版 - INFO - [OUTPUT] 从备选配置找到输出目录: target_dir=output/task_5_fbfdda51
-2025-08-19 06:14:09,734 - Mimi定制版 - INFO - [OUTPUT] 创建用户输出子目录: output\task_5_fbfdda51\13
-2025-08-19 06:14:09,734 - Mimi定制版 - INFO - [OUTPUT] 最终配置 - target_dir: output\task_5_fbfdda51\13
-2025-08-19 06:14:09,734 - Mimi定制版 - INFO - [OUTPUT] 最终配置 - cache_folder: cache/ab51926c4161
-2025-08-19 06:14:09,734 - Mimi定制版 - INFO - [OK] 保持现有识别设置: False
-2025-08-19 06:14:09,735 - Mimi定制版 - INFO - 设置输出视频路径: output\task_5_fbfdda51\13/13.mp4
-2025-08-19 06:14:09,735 - Mimi定制版 - INFO - [OK] 检测到subtitles字段，内容长度: 1181
-2025-08-19 06:14:09,735 - Mimi定制版 - INFO - [OK] 检测到字幕文件: d:\12312321321321\VideoTrans\temp_files\13_optimized.srt
-2025-08-19 06:14:09,735 - Mimi定制版 - INFO - [OK] 检测到use_external_srt标志
-2025-08-19 06:14:09,735 - Mimi定制版 - INFO - [OK] 检测到skip_recognition标志
-2025-08-19 06:14:09,735 - Mimi定制版 - INFO - 🚫 检测到字幕文件，严格禁止使用识别模型
-2025-08-19 06:14:09,735 - Mimi定制版 - INFO - [OK] 已写入源字幕文件: output\task_5_fbfdda51\13/zh-cn.srt
-2025-08-19 06:14:09,736 - Mimi定制版 - INFO - self.cfg={'cache_folder': 'cache/ab51926c4161', 'target_dir': 'output\\task_5_fbfdda51\\13', 'remove_noise': False, 'detect_language': 'zh', 'subtitle_language': None, 'source_language_code': 'zh-cn', 'target_language_code': 'ja', 'source_sub': 'output\\task_5_fbfdda51\\13/zh-cn.srt', 'target_sub': 'output\\task_5_fbfdda51\\13/ja.srt', 'source_wav': 'cache/ab51926c4161/zh-cn.m4a', 'source_wav_output': 'output\\task_5_fbfdda51\\13/zh-cn.m4a', 'target_wav': 'cache/ab51926c4161/target.m4a', 'target_wav_output': 'output\\task_5_fbfdda51\\13/ja.m4a', 'novoice_mp4': 'cache/ab51926c4161/novoice.mp4', 'targetdir_mp4': 'output\\task_5_fbfdda51\\13/13.mp4', 'instrument': None, 'vocal': None, 'shibie_audio': 'output\\task_5_fbfdda51\\13/shibie.wav', 'background_music': None, 'app_mode': 'subtitle_based', 'subtitle_type': 1, 'append_video': False, 'only_video': False, 'volume': '+0%', 'pitch': '+0Hz', 'voice_rate': '+20%', 'source_language': '中文简', 'target_language': '日语', 'model_name': 'large-v3-turbo', 'translate_type': 1, 'tts_type': 0, 'voice_role': 'ja-JP-MayukiNeural', 'back_audio': '', 'name': 'D:\\范元元\\13.mp4', 'basename': '13.mp4', 'noextname': '13', 'ext': 'mp4', 'dirname': 'D:\\范元元', 'recogn_type': -1, 'task_id': '5_fbfdda51', 'task_temp_dir': 'temp_files/task_5_fbfdda51', 'task_cache_dir': 'cache/task_5_fbfdda51', 'task_output_dir': 'output/task_5_fbfdda51', 'task_isolation': True, 'exclusive_file_access': True, 'cuda': False, 'split_type': 0, 'voice_autorate': True, 'video_autorate': True, 'auto_align': True, 'audio_rate_param': 1.0, 'video_rate_param': 1.0, 'frame_extract_rate': 1, 'video_speed_rate': 1.0, 'sharpen_level': 'none', 'voice_silence': 100, 'min_silence_duration_ms': 0, 'speech_pad_ms': 0, 'remove_silence': False, 'tts_style': 'calm', 'clear_cache': True, 'device': 'cpu', 'compute_type': 'float32', 'copysrt_rawvideo': False, 'is_separate': False, 'video_codec': 'libx264', 'audio_codec': 'aac', 'video_quality': 18, 'audio_quality': 'high', 'bitrate_mode': 'high', 'video_bitrate': '8000k', 'audio_bitrate': '320k', 'video_preset': 'slow', 'audio_channels': '2', 'audio_sample_rate': '48000', 'uvr5_fallback': True, 'force_split': False, 'cuda_decode': False, 'ffmpeg_cmd': '', 'use_smart_speed_adjustment': True, 'fill_empty_segments_with_background': True, 'dynamic_video_segment_adjustment': True, 'disable_voice_interval': True, 'smart_speed_enabled': True, 'empty_segment_handling': 'background', 'voice_interval_disabled': True, 'subtitle_file': 'd:\\12312321321321\\VideoTrans\\temp_files\\13_optimized.srt', 'subtitles': '1\n00:00:00,033 --> 00:00:01,533\n管家半夜找到村里的兽医\n\n2\n00:00:01,533 --> 00:00:03,200\n声称府上太太即将临盆\n\n3\n00:00:03,200 --> 00:00:05,000\n希望李富贵能前往帮忙接生\n\n4\n00:00:05,000 --> 00:00:06,466\n可等一切都顺利完成后\n\n5\n00:00:06,466 --> 00:00:08,300\n管家竟抓了一把黄豆作为报酬\n\n6\n00:00:08,300 --> 00:00:09,900\n奈何对方是镇子有名的地主\n\n7\n00:00:09,900 --> 00:00:11,666\n所以他只能咬碎牙往肚子里咽\n\n8\n00:00:11,666 --> 00:00:13,400\n不曾想等他再次掏出袋子时\n\n9\n00:00:13,400 --> 00:00:15,633\n惊喜的发现黄豆竟全都变成了金豆子\n\n10\n00:00:15,633 --> 00:00:16,800\n可还没来得及高兴\n\n11\n00:00:16,800 --> 00:00:18,566\n一阵颠簸突然将他甩出轿子\n\n12\n00:00:18,566 --> 00:00:19,466\n差点就爆发的男人\n\n13\n00:00:19,466 --> 00:00:20,800\n却被眼前的一幕惊呆\n\n14\n00:00:21,566 --> 00:00:22,366\n爱爱\n\n15\n00:00:23,066 --> 00:00:23,933\n自那晚过后\n\n16\n00:00:23,933 --> 00:00:26,000\n李富贵就成了村里有名的大户人家\n\n17\n00:00:26,000 --> 00:00:26,866\n可好景不长\n\n18\n00:00:26,866 --> 00:00:27,200\n很快\n\n19\n00:00:27,200 --> 00:00:29,133\n李富贵家里就接连发生诡异的事情\n\n20\n00:00:29,133 --> 00:00:31,033\n先是他的夫人离奇吊死在房间\n\n21\n00:00:31,033 --> 00:00:32,900\n紧接着大儿子又淹死在水缸中\n\n22\n00:00:32,900 --> 00:00:34,600\n而李富贵死相最为凄惨\n\n23\n00:00:34,600 --> 00:00:36,333\n他的半个身子都被煮进了油锅中\n\n24\n00:00:36,333 --> 00:00:38,066\n一时间闹得村民们人心惶惶\n\n25\n00:00:38,066 --> 00:00:40,233\n于是他们便花重金请来了猎人刘二爷\n\n26\n00:00:40,233 --> 00:00:42,000\n很快他就在李富贵家里发现端倪', 'source_mp4': 'D:\\范元元\\13.mp4', 'use_external_srt': True, 'skip_recognition': True, 'subtitle_optimized': True, 'subtitle_format_detected': True, 'subtitle_timeline_validated': True, 'subtitle_fallback_enabled': True, 'subtitle_error_tolerance': 'high', 'subtitle_auto_repair': True, 'subtitle_encoding_fallback': ['utf-8', 'gbk', 'gb2312', 'latin-1'], 'uuid': 'ab51926c4161', 'isolation_level': 'complete', 'user_output_dir': 'output\\task_5_fbfdda51\\13'}
-2025-08-19 06:14:09,736 - Mimi定制版 - INFO - forbid
-2025-08-19 06:14:09,812 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['d:/12312321321321/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:/范元元/13.mp4', '-an', '-c:v', 'copy', 'cache/ab51926c4161/novoice.mp4']
-2025-08-19 06:14:09,812 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['d:/12312321321321/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:/范元元/13.mp4', '-vn', '-ac', '1', '-b:a', '128k', '-c:a', 'aac', 'cache/ab51926c4161/zh-cn.m4a']
-2025-08-19 06:14:09,968 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
+2025-08-19 17:58:55,850 - Mimi定制版 - ERROR - 配音阶段出错:Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务:Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务

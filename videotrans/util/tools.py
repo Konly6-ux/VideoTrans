@@ -545,10 +545,11 @@ def runffmpeg(arg, *, noextname=None, uuid=None, force_cpu=False):
     # [HOT] 修复：强制启用CUDA加速（如果可用）
     cuda_available = False
     try:
-        import torch
-        cuda_available = torch.cuda.is_available()
-    except:
-        pass
+        import importlib
+        torch = importlib.import_module('torch')
+        cuda_available = getattr(torch, 'cuda', None) and torch.cuda.is_available()
+    except Exception:
+        cuda_available = False
     
     # [HOT] 修复：确保使用本地FFmpeg
     if not config.FFMPEG_BIN or not os.path.exists(config.FFMPEG_BIN):
@@ -1912,8 +1913,12 @@ def get_video_codecold():
         return codec if test_res is False else test_res
     
     if plat in ['Windows', 'Linux']:
-        import torch
-        if torch.cuda.is_available():
+        try:
+            import importlib
+            _torch = importlib.import_module('torch')
+        except Exception:
+            _torch = None
+        if _torch is not None and getattr(_torch, 'cuda', None) and _torch.cuda.is_available():
             test_res=testencode('nvenc')
             if test_res is not False:
                 return test_res

@@ -72,46 +72,8 @@ def check_dependencies():
         print("✅ PyInstaller安装完成")
 
 def fix_numpy_compatibility():
-    """修复NumPy兼容性问题"""
-    print("🔧 检查NumPy兼容性...")
-    
-    try:
-        import numpy as np
-        numpy_version = np.__version__
-        print(f"📊 当前NumPy版本: {numpy_version}")
-        
-        # 检查是否是NumPy 2.x版本
-        if numpy_version.startswith('2.'):
-            print("⚠️ 检测到NumPy 2.x版本，与PyTorch 2.1.0+cu121不兼容")
-            print("🔄 正在降级NumPy到1.x版本...")
-            
-            # 卸载当前NumPy
-            import subprocess
-            result = subprocess.run([sys.executable, "-m", "pip", "uninstall", "numpy", "-y"], 
-                                  capture_output=True, text=True,
-                                  creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0)
-            print("✅ NumPy 2.x已卸载")
-            
-            # 安装NumPy 1.x版本 - 使用与CUDA配置脚本一致的版本
-            result = subprocess.run([sys.executable, "-m", "pip", "install", "numpy==1.26.4"], 
-                                  capture_output=True, text=True,
-                                  creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0)
-            
-            if result.returncode == 0:
-                print("✅ NumPy 1.26.4安装成功")
-                # 重新导入验证
-                import importlib
-                import numpy as np
-                print(f"✅ 验证NumPy版本: {np.__version__}")
-            else:
-                print(f"❌ NumPy降级失败: {result.stderr}")
-        else:
-            print("✅ NumPy版本兼容")
-            
-    except ImportError:
-        print("📊 NumPy未安装，跳过兼容性检查")
-    except Exception as e:
-        print(f"⚠️ NumPy兼容性检查失败: {e}")
+    """跳过NumPy兼容性调整（已移除与CUDA/PyTorch相关耦合）"""
+    print("⏭️ 跳过NumPy兼容性调整（无需降级）")
 
 def fix_emoji_encoding():
     """修复表情符号编码问题"""
@@ -319,180 +281,9 @@ def test_tts_functionality():
         print(f"❌ TTS功能测试失败: {e}")
         return False
 
-def check_cuda_environment():
-    """检查CUDA环境 - 使用新的CUDA配置修复器"""
-    print("\n🔧 检查CUDA环境...")
-    
-    try:
-        # 尝试导入CUDA配置修复器
-        try:
-            from cuda_configuration_fixer import CudaConfigurationFixer
-            print("✅ 使用CUDA配置修复器...")
-            
-            fixer = CudaConfigurationFixer()
-            fix_results = fixer.fix_cuda_configuration()
-            
-            # 检查修复结果
-            summary = fix_results.get('summary', {})
-            if summary.get('cuda_working', False):
-                print("✅ CUDA配置修复成功，GPU加速可用")
-            else:
-                print("❌ CUDA配置修复失败，GPU加速不可用")
-                print("💡 建议手动检查NVIDIA驱动和CUDA安装")
-            
-        except ImportError:
-            print("⚠️ CUDA配置修复器不可用，使用传统检查方法...")
-            _traditional_cuda_check()
-            
-    except Exception as e:
-        print(f"❌ CUDA环境检查失败: {e}")
-        print("💡 建议手动检查CUDA环境")
+# 已移除：CUDA 环境检查（彻底删除）
 
-def _traditional_cuda_check():
-    """传统的CUDA检查方法"""
-    try:
-        import torch
-        print(f"📊 PyTorch版本: {torch.__version__}")
-        
-        # 改进的GPU版本检测逻辑
-        is_gpu_version = False
-        
-        # 检查版本字符串中的CUDA标识
-        if '+cu' in torch.__version__:
-            is_gpu_version = True
-            print("✅ 检测到GPU版本标识")
-        
-        # 检查torch.version.cuda属性
-        if hasattr(torch.version, 'cuda') and torch.version.cuda:
-            is_gpu_version = True
-            print(f"✅ 检测到CUDA版本: {torch.version.cuda}")
-        
-        # 检查CUDA是否可用
-        if torch.cuda.is_available():
-            is_gpu_version = True
-            print(f"✅ CUDA可用，设备数量: {torch.cuda.device_count()}")
-            for i in range(torch.cuda.device_count()):
-                print(f"   🎮 GPU {i}: {torch.cuda.get_device_name(i)}")
-        
-        # 检查编译版本
-        if hasattr(torch.version, 'cuda') and torch.version.cuda:
-            print(f"🎮 编译版本: {torch.version.cuda}")
-        else:
-            print("🎮 编译版本: 未知")
-        
-        if is_gpu_version:
-            print("✅ PyTorch已经是GPU版本，无需重新安装")
-        else:
-            print("⚠️ 检测到可能是CPU版本，尝试安装GPU版本...")
-            
-            # 卸载现有版本
-            print("🔄 卸载现有版本的PyTorch...")
-            subprocess.run([sys.executable, "-m", "pip", "uninstall", "torch", "torchvision", "torchaudio", "-y"], 
-                          capture_output=True, text=True)
-            
-            # 强制安装CUDA版本 - 统一使用GPU版本
-            print("🔄 安装PyTorch GPU版本...")
-            result = subprocess.run([
-                sys.executable, "-m", "pip", "install", 
-                "torch==2.1.0+cu121", "torchvision==0.16.0+cu121", "torchaudio==2.1.0+cu121", 
-                "--index-url", "https://download.pytorch.org/whl/cu121", "--no-cache-dir"
-            ], capture_output=True, text=True)
-            
-            if result.returncode == 0:
-                print("✅ PyTorch GPU版本安装成功")
-                print("🔄 等待安装完成并重新导入...")
-                
-                # 等待一下确保安装完成
-                import time
-                time.sleep(3)
-                
-                # 强制重新导入验证
-                try:
-                    import importlib
-                    importlib.invalidate_caches()
-                    
-                    # 重新导入torch
-                    import torch
-                    print(f"📊 新PyTorch版本: {torch.__version__}")
-                    
-                    # 检查CUDA信息
-                    if hasattr(torch.version, 'cuda') and torch.version.cuda:
-                        print(f"🎮 编译版本: {torch.version.cuda}")
-                    else:
-                        print("🎮 编译版本: 未知")
-                    
-                    # 检查是否是GPU版本
-                    if '+cu' in torch.__version__ or torch.cuda.is_available():
-                        print("✅ 确认安装的是GPU版本")
-                    else:
-                        print("⚠️ 警告：安装的可能不是GPU版本")
-                    
-                    print("💡 已统一安装GPU版本，支持CUDA加速")
-                    
-                except Exception as e:
-                    print(f"⚠️ 版本验证失败: {e}")
-                    print("💡 继续执行，但建议手动验证PyTorch版本")
-            else:
-                print(f"❌ GPU版本PyTorch安装失败: {result.stderr}")
-                print("🔄 尝试安装最新稳定GPU版本...")
-                
-                # 备用方案：安装最新稳定GPU版本
-                result2 = subprocess.run([
-                    sys.executable, "-m", "pip", "install", 
-                    "torch", "torchvision", "torchaudio", 
-                    "--index-url", "https://download.pytorch.org/whl/cu121", "--no-cache-dir"
-                ], capture_output=True, text=True)
-                
-                if result2.returncode == 0:
-                    print("✅ 最新稳定GPU版本安装成功")
-                    print("🔄 等待安装完成...")
-                    import time
-                    time.sleep(3)
-                else:
-                    print(f"❌ 备用安装方案也失败: {result2.stderr}")
-                    print("💡 建议手动安装: pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121")
-        
-        # 检查CUDA文件夹是否存在
-        cuda_folder = Path("cuda")
-        if cuda_folder.exists():
-            print("✅ CUDA配置文件夹存在")
-            cuda_files = list(cuda_folder.glob("*.bat")) + list(cuda_folder.glob("*.py"))
-            print(f"📁 CUDA工具文件数量: {len(cuda_files)}")
-            for file in cuda_files:
-                print(f"   📄 {file.name}")
-        else:
-            print("⚠️ CUDA配置文件夹不存在")
-            
-    except ImportError:
-        print("❌ PyTorch未安装")
-        print("🔄 安装PyTorch GPU版本...")
-        try:
-            result = subprocess.run([
-                sys.executable, "-m", "pip", "install", 
-                "torch==2.1.0+cu121", "torchvision==0.16.0+cu121", "torchaudio==2.1.0+cu121", 
-                "--index-url", "https://download.pytorch.org/whl/cu121", "--no-cache-dir"
-            ], capture_output=True, text=True)
-            if result.returncode == 0:
-                print("✅ PyTorch GPU版本安装成功")
-            else:
-                print(f"❌ PyTorch安装失败: {result.stderr}")
-                print("🔄 尝试安装最新稳定GPU版本...")
-                
-                # 备用方案：安装最新稳定GPU版本
-                result2 = subprocess.run([
-                    sys.executable, "-m", "pip", "install", 
-                    "torch", "torchvision", "torchaudio", 
-                    "--index-url", "https://download.pytorch.org/whl/cu121", "--no-cache-dir"
-                ], capture_output=True, text=True)
-                
-                if result2.returncode == 0:
-                    print("✅ 最新稳定GPU版本安装成功")
-                else:
-                    print(f"❌ 备用安装方案也失败: {result2.stderr}")
-        except Exception as e:
-            print(f"❌ PyTorch安装异常: {e}")
-    except Exception as e:
-        print(f"❌ CUDA环境检查失败: {e}")
+# 已移除：CUDA 传统检查（彻底删除）
 
 def check_system_compatibility():
     """检查系统兼容性"""
@@ -564,19 +355,8 @@ def build_main_program():
     
     print(f"✅ 找到主程序入口文件: {main_entry}")
     
-    # 检查并处理torchaudio FFmpeg依赖问题
-    print("🔧 检查torchaudio FFmpeg依赖...")
-    try:
-        import torchaudio
-        print(f"✅ torchaudio版本: {torchaudio.__version__}")
-        
-        # 设置环境变量，让torchaudio使用内置的FFmpeg
-        os.environ['TORCHAUDIO_USE_SYSTEM_FFMPEG'] = '0'
-        print("✅ 已设置torchaudio使用内置FFmpeg")
-        
-    except (ImportError, OSError) as e:
-        print(f"⚠️ torchaudio导入失败: {e}")
-        print("⚠️ 跳过torchaudio检查，继续构建...")
+    # 跳过PyTorch/torchaudio相关检查（已移除CUDA/PyTorch逻辑）
+    print("⏭️ 跳过PyTorch/torchaudio相关检查（已移除CUDA/PyTorch逻辑）")
     
     # 构建PyInstaller命令 - 修复路径分隔符问题
     pyinstaller_cmd = [
@@ -589,7 +369,7 @@ def build_main_program():
         f"--add-data={current_dir}/ffmpeg{os.pathsep}ffmpeg",  # 添加ffmpeg目录
         f"--add-data={current_dir}/models{os.pathsep}models",  # 添加models目录
         f"--add-data={current_dir}/docs{os.pathsep}docs",  # 添加docs目录
-        f"--add-data={current_dir}/cuda{os.pathsep}cuda",  # 添加cuda目录
+        # 已移除CUDA目录注入，减小体积并加快构建速度
         f"--add-data={current_dir}/videotrans/styles{os.pathsep}videotrans/styles",  # 添加styles目录
         f"--add-data={current_dir}/videotrans/language{os.pathsep}videotrans/language",  # 添加language目录
         f"--add-data={current_dir}/videotrans/prompts{os.pathsep}videotrans/prompts",  # 添加prompts目录
@@ -652,8 +432,7 @@ def build_main_program():
         "--hidden-import=videotrans.recognition",  # 语音识别模块
         "--hidden-import=videotrans.util.ffmpeg_manager",  # FFmpeg管理器模块
         "--hidden-import=videotrans.util.pe_file_modifier",  # PE文件修改器模块
-        "--hidden-import=videotrans.util.torch_monkey_patch",  # PyTorch猴子补丁模块
-        "--hidden-import=videotrans.util.torch_fix",  # PyTorch导入修复补丁模块
+        # 已移除PyTorch修复相关隐藏导入，减小体积并加快构建速度
         "--hidden-import=videotrans.util.import_fix",  # 通用导入修复补丁模块
         "--hidden-import=videotrans.translator",  # 翻译模块
         "--hidden-import=videotrans.tts",  # TTS模块
@@ -668,10 +447,13 @@ def build_main_program():
         "--hidden-import=videotrans.separate",  # 分离模块
         "--collect-all=videotrans",  # 收集所有videotrans相关文件
         # GPU版本PyTorch在打包后不可用，已删除
-        "--exclude-module=tensorboard",  # 排除tensorboard模块
-        "--exclude-module=matplotlib.tests",  # 排除matplotlib测试模块
-        "--exclude-module=numpy.tests",  # 排除numpy测试模块
-        "--exclude-module=scipy.tests",  # 排除scipy测试模块
+                 "--exclude-module=tensorboard",  # 排除tensorboard模块
+         "--exclude-module=matplotlib.tests",  # 排除matplotlib测试模块
+         "--exclude-module=numpy.tests",  # 排除numpy测试模块
+         "--exclude-module=scipy.tests",  # 排除scipy测试模块
+         "--exclude-module=torch",  # 排除torch
+         "--exclude-module=torchvision",  # 排除torchvision
+         "--exclude-module=torchaudio",  # 排除torchaudio
         "--distpath=dist",  # 输出到dist目录
         "--workpath=build",  # 工作目录
         "--specpath=build",  # spec文件目录
@@ -690,11 +472,15 @@ def build_main_program():
     try:
         # 执行PyInstaller - 修复编码问题
         print("🚀 开始执行PyInstaller...")
-        result = subprocess.run(pyinstaller_cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', cwd=current_dir)
+        # 实时输出 PyInstaller 日志，便于观察进度
+        with subprocess.Popen(pyinstaller_cmd, cwd=current_dir, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace') as proc:
+            for line in proc.stdout:
+                print(line.rstrip())
+            returncode = proc.wait()
         
-        print(f"📊 PyInstaller执行完成，返回码: {result.returncode}")
+        print(f"📊 PyInstaller执行完成，返回码: {returncode}")
         
-        if result.returncode == 0:
+        if returncode == 0:
             print("✅ 主程序打包成功！")
             
             # 检查生成的exe文件
@@ -715,8 +501,6 @@ def build_main_program():
                 return False
         else:
             print("❌ 主程序打包失败")
-            print(f"错误输出: {result.stderr}")
-            print(f"标准输出: {result.stdout}")
             
             # 检查build目录中的日志文件
             build_dir = current_dir / "build"
@@ -770,7 +554,7 @@ def copy_essential_folders():
         ("ffmpeg", "ffmpeg"), 
         ("models", "models"),
         ("videotrans", "videotrans")
-    ]
+    ]  # 已移除CUDA目录复制
     
     copied_count = 0
     for source_name, dest_name in folders_to_copy:
@@ -795,7 +579,8 @@ def copy_essential_folders():
     print(f"📊 成功复制 {copied_count}/{len(folders_to_copy)} 个文件夹")
     return copied_count
 
-def copy_cuda_installer():
+# 已移除：CUDA安装脚本复制（减少体积）
+# def copy_cuda_installer():
     """复制CUDA安装脚本到构建目录"""
     print("\n🔧 复制CUDA安装脚本...")
     
@@ -852,7 +637,7 @@ def create_readme():
 - 支持MySQL云数据库连接，可管理云端许可证
 
 ### 重要文件夹
-- **cuda/** - CUDA相关文件和安装工具
+- （已移除CUDA相关文件和安装工具）
 - **ffmpeg/** - FFmpeg视频处理工具（已优化，无弹窗）
 - **models/** - AI模型文件
 - **videotrans/** - 核心程序模块
@@ -872,18 +657,16 @@ def create_readme():
 3. 使用管理工具进行许可证管理
 4. 支持生成、查看、管理许可证密钥
 
-### CUDA加速配置
-1. 如需GPU加速，请参考 `cuda/` 文件夹中的安装指南
-2. 运行 `cuda/一键完整配置.bat` 进行一键环境配置
-3. 该脚本会自动检测、安装和配置所有必要的CUDA组件
-4. 配置完成后，程序会自动使用GPU加速功能
+### GPU加速说明
+- 已移除打包内置CUDA/显卡相关依赖，减少体积与构建时间
+- 如需GPU加速，请手动在目标环境安装合适的GPU依赖（不随本程序分发）
 
 ## 系统要求
 - Windows 10/11 (64位)
 - 至少 4GB 内存
 - 至少 2GB 可用磁盘空间
 - 网络连接（用于在线功能）
-- NVIDIA GPU（可选，用于CUDA加速）
+- NVIDIA GPU（可选）
 
 ## 重要更新
 
@@ -940,8 +723,8 @@ def main():
     # 5. 测试TTS配音功能
     test_tts_functionality()
     
-    # 6. 检查CUDA环境
-    check_cuda_environment()
+    # 6. 跳过CUDA环境检查（已移除CUDA逻辑）
+    print("⏭️ 跳过CUDA环境检查（已移除CUDA逻辑）")
     
     # 7. 检查系统兼容性
     check_system_compatibility()
@@ -956,9 +739,7 @@ def main():
     if main_success or admin_success:
         copied_folders = copy_essential_folders()
     
-    # 11. 复制CUDA安装脚本
-    if main_success or admin_success:
-        copy_cuda_installer()
+    # 11. 跳过复制CUDA安装脚本（已移除CUDA逻辑）
     
     # 12. 创建使用说明
     if main_success or admin_success:
@@ -977,8 +758,6 @@ def main():
         print("\n📋 构建包含的文件:")
         print("   • VideoTrans主程序.exe")
         print("   • VideoTrans管理工具.exe")
-        print("   • cuda_complete_installer.py (CUDA安装脚本)")
-        print("   • 启动前请先管理员运行此程序.bat (CUDA安装批处理)")
         print("   • ffmpeg/ (视频处理工具)")
         print("   • models/ (AI模型文件)")
         print("   • videotrans/ (核心模块)")
@@ -992,8 +771,6 @@ def main():
         print("🚀 用户可以直接双击exe文件运行程序")
         print("\n📋 构建包含的文件:")
         print("   • VideoTrans主程序.exe")
-        print("   • cuda_complete_installer.py (CUDA安装脚本)")
-        print("   • 启动前请先管理员运行此程序.bat (CUDA安装批处理)")
         print("   • ffmpeg/ (视频处理工具)")
         print("   • models/ (AI模型文件)")
         print("   • videotrans/ (核心模块)")
@@ -1007,8 +784,6 @@ def main():
         print("🚀 用户可以直接双击exe文件运行程序")
         print("\n📋 构建包含的文件:")
         print("   • VideoTrans管理工具.exe")
-        print("   • cuda_complete_installer.py (CUDA安装脚本)")
-        print("   • 启动前请先管理员运行此程序.bat (CUDA安装批处理)")
         print("   • ffmpeg/ (视频处理工具)")
         print("   • models/ (AI模型文件)")
         print("   • videotrans/ (核心模块)")

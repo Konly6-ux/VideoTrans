@@ -1101,6 +1101,11 @@ class TransCreate(BaseTask):
             if not user_selected_role.startswith(('zh-CN-', 'en-US-', 'ja-JP-', 'ko-KR-', 'fr-FR-', 'de-DE-', 'es-ES-', 'it-IT-', 'ru-RU-', 'pt-BR-', 'ar-SA-')):
                 config.logger.warning(f"[CONFIG] 角色名称格式可能不正确: {user_selected_role}")
         
+        # [HOT] 修复：确保严格按照原始字幕顺序进行配音，避免顺序错乱
+        config.logger.info(f"[FIX] 开始字幕顺序对齐处理")
+        config.logger.info(f"[FIX] 源字幕数量: {len(sorted_source_subs)}")
+        config.logger.info(f"[FIX] 目标字幕数量: {len(sorted_subs)}")
+        
         # 对齐策略：以源字幕时间轴为准，使用最近时间匹配将目标字幕与源字幕一一对应
         aligned_pairs = []  # (source_idx, target_idx)
         if sorted_source_subs:
@@ -1121,9 +1126,15 @@ class TransCreate(BaseTask):
                     best_t = min(range(len(sorted_subs)), key=lambda x: abs(sorted_subs[x].get('start_time', 0) - s.get('start_time', 0)))
                 used_t.add(best_t)
                 aligned_pairs.append((si, best_t))
+                
+                # 记录对齐关系
+                source_text = s.get('text', '')[:30]
+                target_text = sorted_subs[best_t].get('text', '')[:30]
+                config.logger.info(f"[FIX] 对齐{si+1}: 源'{source_text}...' -> 目标'{target_text}...'")
         else:
             # 无源字幕时，直接按目标字幕顺序
             aligned_pairs = [(i, i) for i in range(len(sorted_subs))]
+            config.logger.info(f"[FIX] 无源字幕，使用直接顺序对齐")
         
         # 按源字幕顺序生成队列（保证配音顺序与视频原始时间轴一致）
         for pair_idx, (si, ti) in enumerate(aligned_pairs):

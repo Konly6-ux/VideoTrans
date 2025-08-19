@@ -40,7 +40,11 @@ try:
 except ImportError:
     pass
 
-import torch
+try:
+	import importlib
+	torch = importlib.import_module('torch')
+except Exception:
+	torch = None
 
 # [HOT] 关键修复：设置ffmpeg路径
 def setup_ffmpeg_path():
@@ -635,7 +639,7 @@ def run(raws, err,detect, *, model_name, is_cuda, detect_language, audio_file,
         err['msg'] = '_process:'+str(e)
     finally:
         try:
-            if torch.cuda.is_available():
+            if torch is not None and getattr(torch, 'cuda', None) and torch.cuda.is_available():
                 torch.cuda.empty_cache()
         except:
             pass

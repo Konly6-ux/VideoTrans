@@ -5,7 +5,10 @@ import re
 from pathlib import Path
 from typing import List, Dict, Union
 
-import torch
+try:
+	import torch
+except Exception:
+	torch = None
 import zhconv
 
 from videotrans.configure import config
@@ -30,7 +33,7 @@ class BaseRecogn(BaseCon):
         self.subtitle_type=subtitle_type
         self.has_done = False
         self.error = ''
-        self.device="cuda" if  torch.cuda.is_available() else 'cpu'
+        self.device = "cuda" if (torch is not None and getattr(torch, 'cuda', None) and torch.cuda.is_available()) else 'cpu'
 
 
         self.api_url = ''

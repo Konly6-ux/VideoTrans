@@ -342,29 +342,27 @@ class BaseTrans(BaseCon):
             groups = self.smart_group_subtitles(subtitles)
             config.logger.info(f"[PIPELINE] 字幕分组完成: 共{len(subtitles)}条字幕，分为{len(groups)}组")
             
-            # 并行处理各组
-            with ThreadPoolExecutor(max_workers=self.parallel_workers) as executor:
-                # 提交所有任务
-                future_to_group = {
-                    executor.submit(self.smart_batch_translate, group): group 
-                    for group in groups
-                }
-                
-                # 收集结果
-                all_results = []
-                for future in as_completed(future_to_group):
-                    group = future_to_group[future]
-                    try:
-                        group_results = future.result()
-                        # [ENHANCED] 额外的序号清理
-                        cleaned_group_results = self._enhanced_cleaning(group_results)
-                        all_results.extend(cleaned_group_results)
-                        config.logger.info(f"[PIPELINE] 组处理完成，返回{len(cleaned_group_results)}个结果")
-                    except Exception as e:
-                        config.logger.error(f"[PIPELINE] 组处理失败: {e}")
-                        # 回退到逐行翻译
-                        fallback_results = self._fallback_line_by_line(group)
-                        all_results.extend(fallback_results)
+            # [HOT] 修复：按顺序处理各组，确保结果顺序正确
+            all_results = []
+            for group_idx, group in enumerate(groups):
+                try:
+                    config.logger.info(f"[PIPELINE] 处理组 {group_idx + 1}/{len(groups)}")
+                    
+                    # 处理当前组
+                    group_results = self.smart_batch_translate(group)
+                    
+                    # [ENHANCED] 额外的序号清理
+                    cleaned_group_results = self._enhanced_cleaning(group_results)
+                    all_results.extend(cleaned_group_results)
+                    
+                    config.logger.info(f"[PIPELINE] 组{group_idx + 1}处理完成，返回{len(cleaned_group_results)}个结果")
+                    
+                except Exception as e:
+                    config.logger.error(f"[PIPELINE] 组{group_idx + 1}处理失败: {e}")
+                    # 回退到逐行翻译
+                    fallback_results = self._fallback_line_by_line(group)
+                    all_results.extend(fallback_results)
+                    config.logger.info(f"[PIPELINE] 组{group_idx + 1}回退到逐行翻译，返回{len(fallback_results)}个结果")
             
             # 最终验证和清理
             final_results = self._final_cleaning(all_results, len(subtitles))
@@ -410,6 +408,8 @@ class BaseTrans(BaseCon):
         """
         最终清理和验证
         """
+        config.logger.info(f"[FINAL_CLEANING] 开始最终清理，期望{expected_count}个结果，实际{len(results)}个")
+        
         # 确保结果数量正确
         if len(results) != expected_count:
             config.logger.warning(f"[FINAL] 结果数量不匹配: 期望{expected_count}，实际{len(results)}")
@@ -417,24 +417,31 @@ class BaseTrans(BaseCon):
             if len(results) > expected_count:
                 # 截取前N个结果
                 results = results[:expected_count]
+                config.logger.info(f"[FINAL] 截断多余结果，现在有{len(results)}个")
             elif len(results) < expected_count:
                 # 用空字符串填充
                 results.extend([''] * (expected_count - len(results)))
+                config.logger.info(f"[FINAL] 补充空结果，现在有{len(results)}个")
         
         # 最终验证：确保没有任何序号标记
         import re
         final_results = []
-        for result in results:
+        for i, result in enumerate(results):
             # 最后一次清理
             cleaned = re.sub(r'[\[【]\d+[\]】]\s*', '', result)
             cleaned = re.sub(r'\s*\|{3}\s*', '', cleaned)
             cleaned = re.sub(r'\s+', ' ', cleaned).strip()
             final_results.append(cleaned)
             
+            # 记录清理结果
+            if result != cleaned:
+                config.logger.info(f"[FINAL] 字幕{i+1}清理: '{result[:30]}...' -> '{cleaned[:30]}...'")
+            
             # 如果清理后仍有标记，记录警告
             if re.search(r'[\[【]\d+[\]】]', cleaned):
                 config.logger.warning(f"[FINAL] 警告：结果仍包含序号标记: '{cleaned}'")
         
+        config.logger.info(f"[FINAL_CLEANING] 最终清理完成，返回{len(final_results)}个结果")
         return final_results
     
     def _fallback_line_by_line(self, subtitles: List[Dict]) -> List[str]:
@@ -524,33 +531,45 @@ class BaseTrans(BaseCon):
                     raw_len = len(it)
                     sep_len = len(sep_res)
 
-                    # 如果返回数量和原始语言数量不一致，则重新切割
-                    '''
-                    if sep_len + 1 < raw_len:
-                        sep_res = []
-                        for it_n in it:
-                            time.sleep(self.wait_sec)
-                            t = self._get_cache(it_n)
-                            if not t:
-                                t = tools.cleartext(self._item_task(it_n))
-                                self._set_cache(it_n, t)
-                            self._signal(
-                                text=t + "\n",
-                                type='subtitle')
-                            sep_res.append(t)
-                    '''
+                    # [HOT] 修复：确保翻译结果数量与原始字幕数量一致
+                    config.logger.info(f"[FIX] 翻译结果分割: 原始{raw_len}条，分割后{sep_len}条")
+                    
+                    # 如果返回数量和原始语言数量不一致，则进行修复
+                    if sep_len != raw_len:
+                        config.logger.warning(f"[FIX] 翻译结果数量不匹配，进行修复")
+                        
+                        # 如果分割结果少于原始数量，补充空结果
+                        if sep_len < raw_len:
+                            while len(sep_res) < raw_len:
+                                sep_res.append("")
+                            config.logger.info(f"[FIX] 补充空结果，现在有{len(sep_res)}条")
+                        # 如果分割结果多于原始数量，截断多余部分
+                        elif sep_len > raw_len:
+                            sep_res = sep_res[:raw_len]
+                            config.logger.info(f"[FIX] 截断多余结果，现在有{len(sep_res)}条")
 
+                    # 严格按顺序添加翻译结果
                     for x, result_item in enumerate(sep_res):
                         if x < len(it):
-                            self.target_list.append(result_item.strip())
+                            cleaned_result = result_item.strip()
+                            self.target_list.append(cleaned_result)
+                            
+                            # 记录翻译对应关系
+                            original_text = it[x] if isinstance(it[x], str) else it[x].get('text', '')
+                            config.logger.info(f"[FIX] 翻译{x+1}: '{original_text[:30]}...' -> '{cleaned_result[:30]}...'")
+                            
                             self._signal(
-                                text=result_item + "\n",
+                                text=cleaned_result + "\n",
                                 type='subtitle')
                             self._signal(
                                 text=config.transobj['starttrans'] + f' {i * self.trans_thread + x + 1} ')
-                    if len(sep_res) < len(it):
-                        tmp = ["" for x in range(len(it) - len(sep_res))]
-                        self.target_list += tmp
+                    
+                    # 确保结果数量完全匹配
+                    if len(self.target_list) < (i + 1) * self.trans_thread:
+                        missing_count = (i + 1) * self.trans_thread - len(self.target_list)
+                        for _ in range(missing_count):
+                            self.target_list.append("")
+                        config.logger.info(f"[FIX] 补充{missing_count}个空结果，确保数量匹配")
                 except requests.exceptions.ProxyError as e:
                     proxy=None if not self.proxies else f'{list(self.proxies.values())[0]}'
                     raise Exception(f'代理错误请检查:{proxy=} {e}')
@@ -588,11 +607,37 @@ class BaseTrans(BaseCon):
             self._signal(text=msg, type="error")
             raise Exception(f'[{self.__class__.__name__}]:{msg}')
 
+        # [HOT] 修复：确保翻译结果与原始字幕严格一一对应，保持时间顺序
+        config.logger.info(f"[FIX] 开始修复字幕顺序对应关系")
+        config.logger.info(f"[FIX] 原始字幕数量: {len(self.text_list)}")
+        config.logger.info(f"[FIX] 翻译结果数量: {len(self.target_list)}")
+        
+        # 验证翻译结果数量
+        if len(self.target_list) != len(self.text_list):
+            config.logger.error(f"[FIX] 翻译结果数量不匹配: 期望{len(self.text_list)}，实际{len(self.target_list)}")
+            # 如果数量不匹配，尝试修复
+            if len(self.target_list) < len(self.text_list):
+                # 补充空结果
+                while len(self.target_list) < len(self.text_list):
+                    self.target_list.append("")
+            else:
+                # 截断多余结果
+                self.target_list = self.target_list[:len(self.text_list)]
+        
+        # 严格按索引对应，确保顺序正确
         for i, it in enumerate(self.text_list):
-            if i < max_i:
-                self.text_list[i]['text'] = self.target_list[i]
+            if i < len(self.target_list):
+                original_text = it.get('text', '')
+                translated_text = self.target_list[i].strip()
+                
+                # 记录翻译对应关系
+                config.logger.info(f"[FIX] 字幕{i+1}: '{original_text[:30]}...' -> '{translated_text[:30]}...'")
+                
+                self.text_list[i]['text'] = translated_text
             else:
                 self.text_list[i]['text'] = ""
+        
+        config.logger.info(f"[FIX] 字幕顺序修复完成")
         return self.text_list
 
     # [NEW] 智能字幕翻译方法
@@ -614,7 +659,11 @@ class BaseTrans(BaseCon):
             # 更新字幕文本，保持原有格式
             for i, (subtitle, translated_text) in enumerate(zip(self.text_list, translated_texts)):
                 # 保持原有的所有字段，只更新文本内容
+                original_text = subtitle.get('text', '')
                 subtitle['text'] = translated_text.strip()
+                
+                # 记录翻译对应关系
+                config.logger.info(f"[SMART_SRT] 字幕{i+1}: '{original_text[:30]}...' -> '{translated_text[:30]}...'")
                 
                 # 记录翻译进度
                 if self.inst and self.inst.precent < 75:

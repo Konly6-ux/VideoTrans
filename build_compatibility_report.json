@@ -1,0 +1,157 @@
+{
+  "timestamp": "D:\\12312321321321\\VideoTrans",
+  "system_info": {
+    "platform": "Windows-10-10.0.26100-SP0",
+    "python_version": "3.11.0",
+    "executable": "C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python311\\python.exe"
+  },
+  "compatibility_score": 87.5,
+  "total_checks": 8,
+  "check_results": {
+    "os": {
+      "name": "Windows",
+      "version": "10.0.26100",
+      "architecture": "64bit",
+      "compatible": true,
+      "windows_info": {
+        "product_name": "Windows 10 Pro",
+        "build_number": "26100",
+        "compatible": true
+      }
+    },
+    "python": {
+      "version": "3.11.0",
+      "executable": "C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+      "path_in_env": false,
+      "compatible": true,
+      "encoding": "utf-8",
+      "filesystem_encoding": "utf-8",
+      "virtual_env": {
+        "active": false,
+        "base_prefix": "C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python311",
+        "prefix": "C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python311"
+      }
+    },
+    "dependencies": {
+      "required": {
+        "torch": {
+          "installed": true,
+          "version": "2.1.0+cu121"
+        },
+        "torchvision": {
+          "installed": true,
+          "version": "0.16.0+cu121"
+        },
+        "torchaudio": {
+          "installed": true,
+          "version": "2.1.0+cu121"
+        },
+        "numpy": {
+          "installed": true,
+          "version": "1.24.3"
+        },
+        "opencv-python": {
+          "installed": false,
+          "version": null
+        },
+        "pydub": {
+          "installed": true,
+          "version": "unknown"
+        },
+        "edge-tts": {
+          "installed": true,
+          "version": "7.0.2"
+        },
+        "whisper": {
+          "installed": true,
+          "version": "20250625"
+        },
+        "faster-whisper": {
+          "installed": true,
+          "version": "1.1.1"
+        },
+        "transformers": {
+          "installed": true,
+          "version": "4.54.1"
+        }
+      },
+      "optional": {
+        "psutil": {
+          "installed": true,
+          "version": "7.0.0"
+        },
+        "requests": {
+          "installed": true,
+          "version": "2.32.4"
+        },
+        "flask": {
+          "installed": true,
+          "version": "3.1.1"
+        },
+        "sqlalchemy": {
+          "installed": true,
+          "version": "2.0.42"
+        }
+      },
+      "missing_required": [
+        "opencv-python"
+      ],
+      "missing_optional": [],
+      "compatibility": {
+        "required_installed": 9,
+        "total_required": 10,
+        "compatible": true
+      }
+    },
+    "cuda": {
+      "available": false,
+      "version": null,
+      "gpu_count": 0,
+      "gpu_names": [],
+      "memory_info": {},
+      "compatible": false
+    },
+    "ffmpeg": {
+      "available": true,
+      "version": "ffmpeg version N-120264-g9c55f22ef2-20250715 Copyright (c) 2000-2025 the FFmpeg developers",
+      "path": "ffmpeg\\ffmpeg.exe",
+      "compatible": true
+    },
+    "resources": {
+      "memory": {
+        "total_gb": 31,
+        "available_gb": 19,
+        "percent_used": 39.8,
+        "compatible": true
+      },
+      "disk": {
+        "free_gb": 529,
+        "total_gb": 731,
+        "percent_used": 27.53283532939628,
+        "compatible": true
+      },
+      "cpu": {
+        "count": 16,
+        "usage_percent": 15.4,
+        "compatible": true
+      },
+      "compatible": true
+    },
+    "permissions": {
+      "current_dir_writable": true,
+      "temp_dir_writable": true,
+      "admin_rights": 1,
+      "compatible": true
+    },
+    "network": {
+      "internet_accessible": true,
+      "proxy_configured": false,
+      "compatible": true
+    }
+  },
+  "recommendations": [
+    "需要安装缺失的必需包: opencv-python",
+    "CUDA不可用，建议安装CUDA环境或使用CPU模式"
+  ],
+  "compatibility_level": "良好"
+}
