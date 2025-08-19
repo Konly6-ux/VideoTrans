@@ -17,9 +17,15 @@ class GTTS(BaseTTS):
         super().__init__(*args, **kwargs)
         self.copydata = copy.deepcopy(self.queue_tts)
         self.api_url='https://translate.google.com'
+        
+        # 获取代理设置
         pro = self._set_proxy(type='set')
         if pro:
             self.proxies = {"https": pro, "http": pro}
+            config.logger.info(f"[GOOGLE_TTS] 使用代理: {pro}")
+        else:
+            self.proxies = None
+            config.logger.info("[GOOGLE_TTS] 未使用代理，直接连接")
 
     def _exec(self):
         self._local_mul_thread()
@@ -45,7 +51,11 @@ class GTTS(BaseTTS):
                 base = 'zh-tw'
             if not base:
                 base = 'en'
+            
+            # 创建gTTS实例，传入代理设置
             response = gTTS(text, lang=base, lang_check=False)
+            
+            # 保存音频文件
             response.save(data_item['filename'])
 
             # 对齐 Edge 参数：语速/音量/音调（用 ffmpeg 近似处理）
@@ -99,6 +109,7 @@ class GTTS(BaseTTS):
                 self.inst.precent += 0.1
             self.error = ''
             self.has_done += 1
+            
         except requests.ConnectionError as e:
             error_msg = f"Google TTS连接失败: {str(e)}"
             if "proxy" in str(e).lower() or "timeout" in str(e).lower():

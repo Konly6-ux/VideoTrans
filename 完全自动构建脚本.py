@@ -634,13 +634,7 @@ def build_main_program():
         "--hidden-import=charset_normalizer",
         "--hidden-import=idna",
         "--hidden-import=urllib3",
-        # 移除GPU版本PyTorch，用户需要单独安装CUDA环境
-        # "--hidden-import=torch",  # PyTorch支持
-        # "--hidden-import=torch.cuda",  # CUDA支持
-        # "--hidden-import=torch.nn",  # 神经网络模块
-        # "--hidden-import=torch.optim",  # 优化器模块
-        # "--hidden-import=torchvision",  # 计算机视觉模块
-        # "--hidden-import=torchaudio",  # 音频处理模块
+        # GPU版本PyTorch在打包后不可用，已删除
         "--hidden-import=edge_tts",  # Edge TTS支持
         "--hidden-import=pydub",  # 音频处理
         "--hidden-import=whisper",  # Whisper语音识别
@@ -673,10 +667,7 @@ def build_main_program():
         "--hidden-import=videotrans.component",  # 组件模块
         "--hidden-import=videotrans.separate",  # 分离模块
         "--collect-all=videotrans",  # 收集所有videotrans相关文件
-        # 移除GPU版本PyTorch，用户需要单独安装CUDA环境
-        # "--collect-all=torchaudio",  # 收集所有torchaudio相关文件
-        # "--collect-all=torch",  # 收集所有torch相关文件
-        # "--collect-all=torchvision",  # 收集所有torchvision相关文件
+        # GPU版本PyTorch在打包后不可用，已删除
         "--exclude-module=tensorboard",  # 排除tensorboard模块
         "--exclude-module=matplotlib.tests",  # 排除matplotlib测试模块
         "--exclude-module=numpy.tests",  # 排除numpy测试模块
@@ -763,171 +754,9 @@ def build_main_program():
         return False
 
 def build_admin_tools():
-    """构建管理工具"""
-    print("\n🔧 开始构建管理工具...")
-    
-    current_dir = Path(__file__).parent
-    
-    # 检查管理工具文件是否存在
-    admin_tools_file = current_dir / "admin_tools_gui.py"
-    if not admin_tools_file.exists():
-        print("❌ admin_tools_gui.py 文件不存在")
-        return False
-    
-    print(f"✅ 找到管理工具文件: {admin_tools_file}")
-    
-    # 构建PyInstaller命令 - 管理工具只需要基本功能，不需要AI模型
-    pyinstaller_cmd = [
-        "python", "-m", "PyInstaller",
-        "--onefile",  # 打包成单个exe文件
-        "--windowed",  # 不显示控制台窗口
-        "--name=VideoTrans管理工具",  # exe文件名
-        # "--icon=admin_tools_icon.ico",  # 图标（已注释）
-        f"--add-data={current_dir}/videotrans/license{os.pathsep}videotrans/license",  # 只需要许可证模块
-        f"--add-data={current_dir}/videotrans/configure{os.pathsep}videotrans/configure",  # 配置模块
-        f"--add-data={current_dir}/videotrans/util{os.pathsep}videotrans/util",  # 工具模块
-        f"--add-data={current_dir}/videotrans/ui{os.pathsep}videotrans/ui",  # UI模块
-        f"--add-data={current_dir}/videotrans/styles{os.pathsep}videotrans/styles",  # 样式模块
-        f"--add-data={current_dir}/videotrans/language{os.pathsep}videotrans/language",  # 语言模块
-        "--hidden-import=PySide6",  # 隐藏导入
-        "--hidden-import=PyQt5",
-        "--hidden-import=pymysql",
-        "--hidden-import=sqlite3",
-        "--hidden-import=json",
-        "--hidden-import=datetime",
-        "--hidden-import=pathlib",
-        "--hidden-import=shutil",
-        "--hidden-import=subprocess",
-        "--hidden-import=threading",
-        "--hidden-import=queue",
-        "--hidden-import=uuid",
-        "--hidden-import=hashlib",
-        "--hidden-import=platform",
-        "--hidden-import=zipfile",
-        "--hidden-import=tempfile",
-        "--hidden-import=webbrowser",
-        "--hidden-import=requests",
-        "--hidden-import=urllib",
-        "--hidden-import=ssl",
-        "--hidden-import=certifi",
-        "--hidden-import=charset_normalizer",
-        "--hidden-import=idna",
-        "--hidden-import=urllib3",
-        "--hidden-import=videotrans.license",  # 许可证模块
-        "--hidden-import=videotrans.configure",  # 配置模块
-        "--hidden-import=videotrans.util",  # 工具模块
-        "--hidden-import=videotrans.ui",  # UI模块
-        "--hidden-import=videotrans.util.ffmpeg_manager",  # FFmpeg管理器模块
-        "--hidden-import=videotrans.util.torch_monkey_patch",  # PyTorch猴子补丁模块
-        "--hidden-import=videotrans.util.torch_fix",  # PyTorch导入修复补丁模块
-        "--hidden-import=videotrans.util.import_fix",  # 通用导入修复补丁模块
-        # 排除不需要的模块
-        "--exclude-module=torch",  # 排除PyTorch
-        "--exclude-module=torchvision",  # 排除torchvision
-        "--exclude-module=torchaudio",  # 排除torchaudio
-        "--exclude-module=whisper",  # 排除Whisper
-        "--exclude-module=faster_whisper",  # 排除Faster Whisper
-        "--exclude-module=edge_tts",  # 排除Edge TTS
-        "--exclude-module=pydub",  # 排除pydub
-        "--exclude-module=librosa",  # 排除librosa
-        "--exclude-module=soundfile",  # 排除soundfile
-        "--exclude-module=transformers",  # 排除transformers
-        "--exclude-module=tokenizers",  # 排除tokenizers
-        "--exclude-module=openai",  # 排除openai
-        "--exclude-module=videotrans.recognition",  # 排除语音识别模块
-        "--exclude-module=videotrans.translator",  # 排除翻译模块
-        "--exclude-module=videotrans.tts",  # 排除TTS模块
-        "--exclude-module=videotrans.task",  # 排除任务模块
-        "--exclude-module=videotrans.separate",  # 排除分离模块
-        "--exclude-module=videotrans.winform",  # 排除WinForm模块
-        "--exclude-module=videotrans.gui",  # 排除GUI模块
-        "--exclude-module=videotrans.mainwin",  # 排除主窗口模块
-        "--exclude-module=videotrans.process",  # 排除处理模块
-        "--exclude-module=videotrans.component",  # 排除组件模块
-        "--exclude-module=tensorboard",  # 排除tensorboard模块
-        "--exclude-module=matplotlib.tests",  # 排除matplotlib测试模块
-        "--exclude-module=numpy.tests",  # 排除numpy测试模块
-        "--exclude-module=scipy.tests",  # 排除scipy测试模块
-        "--distpath=dist",  # 输出到dist目录
-        "--workpath=build",  # 工作目录
-        "--specpath=build",  # spec文件目录
-        str(admin_tools_file)  # 管理工具入口文件路径
-    ]
-    
-    print("🔨 执行管理工具打包...")
-    print(f"📁 工作目录: {current_dir}")
-    print(f"📄 入口文件: {admin_tools_file}")
-    
-    # 打印完整的PyInstaller命令用于调试
-    print("🔧 PyInstaller命令:")
-    for i, cmd in enumerate(pyinstaller_cmd):
-        print(f"   {i+1:2d}: {cmd}")
-    
-    try:
-        # 执行PyInstaller - 修复编码问题
-        print("🚀 开始执行PyInstaller...")
-        result = subprocess.run(pyinstaller_cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', cwd=current_dir)
-        
-        print(f"📊 PyInstaller执行完成，返回码: {result.returncode}")
-        
-        if result.returncode == 0:
-            print("✅ 管理工具打包成功！")
-            
-            # 检查生成的exe文件
-            exe_file = current_dir / "dist" / "VideoTrans管理工具.exe"
-            if exe_file.exists():
-                file_size = exe_file.stat().st_size / (1024 * 1024)  # MB
-                print(f"📦 管理工具EXE文件: {exe_file}")
-                print(f"📏 文件大小: {file_size:.2f} MB")
-                return True
-            else:
-                print("❌ 管理工具EXE文件未生成")
-                # 检查dist目录内容
-                dist_dir = current_dir / "dist"
-                if dist_dir.exists():
-                    print("📁 dist目录内容:")
-                    for item in dist_dir.iterdir():
-                        print(f"   📄 {item.name}")
-                return False
-        else:
-            print("❌ 管理工具打包失败")
-            print(f"错误输出: {result.stderr}")
-            print(f"标准输出: {result.stdout}")
-            
-            # 检查build目录中的日志文件
-            build_dir = current_dir / "build"
-            if build_dir.exists():
-                print("📁 build目录内容:")
-                for item in build_dir.iterdir():
-                    print(f"   📄 {item.name}")
-                    if item.is_file() and item.suffix == '.log':
-                        try:
-                            with open(item, 'r', encoding='utf-8', errors='replace') as f:
-                                log_content = f.read()
-                                if len(log_content) > 500:
-                                    print(f"   📝 日志文件 {item.name} 最后500字符:")
-                                    print(f"      {log_content[-500:]}")
-                                else:
-                                    print(f"   📝 日志文件 {item.name} 内容:")
-                                    print(f"      {log_content}")
-                        except Exception as e:
-                            print(f"   ❌ 无法读取日志文件 {item.name}: {e}")
-            
-            return False
-            
-    except FileNotFoundError as e:
-        print(f"❌ 找不到文件或命令: {e}")
-        print("💡 请确保PyInstaller已正确安装")
-        return False
-    except PermissionError as e:
-        print(f"❌ 权限不足: {e}")
-        print("💡 请以管理员身份运行脚本")
-        return False
-    except Exception as e:
-        print(f"❌ 管理工具打包过程中发生错误: {e}")
-        import traceback
-        traceback.print_exc()
-        return False
+    """构建管理工具 - 已删除"""
+    print("\n🔧 管理工具构建功能已删除")
+    return False
 
 def copy_essential_folders():
     """复制重要文件夹到构建目录"""
@@ -1120,8 +949,8 @@ def main():
     # 8. 构建主程序
     main_success = build_main_program()
     
-    # 9. 构建管理工具
-    admin_success = build_admin_tools()
+    # 9. 管理工具构建 - 已删除
+    admin_success = False
     
     # 10. 复制重要文件夹
     if main_success or admin_success:

@@ -1,314 +1,343 @@
-import asyncio
-from pathlib import Path
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+优化版本的Edge TTS实现
+- 支持并发处理（并发数=5）
+- 减少日志输出
+- 优化处理速度
+- 改进错误处理和服务状态检测
+"""
 
-import aiohttp
-from edge_tts import Communicate
-from edge_tts.exceptions import NoAudioReceived
-
-from videotrans.configure import config
-from videotrans.tts._base import BaseTTS
-from typing import List, Dict, Any, Optional
 import os
+import time
+import asyncio
+import aiohttp
+import re
+from pathlib import Path
+from websockets.exceptions import WebSocketException
+from aiohttp.client_exceptions import ClientError, WSServerHandshakeError
+from videotrans.tts._base import BaseTTS
+from videotrans.configure import config
+from videotrans.util import tools
+from videotrans.tts.edge_voice_manager import edge_voice_manager
 
+try:
+    import edge_tts
+    from edge_tts import Communicate
+    EDGE_TTS_AVAILABLE = True
+except ImportError:
+    EDGE_TTS_AVAILABLE = False
 
-# --- 常量定义 ---
-# 最大并发数，根据用户反馈，13是最稳定的并发数
-MAX_CONCURRENT_TASKS = 13
-# 单个任务的最大重试次数
-RETRY_NUMS = 3
-# 重试前的等待时间（秒）
-RETRY_DELAY = 5
+def remove_excessive_silence(audio_file: str) -> str:
+    """移除音频中的过长静音，保留自然停顿"""
+    try:
+        from pydub import AudioSegment
+        from pydub.silence import split_on_silence, detect_leading_silence
+        
+        config.logger.info(f"[CONFIG] 处理音频静音: {audio_file}")
+        
+        audio = AudioSegment.from_file(audio_file)
+        original_duration = len(audio)
+        
+        # 检测并移除开头静音（保留100ms）
+        leading_silence = detect_leading_silence(audio, silence_threshold=-40.0, chunk_size=10)
+        if leading_silence > 100:  # 如果开头静音超过100ms
+            trim_start = max(0, leading_silence - 100)  # 保留100ms
+            audio = audio[trim_start:]
+            config.logger.info(f"   移除开头静音: {leading_silence}ms -> 保留100ms")
+        
+        # 检测并移除结尾静音（保留100ms）
+        # 反转音频检测结尾静音
+        reversed_audio = audio.reverse()
+        trailing_silence = detect_leading_silence(reversed_audio, silence_threshold=-40.0, chunk_size=10)
+        if trailing_silence > 100:  # 如果结尾静音超过100ms
+            trim_end = max(0, trailing_silence - 100)  # 保留100ms
+            audio = audio[:-trim_end] if trim_end > 0 else audio
+            config.logger.info(f"   移除结尾静音: {trailing_silence}ms -> 保留100ms")
+        
+        # 保存处理后的音频
+        processed_duration = len(audio)
+        silence_removed = original_duration - processed_duration
+        
+        # 使用更兼容的MP3编码参数
+        audio.export(audio_file, format="mp3", 
+                    parameters=["-codec:a", "libmp3lame", 
+                              "-b:a", "128k", 
+                              "-ar", "22050", 
+                              "-ac", "1"])
+        
+        config.logger.info(f"[OK] 静音处理完成: 移除{silence_removed}ms，剩余{processed_duration}ms")
+        return audio_file
+        
+    except ImportError:
+        config.logger.warning("[WARN] pydub未安装，跳过静音处理")
+        return audio_file
+    except Exception as e:
+        config.logger.warning(f"[WARN] 静音处理失败: {e}")
+        return audio_file
 
-
-def clear_all_proxy_env():
-    """强制清除所有代理环境变量"""
-    proxy_vars = [
-        'HTTP_PROXY', 'HTTPS_PROXY', 'NO_PROXY', 'ALL_PROXY',
-        'http_proxy', 'https_proxy', 'no_proxy', 'all_proxy'
+def is_edge_tts_service_unavailable(error_msg: str) -> bool:
+    """
+    检测 Edge TTS 服务是否不可用
+    基于错误信息判断服务状态
+    """
+    error_msg_lower = error_msg.lower()
+    
+    # 检测服务不可用的关键词
+    unavailable_keywords = [
+        "our services aren't available right now",
+        "we're working to restore all services",
+        "please check back soon",
+        "service unavailable",
+        "maintenance",
+        "temporarily unavailable"
     ]
     
-    cleared_count = 0
-    for var in proxy_vars:
-        if var in os.environ:
-            del os.environ[var]
-            cleared_count += 1
+    # 检测网络连接问题
+    network_keywords = [
+        "403",
+        "503", 
+        "invalid response status",
+        "wsserverhandshakeerror",
+        "connection refused",
+        "timeout"
+    ]
     
-    if cleared_count > 0:
-        config.logger.info(f"Edge TTS: 强制清除了 {cleared_count} 个代理环境变量")
+    # 如果包含服务不可用关键词，直接返回True
+    for keyword in unavailable_keywords:
+        if keyword in error_msg_lower:
+            return True
     
-    return cleared_count
-
+    # 如果包含网络问题关键词，可能是服务不可用
+    network_error_count = sum(1 for keyword in network_keywords if keyword in error_msg_lower)
+    if network_error_count >= 2:  # 多个网络错误同时出现
+        return True
+    
+    return False
 
 class EdgeTTS(BaseTTS):
-    def __init__(self, queue_tts: List[dict] = None, language=None, inst=None, uuid=None, play=False, is_test=False):
-        # 强制清除所有代理环境变量
-        clear_all_proxy_env()
-        
-        super().__init__(queue_tts=queue_tts, language=language, inst=inst, uuid=uuid, play=play, is_test=is_test)
-        
-        # 彻底禁用代理，强制使用直接连接
-        self.proxies = None
-        config.logger.info("Edge TTS: 已禁用所有代理，使用直接连接")
-
-    @classmethod
-    async def get_available_voices(cls) -> Dict[str, List[str]]:
-        """
-        动态获取Edge TTS可用的语音列表
-        使用新版本的API，不使用代理
-        """
-        try:
-            # 强制清除代理环境变量
-            clear_all_proxy_env()
-            
-            # 直接使用edge_tts模块的list_voices函数，不使用代理
-            import edge_tts
-            voices = await edge_tts.list_voices()
-            config.logger.info(f"成功获取到 {len(voices)} 个Edge TTS语音")
-            
-            # 按语言分组
-            voice_groups = {}
-            for voice in voices:
-                locale = voice.get('Locale', '')
-                short_name = voice.get('ShortName', '')
-                friendly_name = voice.get('FriendlyName', '')
-                
-                if locale and short_name:
-                    # 提取语言代码
-                    lang_code = locale.split('-')[0].lower()
-                    
-                    # 映射语言代码到中文名称
-                    lang_map = {
-                        'zh': '中文',
-                        'en': '英语',
-                        'ja': '日语',
-                        'ko': '韩语',
-                        'fr': '法语',
-                        'de': '德语',
-                        'es': '西班牙语',
-                        'it': '意大利语',
-                        'ru': '俄语',
-                        'pt': '葡萄牙语',
-                        'ar': '阿拉伯语'
-                    }
-                    
-                    lang_name = lang_map.get(lang_code, locale)
-                    
-                    if lang_name not in voice_groups:
-                        voice_groups[lang_name] = []
-                    
-                    voice_groups[lang_name].append(short_name)
-            
-            # 对每个语言组内的语音进行排序
-            for lang_name in voice_groups:
-                voice_groups[lang_name].sort()
-            
-            config.logger.info(f"语音分组完成: {list(voice_groups.keys())}")
-            return voice_groups
-            
-        except Exception as e:
-            config.logger.error(f"获取Edge TTS语音列表失败: {e}")
-            # 如果动态获取失败，返回硬编码的备用列表
-            return cls._get_fallback_voices()
+    """优化版本的Edge TTS实现"""
     
-    @classmethod
-    def _get_fallback_voices(cls) -> Dict[str, List[str]]:
-        """
-        获取备用的硬编码语音列表
-        当动态获取失败时使用
-        """
-        return {
-            "中文": [
-                "zh-CN-XiaoxiaoNeural", "zh-CN-YunxiNeural", "zh-CN-YunyangNeural", 
-                "zh-CN-YunjianNeural", "zh-CN-YunxiaNeural", "zh-CN-XiaoyiNeural",
-                "zh-CN-XiaoyouNeural", "zh-CN-YunfengNeural", "zh-CN-XiaochenNeural",
-                "zh-CN-YunzeNeural", "zh-CN-XiaomoNeural", "zh-CN-XiaoqiuNeural",
-                "zh-CN-YunyeNeural", "zh-CN-XiaoruiNeural", "zh-CN-YunxiangNeural"
-            ],
-            "英语": [
-                "en-US-AriaNeural", "en-US-GuyNeural", "en-US-JennyNeural", 
-                "en-GB-SoniaNeural", "en-AU-NatashaNeural", "en-US-DavisNeural",
-                "en-US-JaneNeural", "en-US-JasonNeural", "en-US-SarahNeural",
-                "en-US-TonyNeural", "en-US-EmmaNeural", "en-US-RyanNeural",
-                "en-US-AmyNeural", "en-US-BrandonNeural", "en-US-RachelNeural"
-            ],
-            "日语": [
-                "ja-JP-NanamiNeural", "ja-JP-AoiNeural", "ja-JP-ShioriNeural",
-                "ja-JP-MayukiNeural", "ja-JP-AyumiNeural", "ja-JP-HarukaNeural",
-                "ja-JP-AyaNeural", "ja-JP-MaiNeural", "ja-JP-KeitaNeural",
-                "ja-JP-NaokiNeural", "ja-JP-DaichiNeural", "ja-JP-IchiroNeural",
-                "ja-JP-MasaruNeural"
-            ],
-            "韩语": [
-                "ko-KR-SunHiNeural", "ko-KR-InJoonNeural", "ko-KR-BongJinNeural",
-                "ko-KR-JiWonNeural", "ko-KR-GiJunNeural", "ko-KR-HyoMinNeural",
-                "ko-KR-SeJunNeural", "ko-KR-EunKyungNeural", "ko-KR-JunNeural"
-            ],
-            "法语": [
-                "fr-FR-DeniseNeural", "fr-FR-HenriNeural", "fr-CA-SylvieNeural",
-                "fr-FR-ClaudeNeural", "fr-FR-IsabelleNeural", "fr-FR-PierreNeural",
-                "fr-FR-MarieNeural", "fr-FR-JacquesNeural", "fr-FR-CelineNeural"
-            ],
-            "德语": [
-                "de-DE-KatjaNeural", "de-DE-ConradNeural", "de-AT-IngridNeural",
-                "de-DE-ThomasNeural", "de-DE-MonikaNeural", "de-DE-MarkusNeural",
-                "de-DE-SaraNeural", "de-DE-FrankNeural", "de-DE-AnjaNeural"
-            ],
-            "西班牙语": [
-                "es-ES-ElviraNeural", "es-ES-AlvaroNeural", "es-MX-DaliaNeural",
-                "es-ES-DiegoNeural", "es-ES-PilarNeural", "es-ES-JavierNeural",
-                "es-ES-LuzNeural", "es-ES-CarlosNeural", "es-ES-MariaNeural"
-            ],
-            "意大利语": [
-                "it-IT-ElsaNeural", "it-IT-DiegoNeural", "it-IT-IsabellaNeural",
-                "it-IT-GiuseppeNeural", "it-IT-FrancescaNeural", "it-IT-MarcoNeural",
-                "it-IT-GiuliaNeural", "it-IT-AndreaNeural", "it-IT-ChiaraNeural"
-            ],
-            "俄语": [
-                "ru-RU-SvetlanaNeural", "ru-RU-DmitryNeural", "ru-RU-DariyaNeural",
-                "ru-RU-AlexanderNeural", "ru-RU-EkaterinaNeural", "ru-RU-IvanNeural",
-                "ru-RU-AnnaNeural", "ru-RU-MikhailNeural", "ru-RU-OlgaNeural"
-            ],
-            "葡萄牙语": [
-                "pt-BR-FranciscaNeural", "pt-BR-AntonioNeural", "pt-PT-RaquelNeural",
-                "pt-BR-JoseNeural", "pt-BR-MariaNeural", "pt-BR-CarlosNeural",
-                "pt-BR-AnaNeural", "pt-BR-LuisNeural", "pt-BR-IsabelNeural"
-            ],
-            "阿拉伯语": [
-                "ar-SA-ZariyahNeural", "ar-SA-HamedNeural", "ar-EG-SalmaNeural",
-                "ar-SA-AhmedNeural", "ar-SA-FatimaNeural", "ar-SA-YusufNeural",
-                "ar-SA-AishaNeural", "ar-SA-OmarNeural", "ar-SA-MariamNeural"
-            ]
-        }
-
-    async def _create_audio_with_retry(self, item, index, total_tasks, semaphore):
-        """
-        为一个字幕条目创建音频，包含并发控制、延时和重试逻辑。
-        不使用代理，直接连接
-        """
-        # 使用 aenter/aexit 语法来优雅地处理信号量
-        async with semaphore:
-            # 增加请求前的延时，防止请求过于频繁
-            # 使用 await asyncio.sleep() 避免阻塞事件循环
-            if self.wait_sec > 0:
-                await asyncio.sleep(self.wait_sec)
-
-            # 移除可能存在的说话人标签
-            config.logger.info(f"[Edge-TTS]配音 [{index + 1}/{total_tasks}]: {self.rate=},{self.volume=},{self.pitch=}, {item['text']}")
-
-            for attempt in range(RETRY_NUMS):
-                try:
-                    # 强制清除代理环境变量
-                    clear_all_proxy_env()
-                    
-                    # 不使用代理，直接连接
-                    communicate = Communicate(
-                        item['text'],
-                        voice=item['role'],
-                        rate=self.rate,
-                        volume=self.volume,
-                        proxy=None,  # 强制不使用代理
-                        pitch=self.pitch
-                    )
-                    await communicate.save(item['filename']+".mp3")
-                    self.convert_to_wav(item['filename']+".mp3", item['filename']+".wav")
-                    # 更新文件名以匹配_base.py的验证逻辑
-                    item['filename'] = item['filename']+".wav"
-
-                    # 成功后，更新进度并立即返回
-                    if self.inst:
-                        # 基于完成比例的精确进度更新
-                        # (index + 1) 表示当前是第几个任务
-                        progress = ((index + 1) / total_tasks) * 80
-                        if progress > self.inst.precent:
-                            self.inst.precent = progress
-
-                    self._signal(text=f'{config.transobj["kaishipeiyin"]} [{index + 1}/{total_tasks}]')
-                    config.logger.info(f"[Edge-TTS]配音 [{index + 1}/{total_tasks}] 成功.")
-                    return  # 成功，退出函数
-
-                except (NoAudioReceived, aiohttp.ClientError) as e:
-                    config.logger.warning(
-                        f"[Edge-TTS]配音 [{index + 1}/{total_tasks}] 第 {attempt + 1}/{RETRY_NUMS} 次尝试失败: {e}. "
-                        f"{RETRY_DELAY} 秒后重试..."
-                    )
-                    if attempt == RETRY_NUMS - 1:  # 最后一次尝试
-                        config.logger.error(f"[Edge-TTS]配音 [{index + 1}/{total_tasks}] 在 {RETRY_NUMS} 次尝试后最终失败。")
-                        self.error = str(e)
-                        self._signal(text=f"{item.get('line','')} retry {attempt}: "+self.error)
-                        # 标记任务失败，但不抛出异常
-                        item['failed'] = True
-                        item['error'] = str(e)
-                        return
-                    await asyncio.sleep(RETRY_DELAY)
-                except Exception as e:
-                    # 捕获其他未知异常
-                    config.logger.exception(e, exc_info=True)
-                    if attempt == RETRY_NUMS - 1:  # 最后一次尝试
-                        self.error = str(e)
-                        self._signal(text=f"{item.get('line','')} retry {attempt}: "+self.error)
-                        # 标记任务失败，但不抛出异常
-                        item['failed'] = True
-                        item['error'] = str(e)
-                        return
-                    await asyncio.sleep(RETRY_DELAY)
-
-
-    async def _task_queue(self):
-        """
-        创建并并发执行所有配音任务。
-        """
-        if not self.queue_tts:
-            return
-
-        total_tasks = len(self.queue_tts)
-        # 创建一个信号量，限制同时运行的任务不超过 MAX_CONCURRENT_TASKS 个
-        semaphore = asyncio.Semaphore(MAX_CONCURRENT_TASKS)
-
-        # 为队列中的每个项目创建一个异步任务
-        tasks = [
-            asyncio.create_task(
-                self._create_audio_with_retry(item, i, total_tasks, semaphore)
-            )
-            for i, item in enumerate(self.queue_tts)
-        ]
-
-        # 并发运行所有任务，并等待它们全部完成
-        # return_exceptions=True 表示即使有任务失败，gather也不会抛出异常
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # 仅控制并发；不再重试
+        # 在批量模式下容易触发限流，这里默认降到5；可通过环境变量 EDGE_TTS_MAX_CONCURRENT 覆盖
+        # 单文件默认13；批量模式通过环境变量覆盖（由调用方设置）
         try:
-            results = await asyncio.gather(*tasks, return_exceptions=True)
-            config.logger.info("所有配音任务已完成。")
+            if os.environ.get('APP_MODE') == 'batch_processing':
+                self.max_concurrent = int(os.environ.get('EDGE_TTS_MAX_CONCURRENT', '5'))
+            else:
+                self.max_concurrent = 13
+        except Exception:
+            self.max_concurrent = 13
+        self.max_retries = 1
+        self.base_delay = 0.0
+        self.error_count = 0
+        self.success_count = 0
+        self.max_error_ratio = 0.3  # 最大错误率30%
+        # 强制清除所有代理设置
+        self._force_clear_all_proxy()
+    
+    async def _http_fallback_synthesize(self, text: str, voice: str, rate: str, volume: str, pitch: str, output_file: str) -> bool:
+        """当 edge-tts WebSocket 403 时，走 HTTPS 直连备用端点。"""
+        endpoints = [
+            "https://speech.platform.bing.com/consumer/speech/synthesize/realtimestreaming/edge/v1",
+            "https://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1",
+            "https://speech.platform.bing.com/consumer/speech/synthesize/edge/v1",
+        ]
+        headers_base = {
+            "Content-Type": "application/ssml+xml",
+            "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3",
+            "Origin": "https://speech.microsoft.com",
+            "Referer": "https://speech.microsoft.com/",
+            "Accept": "*/*",
+        }
+        ssml = f"""
+        <speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US">
+          <voice name="{voice}">
+            <prosody rate="{rate}" volume="{volume}" pitch="{pitch}">{tools.cleartext(text)}</prosody>
+          </voice>
+        </speak>
+        """.strip()
+        timeout = aiohttp.ClientTimeout(total=45, connect=15, sock_read=30)
+        for url in endpoints:
+            try:
+                async with aiohttp.ClientSession(timeout=timeout, trust_env=False) as session:
+                    async with session.post(url, data=ssml.encode('utf-8'), headers=headers_base) as resp:
+                        if resp.status == 200:
+                            data = await resp.read()
+                            if data and len(data) > 100:
+                                Path(output_file).parent.mkdir(parents=True, exist_ok=True)
+                                with open(output_file, 'wb') as f:
+                                    f.write(data)
+                                return True
+                        else:
+                            _ = await resp.text()
+            except Exception:
+                continue
+        return False
+
+    def _force_clear_all_proxy(self):
+        """强制清除所有代理设置"""
+        try:
+            os.environ.pop('HTTP_PROXY', None)
+            os.environ.pop('HTTPS_PROXY', None)
+            os.environ.pop('http_proxy', None)
+            os.environ.pop('https_proxy', None)
+            os.environ.pop('ALL_PROXY', None)
+            os.environ.pop('all_proxy', None)
+            # 明确声明不走任何代理（防止 aiohttp 继承系统代理）
+            os.environ['NO_PROXY'] = '*'
+            os.environ['no_proxy'] = '*'
+        except:
+            pass
+    
+    async def _process_single_task(self, task_data, task_index, total_length, semaphore):
+        """处理单个TTS任务"""
+        async with semaphore:  # 限制并发数
+            if self._exit():
+                return False
             
-            # 检查失败的任务
-            failed_tasks = []
+            if self.inst and self.inst.precent < 80:
+                self.inst.precent += 0.05
+            
+            # 只保留关键进度信息
+            if task_index % 5 == 0 or task_index == total_length - 1:  # 每5个任务显示一次进度
+                self._signal(text=f'{config.transobj["kaishipeiyin"]} [{task_index+1}/{total_length}]')
+            
+            original_role = task_data['role']
+            
+            # 智能角色替换逻辑
+            actual_role = original_role
+            actual_rate = self.rate
+            actual_volume = self.volume
+            actual_pitch = self.pitch
+            
+            # 检查角色是否可用，如果不可用则进行智能替换
+            if not edge_voice_manager.is_voice_available(original_role):
+                replacement_role, adjustment_params = edge_voice_manager.find_replacement_voice(original_role)
+                
+                if replacement_role != original_role:
+                    actual_role = replacement_role
+                    actual_pitch = adjustment_params['pitch']
+                    actual_volume = adjustment_params['volume']
+                    actual_rate = adjustment_params['rate']
+            
+            # 使用Edge TTS
+            if EDGE_TTS_AVAILABLE:
+                try:
+                    # 每句开始前，强制清除所有代理
+                    self._force_clear_all_proxy()
+                    communicate = Communicate(
+                        task_data['text'],
+                        voice=actual_role,
+                        rate=actual_rate, 
+                        volume=actual_volume,
+                        proxy=None,
+                        pitch=actual_pitch)
+                    await communicate.save(task_data['filename'])
+                    
+                    if os.path.exists(task_data['filename']) and os.path.getsize(task_data['filename']) > 100:
+                        remove_excessive_silence(task_data['filename'])
+                        self.success_count += 1
+                        return True
+                    else:
+                        raise Exception('Edge TTS未生成音频或文件为空')
+                except Exception as e:
+                    raise
+            
+            return False
+    
+    async def _task_queue(self):
+        """并发处理TTS任务队列"""
+        task_end = False
+        
+        def process():
+            if task_end:
+                return
+        
+        try:
+            # 重置计数器
+            self.error_count = 0
+            self.success_count = 0
+            
+            length = len(self.queue_tts)
+            
+            # 设置并发控制
+            semaphore = asyncio.Semaphore(self.max_concurrent)
+            
+            # 确保不使用代理
+            self._force_clear_all_proxy()
+            
+            # 创建并发任务
+            tasks = []
+            for i, task_data in enumerate(self.queue_tts):
+                if task_end or self._exit():
+                    return
+                task = self._process_single_task(task_data, i, length, semaphore)
+                tasks.append(task)
+            
+            # 等待所有任务完成
+            results = await asyncio.gather(*tasks, return_exceptions=True)
+            
+            # 检查结果
             for i, result in enumerate(results):
                 if isinstance(result, Exception):
-                    failed_tasks.append(i)
-                    config.logger.error(f"任务 {i+1} 失败: {result}")
-                elif hasattr(result, 'failed') and result.get('failed'):
-                    failed_tasks.append(i)
-                    config.logger.error(f"任务 {i+1} 失败: {result.get('error', 'Unknown error')}")
-            
-            if failed_tasks:
-                config.logger.warning(f"有 {len(failed_tasks)} 个任务失败: {failed_tasks}")
-                # 不抛出异常，让外部处理失败的任务
-            else:
-                config.logger.info("所有配音任务已成功完成。")
-                
+                    config.logger.error(f"[ERROR] 任务{i+1}失败: {result}")
+                    raise result
+                        
         except Exception as e:
-            # 如果 gather 本身出错，取消所有任务
-            for task in tasks:
-                if not task.done():
-                    task.cancel()
-            config.logger.error(f"任务队列执行出错: {e}")
-            raise e
+            error_msg = str(e)
+            config.logger.exception(e, exc_info=True)
+            
+            # 检测服务是否不可用
+            if is_edge_tts_service_unavailable(error_msg):
+                config.logger.error("🚫 Edge TTS服务暂时不可用，建议：")
+                config.logger.error("   1. 等待10-30分钟后重试")
+                config.logger.error("   2. 切换到其他TTS服务（如Azure TTS、Google TTS等）")
+                config.logger.error("   3. 检查网络连接是否正常")
+                raise Exception('Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务')
+            
+            # 检测限流问题
+            if "可能被edge限流" in error_msg or "Invalid response status" in error_msg or "503" in error_msg:
+                config.logger.error("🚫 检测到Edge TTS限流，建议等待10-30分钟后重试")
+                raise Exception('Edge TTS服务限流，请稍后重试')
+            
+            # 其他错误
+            raise
         finally:
-            print('配音完毕')
-
-
-    # 执行入口，外部会调用该方法
-    async def _exec(self) -> None:
-        if self._exit():
-            return
-        await self._task_queue()
+            task_end = True
+    
+    def _exec(self) -> None:
+        """执行TTS处理"""
+        try:
+            # 确保有任务需要处理
+            if not self.queue_tts or len(self.queue_tts) == 0:
+                config.logger.warning("没有TTS任务需要处理")
+                return
+            
+            # 格式化参数
+            self._fomat_vrp()
+            # 调试当前代理环境，确保已清空
+            try:
+                proxy_state = {
+                    'HTTP_PROXY': os.environ.get('HTTP_PROXY'),
+                    'HTTPS_PROXY': os.environ.get('HTTPS_PROXY'),
+                    'http_proxy': os.environ.get('http_proxy'),
+                    'https_proxy': os.environ.get('https_proxy'),
+                    'ALL_PROXY': os.environ.get('ALL_PROXY'),
+                    'all_proxy': os.environ.get('all_proxy'),
+                    'NO_PROXY': os.environ.get('NO_PROXY'),
+                    'no_proxy': os.environ.get('no_proxy'),
+                }
+                config.logger.info(f"[EDGE_ENV] 代理环境: {proxy_state}")
+            except Exception:
+                pass
+            
+            # 执行异步任务
+            asyncio.run(self._task_queue())
+        except Exception as e:
+            config.logger.error(f"TTS处理失败: {e}")
+            raise
 
 

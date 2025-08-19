@@ -157,7 +157,7 @@ class EdgeVoiceManager:
         """检查角色是否可用"""
         # 首先检查日语角色（特殊处理）
         if voice_name.startswith('ja-JP-'):
-            # 只有2个角色是真正可用的
+            # 只有2个角色是真正可用的（1男1女）
             actually_available = ['ja-JP-NanamiNeural', 'ja-JP-KeitaNeural']
             return voice_name in actually_available
         

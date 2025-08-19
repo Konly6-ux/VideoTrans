@@ -2847,6 +2847,17 @@ class MultiTaskProcessingThread(QThread):
                 self.progress_updated.emit(f"[OK] [{task_index}/{total_tasks}] 原始设置处理成功")
                 return True
             
+            # 若遇到Edge TTS限流/503，逐步降低并发重试
+            dec_list = ['9','7','5','3','2']
+            for mc in dec_list:
+                # 降低并发并重试整个流程
+                os.environ['EDGE_TTS_MAX_CONCURRENT'] = mc
+                self.progress_updated.emit(f"[REFRESH] [{task_index}/{total_tasks}] 检测到配音失败，降低并发至 {mc} 后重试...")
+                success = self._process_single_task(task_name, video_path, subtitle_path, task_index, total_tasks, task_env, retry=True)
+                if success:
+                    self.progress_updated.emit(f"[OK] [{task_index}/{total_tasks}] 低并发({mc})重试成功")
+                    return True
+            
             # 检查是否是cuBLAS错误并启用了CUDA
             use_cuda = self.settings.get('cuda_settings', {}).get('use_cuda', False)
             if use_cuda:
@@ -2950,6 +2961,12 @@ class MultiTaskProcessingThread(QThread):
             
             # [CRITICAL] 创建任务专用的处理配置
             cfg = self._create_task_config(video_path, subtitle_path, task_output_path, self.settings, task_env)
+            # 传递UI选择的用户输出目录给底层任务
+            try:
+                if self.output_dir:
+                    cfg['user_output_dir'] = self.output_dir
+            except Exception:
+                pass
             
             # [HOT] 简化配置：只设置基本的调速参数
             if hasattr(config, 'settings'):
@@ -3011,6 +3028,10 @@ class MultiTaskProcessingThread(QThread):
             
             # [CRITICAL] 设置任务专用的监控环境
             task_id = task_env.get('task_id', 'unknown')
+            # 标记批量模式以便EdgeTTS降低并发
+            os.environ['APP_MODE'] = 'batch_processing'
+            # 默认批量并发5，可在这里按需更低（自适应时会覆盖）
+            os.environ.setdefault('EDGE_TTS_MAX_CONCURRENT', '5')
             self.progress_updated.emit(f"[MONITOR] 开始监控任务 {task_name} (ID: {task_id})")
             
             while wait_time < max_wait_time:
@@ -3444,7 +3465,7 @@ class MultiTaskProcessingThread(QThread):
             'ext': os.path.splitext(video_path)[1],  # 文件扩展名
             'dirname': str(output_path.parent),   # 文件所在目录
             'recogn_type': self._get_recognition_type(),  # 识别类型
-            'subtitle_type': 0,  # 字幕类型（0=无字幕，1=硬字幕，2=软字幕）- 默认不嵌入字幕
+            'subtitle_type': 0,  # 字幕类型（0=无字幕，1=硬字幕，2=软字幕）- 默认不嵌入字幕（由UI“字幕嵌入”下拉决定）
             
             # [CRITICAL] 任务隔离配置
             'task_id': task_id,                    # 任务唯一标识
@@ -3522,6 +3543,14 @@ class MultiTaskProcessingThread(QThread):
             'ffmpeg_cmd': '',                # 清空自定义FFmpeg参数，避免冲突
         }
         
+        # 读取UI“字幕嵌入”选择（0=不嵌入，1=硬字幕，2=软字幕）
+        try:
+            if hasattr(self, 'subtitle_embed_combo'):
+                cfg_sub_type = self.subtitle_embed_combo.currentIndex()
+                config['subtitle_type'] = cfg_sub_type
+        except Exception:
+            pass
+        
         # [AIM] 根据处理模式更新配置
         if has_subtitle_file:
             # 字幕模式：使用智能调速，忽略UI界面的大部分参数
@@ -3590,7 +3619,7 @@ class MultiTaskProcessingThread(QThread):
                 config.update({
                     'subtitle_file': subtitle_path,      # 字幕文件路径
                     'subtitles': content,                # 字幕内容
-                    'subtitle_type': 1,                  # 使用外部字幕文件
+                    'subtitle_type': config.get('subtitle_type', 0),  # 尊重UI选择
                     'is_separate': has_uvr5,             # 只有UVR5可用时才启用分离
                     'recogn_type': -1,                   # 跳过语音识别，直接使用字幕
                     'source_mp4': video_path,            # 源视频文件
@@ -4231,17 +4260,16 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         
         # 添加界面布局控制按钮
         layout_control_layout = QHBoxLayout()
-        layout_info = QLabel("🎛️ 界面布局控制:")
+        layout_info = QLabel("界面布局控制:")
         layout_info.setStyleSheet("color: #4CAF50; font-weight: bold; font-size: 14px; background-color: transparent;")
         layout_control_layout.addWidget(layout_info)
         
-        self.toggle_file_btn = QPushButton("🔽 文件选择")
-        self.toggle_model_btn = QPushButton("🔽 模型配置")
-        self.toggle_video_btn = QPushButton("🔽 视频处理")
-        self.toggle_audio_btn = QPushButton("🔽 配音参数")
-        self.toggle_text_btn = QPushButton("🔽 文本配音")
+        self.toggle_file_btn = QPushButton("文件选择")
+        self.toggle_model_btn = QPushButton("模型配置")
+        self.toggle_video_btn = QPushButton("视频处理")
+        self.toggle_audio_btn = QPushButton("配音参数")
         
-        for btn in [self.toggle_file_btn, self.toggle_model_btn, self.toggle_video_btn, self.toggle_audio_btn, self.toggle_text_btn]:
+        for btn in [self.toggle_file_btn, self.toggle_model_btn, self.toggle_video_btn, self.toggle_audio_btn]:
             btn.setMaximumWidth(100)
             btn.setStyleSheet("""
                 QPushButton {
@@ -4259,8 +4287,8 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         layout_control_layout.addStretch()
         
         # 添加全部折叠/展开按钮
-        self.collapse_all_btn = QPushButton("📂 全部折叠")
-        self.expand_all_btn = QPushButton("📁 全部展开")
+        self.collapse_all_btn = QPushButton("全部折叠")
+        self.expand_all_btn = QPushButton("全部展开")
         
         for btn in [self.collapse_all_btn, self.expand_all_btn]:
             btn.setMaximumWidth(80)
@@ -4284,7 +4312,6 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         self.toggle_model_btn.clicked.connect(lambda: self.toggle_section('model'))
         self.toggle_video_btn.clicked.connect(lambda: self.toggle_section('video'))
         self.toggle_audio_btn.clicked.connect(lambda: self.toggle_section('audio'))
-        self.toggle_text_btn.clicked.connect(lambda: self.toggle_section('text'))
         self.collapse_all_btn.clicked.connect(self.collapse_all_sections)
         self.expand_all_btn.clicked.connect(self.expand_all_sections)
         
@@ -4293,18 +4320,17 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             'file': True,
             'model': True,
             'video': True,
-            'audio': True,
-            'text': True
+            'audio': True
         }
         
         # 1. 文件选择区域
-        file_group = QGroupBox("📁 智能文件选择")
+        file_group = QGroupBox("智能文件选择")
         file_layout = QVBoxLayout(file_group)
         self.file_group = file_group  # 保存引用以便控制显示
         
         # 处理模式选择
         mode_layout = QHBoxLayout()
-        mode_info = QLabel("[AIM] 选择处理模式:")
+        mode_info = QLabel("选择处理模式:")
         mode_info.setStyleSheet("color: #4CAF50; font-weight: bold; font-size: 14px; background-color: transparent;")
         mode_layout.addWidget(mode_info)
         
@@ -4338,7 +4364,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         files_grid.setVerticalSpacing(10)
         
         # 左列 - 视频文件选择
-        video_group = QGroupBox("📹 视频文件 (必选)")
+        video_group = QGroupBox("视频文件 (必选)")
         video_group.setStyleSheet("""
             QGroupBox {
                 font-weight: bold;
@@ -4360,7 +4386,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         self.video_label = QLabel("未选择视频文件")
         self.video_label.setStyleSheet("color: #ffffff; font-size: 13px; background-color: transparent; padding: 5px;")
         self.video_label.setWordWrap(True)
-        self.select_video_btn = QPushButton("📁 选择视频文件")
+        self.select_video_btn = QPushButton("选择视频文件")
         self.select_video_btn.clicked.connect(self.select_video)
         self.select_video_btn.setStyleSheet("""
             QPushButton {
@@ -4374,7 +4400,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         video_group_layout.addWidget(self.select_video_btn)
         
         # 右列 - 字幕文件选择
-        subtitle_group = QGroupBox("[NOTE] 字幕文件 (可选)")
+        subtitle_group = QGroupBox("字幕文件 (可选)")
         subtitle_group.setStyleSheet("""
             QGroupBox {
                 font-weight: bold;
@@ -4399,7 +4425,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         
         # 字幕按钮布局
         subtitle_btn_layout = QHBoxLayout()
-        self.select_subtitle_btn = QPushButton("📄 选择字幕")
+        self.select_subtitle_btn = QPushButton("选择字幕")
         self.select_subtitle_btn.clicked.connect(self.select_subtitle)
         self.select_subtitle_btn.setStyleSheet("""
             QPushButton {
@@ -4409,7 +4435,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             }
         """)
         
-        self.clear_subtitle_btn = QPushButton("🗑️ 清除")
+        self.clear_subtitle_btn = QPushButton("清除")
         self.clear_subtitle_btn.clicked.connect(self.clear_subtitle)
         self.clear_subtitle_btn.setStyleSheet("""
             QPushButton {
@@ -4432,7 +4458,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         single_main_layout.addLayout(files_grid)
         
         # 字幕说明
-        subtitle_info = QLabel("[TIP] 提示: 字幕文件可实现按时间轴精确分段处理，获得更好的音画同步效果。支持格式：.srt, .ass, .vtt")
+        subtitle_info = QLabel("提示: 字幕文件可实现按时间轴精确分段处理，获得更好的音画同步效果。支持格式：.srt, .ass, .vtt")
         subtitle_info.setStyleSheet("color: #81C784; font-size: 11px; background-color: transparent; font-style: italic; padding: 5px;")
         subtitle_info.setWordWrap(True)
         single_main_layout.addWidget(subtitle_info)
@@ -4446,7 +4472,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         batch_main_layout.setSpacing(8)
         
         # 文件夹选择组
-        folder_group = QGroupBox("📁 批量处理源文件夹")
+        folder_group = QGroupBox("批量处理源文件夹")
         folder_group.setStyleSheet("""
             QGroupBox {
                 font-weight: bold;
@@ -4469,7 +4495,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         self.folder_label.setStyleSheet("color: #ffffff; font-size: 13px; background-color: transparent; padding: 5px;")
         self.folder_label.setWordWrap(True)
         
-        self.select_folder_btn = QPushButton("📂 选择源文件夹")
+        self.select_folder_btn = QPushButton("选择源文件夹")
         self.select_folder_btn.clicked.connect(self.select_folder)
         self.select_folder_btn.setStyleSheet("""
             QPushButton {
@@ -4490,7 +4516,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         info_grid.setVerticalSpacing(10)
         # 42068654891
         # 左列 - 处理要求
-        requirements_group = QGroupBox("📋 批量处理要求")
+        requirements_group = QGroupBox("批量处理要求")
         requirements_group.setStyleSheet("""
             QGroupBox {
                 font-weight: bold;
@@ -4595,7 +4621,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         layout.addWidget(file_group)
         
         # 2. 模型配置区域 - 采用紧凑的卡片式布局
-        model_group = QGroupBox("⚙️ 智能模型配置")
+        model_group = QGroupBox("智能模型配置")
         model_main_layout = QVBoxLayout(model_group)
         self.model_group = model_group  # 保存引用
         model_main_layout.setSpacing(10)
@@ -4832,7 +4858,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         layout.addWidget(model_group)
         
         # 3. 视频处理功能区块
-        video_processing_group = QGroupBox("[CINEMA] 视频处理功能")
+        video_processing_group = QGroupBox("视频处理功能")
         video_processing_layout = QVBoxLayout(video_processing_group)
         self.video_processing_group = video_processing_group  # 保存引用
         
@@ -4909,14 +4935,14 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         video_processing_layout.addLayout(processing_grid)
         
         # 说明信息
-        processing_info = QLabel("[TIP] 视频处理功能将在视频输出时应用，不影响音频处理过程")
+        processing_info = QLabel("视频处理功能将在视频输出时应用，不影响音频处理过程")
         processing_info.setStyleSheet("color: #81C784; font-size: 11px; background-color: transparent; font-style: italic;")
         video_processing_layout.addWidget(processing_info)
         
         layout.addWidget(video_processing_group)
         
         # 4. 配音参数控制区块
-        audio_params_group = QGroupBox("[MELODY] 配音参数控制")
+        audio_params_group = QGroupBox("配音参数控制")
         audio_params_layout = QVBoxLayout(audio_params_group)
         self.audio_params_group = audio_params_group  # 保存引用
         
@@ -4962,92 +4988,18 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
 
         
         # 说明信息
-        params_info = QLabel("[TIP] 配音参数将影响最终音频效果，建议根据内容类型调整。0毫秒间隔为紧凑连接模式")
+        params_info = QLabel("配音参数将影响最终音频效果，建议根据内容类型调整。0毫秒间隔为紧凑连接模式")
         params_info.setStyleSheet("color: #81C784; font-size: 11px; background-color: transparent; font-style: italic;")
         audio_params_layout.addWidget(params_info)
         
         layout.addWidget(audio_params_group)
         
-        # 5. 文本配音功能
-        text_tts_group = QGroupBox("[NOTE] 文本配音功能")
-        text_tts_layout = QVBoxLayout(text_tts_group)
-        self.text_tts_group = text_tts_group  # 保存引用
+        # 5. 文本配音功能 - 已删除
         
-        # 功能按钮布局
-        text_tts_button_layout = QHBoxLayout()
+        # 6. 其他设置 - 已删除
         
-        self.text_to_audio_btn = QPushButton("[NOTE] 文本转音频")
-        self.text_to_audio_btn.clicked.connect(self.show_text_to_audio_dialog)
-        self.text_to_audio_btn.setStyleSheet("""
-            QPushButton {
-                background-color: #4CAF50;
-                padding: 10px 20px;
-                font-size: 13px;
-                font-weight: bold;
-            }
-            QPushButton:hover {
-                background-color: #45a049;
-            }
-        """)
-        
-        self.subtitle_to_audio_btn = QPushButton("📄 字幕转音频")
-        self.subtitle_to_audio_btn.clicked.connect(self.show_subtitle_to_audio_dialog)
-        self.subtitle_to_audio_btn.setStyleSheet("""
-            QPushButton {
-                background-color: #2196F3;
-                padding: 10px 20px;
-                font-size: 13px;
-                font-weight: bold;
-            }
-            QPushButton:hover {
-                background-color: #1976D2;
-            }
-        """)
-        
-        text_tts_button_layout.addWidget(self.text_to_audio_btn)
-        text_tts_button_layout.addWidget(self.subtitle_to_audio_btn)
-        text_tts_button_layout.addStretch()
-        
-        text_tts_layout.addLayout(text_tts_button_layout)
-        
-        # 说明信息
-        text_tts_info = QLabel("[TIP] 支持纯文本和字幕文件(.srt/.ass/.vtt)转音频，使用当前选择的配音模型和参数")
-        text_tts_info.setStyleSheet("color: #81C784; font-size: 11px; background-color: transparent; font-style: italic;")
-        text_tts_layout.addWidget(text_tts_info)
-        
-        layout.addWidget(text_tts_group)
-        
-        # 6. 其他设置
-        other_group = QGroupBox("[CONFIG] 其他设置")
-        other_layout = QHBoxLayout(other_group)
-        other_layout.setContentsMargins(8, 8, 8, 8)
-        
-        self.only_video_checkbox = QCheckBox("仅保存视频文件")
-        self.only_video_checkbox.setToolTip("只输出视频文件，不保存字幕和音频文件")
-        
-        self.clear_cache_checkbox = QCheckBox("处理完成后清理缓存")
-        self.clear_cache_checkbox.setChecked(True)
-        self.clear_cache_checkbox.setToolTip("自动清理临时文件，节省磁盘空间")
-        
-        other_layout.addWidget(self.only_video_checkbox)
-        other_layout.addWidget(self.clear_cache_checkbox)
-        other_layout.addStretch()
-        
-        layout.addWidget(other_group)
-        
-        # 5. 设置摘要和操作按钮
-        summary_group = QGroupBox("📋 当前设置摘要")
-        summary_layout = QVBoxLayout(summary_group)
-        
-        self.settings_summary = QLabel("请选择文件和配置参数")
-        self.settings_summary.setStyleSheet("color: #BBBBBB; font-size: 12px; background-color: transparent;")
-        self.settings_summary.setWordWrap(True)
-        summary_layout.addWidget(self.settings_summary)
-        
-        layout.addWidget(summary_group)
-        
-        # 6. CUDA加速设置
-        cuda_group = QGroupBox("[FAST] GPU加速设置")
+        # 8. GPU加速设置
+        cuda_group = QGroupBox("GPU加速设置")
         cuda_layout = QVBoxLayout(cuda_group)
         cuda_layout.setContentsMargins(10, 10, 10, 10)
         cuda_layout.setSpacing(8)
@@ -5098,7 +5050,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         cuda_layout.addWidget(self.cuda_status_label)
         
         # 一键安装按钮（根据检测结果显示）
-        self.install_pytorch_btn = QPushButton("[START] 一键安装GPU版PyTorch")
+        self.install_pytorch_btn = QPushButton("一键安装GPU版PyTorch")
         self.install_pytorch_btn.setStyleSheet("""
             QPushButton {
                 background-color: #FF9800;
@@ -5124,11 +5076,12 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         self.install_pytorch_btn.setVisible(needs_gpu_pytorch)  # 根据检测结果显示
         cuda_layout.addWidget(self.install_pytorch_btn)
         
-        layout.addWidget(cuda_group)
+        # 8. GPU加速设置和网络代理设置 - 放在同一行
+        settings_row_layout = QHBoxLayout()
+        settings_row_layout.addWidget(cuda_group)
         
-        # 7. 代理设置和控制按钮
-        # 代理设置区域
-        proxy_group = QGroupBox("🌐 网络代理设置")
+        # 代理设置区域 + 字幕嵌入下拉
+        proxy_group = QGroupBox("网络与字幕设置")
         proxy_layout = QHBoxLayout(proxy_group)
         
         proxy_label = QLabel("网络代理:")
@@ -5144,21 +5097,31 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         self.proxy_input.textChanged.connect(self.on_proxy_changed)
         proxy_layout.addWidget(self.proxy_input)
         
+        # 字幕嵌入选择
+        subtitle_embed_label = QLabel("字幕嵌入:")
+        proxy_layout.addWidget(subtitle_embed_label)
+        self.subtitle_embed_combo = QComboBox()
+        self.subtitle_embed_combo.addItems(["不嵌入", "硬字幕", "软字幕"])  # 0,1,2
+        self.subtitle_embed_combo.setCurrentIndex(0)
+        self.subtitle_embed_combo.setToolTip("选择是否将字幕嵌入输出视频：不嵌入/硬字幕/软字幕")
+        proxy_layout.addWidget(self.subtitle_embed_combo)
+        
         # 从配置加载代理设置
         try:
             from videotrans.configure import config
             if hasattr(config, 'proxy') and config.proxy:
                 self.proxy_input.setText(config.proxy)
-        except:
+        except Exception:
             pass
         
         proxy_layout.addStretch()
-        layout.addWidget(proxy_group)
+        settings_row_layout.addWidget(proxy_group)
+        layout.addLayout(settings_row_layout)
         
         # 控制按钮
         button_layout = QHBoxLayout()
         
-        self.start_btn = QPushButton("[START] 开始处理")
+        self.start_btn = QPushButton("开始处理")
         self.start_btn.clicked.connect(self.start_processing)
         self.start_btn.setStyleSheet("""
             QPushButton {
@@ -5175,7 +5138,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             }
         """)
         
-        self.stop_btn = QPushButton("⏹️ 停止处理")
+        self.stop_btn = QPushButton("停止处理")
         self.stop_btn.clicked.connect(self.stop_processing)
         self.stop_btn.setVisible(False)
         self.stop_btn.setStyleSheet("""
@@ -5193,7 +5156,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             }
         """)
         
-        self.clear_btn = QPushButton("🗑️ 清理输出目录")
+        self.clear_btn = QPushButton("清理输出目录")
         self.clear_btn.clicked.connect(self.clear_output_directory)
         
         button_layout.addWidget(self.start_btn)
@@ -5203,8 +5166,8 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         
         layout.addLayout(button_layout)
         
-        # 8. 进度显示
-        progress_group = QGroupBox("[STATS] 处理进度")
+        # 10. 进度显示
+        progress_group = QGroupBox("处理进度")
         progress_layout = QVBoxLayout(progress_group)
         
         self.progress_bar = QProgressBar()
@@ -5226,8 +5189,8 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         
         layout.addWidget(progress_group)
         
-        # 9. 日志区域
-        log_group = QGroupBox("[NOTE] 处理日志")
+        # 11. 日志区域
+        log_group = QGroupBox("处理日志")
         log_layout = QVBoxLayout(log_group)
         log_layout.setContentsMargins(8, 8, 8, 8)
         
@@ -6165,7 +6128,8 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         
         summary += f"📂 输出{output_status} | [WEB] {source_lang}→{target_lang} | 🎙️ {recognition_model} | {cuda_status}"
         
-        self.settings_summary.setText(summary)
+        if hasattr(self, 'settings_summary'):
+            self.settings_summary.setText(summary)
     
     def on_recognition_model_changed(self):
         """识别模型改变时的处理"""
@@ -6319,7 +6283,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         """分析处理结果，提供设置效果对比 - 支持单文件和批量处理"""
         try:
             # 获取当前设置
-            only_video_enabled = self.only_video_checkbox.isChecked()
+            only_video_enabled = self.only_video_checkbox.isChecked() if hasattr(self, 'only_video_checkbox') else False
             
             if self.single_mode_radio.isChecked():
                 # 单文件处理结果分析
@@ -9906,7 +9870,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             self.log(f"   批量任务数量: {len(getattr(self, 'batch_tasks', []))}")
             
             # 组合框状态调试
-            self.log("📋 下拉框当前选择:")
+            self.log("下拉框当前选择:")
             self.log(f"   源语言: {self.source_lang_combo.currentText()} (索引: {self.source_lang_combo.currentIndex()})")
             self.log(f"   目标语言: {self.target_lang_combo.currentText()} (索引: {self.target_lang_combo.currentIndex()})")
             self.log(f"   识别模型: {self.recognition_combo.currentText()} (索引: {self.recognition_combo.currentIndex()})")
@@ -9915,10 +9879,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             self.log(f"   TTS模型: {self.tts_combo.currentText()} (索引: {self.tts_combo.currentIndex()})")
             self.log(f"   配音角色: {self.voice_combo.currentText()} (索引: {self.voice_combo.currentIndex()})")
             
-            # 复选框状态调试
-            self.log("☑️ 复选框状态:")
-            # 直接使用用户选择的间隔值
-            self.log(f"   仅视频输出: {self.only_video_checkbox.isChecked()}")
+            # 复选框状态调试（已简化，无其它复选框）
             
             # [NEW] Google服务兼容性验证
             self.log("[VALIDATE] 检查Google服务兼容性...")
@@ -9930,8 +9891,10 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             # [NEW] 为Google服务设置代理
             self.log("[PROXY] 检查并设置Google服务代理...")
             self.setup_proxy_for_google_services()
-            self.log(f"   清理缓存: {self.clear_cache_checkbox.isChecked()}")
-            self.log(f"   CUDA加速: {self.cuda_checkbox.isChecked()}")
+            # 旧复选框已移除，省略清理缓存/仅视频/其它复选框状态日志
+            # CUDA状态仅在组件存在时输出
+            if hasattr(self, 'cuda_checkbox'):
+                self.log(f"   CUDA加速: {self.cuda_checkbox.isChecked()}")
             
             self.log("[SEARCH] 开始处理前的详细检查...")
             
@@ -10084,8 +10047,8 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             segment_interval_text = self.segment_interval_combo.currentText()
             
             # 其他设置
-            only_video = self.only_video_checkbox.isChecked()
-            clear_cache = self.clear_cache_checkbox.isChecked()
+            only_video = self.only_video_checkbox.isChecked() if hasattr(self, 'only_video_checkbox') else False
+            clear_cache = self.clear_cache_checkbox.isChecked() if hasattr(self, 'clear_cache_checkbox') else True
             
             # 获取CUDA优化设置
             cuda_settings = self.optimize_cuda_settings()
@@ -10757,8 +10720,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 'file': (self.file_group, self.toggle_file_btn),
                 'model': (self.model_group, self.toggle_model_btn),
                 'video': (self.video_processing_group, self.toggle_video_btn),
-                'audio': (self.audio_params_group, self.toggle_audio_btn),
-                'text': (self.text_tts_group, self.toggle_text_btn)
+                'audio': (self.audio_params_group, self.toggle_audio_btn)
             }
             
             if section_name not in section_map:
@@ -10774,7 +10736,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             # 切换显示状态
             if new_state:
                 group_widget.show()
-                button.setText(f"🔽 {self.get_section_name(section_name)}")
+                button.setText(f"折叠 {self.get_section_name(section_name)}")
                 button.setStyleSheet("""
                     QPushButton {
                         background-color: #757575;
@@ -10788,7 +10750,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 """)
             else:
                 group_widget.hide()
-                button.setText(f"▶️ {self.get_section_name(section_name)}")
+                button.setText(f"展开 {self.get_section_name(section_name)}")
                 button.setStyleSheet("""
                     QPushButton {
                         background-color: #FF9800;
@@ -10801,7 +10763,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                     }
                 """)
             
-            self.log(f"🎛️ {'展开' if new_state else '折叠'} {self.get_section_name(section_name)}区块")
+            self.log(f"{'展开' if new_state else '折叠'} {self.get_section_name(section_name)}区块")
             
         except Exception as e:
             print(f"[ERROR] toggle_section异常: {e}")
@@ -10812,8 +10774,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             'file': '文件选择',
             'model': '模型配置',
             'video': '视频处理',
-            'audio': '配音参数',
-            'text': '文本配音'
+            'audio': '配音参数'
         }
         return name_map.get(section_name, section_name)
     
@@ -10823,7 +10784,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             for section_name in self.section_states.keys():
                 if self.section_states[section_name]:  # 只折叠当前展开的区块
                     self.toggle_section(section_name)
-            self.log("📂 已折叠所有区块，界面更简洁")
+            self.log("已折叠所有区块，界面更简洁")
         except Exception as e:
             print(f"[ERROR] collapse_all_sections异常: {e}")
     
@@ -10833,7 +10794,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             for section_name in self.section_states.keys():
                 if not self.section_states[section_name]:  # 只展开当前折叠的区块
                     self.toggle_section(section_name)
-            self.log("📁 已展开所有区块，显示完整功能")
+            self.log("已展开所有区块，显示完整功能")
         except Exception as e:
             print(f"[ERROR] expand_all_sections异常: {e}")
     

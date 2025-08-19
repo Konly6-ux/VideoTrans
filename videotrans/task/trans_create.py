@@ -1098,70 +1098,90 @@ class TransCreate(BaseTask):
         
         # [CONFIG] 修复：确保角色名称格式正确（使用原始API名称）
         if user_selected_role and user_selected_role not in ['No', 'default']:
-            # 验证角色名称是否为有效的EdgeTTS格式
             if not user_selected_role.startswith(('zh-CN-', 'en-US-', 'ja-JP-', 'ko-KR-', 'fr-FR-', 'de-DE-', 'es-ES-', 'it-IT-', 'ru-RU-', 'pt-BR-', 'ar-SA-')):
                 config.logger.warning(f"[CONFIG] 角色名称格式可能不正确: {user_selected_role}")
         
-        # 取出每一条字幕，行号\n开始时间 --> 结束时间\n内容
-        for i, it in enumerate(sorted_subs):
-            if it['end_time'] <= it['start_time']:
-                continue
-                
-            # [CONFIG] 修复：优先使用用户选择的角色，只有在特定条件下才使用行角色
-            voice_role = user_selected_role
+        # 对齐策略：以源字幕时间轴为准，使用最近时间匹配将目标字幕与源字幕一一对应
+        aligned_pairs = []  # (source_idx, target_idx)
+        if sorted_source_subs:
+            used_t = set()
+            for si, s in enumerate(sorted_source_subs):
+                best_t = None
+                best_score = 10**18
+                for tj, t in enumerate(sorted_subs):
+                    if tj in used_t:
+                        continue
+                    # 以开始/结束时间差的绝对值之和作为匹配打分
+                    dt = abs((t.get('start_time', 0) - s.get('start_time', 0))) + abs((t.get('end_time', 0) - s.get('end_time', 0)))
+                    if dt < best_score:
+                        best_score = dt
+                        best_t = tj
+                # 若未找到，退化为按开始时间最近的目标字幕
+                if best_t is None:
+                    best_t = min(range(len(sorted_subs)), key=lambda x: abs(sorted_subs[x].get('start_time', 0) - s.get('start_time', 0)))
+                used_t.add(best_t)
+                aligned_pairs.append((si, best_t))
+        else:
+            # 无源字幕时，直接按目标字幕顺序
+            aligned_pairs = [(i, i) for i in range(len(sorted_subs))]
+        
+        # 按源字幕顺序生成队列（保证配音顺序与视频原始时间轴一致）
+        for pair_idx, (si, ti) in enumerate(aligned_pairs):
+            t_it = sorted_subs[ti]
+            s_it = sorted_source_subs[si] if sorted_source_subs and si < len(sorted_source_subs) else t_it
             
-            # 只有在用户选择了默认角色且存在行角色设置时才使用行角色
-            if (user_selected_role == 'No' or user_selected_role == 'default') and line_roles and f'{it["line"]}' in line_roles:
-                voice_role = line_roles[f'{it["line"]}']
-                config.logger.info(f"[CONFIG] 使用行角色设置: 第{it['line']}行使用角色 {voice_role}")
+            if s_it['end_time'] <= s_it['start_time']:
+                continue
+            
+            # 角色选择
+            voice_role = user_selected_role
+            if (user_selected_role == 'No' or user_selected_role == 'default') and line_roles and f"{t_it['line']}" in line_roles:
+                voice_role = line_roles[f"{t_it['line']}"]
+                config.logger.info(f"[CONFIG] 使用行角色设置: 第{t_it['line']}行使用角色 {voice_role}")
             else:
                 config.logger.info(f"[CONFIG] 使用用户选择的角色: {voice_role}")
             
-            # [CONFIG] 修复：确保文本内容完整，不进行截取
-            original_text = it['text'].strip()
+            # 文本内容（目标字幕文本）
+            original_text = t_it['text'].strip()
             if not original_text:
-                config.logger.warning(f"[CONFIG] 跳过空文本字幕: 第{it['line']}行")
+                config.logger.warning(f"[CONFIG] 跳过空文本字幕: 第{t_it['line']}行")
                 continue
-                
-            # 记录原始文本长度，用于验证
-            text_length = len(original_text)
-            config.logger.info(f"[CONFIG] 处理字幕 {i+1}: 长度={text_length}, 内容='{original_text[:50]}{'...' if text_length > 50 else ''}'")
             
-            filename_md5=tools.get_md5(f"{self.cfg['tts_type']}-{it['start_time']}-{it['end_time']}-{voice_role}-{rate}-{self.cfg['volume']}-{self.cfg['pitch']}-{len(original_text)}-{i}")
+            text_length = len(original_text)
+            config.logger.info(f"[CONFIG] 处理字幕 {pair_idx+1}: 长度={text_length}, 内容='{original_text[:50]}{'...' if text_length > 50 else ''}'")
+            
+            filename_md5 = tools.get_md5(f"{self.cfg['tts_type']}-{s_it['start_time']}-{s_it['end_time']}-{voice_role}-{rate}-{self.cfg['volume']}-{self.cfg['pitch']}-{len(original_text)}-{pair_idx}")
             tmp_dict = {
-                "text": original_text,  # [CONFIG] 使用完整文本，不截取
-                "ref_text": sorted_source_subs[i]['text'] if sorted_source_subs and i<len(sorted_source_subs) else '',
+                "text": original_text,
+                "ref_text": s_it.get('text', ''),
                 "role": voice_role,
-                "start_time_source": sorted_source_subs[i]['start_time'] if sorted_source_subs and i<len(sorted_source_subs) else it['start_time'],
-                "end_time_source": sorted_source_subs[i]['end_time'] if sorted_source_subs and i<len(sorted_source_subs) else it['end_time'],
-                "start_time": it['start_time'],
-                "end_time": it['end_time'],
+                "start_time_source": s_it['start_time'],
+                "end_time_source": s_it['end_time'],
+                "start_time": s_it['start_time'],
+                "end_time": s_it['end_time'],
                 "rate": rate,
-                "startraw": it['startraw'],
-                "endraw": it['endraw'],
+                "startraw": s_it['startraw'] if 'startraw' in s_it else t_it['startraw'],
+                "endraw": s_it['endraw'] if 'endraw' in s_it else t_it['endraw'],
                 "volume": self.cfg['volume'],
                 "pitch": self.cfg['pitch'],
                 "tts_type": self.cfg['tts_type'],
                 "filename": config.TEMP_DIR + f"/dubbing_cache/{filename_md5}.mp3"
             }
-            # 如果是clone-voice类型， 需要截取对应片段
-            # 是克隆
-            if self.cfg['tts_type'] in [COSYVOICE_TTS, CLONE_VOICE_TTS,F5_TTS] and voice_role == 'clone':
+            # 克隆语音的参考音频切片
+            if self.cfg['tts_type'] in [COSYVOICE_TTS, CLONE_VOICE_TTS, F5_TTS] and voice_role == 'clone':
                 if self.cfg['is_separate'] and not tools.vail_file(self.cfg['vocal']):
                     raise Exception(
                         f"背景分离出错,请使用其他角色名" if config.defaulelang == 'zh' else 'Background separation error, please use another character name.')
-
                 if tools.vail_file(self.cfg['source_wav']):
-                    tmp_dict['ref_wav']=config.TEMP_DIR + f"/dubbing_cache/{it['start_time']}-{it['end_time']}-{time.time()}-{i}.wav"
+                    tmp_dict['ref_wav'] = config.TEMP_DIR + f"/dubbing_cache/{s_it['start_time']}-{s_it['end_time']}-{time.time()}-{pair_idx}.wav"
                     tools.cut_from_audio(
-                        audio_file=self.cfg['vocal'] if self.cfg[
-                            'is_separate'] else self.cfg['source_wav'],
-                        ss=it['startraw'],
-                        to=it['endraw'],
+                        audio_file=self.cfg['vocal'] if self.cfg['is_separate'] else self.cfg['source_wav'],
+                        ss=tmp_dict['startraw'],
+                        to=tmp_dict['endraw'],
                         out_file=tmp_dict['ref_wav']
                     )
             queue_tts.append(tmp_dict)
-
+        
         self.queue_tts = copy.deepcopy(queue_tts)
         Path(config.TEMP_DIR + "/dubbing_cache").mkdir(parents=True, exist_ok=True)
         if not self.queue_tts or len(self.queue_tts) < 1:
@@ -1483,10 +1503,9 @@ class TransCreate(BaseTask):
             is_subtitle_based = self.cfg.get('app_mode') == 'subtitle_based'
             use_external_srt = self.cfg.get('use_external_srt', False)
             
-            # 如果是批量处理或字幕文件处理，默认不嵌入字幕
-            if is_batch_processing or is_subtitle_based or use_external_srt:
-                config.logger.info("[CONFIG] 批量处理/字幕文件模式：默认不嵌入字幕到视频中")
-                self.cfg['subtitle_type'] = 0  # 强制设置为不嵌入字幕
+            # 仅当用户选择"不嵌入"时才不嵌入，否则尊重UI选择
+            if self.cfg.get('subtitle_type', 0) == 0:
+                config.logger.info("[CONFIG] 用户选择不嵌入字幕")
             else:
                 subtitles_file, subtitle_langcode = self._process_subtitles()
                 config.logger.info(f"处理字幕文件: {subtitles_file}, 语言代码: {subtitle_langcode}")
@@ -1690,6 +1709,20 @@ class TransCreate(BaseTask):
             # 收集所有生成的音频文件，并按时间顺序排序
             audio_items = []
             for item in self.queue_tts:
+                # 修复：检查原始文件名和WAV文件名
+                original_filename = item['filename'].replace('.wav', '')
+                wav_filename = item['filename']
+                
+                # 优先检查WAV文件，如果不存在则检查原始MP3文件
+                if tools.vail_file(wav_filename):
+                    item['filename'] = wav_filename
+                elif tools.vail_file(original_filename):
+                    item['filename'] = original_filename
+                else:
+                    # 都不存在，跳过
+                    config.logger.warning(f"音频文件不存在: {item['filename']}")
+                    continue
+                
                 if tools.vail_file(item['filename']):
                     audio_items.append({
                         'filename': item['filename'],
