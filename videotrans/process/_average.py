@@ -5,9 +5,12 @@ import tempfile
 import time
 from pathlib import Path
 
-import torch
+try:
+    import torch
+except ImportError:
+    torch = None
 import zhconv
-from faster_whisper import WhisperModel
+from videotrans.util.faster_whisper_wrapper import WhisperModel
 from pydub import AudioSegment
 
 from videotrans.util.tools import ms_to_time_string,  vail_file, cleartext

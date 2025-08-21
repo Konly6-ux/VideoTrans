@@ -475,6 +475,10 @@ def build_main_program():
         "--hidden-import=videotrans.util.ffmpeg_manager",  # FFmpeg管理器模块
         "--hidden-import=videotrans.util.pe_file_modifier",  # PE文件修改器模块
         "--hidden-import=videotrans.util.import_fix",  # 通用导入修复补丁模块
+        "--hidden-import=videotrans.util.optional_imports",  # 可选导入包装器
+        "--hidden-import=videotrans.util.global_import_safety",  # 全局导入安全机制
+        "--hidden-import=videotrans.util.enhanced_global_import_safety",  # 增强全局导入安全机制
+        "--hidden-import=videotrans.util.faster_whisper_wrapper",  # faster_whisper包装器",  # 全局导入安全机制",  # 可选导入包装器
         "--hidden-import=sp",  # 主程序模块（包含主题管理器）
         "--hidden-import=videotrans.translator",  # 翻译模块
         "--hidden-import=videotrans.tts",  # TTS模块
@@ -655,6 +659,43 @@ def copy_essential_folders():
     print(f"📊 成功复制 {copied_count}/{len(folders_to_copy)} 个文件夹")
     return copied_count
 
+# 在构建脚本中添加CUDA相关文件的复制
+def copy_cuda_files():
+    """复制CUDA相关文件到构建目录"""
+    print("\n🔧 复制CUDA相关文件...")
+    
+    current_dir = Path.cwd()
+    dist_dir = current_dir / "dist"
+    
+    # 复制CUDA配置文件
+    cuda_config = current_dir / "cuda_config.json"
+    if cuda_config.exists():
+        dest_file = dist_dir / "cuda_config.json"
+        shutil.copy2(cuda_config, dest_file)
+        print("✅ 已复制CUDA配置文件: cuda_config.json")
+    else:
+        print("⚠️ 未找到CUDA配置文件")
+    
+    # 复制CUDA安装脚本
+    cuda_installer = current_dir / "cuda_auto_install.py"
+    if cuda_installer.exists():
+        dest_file = dist_dir / "cuda_auto_install.py"
+        shutil.copy2(cuda_installer, dest_file)
+        print("✅ 已复制CUDA安装脚本: cuda_auto_install.py")
+    else:
+        print("⚠️ 未找到CUDA安装脚本")
+    
+    # 复制CUDA修复脚本
+    cuda_fix = current_dir / "comprehensive_cuda_fix.py"
+    if cuda_fix.exists():
+        dest_file = dist_dir / "comprehensive_cuda_fix.py"
+        shutil.copy2(cuda_fix, dest_file)
+        print("✅ 已复制CUDA修复脚本: comprehensive_cuda_fix.py")
+    else:
+        print("⚠️ 未找到CUDA修复脚本")
+    
+    print("✅ CUDA相关文件复制完成")
+
 # 已移除：CUDA安装脚本复制（减少体积）
 # def copy_cuda_installer():
     """复制CUDA安装脚本到构建目录"""
@@ -815,7 +856,18 @@ def main():
     if main_success or admin_success:
         copied_folders = copy_essential_folders()
     
-    # 11. 跳过复制CUDA安装脚本（已移除CUDA逻辑）
+    # 11. 复制CUDA相关文件
+    if main_success or admin_success:
+        copy_cuda_files()
+        
+        # 复制CUDA自动安装脚本
+        cuda_installer_bat = Path(__file__).parent / "CUDA自动安装.bat"
+        if cuda_installer_bat.exists():
+            dest_file = Path("dist") / "CUDA自动安装.bat"
+            shutil.copy2(cuda_installer_bat, dest_file)
+            print("✅ 已复制CUDA自动安装脚本: CUDA自动安装.bat")
+        else:
+            print("⚠️ 未找到CUDA自动安装脚本")
     
     # 12. 创建使用说明
     if main_success or admin_success:

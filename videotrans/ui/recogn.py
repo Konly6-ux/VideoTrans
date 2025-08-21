@@ -307,6 +307,6 @@ class Ui_recogn(object):
         QtCore.QMetaObject.connectSlotsByName(recogn)
 
     def retranslateUi(self, recogn):
-        recogn.setWindowTitle("Mimi定制版 1.0"))
+        recogn.setWindowTitle("Mimi定制版 1.0")
         self.label_3.setText(box_lang.get("Source lang"))
         self.shibie_startbtn.setText(box_lang.get("Start"))

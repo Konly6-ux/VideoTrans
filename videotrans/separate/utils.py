@@ -1,7 +1,10 @@
 import json
 
 import numpy as np
-import torch
+try:
+    import torch
+except ImportError:
+    torch = None
 
 # from tqdm import tqdm
 from videotrans.configure import config

@@ -3,7 +3,10 @@ import os
 import librosa
 import numpy as np
 import soundfile as sf
-import torch
+try:
+    import torch
+except ImportError:
+    torch = None
 
 from videotrans.configure import config
 from videotrans.separate.lib_v5 import nets_61968KB as Nets

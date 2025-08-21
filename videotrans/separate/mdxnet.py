@@ -3,7 +3,10 @@ import os
 import librosa
 import numpy as np
 import soundfile as sf
-import torch
+try:
+    import torch
+except ImportError:
+    torch = None
 
 from videotrans.util.tools import runffmpeg
 

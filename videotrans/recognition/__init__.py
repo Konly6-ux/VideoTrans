@@ -290,8 +290,14 @@ def run_recogn(*, recogn_type=0, split_type="all", uuid=None, model_name="large-
             
         # 设置Mac系统的特殊参数
         import os
-        os.environ['PYTORCH_ENABLE_MPS_FALLBACK'] = '1'
-        os.environ['TOKENIZERS_PARALLELISM'] = 'false'
+        try:
+            os.environ['PYTORCH_ENABLE_MPS_FALLBACK'] = '1'
+        except:
+            pass
+        try:
+            os.environ['TOKENIZERS_PARALLELISM'] = 'false'
+        except:
+            pass
         
         # 检查是否安装了必要的依赖
         try:

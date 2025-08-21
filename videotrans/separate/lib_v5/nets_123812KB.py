@@ -1,6 +1,15 @@
-import torch
-import torch.nn.functional as F
-from torch import nn
+try:
+    import torch
+except ImportError:
+    torch = None
+try:
+    import torch.nn.functional as F
+except ImportError:
+    F = None
+try:
+    from torch import nn
+except ImportError:
+    nn = None
 
 from . import layers_123821KB as layers
 

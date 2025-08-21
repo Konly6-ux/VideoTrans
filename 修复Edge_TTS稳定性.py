@@ -210,7 +210,7 @@ class EnhancedBuiltinEdgeTTS:
     
     def _build_ssml(self, text: str) -> str:
         """构建SSML文档"""
-        return f'''<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US">
+            return f'''<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US">
             <voice name="{self.voice}">
                 <prosody rate="{self.rate}" volume="{self.volume}" pitch="{self.pitch}">
                     {text}

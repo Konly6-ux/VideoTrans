@@ -542,14 +542,36 @@ def runffmpeg(arg, *, noextname=None, uuid=None, force_cpu=False):
         'audio_sample_rate': '48000'   # 48kHz采样率
     }
 
+
     # [HOT] 修复：强制启用CUDA加速（如果可用）
     cuda_available = False
     try:
         import importlib
         torch = importlib.import_module('torch')
         cuda_available = getattr(torch, 'cuda', None) and torch.cuda.is_available()
-    except Exception:
+        
+        # 额外检查：NVIDIA驱动
+        try:
+            result = subprocess.run(['nvidia-smi'], capture_output=True, text=True, timeout=3)
+            if result.returncode == 0:
+                print("[CUDA] NVIDIA驱动可用")
+                # 如果NVIDIA驱动可用但PyTorch CUDA不可用，尝试强制启用
+                if not cuda_available:
+                    print("[CUDA] 尝试强制启用CUDA...")
+                    os.environ['CUDA_VISIBLE_DEVICES'] = '0'
+                    cuda_available = True
+            else:
+                print("[CUDA] NVIDIA驱动不可用")
+        except Exception as e:
+            print(f"[CUDA] NVIDIA驱动检测失败: {e}")
+            
+    except ImportError:
+        print("[CUDA] PyTorch未安装，跳过CUDA检测")
         cuda_available = False
+    except Exception as e:
+        print(f"[CUDA] PyTorch CUDA检测失败: {e}")
+        cuda_available = False
+
     
     # [HOT] 修复：确保使用本地FFmpeg
     if not config.FFMPEG_BIN or not os.path.exists(config.FFMPEG_BIN):
@@ -566,13 +588,13 @@ def runffmpeg(arg, *, noextname=None, uuid=None, force_cpu=False):
                 config.logger.info(f"[FFMPEG] 使用本地FFmpeg: {ffmpeg_path}")
                 break
     
-    # 尝试cuda加速解码编码
-    if not force_cpu and default_codec in arg and config.video_codec != default_codec:
+    # [HOT] 修复：智能CUDA硬件加速配置
+    if not force_cpu:
         if not config.video_codec:
             config.video_codec = get_video_codec()
-        # 判断第一个输入是不是mp4，是则尝试cuda解码
+        
+        # 判断输入文件类型和位置
         has_mp4 = False
-        # 插入解码位置
         insert_index = -1
         for i, it in enumerate(arg):
             if insert_index == -1 and arg[i] == '-i':
@@ -597,7 +619,8 @@ def runffmpeg(arg, *, noextname=None, uuid=None, force_cpu=False):
                 # 高质量预设
                 arg[i+1]='slow'  # 使用slow预设获得最佳质量
 
-        # [HOT] 修复：正确的CUDA硬件加速配置
+
+        # [HOT] 修复：智能CUDA硬件加速配置
         if config.video_codec.find('_videotoolbox') > 0:
             # macOS videotoolbox
             if '-preset' in arg:
@@ -607,21 +630,36 @@ def runffmpeg(arg, *, noextname=None, uuid=None, force_cpu=False):
             if config.settings.get('cuda_decode', False):
                 cmd.append('-hwaccel')
                 cmd.append('videotoolbox')
-        elif config.video_codec[-3:] == 'enc' and (config.settings.get('cuda_decode', False) or cuda_available) and insert_index > -1 and has_mp4 and arg[-1][-3:] == 'mp4':
-            # [HOT] 修复：使用正确的CUDA硬件加速
-            arg.insert(insert_index, 'cuda')
-            arg.insert(insert_index, '-hwaccel')
-            config.logger.info("[CUDA] 启用FFmpeg CUDA硬件加速")
-        elif cuda_available and config.settings.get('cuda_decode', False) and insert_index > -1 and has_mp4 and arg[-1][-3:] == 'mp4':
-            # [HOT] 新增：即使不是nvenc编码器，也尝试CUDA解码
-            arg.insert(insert_index, 'cuda')
-            arg.insert(insert_index, '-hwaccel')
-            config.logger.info("[CUDA] 启用FFmpeg CUDA解码加速")
-        elif cuda_available and insert_index > -1 and has_mp4 and arg[-1][-3:] == 'mp4':
-            # [HOT] 新增：强制启用CUDA解码（如果CUDA可用）
-            arg.insert(insert_index, 'cuda')
-            arg.insert(insert_index, '-hwaccel')
-            config.logger.info("[CUDA] 强制启用FFmpeg CUDA解码加速")
+        elif cuda_available and insert_index > -1:
+            # [HOT] 修复：强制启用CUDA硬件加速（如果CUDA可用）
+            if has_mp4 or any(arg[-1].endswith(ext) for ext in ['.mp4', '.mkv', '.avi', '.mov']):
+                # 在输入文件前插入CUDA硬件加速
+                arg.insert(insert_index, 'cuda')
+                arg.insert(insert_index, '-hwaccel')
+                config.logger.info("[CUDA] 启用FFmpeg CUDA硬件加速")
+                
+                # 如果是视频编码操作，尝试使用GPU编码器
+                if any(item == '-c:v' for item in arg):
+                    # 查找视频编码参数位置
+                    for i, item in enumerate(arg):
+                        if item == '-c:v' and i + 1 < len(arg):
+                            current_codec = arg[i + 1]
+                            # 如果当前是CPU编码器，尝试替换为GPU编码器
+                            if current_codec in ['libx264', 'libx265']:
+                                # 替换为GPU编码器
+                                if 'h264' in current_codec:
+                                    arg[i + 1] = 'h264_nvenc'
+                                    config.logger.info("[CUDA] 使用h264_nvenc GPU编码器")
+                                elif 'h265' in current_codec:
+                                    arg[i + 1] = 'hevc_nvenc'
+                                    config.logger.info("[CUDA] 使用hevc_nvenc GPU编码器")
+                                
+                                # 添加GPU相关参数
+                                gpu_params = ['-gpu', '0', '-rc', 'vbr', '-cq', '23']
+                                for j, param in enumerate(gpu_params):
+                                    arg.insert(i + 2 + j, param)
+                                break
+
 
         # 硬件加速时删掉 crf qp 等，避免某些硬件下出错
         if "-crf" in arg and config.video_codec[-3:] in ['enc','qsv','amf','api','box']:
@@ -1544,15 +1582,27 @@ def cut_from_video(*, ss="", to="", source="", pts="", out=""):
         cmd1.append(format_time(to, '.'))  # 如果开始结束时间相同，则强制持续时间1s)
         
     
-    cmd1 += ['-i',source,'-an']
-    if pts:
-        cmd1 += ["-vf", f"setpts={pts}*PTS"]
-
-    cmd1 += ["-c:v", f"libx{video_codec}"]
-    crf=config.settings.get("crf", 1)
-    preset=config.settings.get('preset','fast')
-    if int(crf)<10 or preset!='fast':
-        cmd1+=['-crf', f'{crf}', '-preset', preset]
+    # [HOT] GPU加速：使用CUDA硬件加速进行视频调速
+    if pts:  # 如果有速度调整
+        cmd1 += [
+            '-hwaccel', 'cuda',  # 启用CUDA硬件加速
+            '-hwaccel_device', '0',  # 使用第一个GPU
+            '-i', source, '-an',
+            "-vf", f"setpts={pts}*PTS",
+            "-c:v", "h264_nvenc",  # 使用NVIDIA硬件编码器
+            "-preset", "fast",  # GPU优化预设
+            "-gpu", "0",  # 指定GPU设备
+            "-rc", "vbr",  # 可变比特率
+            "-cq", "23",  # 质量参数
+            "-b:v", "5M"  # 目标比特率
+        ]
+    else:
+        cmd1 += ['-i', source, '-an']
+        cmd1 += ["-c:v", f"libx{video_codec}"]
+        crf=config.settings.get("crf", 1)
+        preset=config.settings.get('preset','fast')
+        if int(crf)<10 or preset!='fast':
+            cmd1+=['-crf', f'{crf}', '-preset', preset]
     cmd = cmd1 + [f'{out}']
     return runffmpeg(cmd)
 
@@ -1623,13 +1673,16 @@ def send_notification(title, message):
     if config.exec_mode == 'api' or config.exit_soft:
         return
     try:
-        from plyer import notification
+        # [HOT] 修复：使用可选导入，避免模块错误
+        import importlib
+        plyer = importlib.import_module('plyer')
+        
         # [CONFIG] 修复：检查图标文件是否存在
         icon_path = config.ROOT_DIR + '/mimi_custom/styles/icon.ico'
         if not os.path.exists(icon_path):
             icon_path = None  # 不使用图标
         
-        notification.notify(
+        plyer.notification.notify(
             title=title[:60],
             message=message[:120],
             ticker="pyMimi定制版",
@@ -1637,8 +1690,11 @@ def send_notification(title, message):
             app_icon=icon_path,
             timeout=10  # Display duration in seconds
         )
+    except ImportError:
+        # plyer模块不存在，静默处理
+        pass
     except Exception as e:
-        # 如果plyer模块不存在或通知失败，静默处理
+        # 如果通知失败，静默处理
         print(f"[WARN] 通知发送失败: {e}")
         pass
 
@@ -1916,6 +1972,8 @@ def get_video_codecold():
         try:
             import importlib
             _torch = importlib.import_module('torch')
+        except ImportError:
+            _torch = None
         except Exception:
             _torch = None
         if _torch is not None and getattr(_torch, 'cuda', None) and _torch.cuda.is_available():
@@ -2079,7 +2137,8 @@ def get_video_codec(force_test: bool = False) -> str:
             nvenc_selected = False
             # 首先尝试 NVIDIA
             try:
-                import torch
+                import importlib
+                torch = importlib.import_module('torch')
                 if torch.cuda.is_available():
                     config.logger.info("PyTorch 报告 CUDA 可用。正在测试 nvenc...")
                     encoder_name = f"{h_prefix}_nvenc"

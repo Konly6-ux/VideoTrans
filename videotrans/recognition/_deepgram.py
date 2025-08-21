@@ -66,15 +66,15 @@ class DeepgramRecogn(BaseRecogn):
             # res=response.to_json()
             # LLM重新断句功能已移除，直接使用原始分段
             # LLM rephrase feature removed, using original segmentation
-            raws=[]
-                transcription = DeepgramConverter(res)
-                srt_str = srt(transcription, line_length= config.settings.get('cjk_len') if self.detect_language[:2] in ['zh','ja','ko'] else config.settings.get('other_len'))
-                raws=tools.get_subtitle_from_srt(srt_str, is_file=False)
-                if self.detect_language[:2] in ['zh','ja','ko']:
-                    for i,it in enumerate(raws):
-                        if self.detect_language[:2]=='zh':
-                            it['text']=zhconv.convert(it['text'], 'zh-hans')
-                        raws[i]['text']=it['text'].replace(' ','')
+            raws = []
+            transcription = DeepgramConverter(res)
+            srt_str = srt(transcription, line_length= config.settings.get('cjk_len') if self.detect_language[:2] in ['zh','ja','ko'] else config.settings.get('other_len'))
+            raws=tools.get_subtitle_from_srt(srt_str, is_file=False)
+            if self.detect_language[:2] in ['zh','ja','ko']:
+                for i,it in enumerate(raws):
+                    if self.detect_language[:2]=='zh':
+                        it['text']=zhconv.convert(it['text'], 'zh-hans')
+                    raws[i]['text']=it['text'].replace(' ','')
 
             return raws
         except Exception as e:

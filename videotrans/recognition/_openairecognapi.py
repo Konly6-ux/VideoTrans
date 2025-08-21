@@ -125,8 +125,8 @@ class OpenaiAPIRecogn(BaseRecogn):
     def cut_audio(self):
 
         sampling_rate=16000
-        from faster_whisper.audio import decode_audio
-        from faster_whisper.vad import (
+        from videotrans.util.faster_whisper_wrapper import decode_audio
+        from videotrans.util.faster_whisper_wrapper import (
             VadOptions,
             get_speech_timestamps
         )

@@ -394,18 +394,30 @@ class FFmpegManager:
             是否成功
         """
         try:
-            cmd = ['-i', input_file]
+            # [HOT] GPU加速：使用CUDA硬件加速进行视频调速
+            cmd = [
+                '-hwaccel', 'cuda',  # 启用CUDA硬件加速
+                '-hwaccel_device', '0',  # 使用第一个GPU
+                '-i', input_file
+            ]
             
             # 添加速度调整滤镜
             filter_complex = f'setpts={1.0/speed_ratio}*PTS'
             cmd.extend(['-filter:v', filter_complex])
             
-            # 添加视频编码参数
-            video_codec = kwargs.get('video_codec', 'libx264')
-            preset = kwargs.get('preset', 'ultrafast')
-            crf = kwargs.get('crf', '28')
+            # 添加GPU视频编码参数
+            video_codec = kwargs.get('video_codec', 'h264_nvenc')  # 默认使用GPU编码器
+            preset = kwargs.get('preset', 'fast')  # GPU优化预设
+            gpu_device = kwargs.get('gpu_device', '0')  # GPU设备ID
             
-            cmd.extend(['-c:v', video_codec, '-preset', preset, '-crf', crf])
+            cmd.extend([
+                '-c:v', video_codec, 
+                '-preset', preset, 
+                '-gpu', gpu_device,
+                '-rc', 'vbr',  # 可变比特率
+                '-cq', '23',  # 质量参数
+                '-b:v', '5M'  # 目标比特率
+            ])
             
             # 添加输出文件
             cmd.append(output_file)

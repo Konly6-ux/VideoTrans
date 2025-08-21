@@ -3,7 +3,10 @@ import os
 import time
 from pathlib import Path
 
-import torch
+try:
+    import torch
+except ImportError:
+    torch = None
 from PySide6 import QtWidgets
 from PySide6.QtCore import QUrl, QThread, Signal
 from PySide6.QtGui import QDesktopServices, QTextCursor, Qt

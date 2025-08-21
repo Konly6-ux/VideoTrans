@@ -1,0 +1,21 @@
+{
+  "cuda_settings": {
+    "use_cuda": true,
+    "device": "cuda",
+    "compute_type": "float32",
+    "batch_size": 4,
+    "memory_fraction": 0.8
+  },
+  "ffmpeg_cuda": {
+    "enable_cuda_decode": true,
+    "enable_cuda_encode": true,
+    "cuda_device": 0,
+    "preset": "fast"
+  },
+  "pytorch_cuda": {
+    "enable_cuda": true,
+    "cuda_device": 0,
+    "memory_fraction": 0.8,
+    "deterministic": false
+  }
+}

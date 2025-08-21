@@ -5,7 +5,10 @@ from pathlib import Path
 
 import librosa
 import soundfile as sf
-import torch
+try:
+    import torch
+except ImportError:
+    torch = None
 from pydub import AudioSegment
 
 from videotrans.configure import config

@@ -1,3 +1,13 @@
+# 全局导入安全机制
+from videotrans.util.enhanced_global_import_safety import import_common_modules
+
+# 在程序启动时自动导入常用模块
+try:
+    common_modules = import_common_modules()
+    print("[IMPORT] 全局导入安全机制已启用")
+except Exception as e:
+    print(f"[IMPORT] 全局导入安全机制启用失败: {e}")
+
 import sys
 # 隐藏控制台窗口
 if hasattr(sys, '_MEIPASS'):  # 如果是打包后的EXE
@@ -60,6 +70,14 @@ class PreciseSpeedRateOptimizer:
             self.temp_dir = str(temp_dir)
             
             print(f"[OPTIMIZATION] 临时文件目录已设置到: {temp_dir}")
+            
+            # 自动应用默认主题
+            try:
+                self.apply_theme("default")
+                print("[THEME] 默认主题已自动应用")
+            except Exception as e:
+                print(f"[THEME] 默认主题应用失败: {e}")
+            
             return True
             
         except Exception as e:
@@ -328,7 +346,7 @@ class ThemeManager:
     """主题管理器 - 提供多种UI主题配色方案"""
     
     def __init__(self):
-        self.current_theme = "pearl_white"
+        self.current_theme = "default"
         self.themes = {
             "pearl_white": {
                 "name": "舒适配色",
@@ -4628,6 +4646,59 @@ class MultiTaskProcessingThread(QThread):
 
 
 class EnhancedMainWindow(QMainWindow):
+    def on_cuda_changed(self, checked):
+        """CUDA设置变化处理"""
+        try:
+            if checked:
+                print("[CUDA] 用户启用CUDA加速")
+                # 验证CUDA环境
+                cuda_available, _, _ = self.detect_cuda()
+                if not cuda_available:
+                    self.cuda_checkbox.setChecked(False)
+                    self.show_warning_message("CUDA环境不可用", "请先安装CUDA Toolkit和GPU版PyTorch")
+                    return
+                
+                # 设置CUDA环境变量
+                os.environ['CUDA_VISIBLE_DEVICES'] = '0'
+                os.environ['CUDA_LAUNCH_BLOCKING'] = '0'
+                os.environ['TORCH_USE_CUDA_DSA'] = '1'
+                
+                print("[CUDA] CUDA环境变量设置完成")
+            else:
+                print("[CUDA] 用户禁用CUDA加速")
+                # 清除CUDA环境变量
+                if 'CUDA_VISIBLE_DEVICES' in os.environ:
+                    del os.environ['CUDA_VISIBLE_DEVICES']
+                if 'CUDA_LAUNCH_BLOCKING' in os.environ:
+                    del os.environ['CUDA_LAUNCH_BLOCKING']
+                if 'TORCH_USE_CUDA_DSA' in os.environ:
+                    del os.environ['TORCH_USE_CUDA_DSA']
+                
+                print("[CUDA] CUDA环境变量已清除")
+                
+        except Exception as e:
+            print(f"[ERROR] CUDA变化处理失败: {e}")
+
+    def update_cuda_status(self):
+        """更新CUDA状态"""
+        try:
+            cuda_available, cuda_info_text, needs_gpu_pytorch = self.detect_cuda()
+            
+            if hasattr(self, 'cuda_checkbox'):
+                self.cuda_checkbox.setEnabled(cuda_available)
+                self.cuda_checkbox.setChecked(cuda_available)
+            
+            if hasattr(self, 'cuda_status_label'):
+                self.cuda_status_label.setText(cuda_info_text)
+            
+            if hasattr(self, 'install_pytorch_btn'):
+                self.install_pytorch_btn.setVisible(needs_gpu_pytorch)
+            
+            print(f"[CUDA] 状态更新完成: {cuda_info_text}")
+            
+        except Exception as e:
+            print(f"[ERROR] CUDA状态更新失败: {e}")
+
     """增强版主窗口 - 整合到sp.py中"""
     
     def __init__(self):

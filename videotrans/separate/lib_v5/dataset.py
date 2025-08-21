@@ -2,7 +2,10 @@ import os
 import random
 
 import numpy as np
-import torch.utils.data
+try:
+    import torch.utils.data
+except ImportError:
+    torch = None
 from tqdm import tqdm
 
 from . import spec_utils

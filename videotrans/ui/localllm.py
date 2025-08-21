@@ -146,7 +146,7 @@ class Ui_localllmform(object):
         QtCore.QMetaObject.connectSlotsByName(localllmform)
 
     def retranslateUi(self, localllmform):
-        localllmform.setWindowTitle("Mimi定制版 1.0")" if config.defaulelang == 'zh' else "Local LLM API")
+        localllmform.setWindowTitle("Mimi定制版 1.0" if config.defaulelang == 'zh' else "Local LLM API")
         self.label_3.setText('选择模型' if config.defaulelang == 'zh' else "Model")
         self.localllm_template.setPlaceholderText("prompt")
         self.label_4.setText(

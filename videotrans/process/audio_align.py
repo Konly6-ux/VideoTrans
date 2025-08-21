@@ -4,7 +4,10 @@ import json
 import numpy as np
 import re
 from pathlib import Path
-import torch
+try:
+    import torch
+except ImportError:
+    torch = None
 import librosa
 import soundfile as sf
 from datetime import datetime

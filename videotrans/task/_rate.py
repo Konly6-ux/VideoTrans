@@ -1117,15 +1117,22 @@ class PreciseSpeedRate:
                 shutil.copy2(input_file, output_file)
                 return True
             
-            # 优化：使用更高效的编码参数
+            # [HOT] GPU加速：使用CUDA硬件加速进行视频调速
             cmd = [
                 config.FFMPEG_BIN, '-y',
+                '-hwaccel', 'cuda',  # 启用CUDA硬件加速
+                '-hwaccel_device', '0',  # 使用第一个GPU
                 '-i', input_file,
                 '-filter:v', f'setpts={1.0/speed_ratio}*PTS',
-                '-c:v', 'libx264',
-                '-preset', 'ultrafast',  # 优化：使用更快的预设
-                '-crf', '28',  # 优化：稍微降低质量以提高速度
-                '-an',
+                '-c:v', 'h264_nvenc',  # 使用NVIDIA硬件编码器
+                '-preset', 'fast',  # GPU优化预设
+                '-gpu', '0',  # 指定GPU设备
+                '-rc', 'vbr',  # 可变比特率
+                '-cq', '23',  # 质量参数
+                '-b:v', '5M',  # 目标比特率
+                '-maxrate', '10M',  # 最大比特率
+                '-bufsize', '10M',  # 缓冲区大小
+                '-an',  # 不包含音频
                 output_file
             ]
             
