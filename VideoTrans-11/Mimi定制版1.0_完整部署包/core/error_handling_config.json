@@ -1,8 +1,0 @@
-{
-    "enable_crash_handler": true,
-    "auto_restart": true,
-    "max_restart_attempts": 3,
-    "log_level": "DEBUG",
-    "enable_memory_monitor": true,
-    "com_error_recovery": true
-}
