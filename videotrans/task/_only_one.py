@@ -45,8 +45,9 @@ class Worker(QThread):
                 # 仅清理可能影响识别的临时缓存
                 import tempfile
                 temp_cache_dirs = [
-                    f"{tempfile.gettempdir()}/mimi_custom",
-                    f"{tempfile.gettempdir()}/recogn_*"
+                            # 使用项目根目录的相对路径，避免系统临时目录
+        f"{Path(__file__).parents[2]}/tmp/mimi_custom",
+        f"{Path(__file__).parents[2]}/tmp/recogn_*"
                 ]
                 
                 for temp_pattern in temp_cache_dirs:
@@ -60,7 +61,8 @@ class Worker(QThread):
                 try:
                     import tempfile
                     temp_dirs = [
-                        f"{tempfile.gettempdir()}/mimi_custom",
+                        # 使用项目根目录的相对路径，避免系统临时目录
+            f"{Path(__file__).parents[2]}/tmp/mimi_custom",
                         f"{obj.get('dirname', '')}/cache",
                         f"{obj['target_dir']}/cache"
                     ]

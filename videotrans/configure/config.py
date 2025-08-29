@@ -12,7 +12,7 @@ from queue import Queue
 
 MAINWIN=None
 
-# 获取程序执行目录
+# 获取程序执行目录 - 修复为项目根目录相对路径
 def _get_executable_path():
     if getattr(sys, 'frozen', False):
         # 如果程序是被"冻结"打包的，使用这个路径
@@ -24,24 +24,28 @@ def _get_executable_path():
             return internal_dir.as_posix()
         return exe_dir.as_posix()
     else:
-        return Path(__file__).parent.parent.parent.as_posix()
+        # 源码运行：从当前文件位置上溯到项目根，确保路径为英文
+        current_file = Path(__file__).resolve()
+        project_root = current_file.parents[2]  # videotrans/configure/config.py -> 根目录
+        return project_root.as_posix()
 
-SYS_TMP=Path(tempfile.gettempdir()).as_posix()
+# 使用项目根目录的相对路径，避免系统临时目录
+SYS_TMP = None  # 不使用系统临时目录
 
 # 程序根目录
 ROOT_DIR = _get_executable_path()
 
 _root_path = Path(ROOT_DIR)
 
-_tmpname = f'tmp'
-# 程序根下临时目录tmp
+# 程序根下临时目录tmp - 使用项目根目录的相对路径
+_tmpname = 'tmp'
 _temp_path = _root_path / _tmpname
 _temp_path.mkdir(parents=True, exist_ok=True)
 
 TEMP_DIR = _temp_path.as_posix()
 Path(TEMP_DIR+'/dubbing_cache').mkdir(exist_ok=True)
 
-# 日志目录 logs
+# 日志目录 logs - 使用项目根目录的相对路径
 _logs_path = _root_path / "logs"
 _logs_path.mkdir(parents=True, exist_ok=True)
 LOGS_DIR = _logs_path.as_posix()

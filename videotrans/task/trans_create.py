@@ -140,16 +140,12 @@ class TransCreate(BaseTask):
                     config.logger.info(f"[OUTPUT] 从备选配置找到输出目录: {key}={user_output_dir}")
                     break
         
-        # 优先级3: 使用默认桌面目录
+        # 优先级3: 使用项目根目录的相对路径
         if not user_output_dir:
-            import os
-            desktop = os.path.expanduser("~/Desktop")
-            if os.path.exists(desktop):
-                user_output_dir = desktop
-                config.logger.info(f"[OUTPUT] 使用默认桌面目录: {user_output_dir}")
-            else:
-                user_output_dir = str(Path.cwd())
-                config.logger.info(f"[OUTPUT] 使用当前工作目录: {user_output_dir}")
+            # 使用项目根目录的相对路径，避免用户目录
+            project_root = Path(__file__).parents[2]
+            user_output_dir = str(project_root / 'output')
+            config.logger.info(f"[OUTPUT] 使用项目根目录相对路径: {user_output_dir}")
         
         # 确保用户输出目录存在
         Path(user_output_dir).mkdir(parents=True, exist_ok=True)
@@ -198,15 +194,12 @@ class TransCreate(BaseTask):
         # [CRITICAL_FIX] 强制确保使用用户指定的输出目录，而不是任何硬编码的output路径
         if 'output' in self.cfg['target_dir'] and 'VideoTrans' in self.cfg['target_dir']:
             config.logger.warning(f"[WARN] 检测到硬编码的output路径，强制修正: {self.cfg['target_dir']}")
-            # 重新设置为用户输出目录
+            # 重新设置为项目根目录的相对路径
             user_output_dir = self.cfg.get('user_output_dir', '')
             if not user_output_dir:
-                import os
-                desktop = os.path.expanduser("~/Desktop")
-                if os.path.exists(desktop):
-                    user_output_dir = desktop
-                else:
-                    user_output_dir = str(Path.cwd())
+                # 使用项目根目录的相对路径，避免用户目录
+                project_root = Path(__file__).parents[2]
+                user_output_dir = str(project_root / 'output')
             
             video_name = self.cfg['noextname'].strip()
             user_output_subdir = Path(user_output_dir) / video_name

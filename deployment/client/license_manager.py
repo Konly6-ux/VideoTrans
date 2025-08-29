@@ -30,14 +30,22 @@ class LicenseManager:
         self.encryption_key = self._get_encryption_key()
         
     def _get_cache_path(self):
-        """获取缓存文件路径"""
-        if platform.system() == "Windows":
-            cache_dir = Path(os.environ.get('APPDATA', '')) / 'MimiLicense'
-        else:
-            cache_dir = Path.home() / '.mimi_license'
-        
-        cache_dir.mkdir(exist_ok=True)
-        return cache_dir / 'license_cache.dat'
+        """获取缓存文件路径（相对程序目录）"""
+        try:
+            if getattr(sys, 'frozen', False):
+                base_dir = Path(sys.executable).parent
+                internal_dir = base_dir / '_internal'
+                base_dir = internal_dir if internal_dir.exists() else base_dir
+            else:
+                base_dir = Path(__file__).resolve().parents[2]
+
+            cache_dir = base_dir / 'mimi_custom' / 'license'
+            cache_dir.mkdir(parents=True, exist_ok=True)
+            return cache_dir / 'license_cache.dat'
+        except Exception:
+            fallback = Path.cwd() / 'mimi_custom' / 'license'
+            fallback.mkdir(parents=True, exist_ok=True)
+            return fallback / 'license_cache.dat'
     
     def _get_encryption_key(self):
         """获取加密密钥"""

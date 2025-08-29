@@ -1,12 +1,17 @@
-# 全局导入安全机制
-from videotrans.util.enhanced_global_import_safety import import_common_modules
-
-# 在程序启动时自动导入常用模块
-try:
-    common_modules = import_common_modules()
-    print("[IMPORT] 全局导入安全机制已启用")
-except Exception as e:
-    print(f"[IMPORT] 全局导入安全机制启用失败: {e}")
+# 全局导入安全机制（发布默认禁用，避免启动时加载重量库）
+import os as _os
+if _os.environ.get('VT_DISABLE_SAFE_IMPORT', '1') != '1':
+    try:
+        from videotrans.util.enhanced_global_import_safety import import_common_modules as _safe_import_common
+        try:
+            _ = _safe_import_common()
+            print("[IMPORT] 全局导入安全机制已启用")
+        except Exception as _e:
+            print(f"[IMPORT] 全局导入安全机制启用失败: {_e}")
+    except Exception as _e:
+        print(f"[IMPORT] 跳过安全导入（模块不可用）: {_e}")
+else:
+    print('[IMPORT] 已禁用安全导入 (VT_DISABLE_SAFE_IMPORT=1)')
 
 import sys
 # 隐藏控制台窗口
@@ -41,6 +46,110 @@ import shutil
 import time
 import re
 from pathlib import Path
+
+# [QT] 彻底修复Qt路径问题 - 使用完全英文路径，避免中文路径元数据问题
+try:
+    import PySide6 as _p6
+    
+    # 创建完全英文路径的Qt运行时目录（C盘根目录）
+    qt_runtime_dir = Path('C:/VTQtRuntime')
+    qt_runtime_dir.mkdir(exist_ok=True)
+    
+    # 复制PySide6插件到完全英文路径
+    _p6_dir = Path(_p6.__file__).parent
+    _plugins_source = _p6_dir / 'plugins'
+    _plugins_target = qt_runtime_dir / 'plugins'
+    
+    # 如果目标目录不存在或需要更新，则复制
+    if not _plugins_target.exists() or _plugins_target.stat().st_mtime < _plugins_source.stat().st_mtime:
+        try:
+            if _plugins_target.exists():
+                shutil.rmtree(_plugins_target)
+            shutil.copytree(_plugins_source, _plugins_target)
+            print(f'[QT] 已复制Qt插件到完全英文路径: {_plugins_target}')
+        except Exception as e:
+            print(f'[QT] 复制Qt插件失败: {e}')
+            # 回退到原始路径
+            _plugins_target = _plugins_source
+    
+    # 设置Qt环境变量 - 使用完全英文路径
+    _os.environ['QT_QPA_PLATFORM_PLUGIN_PATH'] = str(_plugins_target)
+    _os.environ.pop('QT_PLUGIN_PATH', None)  # 移除可能冲突的变量
+    _os.environ['QT_QPA_PLATFORM'] = 'windows'
+    _os.environ['PYSIDE_DISABLE_INTERNAL_QT_CONF'] = '1'
+    
+    print(f'[QT] QT_QPA_PLATFORM_PLUGIN_PATH = {_plugins_target}')
+    
+    # 设置Qt库搜索路径
+    try:
+        from PySide6.QtCore import QCoreApplication
+        QCoreApplication.setLibraryPaths([str(_plugins_target)])
+        print(f'[QT] Qt libraryPaths = {QCoreApplication.libraryPaths()}')
+    except Exception as e:
+        print(f'[QT] 设置Qt libraryPaths失败: {e}')
+    
+    # 将Qt运行时目录添加到PATH
+    qt_runtime_str = str(qt_runtime_dir)
+    if qt_runtime_str not in _os.environ.get('PATH', ''):
+        _os.environ['PATH'] = qt_runtime_str + _os.pathsep + _os.environ.get('PATH', '')
+    
+    # 添加DLL搜索目录
+    try:
+        if hasattr(_os, 'add_dll_directory'):
+            _os.add_dll_directory(qt_runtime_str)
+    except Exception as e:
+        print(f'[QT] add_dll_directory失败: {e}')
+        
+    print(f'[QT] Qt运行时已配置到完全英文路径: {qt_runtime_dir}')
+    
+except Exception as e:
+    print(f'[QT] 设置Qt平台插件目录失败: {e}')
+
+# [GATE] 统一禁用依赖检查与安装（不改参数，仅方法门控）
+try:
+    import types as _types
+    import subprocess as _subprocess
+    _disable_deps = (os.environ.get('VT_DISABLE_DEPS', '1') == '1')
+    if _disable_deps:
+        # 1) 提供 auto_dependency_handler 的空实现，防止触发实际检查/安装
+        _dummy = _types.ModuleType('auto_dependency_handler')
+        class _NoopDepHandler:
+            def __init__(self, *args, **kwargs):
+                pass
+            def run(self):
+                return 0, 0
+        def _run_dependency_check(*args, **kwargs):
+            print('[DEPS] 已禁用依赖检查与安装 (VT_DISABLE_DEPS=1)')
+            # 返回与调用方兼容的空结果（可被 len() 与 .get() 调用）
+            class _Empty(dict):
+                def __len__(self):
+                    return 0
+            return _Empty()
+        _dummy.AutoDependencyHandler = _NoopDepHandler
+        _dummy.run_dependency_check = _run_dependency_check
+        import sys as _sys
+        _sys.modules['auto_dependency_handler'] = _dummy
+
+        # 2) 软拦截本进程内对 pip install 的调用（仅限当前进程，不影响外部）
+        _orig_run = _subprocess.run
+        def _safe_run(cmd, *args, **kwargs):
+            try:
+                cmd_list = cmd if isinstance(cmd, (list, tuple)) else str(cmd).split()
+                text_join = ' '.join(map(str, cmd_list)).lower()
+                if ('pip' in text_join) and ('install' in text_join):
+                    print('[DEPS] 跳过 pip install 命令:', text_join[:160], '...')
+                    class _Result:
+                        returncode = 0
+                        stdout = ''
+                        stderr = ''
+                    return _Result()
+            except Exception:
+                pass
+            return _orig_run(cmd, *args, **kwargs)
+        _subprocess.run = _safe_run
+        print('[DEPS] 依赖检查/安装门控已启用')
+except Exception as _e:
+    print('[DEPS] 依赖门控初始化失败:', _e)
 
 # [OPTIMIZATION] 精准调速功能兼容性优化
 class PreciseSpeedRateOptimizer:

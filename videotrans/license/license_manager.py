@@ -66,14 +66,25 @@ class LicenseManager:
         return "1.0"
     
     def _get_cache_path(self):
-        """获取缓存文件路径"""
-        if platform.system() == "Windows":
-            cache_dir = Path(os.environ.get('APPDATA', '')) / 'VideoTransLicense'
-        else:
-            cache_dir = Path.home() / '.videotrans_license'
-        
-        cache_dir.mkdir(exist_ok=True)
-        return cache_dir / 'license_cache.dat'
+        """获取缓存文件路径（相对程序目录，不使用 C 盘或 APPDATA）"""
+        try:
+            # 优先使用程序根目录（与运行目录相对），兼容打包与源码运行
+            if getattr(sys, 'frozen', False):
+                base_dir = Path(sys.executable).parent
+                internal_dir = base_dir / '_internal'
+                base_dir = internal_dir if internal_dir.exists() else base_dir
+            else:
+                # 项目结构: videotrans/license/license_manager.py → 根目录上溯三级
+                base_dir = Path(__file__).resolve().parents[3]
+
+            cache_dir = base_dir / 'mimi_custom' / 'license'
+            cache_dir.mkdir(parents=True, exist_ok=True)
+            return cache_dir / 'license_cache.dat'
+        except Exception:
+            # 回退到当前工作目录
+            fallback = Path.cwd() / 'mimi_custom' / 'license'
+            fallback.mkdir(parents=True, exist_ok=True)
+            return fallback / 'license_cache.dat'
     
     def _get_encryption_key(self):
         """获取加密密钥"""
