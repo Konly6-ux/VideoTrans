@@ -139,7 +139,7 @@ if sys.platform == 'win32':
 
 
 os.environ['QT_API'] = 'pyside6'
-os.environ['SOFT_NAME'] = '初版测试'
+os.environ['SOFT_NAME'] = 'VideoTrans'
 os.environ['MODELSCOPE_CACHE'] = ROOT_DIR + "/models"
 os.environ['HF_HOME'] = ROOT_DIR + "/models"
 os.environ['HF_HUB_DISABLE_SYMLINKS_WARNING'] = 'true'
@@ -279,11 +279,11 @@ line_roles={}
 
 # 设置默认高级参数值
 def parse_init():
-    _defaulthomedir = (Path.home() / 'Videos/初版测试').as_posix()
+    _defaulthomedir = (Path('D:\软件\VideoTrans') / 'output').as_posix()
     try:
         Path(_defaulthomedir).mkdir(parents=True, exist_ok=True)
     except:
-        _defaulthomedir=ROOT_DIR+'/hometemp'
+        _defaulthomedir='D:\软件\VideoTrans/temp_files'
         Path(_defaulthomedir).mkdir(parents=True, exist_ok=True)
         
     default = {
@@ -910,7 +910,7 @@ You are a transcription assistant who efficiently transcribes audio files into t
 
         "ttsapi_url": "",
         "ttsapi_voice_role": "",
-        "ttsapi_extra": "初版测试",
+        "ttsapi_extra": "VideoTrans",
         "ttsapi_language_boost": "auto",
         "ttsapi_emotion": "happy",
 
@@ -924,7 +924,7 @@ You are a transcription assistant who efficiently transcribes audio files into t
         "gptsovits_url": "",
         "gptsovits_role": "",
         "gptsovits_isv2": True,
-        "gptsovits_extra": "初版测试",
+        "gptsovits_extra": "VideoTrans",
 
         "cosyvoice_url": "",
         "cosyvoice_role": "",

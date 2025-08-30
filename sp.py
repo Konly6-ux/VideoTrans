@@ -1,6 +1,6 @@
 # 全局导入安全机制（发布默认禁用，避免启动时加载重量库）
 import os as _os
-if _os.environ.get('VT_DISABLE_SAFE_IMPORT', '1') != '1':
+if _os.environ.get('VT_DISABLE_SAFE_IMPORT', '0') != '1':
     try:
         from videotrans.util.enhanced_global_import_safety import import_common_modules as _safe_import_common
         try:
