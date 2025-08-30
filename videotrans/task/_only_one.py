@@ -45,7 +45,7 @@ class Worker(QThread):
                 # 仅清理可能影响识别的临时缓存
                 import tempfile
                 temp_cache_dirs = [
-                            # 使用项目根目录的相对路径，避免系统临时目录
+                            # [FIX] 修复：使用项目根目录的相对路径，避免系统临时目录
         f"{Path(__file__).parents[2]}/tmp/mimi_custom",
         f"{Path(__file__).parents[2]}/tmp/recogn_*"
                 ]

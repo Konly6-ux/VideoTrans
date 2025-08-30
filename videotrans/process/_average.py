@@ -26,8 +26,8 @@ def run(raws, err,detect, *, model_name, is_cuda, detect_language, audio_file, q
         except:
             pass
 
-    # 使用项目根目录的相对路径，避免系统临时目录
-    tmp_path = Path(__file__).parents[2] / 'tmp' / f'recogn_{time.time()}'
+    # [FIX] 修复：使用项目根目录的相对路径，避免系统临时目录
+    tmp_path =  Path(Path(__file__).parents[2] / f'tmp/recogn_{time.time()}')
     tmp_path.mkdir(parents=True, exist_ok=True)
     tmp_path = tmp_path.as_posix()
 

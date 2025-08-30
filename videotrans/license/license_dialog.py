@@ -28,7 +28,6 @@ except ImportError:
         PYQT_AVAILABLE = True
     except ImportError:
         print("Neither PyQt5 nor PySide6 available for license dialog")
-        PYQT_AVAILABLE = False
         
         # 创建占位符类
         class QThread:
@@ -75,18 +74,41 @@ class LicenseVerificationThread(QThread):
 class LicenseDialog(QDialog):
     """卡密验证对话框"""
     
-    def __init__(self, parent=None, software_name="VideoTrans", version="1.0", license_manager=None):
+    def __init__(self, parent=None):
         super().__init__(parent)
-        self.software_name = software_name
-        self.version = version
-        self.license_manager = license_manager if license_manager else LicenseManager()
+        self.license_manager = LicenseManager()
+        self.verification_success = False
         self.verification_thread = None
+        self.software_name = "VideoTrans"
+        self.version = "1.0"
         
+        # 初始化UI
         self.init_ui()
-        self.load_cached_info()
         
-        # 自动检查离线验证
-        QTimer.singleShot(500, self.auto_verify)
+        # [FIX] 修复：初始化时检查缓存状态
+        self.check_cache_status()
+        
+        # 自动验证
+        self.auto_verify()
+    
+    def check_cache_status(self):
+        """检查缓存状态并更新UI"""
+        try:
+            cached_data = self.license_manager.get_cached_license_info()
+            has_cache = cached_data is not None and cached_data.get('license_key')
+            
+            # [FIX] 修复：离线验证按钮始终可用
+            self.offline_button.setEnabled(True)
+            
+            if has_cache:
+                self.info_text.setPlainText("检测到本地缓存，可以直接点击'离线验证'按钮进行验证")
+            else:
+                self.info_text.setPlainText("请输入卡密进行验证，或点击'离线验证'检查本地缓存")
+                
+        except Exception as e:
+            print(f"[DEBUG] 检查缓存状态失败: {e}")
+            # 即使检查失败，离线验证按钮也应该可用
+            self.offline_button.setEnabled(True)
     
     def init_ui(self):
         """初始化用户界面"""
@@ -316,7 +338,7 @@ class LicenseDialog(QDialog):
         # 详细信息
         self.info_text = QTextEdit()
         self.info_text.setMaximumHeight(120)
-        self.info_text.setPlainText("等待用户输入卡密...")
+        self.info_text.setPlainText("请输入卡密进行验证，或点击'离线验证'检查本地缓存")
         status_layout.addWidget(self.info_text)
         
         status_group.setLayout(status_layout)
@@ -384,6 +406,11 @@ class LicenseDialog(QDialog):
     def on_license_input_changed(self):
         """卡密输入变化时的处理"""
         license_key = self.license_input.text().strip()
+        
+        # 检查是否有本地缓存
+        cached_data = self.license_manager.get_cached_license_info()
+        has_cache = cached_data is not None and cached_data.get('license_key')
+        
         # 更严格的格式验证
         is_valid_format = False
         if len(license_key) >= 10 and 'Kun-' in license_key:
@@ -401,7 +428,18 @@ class LicenseDialog(QDialog):
                     if len(timestamp_part) == 14 and timestamp_part.isdigit() and len(random_part) == 8:
                         is_valid_format = True
         
+        # [FIX] 修复：如果有本地缓存，允许直接点击离线验证
+        # 如果有缓存，离线验证按钮始终可用
+        self.offline_button.setEnabled(True)
+        
+        # 验证按钮的启用逻辑
         self.verify_button.setEnabled(is_valid_format)
+        
+        # [FIX] 修复：如果有缓存，显示提示信息
+        if has_cache:
+            self.info_text.setPlainText("检测到本地缓存，可以直接点击'离线验证'按钮进行验证")
+        else:
+            self.info_text.setPlainText("请输入卡密进行验证，或点击'离线验证'检查本地缓存")
     
     def auto_verify(self):
         """自动验证（启动时检查缓存）"""
@@ -641,7 +679,7 @@ def show_license_dialog(parent=None, software_name="VideoTrans", version="1.0", 
         print("[OK] 使用现有的QApplication实例")
     
     try:
-        dialog = LicenseDialog(parent, software_name, version, license_manager)
+        dialog = LicenseDialog(parent)
         
         # 如果对话框被拒绝（用户点击取消或关闭），退出程序
         result = dialog.exec_()

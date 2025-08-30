@@ -175,7 +175,7 @@ class PreciseSpeedRateOptimizer:
             os.environ['TMP'] = str(temp_dir)
             
             # 保存原始临时目录
-            self.original_temp_dir = tempfile.gettempdir()
+            self.original_temp_dir = str(temp_dir)  # [FIX] 修复：使用相对路径而不是系统临时目录
             self.temp_dir = str(temp_dir)
             
             print(f"[OPTIMIZATION] 临时文件目录已设置到: {temp_dir}")
@@ -2660,8 +2660,9 @@ class PreviewGenerateThread(QThread):
             self.progress_updated.emit("[CONFIG] 准备TTS引擎...")
             
             # 创建预览音频文件名
-            import tempfile
-            temp_dir = tempfile.gettempdir()
+            # [FIX] 修复：使用相对路径而不是系统临时目录
+            temp_dir = os.path.join(os.path.dirname(__file__), "temp_files")
+            os.makedirs(temp_dir, exist_ok=True)
             audio_file = os.path.join(temp_dir, f"preview_{self.voice_name}_{int(time.time())}.wav")
             
             # 根据不同的TTS模型生成音频
@@ -4699,7 +4700,9 @@ class MultiTaskProcessingThread(QThread):
             optimized_name = f"{original_name}_optimized{original_ext}"
             
             # 使用临时目录创建优化文件
-            temp_dir = tempfile.gettempdir()
+            # [FIX] 修复：使用相对路径而不是系统临时目录
+            temp_dir = os.path.join(os.path.dirname(__file__), "temp_files")
+            os.makedirs(temp_dir, exist_ok=True)
             temp_subtitle_path = os.path.join(temp_dir, optimized_name)
             
             # 写入优化后的内容
@@ -7588,7 +7591,9 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             middle_time = duration / 2  # 取中间时间点
             
             # 创建临时文件
-            temp_dir = tempfile.gettempdir()
+            # [FIX] 修复：使用相对路径而不是系统临时目录
+            temp_dir = os.path.join(os.path.dirname(__file__), "temp_files")
+            os.makedirs(temp_dir, exist_ok=True)
             preview_image = os.path.join(temp_dir, f"preview_frame_{int(time.time())}.jpg")
             
             # 构建FFmpeg命令

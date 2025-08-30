@@ -1076,8 +1076,8 @@ def backandvocal(backwav, peiyinm4a):
     import tempfile
     backwav = Path(backwav).as_posix()
     peiyinm4a = Path(peiyinm4a).as_posix()
-            # 使用项目根目录的相对路径，避免系统临时目录
-        tmpdir = str(Path(__file__).parents[2] / 'tmp')
+    # 使用项目根目录的相对路径，避免系统临时目录
+    tmpdir = str(Path(__file__).parents[2] / 'tmp')
     tmpwav = Path(tmpdir + f'/{time.time()}-1.m4a').as_posix()
     tmpm4a = Path(tmpdir + f'/{time.time()}.m4a').as_posix()
     # 背景转为m4a文件,音量降低为0.8
