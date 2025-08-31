@@ -792,19 +792,20 @@ class TransCreate(BaseTask):
                     config.logger.info(f"更新视频文件路径: {self.cfg['novoice_mp4']}")
                 
                 if output_files.get('subtitle'):
-                    # [HOT] 修复：确保精确调速生成的字幕文件覆盖原始字幕文件
+                    # [HOT] 修复：确保精确调速生成的字幕文件正确使用
                     precise_subtitle = output_files['subtitle']
                     original_target_sub = self.cfg['target_sub']
                     
-                    # 如果精确调速生成的字幕文件存在，则复制到原始位置
+                    # 如果精确调速生成的字幕文件存在，则使用它
                     if Path(precise_subtitle).exists():
-                        config.logger.info(f"复制精确调速字幕文件: {precise_subtitle} -> {original_target_sub}")
-                        shutil.copy2(precise_subtitle, original_target_sub)
-                        config.logger.info(f"更新字幕文件路径: {original_target_sub}")
-                    else:
-                        config.logger.warning(f"精确调速字幕文件不存在: {precise_subtitle}")
+                        config.logger.info(f"使用精确调速生成的字幕文件: {precise_subtitle}")
+                        # [FIX] 关键修复：不覆盖原始字幕文件，而是更新配置使用新生成的字幕文件
                         self.cfg['target_sub'] = precise_subtitle
                         config.logger.info(f"更新字幕文件路径: {self.cfg['target_sub']}")
+                    else:
+                        config.logger.warning(f"精确调速字幕文件不存在: {precise_subtitle}")
+                        # 如果新字幕文件不存在，保持使用原始字幕文件
+                        config.logger.info(f"保持使用原始字幕文件: {original_target_sub}")
                 
                 # 更新视频总时长
                 try:

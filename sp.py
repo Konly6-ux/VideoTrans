@@ -3424,7 +3424,7 @@ class MultiTaskProcessingThread(QThread):
                 # 任务处理带cuBLAS错误重试
                 try:
                     subtitle_path_str = subtitle_path if subtitle_path is not None else ""
-                    success = self._process_task_with_retry(task_name, video_path, subtitle_path_str, i, total_tasks, task_env)
+                    success = self._process_task_with_retry(task_name, video_path, subtitle_path_str, i, total_tasks, task_env, retry=False)
                     
                     if success:
                         self.completed_tasks += 1
@@ -3612,7 +3612,7 @@ class MultiTaskProcessingThread(QThread):
         self.is_retry_phase = False
         self.progress_updated.emit("🔄 失败任务重试完成")
 
-    def _process_task_with_retry(self, task_name: str, video_path: str, subtitle_path: str, task_index: int, total_tasks: int, task_env: dict) -> bool:
+    def _process_task_with_retry(self, task_name: str, video_path: str, subtitle_path: str, task_index: int, total_tasks: int, task_env: dict, retry: bool = False) -> bool:
         """带重试机制的任务处理"""
         try:
             # [HOT] 增强停止检查：在重试开始前检查
