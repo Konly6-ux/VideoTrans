@@ -792,20 +792,8 @@ class TransCreate(BaseTask):
                     config.logger.info(f"更新视频文件路径: {self.cfg['novoice_mp4']}")
                 
                 if output_files.get('subtitle'):
-                    # [HOT] 修复：确保精确调速生成的字幕文件正确使用
-                    precise_subtitle = output_files['subtitle']
-                    original_target_sub = self.cfg['target_sub']
-                    
-                    # 如果精确调速生成的字幕文件存在，则使用它
-                    if Path(precise_subtitle).exists():
-                        config.logger.info(f"使用精确调速生成的字幕文件: {precise_subtitle}")
-                        # [FIX] 关键修复：不覆盖原始字幕文件，而是更新配置使用新生成的字幕文件
-                        self.cfg['target_sub'] = precise_subtitle
-                        config.logger.info(f"更新字幕文件路径: {self.cfg['target_sub']}")
-                    else:
-                        config.logger.warning(f"精确调速字幕文件不存在: {precise_subtitle}")
-                        # 如果新字幕文件不存在，保持使用原始字幕文件
-                        config.logger.info(f"保持使用原始字幕文件: {original_target_sub}")
+                    # 仅记录：字幕已由精准调速覆盖写入到目标语言文件（如 ja.srt），不切换路径
+                    config.logger.info("[SUBTITLE] 已生成对齐字幕，保持目标字幕路径不变")
                 
                 # 更新视频总时长
                 try:
@@ -820,12 +808,25 @@ class TransCreate(BaseTask):
                     config.logger.info("尝试合并TTS分段音频...")
                     self._merge_tts_segments()
             
-            # 更新字幕（如果精确调速没有生成新的字幕）
-            if not success or not output_files.get('subtitle'):
-                config.logger.warning("[WARN] 精确调速未生成字幕文件，跳过字幕更新")
-                # [HOT] 删除旧的字幕生成逻辑，避免使用原始时间轴
-                # 字幕应该由精确调速系统根据处理后的音频片段生成
-                pass
+            # 成功后清理多余字幕：保留 目标语言 与 源语言 字幕
+            try:
+                target_dir = Path(self.cfg['target_dir'])
+                keep_target = f"{self.cfg['target_language_code']}.srt"
+                keep_source = f"{self.cfg.get('source_language_code','').strip()}.srt" if self.cfg.get('source_language_code') else None
+                kept = []
+                for srt_path in target_dir.glob('*.srt'):
+                    name = srt_path.name
+                    if name == keep_target or (keep_source and name == keep_source):
+                        kept.append(name)
+                        continue
+                    # 只删除明显的历史冗余，如 *_aligned.srt、按视频名生成的 *.srt
+                    if name.endswith('_aligned.srt') or name.startswith(self.cfg.get('basename','')):
+                        srt_path.unlink(missing_ok=True)
+                if not kept:
+                    kept = [keep_target] + ([keep_source] if keep_source else [])
+                config.logger.info(f"[CLEAN] 已清理多余字幕，仅保留: {', '.join([k for k in kept if k])}")
+            except Exception as e:
+                config.logger.warning(f"[CLEAN] 清理多余字幕失败: {str(e)}")
         except Exception as e:
             self.hasend = True
             error_msg = str(e)
@@ -1502,18 +1503,17 @@ class TransCreate(BaseTask):
 
         # [CONFIG] 修复：默认不嵌入字幕，除非用户明确选择
         subtitles_file, subtitle_langcode = None, None
-        if self.cfg['subtitle_type'] > 0:
-            # 检查是否是批量处理或字幕文件处理模式
-            is_batch_processing = self.cfg.get('app_mode') == 'batch_processing'
-            is_subtitle_based = self.cfg.get('app_mode') == 'subtitle_based'
-            use_external_srt = self.cfg.get('use_external_srt', False)
-            
-            # 仅当用户选择"不嵌入"时才不嵌入，否则尊重UI选择
-            if self.cfg.get('subtitle_type', 0) == 0:
-                config.logger.info("[CONFIG] 用户选择不嵌入字幕")
-            else:
-                subtitles_file, subtitle_langcode = self._process_subtitles()
-                config.logger.info(f"处理字幕文件: {subtitles_file}, 语言代码: {subtitle_langcode}")
+        # 按要求：在当前版本中完全禁用任何字幕生成/嵌入流程
+        config.logger.info("[SUBTITLE] 已按要求禁用最终输出阶段的字幕处理与嵌入")
+        # if self.cfg['subtitle_type'] > 0:
+        #     is_batch_processing = self.cfg.get('app_mode') == 'batch_processing'
+        #     is_subtitle_based = self.cfg.get('app_mode') == 'subtitle_based'
+        #     use_external_srt = self.cfg.get('use_external_srt', False)
+        #     if self.cfg.get('subtitle_type', 0) == 0:
+        #         config.logger.info("[CONFIG] 用户选择不嵌入字幕")
+        #     else:
+        #         subtitles_file, subtitle_langcode = self._process_subtitles()
+        #         config.logger.info(f"处理字幕文件: {subtitles_file}, 语言代码: {subtitle_langcode}")
 
         self.precent = 90 if self.precent < 90 else self.precent
         # 添加背景音乐
@@ -1545,6 +1545,46 @@ class TransCreate(BaseTask):
         if tools.vail_file(self.cfg['target_wav']):
             shutil.copy2(self.cfg['target_wav'], self.cfg['target_wav_output'])
             config.logger.info(f"已复制音频文件: {self.cfg['target_wav']} -> {self.cfg['target_wav_output']}")
+        
+        # 禁止额外生成 *_aligned.srt，保持唯一目标语言字幕
+        self.cfg['disable_aligned_srt'] = True
+
+        # 保留源语言字幕：如果识别阶段已产出 source_sub，则复制到输出目录（可配置开关，默认保留）
+        try:
+            keep_source_sub = self.cfg.get('keep_source_sub', True)
+            source_lang = self.cfg.get('source_language_code')
+            target_dir = Path(self.cfg['target_dir'])
+            # 可能存在的源字幕路径
+            possible_source = self.cfg.get('source_sub')
+            if keep_source_sub and source_lang and target_dir.exists():
+                out_source = target_dir / f"{source_lang}.srt"
+                if possible_source and Path(possible_source).exists():
+                    shutil.copy2(possible_source, out_source)
+                    config.logger.info(f"[SUBTITLE] 已保留源语言字幕: {out_source}")
+                else:
+                    # 回退：若识别阶段将源字幕以 noextname 命名，也尝试拾取
+                    fallback = target_dir / f"{self.cfg['noextname']}.srt"
+                    if fallback.exists():
+                        shutil.copy2(fallback, out_source)
+                        config.logger.info(f"[SUBTITLE] 已从回退路径保留源语言字幕: {out_source}")
+        except Exception as e:
+            config.logger.warning(f"[SUBTITLE] 保留源语言字幕时异常: {e}")
+        
+        # 清理多余字幕，仅保留目标语言（以及启用时的源语言）
+        try:
+            target_lang = self.cfg['target_language_code']
+            source_lang = self.cfg.get('source_language_code')
+            keep_source_sub = self.cfg.get('keep_source_sub', True)
+            target_dir = Path(self.cfg['target_dir'])
+            keep = {f"{target_lang}.srt"}
+            if keep_source_sub and source_lang:
+                keep.add(f"{source_lang}.srt")
+            for srt in target_dir.glob("*.srt"):
+                if srt.name not in keep:
+                    srt.unlink(missing_ok=True)
+            config.logger.info(f"[SUBTITLE] 已清理多余字幕，仅保留: {', '.join(sorted(keep))}")
+        except Exception as e:
+            config.logger.warning(f"[SUBTITLE] 清理多余字幕异常: {e}")
         
         try:
             self.status_text = '视频+字幕+配音合并中' if config.defaulelang == 'zh' else 'Video + Subtitles + Dubbing in merge'

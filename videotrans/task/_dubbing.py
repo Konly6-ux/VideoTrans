@@ -222,17 +222,9 @@ class DubbingSrt(BaseTask):
                 self.queue_tts = result
                 config.logger.info("[SUCCESS] 精准调速处理成功")
                 
-                # 更新字幕
-                if config.settings['force_edit_srt']:
-                    srt = ""
-                    for (idx, it) in enumerate(self.queue_tts):
-                        it['startraw'] = tools.ms_to_time_string(ms=it['start_time'])
-                        it['endraw'] = tools.ms_to_time_string(ms=it['end_time'])
-                        srt += f"{idx + 1}\n{it['startraw']} --> {it['endraw']}\n{it['text']}\n\n"
-                    # 字幕保存到目标文件夹
-                    with Path(self.cfg['target_sub'] + "-AlignToAudio.srt").open('w',encoding="utf-8") as f:
-                        f.write(srt.strip())
-                        f.flush()
+                # 禁止额外生成 -AlignToAudio.srt，统一由精准调速流程产出唯一字幕
+                if config.settings.get('force_edit_srt'):
+                    config.logger.info("[SUBTITLE] 已禁用 -AlignToAudio.srt 生成，保持单一字幕输出")
                         
             except Exception as e:
                 config.logger.error(f"[CRITICAL] 精准调速执行失败: {str(e)}")
