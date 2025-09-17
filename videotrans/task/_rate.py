@@ -1017,28 +1017,15 @@ class PreciseSpeedRate:
                 })
                 cursor = e
 
-            # 第二遍：对紧邻背景/间隔的 TTS 段做“自适应钳制”，避免抢句/缺句（不再强制200ms下限）
+            # 第二遍：严格贴边到非背景/非间隔区间边界（不做护栏裁剪，背景区间保持完全空白）
             for i, it in enumerate(expanded):
                 if it['type'] in ['tts_audio', 'tts_processed'] and it.get('text'):
                     s0 = it['start']
                     e0 = it['end']
-                    d0 = max(1, e0 - s0)
-                    # 动态护栏：按片段时长的比例，限制在 [20ms, 60ms]
-                    guard_adapt = max(20, min(60, int(d0 * 0.15)))
-                    left_guard = right_guard = 0
-                    if i > 0 and (expanded[i-1]['type'].startswith('background') or expanded[i-1]['type'].startswith('interval')):
-                        left_guard = guard_adapt
-                    if i < len(expanded)-1 and (expanded[i+1]['type'].startswith('background') or expanded[i+1]['type'].startswith('interval')):
-                        right_guard = guard_adapt
-                    start_adj = s0 + left_guard
-                    end_adj = e0 - right_guard
-                    # 如果护栏压缩过短（<120ms），直接丢弃该字幕，避免生成伪造的200ms小片段
-                    if end_adj - start_adj < 120:
+                    # 直接使用片段边界，确保与最终处理后时间线一致，避免提前结束
+                    if e0 - s0 < 1:
                         continue
-                    # 边界保护
-                    start_adj = max(s0, min(start_adj, e0 - 1))
-                    end_adj = max(start_adj + 1, min(end_adj, e0))
-                    timeline.append({'start': start_adj, 'end': end_adj, 'text': it['text']})
+                    timeline.append({'start': s0, 'end': e0, 'text': it['text']})
 
             # 不再合并，严格保持边界，避免跨越背景/间隔的吸附
             merged = timeline
