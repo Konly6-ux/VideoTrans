@@ -16,7 +16,7 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
-from typing import List, Dict, Any, Tuple
+from typing import List, Dict, Any, Tuple, Optional
 from datetime import datetime
 
 # 修复PyInstaller单文件打包的路径问题
@@ -536,22 +536,13 @@ class PreciseSpeedRate:
                 }
                 
             elif segment_type == 'interval_audio':
-                # [FIX] 修复：间隔音处理逻辑
-                interval_duration_ms = segment['duration_ms']
-                
-                # [FIX] 修复：标准化间隔音为100ms
-                if interval_duration_ms != self.FORCED_INTERVAL_MS:
-                    config.logger.info(f"[MUTE] [间隔音] 片段{segment_index+1}: 原间隔{interval_duration_ms}ms -> 标准间隔{self.FORCED_INTERVAL_MS}ms")
-                    interval_duration_ms = self.FORCED_INTERVAL_MS
-                
-                # 创建标准间隔音
+                # 间隔音处理逻辑：按真实间隔毫秒数生成静音
+                interval_duration_ms = int(max(1, segment['duration_ms']))
                 interval_audio_file = f"{self.temp_dir}/interval_{segment_index}.m4a"
                 if not self._create_forced_interval_audio(interval_duration_ms, interval_audio_file):
                     config.logger.error(f"[ERROR] 间隔音片段{segment_index+1}创建失败")
                     return None
-                
                 config.logger.info(f"[AUDIO] 间隔音片段{segment_index+1}: {Path(interval_audio_file).name} ({interval_duration_ms}ms)")
-                
                 return {
                     'audio_file': interval_audio_file,
                     'duration_ms': interval_duration_ms,
@@ -559,7 +550,7 @@ class PreciseSpeedRate:
                     'original_type': segment_type,
                     'start_time_ms': segment['start_time_ms'],
                     'end_time_ms': segment['end_time_ms'],
-                    'is_standardized_silence': True
+                    'is_standardized_silence': False
                 }
                 
             else:
@@ -573,16 +564,12 @@ class PreciseSpeedRate:
             return None
 
     def _process_interval_segment(self, segment: Dict[str, Any], segment_index: int) -> Dict[str, Any]:
-        """[HOT] 修复版：处理间隔音片段，生成标准100ms静音 - 修复版"""
+        """处理间隔音片段：按真实间隔时长生成静音（不再固定100ms）"""
         try:
-            segment_duration_ms = segment['duration_ms']
-            
-            # [HOT] 为间隔音片段生成固定100ms静音，无论原间隔多长
-            interval_duration_ms = 100  # 固定100ms间隔音
-            
-            config.logger.info(f"[MUTE] [间隔音] 片段{segment_index+1}: 原间隔{segment_duration_ms}ms -> 标准间隔{interval_duration_ms}ms")
-            
-            # 生成静音文件
+            segment_duration_ms = int(max(1, segment['duration_ms']))
+            interval_duration_ms = segment_duration_ms
+            config.logger.info(f"[MUTE] [间隔音] 片段{segment_index+1}: 使用真实间隔 {interval_duration_ms}ms")
+            # 生成静音文件（真实间隔时长）
             interval_audio_file = f"{self.temp_dir}/interval_{segment_index}.m4a"
             success = self._generate_silence_audio(interval_audio_file, interval_duration_ms / 1000.0)
             
@@ -590,9 +577,9 @@ class PreciseSpeedRate:
                 config.logger.info(f"[AUDIO] 间隔音片段{segment_index+1}: {Path(interval_audio_file).name} ({interval_duration_ms}ms)")
                 return {
                     'audio_file': interval_audio_file,
-                    'duration_ms': interval_duration_ms,  # 使用固定的100ms
+                    'duration_ms': interval_duration_ms,
                     'has_audio': True,
-                    'segment_type': 'interval_processed',
+                    'segment_type': 'interval_processed',  # 仍保留类型，表示已经生成静音文件
                     'original_gap_duration': segment_duration_ms,
                     'start_time_ms': segment['start_time_ms'],  # 修复：添加时间轴信息
                     'end_time_ms': segment['end_time_ms'],      # 修复：添加时间轴信息
@@ -615,7 +602,7 @@ class PreciseSpeedRate:
             config.logger.error(f"[ERROR] 间隔音片段处理失败: {str(e)}")
             return {
                 'audio_file': None,
-                'duration_ms': 100,  # 默认100ms
+                'duration_ms': int(max(1, segment.get('duration_ms', 1))),
                 'has_audio': False,
                 'segment_type': 'interval_error',
                 'start_time_ms': segment['start_time_ms'],  # 修复：添加时间轴信息
@@ -994,8 +981,9 @@ class PreciseSpeedRate:
 
         原则：
         - 仅对 seg.segment_type in ['tts_audio','tts_processed'] 的片段输出字幕条目；
-        - 间隔音/背景音只累计时间，不生成字幕条目；
-        - 全程按处理后片段顺序累计，保证与最终音频严格一致；
+        - 背景音只累计时间，不生成字幕条目；
+        - 逐句静音检测：为每个TTS条目检测尾部静音（主逻辑），将字幕延长覆盖静音；
+        - 不再依赖“间隔音文件”或 interval_* 片段；
         """
         try:
             if not audio_segments:
@@ -1013,27 +1001,105 @@ class PreciseSpeedRate:
                 expanded.append({
                     'start': s,
                     'end': e,
+                    # 主逻辑不再依赖 interval_*：仅保留 tts/background 语义；其他类型视为过渡
                     'type': seg.get('segment_type', ''),
                     'text': seg.get('text', '')
                 })
                 cursor = e
 
-            # 第二遍：将紧随其后的“间隔音 interval_audio”并入当前句子的字幕，背景音片段保持空白不合并
+            # 第二遍：为每个TTS条目做“逐句静音检测”，将尾部静音并入该句字幕；背景音保持空白
+            def _detect_tail_silence_ms(start_ms: int, max_probe_ms: int) -> int:
+                try:
+                    # 在最终合并后的音频上探测，时间轴与字幕/处理后的片段一致
+                    ref_audio = getattr(self, 'output_audio', None)
+                    if not ref_audio or not Path(ref_audio).exists():
+                        return 0
+                    probe_ms = max(50, min(self.BACKGROUND_AUDIO_THRESHOLD_MS, max_probe_ms))
+                    if probe_ms < 50:
+                        return 0
+                    ss = max(0.0, start_ms / 1000.0)
+                    t = max(0.05, probe_ms / 1000.0)
+                    def run_detect(noise_db: int, d_sec: float) -> Tuple[Optional[float], Optional[float], Optional[float]]:
+                        cmd = [
+                            config.FFMPEG_BIN, '-hide_banner', '-loglevel', 'info',
+                            '-ss', f"{ss}", '-t', f"{t}", '-i', str(ref_audio),
+                            '-af', f'silencedetect=noise={noise_db}dB:d={d_sec}',
+                            '-f', 'null', '-'
+                        ]
+                        result = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='ignore')
+                        out = (result.stderr or '') + '\n' + (result.stdout or '')
+                        first_start = None
+                        first_end = None
+                        first_dur = None
+                        for line in out.splitlines():
+                            line = line.strip()
+                            if 'silence_start:' in line and first_start is None:
+                                try:
+                                    val = float(line.split('silence_start:')[1].strip())
+                                    first_start = val
+                                except Exception:
+                                    pass
+                            if 'silence_end:' in line and 'silence_duration' in line:
+                                try:
+                                    parts_end = line.split('silence_end:')[1].split('|')[0].strip()
+                                    parts_dur = line.split('silence_duration:')[1].strip()
+                                    first_end = float(parts_end)
+                                    first_dur = float(parts_dur)
+                                    break
+                                except Exception:
+                                    pass
+                        return first_start, first_end, first_dur
+
+                    # 第一阶段：严格阈值
+                    fs1, fe1, fd1 = run_detect(-40, 0.02)
+                    # 第二阶段：放宽阈值
+                    fs2, fe2, fd2 = (None, None, None)
+                    if fs1 is None or fe1 is None or fs1 > 0.12:
+                        fs2, fe2, fd2 = run_detect(-35, 0.03)
+
+                    first_start = fs1 if fs1 is not None else fs2
+                    first_end = fe1 if fe1 is not None else fe2
+                    first_dur = fd1 if fd1 is not None else fd2
+
+                    # 允许起点在120ms内算作尾静音
+                    if first_start is None or first_end is None or first_start > 0.12:
+                        config.logger.info(f"[SUBTITLE][SIL] start={start_ms}ms probe={probe_ms}ms -> tail=0ms (no-silence)")
+                        return 0
+
+                    base_ms = first_dur * 1000.0 if first_dur is not None else first_end * 1000.0
+                    dur_ms = int(max(0, min(probe_ms, base_ms)))
+                    config.logger.info(f"[SUBTITLE][SIL] start={start_ms}ms probe={probe_ms}ms -> tail={dur_ms}ms (start={first_start:.3f}s)")
+                    return dur_ms
+                except Exception:
+                    return 0
+
             i = 0
+            tts_idx = 0
             while i < len(expanded):
                 it = expanded[i]
                 seg_type = it['type']
                 if seg_type in ['tts_audio', 'tts_processed'] and it.get('text'):
                     s0 = it['start']
                     e0 = it['end']
-                    # 向后吸收所有连续的间隔音片段（但不跨越背景音片段）
-                    j = i + 1
-                    while j < len(expanded) and expanded[j]['type'] == 'interval_audio':
-                        e0 = expanded[j]['end']
-                        j += 1
-                    if e0 - s0 >= 1:
-                        timeline.append({'start': s0, 'end': e0, 'text': it['text']})
-                    i = j
+                    # 计算可探测的最大窗口：不跨越到背景音之前（上限2s）
+                    # 若有下一个非背景条目，限制探测窗口为其开始前的剩余时间
+                    next_boundary = None
+                    for k in range(i + 1, len(expanded)):
+                        if expanded[k]['type'] == 'background_audio':
+                            next_boundary = expanded[k]['start']
+                            break
+                        if expanded[k]['type'] in ['tts_audio', 'tts_processed']:
+                            next_boundary = expanded[k]['start']
+                            break
+                    max_probe = self.BACKGROUND_AUDIO_THRESHOLD_MS
+                    if next_boundary is not None:
+                        max_probe = max(0, min(max_probe, next_boundary - e0))
+                    tail_ms = _detect_tail_silence_ms(e0, max_probe)
+                    e1 = e0 + tail_ms
+                    if e1 - s0 >= 1:
+                        timeline.append({'start': s0, 'end': e1, 'text': it['text']})
+                    tts_idx += 1
+                    i += 1
                 else:
                     i += 1
 
@@ -2377,37 +2443,7 @@ class PreciseSpeedRate:
                     return False
                 
                 config.logger.info(f"[OK] 视频延长验证通过: {extended_duration:.2f}s")
-            
-            # [FIX] 修复：使用concat文件列表合并视频片段
-            concat_file = f"{self.temp_dir}/video_concat.txt"
-            with open(concat_file, 'w', encoding='utf-8') as f:
-                for seg in (video_segments or []):
-                    if seg['video_file'] and Path(seg['video_file']).exists():
-                        f.write(f"file '{seg['video_file']}'\n")
-                    else:
-                        config.logger.error(f"[ERROR] 视频片段文件不存在: {seg['video_file']}")
-                        return False
-            
-            # 合并视频片段
-            self.temp_merged_video = f"{self.temp_dir}/temp_merged_video.mp4"
-            cmd = [
-                config.FFMPEG_BIN, '-y',
-                '-f', 'concat',
-                '-safe', '0',
-                '-i', concat_file,
-                '-c:v', 'libx264',
-                '-preset', 'ultrafast',
-                '-crf', '28',
-                '-an',
-                self.temp_merged_video
-            ]
-            
-            result = run_ffmpeg_command(cmd)
-            if result.returncode == 0 and Path(self.temp_merged_video).exists():
-                # [FIX] 验证合并后的视频时长
-                merged_video_duration = self._get_video_duration_ms_from_file(self.temp_merged_video) / 1000.0
-                # 删除耗时的合并成功日志
-                return True
+            # 该函数仅负责基于已有 input_video 做时长延长，不再处理片段拼接
             else:
                 config.logger.error(f"[ERROR] 视频片段合并失败")
                 return False
