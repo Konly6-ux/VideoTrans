@@ -241,6 +241,7 @@ class PreciseSpeedRate:
         
         result_segments = []
         config.logger.info(f"[SEARCH] [片段识别] 开始分析 {len(segments)} 个字幕片段")
+        config.logger.info(f"[SEARCH] [阈值] 背景音阈值={self.BACKGROUND_AUDIO_THRESHOLD_MS}ms, 间隔音下限=100ms")
         
         # [FIX] 处理视频开头的空白（片头背景/间隔）
         try:
@@ -279,7 +280,7 @@ class PreciseSpeedRate:
                 next_start = segments[i + 1]['start_time_ms']
                 gap_duration = next_start - current_end
                 
-                config.logger.debug(f"   片段{i+1}-{i+2}间隔: {gap_duration}ms")
+                config.logger.info(f"   [GAP] 片段{i+1}->{i+2} 间隔: {gap_duration}ms")
                 
                 if gap_duration > 0:
                     # [HOT] 重新设计间隔处理策略
@@ -295,7 +296,7 @@ class PreciseSpeedRate:
                         result_segments.append(background_segment)
                         config.logger.info(f"   📺 添加背景音频片段: {gap_duration}ms")
                         
-                    elif gap_duration >= 100:  # 100ms-2s -> 间隔音
+                    elif gap_duration >= 100:  # 100ms-2s -> 间隔音（不受任何“禁用间隔音”开关影响）
                         # [HOT] 关键修复：为中等间隔添加间隔音片段
                         interval_segment = {
                             'start_time_ms': current_end,
@@ -1017,15 +1018,24 @@ class PreciseSpeedRate:
                 })
                 cursor = e
 
-            # 第二遍：严格贴边到非背景/非间隔区间边界（不做护栏裁剪，背景区间保持完全空白）
-            for i, it in enumerate(expanded):
-                if it['type'] in ['tts_audio', 'tts_processed'] and it.get('text'):
+            # 第二遍：将紧随其后的“间隔音 interval_audio”并入当前句子的字幕，背景音片段保持空白不合并
+            i = 0
+            while i < len(expanded):
+                it = expanded[i]
+                seg_type = it['type']
+                if seg_type in ['tts_audio', 'tts_processed'] and it.get('text'):
                     s0 = it['start']
                     e0 = it['end']
-                    # 直接使用片段边界，确保与最终处理后时间线一致，避免提前结束
-                    if e0 - s0 < 1:
-                        continue
-                    timeline.append({'start': s0, 'end': e0, 'text': it['text']})
+                    # 向后吸收所有连续的间隔音片段（但不跨越背景音片段）
+                    j = i + 1
+                    while j < len(expanded) and expanded[j]['type'] == 'interval_audio':
+                        e0 = expanded[j]['end']
+                        j += 1
+                    if e0 - s0 >= 1:
+                        timeline.append({'start': s0, 'end': e0, 'text': it['text']})
+                    i = j
+                else:
+                    i += 1
 
             # 不再合并，严格保持边界，避免跨越背景/间隔的吸附
             merged = timeline
@@ -1227,11 +1237,16 @@ class PreciseSpeedRate:
                 return False
             last_end = entries[-1][1]
             diff = video_ms - last_end
-            if abs(diff) <= max_shift_ms:
-                # 平移全部时间
-                for it in entries:
-                    it[0] = max(0, it[0] + diff)
-                    it[1] = max(it[0] + 1, it[1] + diff)
+            # 强制端对齐：保证最后一条字幕结束时间与视频总时长一致
+            if diff != 0:
+                # 若差异较小（<=max_shift_ms），整体平移；否则仅调整最后一条以消除尾差
+                if abs(diff) <= max_shift_ms:
+                    for it in entries:
+                        it[0] = max(0, it[0] + diff)
+                        it[1] = max(it[0] + 1, it[1] + diff)
+                else:
+                    # 只矫正最后一条的结束时间到视频总时长
+                    entries[-1][1] = max(entries[-1][0] + 1, video_ms)
             # 再次去重叠
             for i in range(1, len(entries)):
                 if entries[i][0] < entries[i-1][1]:
@@ -3183,43 +3198,7 @@ class PreciseSpeedRate:
             config.logger.error(f"[ERROR] 静音生成异常: {str(e)}")
             return False
 
-    def _apply_simple_100ms_interval(self):
-        """
-        [HOT] 简化的100ms间隔实现
-        通过调整字幕时间轴实现，不增加音频静音
-        """
-        try:
-            config.logger.info("[AIM] 应用简化100ms间隔处理...")
-            
-            # 遍历所有TTS项目，在每个片段后添加100ms时间间隔
-            adjusted_queue = []
-            cumulative_offset = 0
-            
-            for i, tts_item in enumerate(self.queue_tts):
-                # 复制原始项目
-                adjusted_item = tts_item.copy()
-                
-                # 应用累积时间偏移
-                if 'start_time' in adjusted_item:
-                    adjusted_item['start_time'] += cumulative_offset
-                if 'end_time' in adjusted_item:
-                    adjusted_item['end_time'] += cumulative_offset
-                
-                adjusted_queue.append(adjusted_item)
-                
-                # 在每个片段后增加100ms间隔（最后一个片段除外）
-                if i < len(self.queue_tts) - 1:
-                    cumulative_offset += 100  # 100ms间隔
-            
-            # 更新队列
-            self.queue_tts = adjusted_queue
-            
-            # 删除耗时的间隔处理完成日志
-            return True
-            
-        except Exception as e:
-            config.logger.error(f"[ERROR] 简化100ms间隔处理失败: {str(e)}")
-            return False
+    # [REMOVED] 旧的固定100ms间隔逻辑已删除，改为始终按真实gap生成 interval_audio，并在字幕阶段吸收
     
     def _process_video_segments(self, video_segments: List[Dict[str, Any]]) -> bool:
         """
