@@ -1,35 +1,35 @@
 {
-  "timestamp": "D:\\12312321321321\\VideoTrans",
+  "timestamp": "D:\\软件\\VideoTrans",
   "system_info": {
-    "platform": "Windows-10-10.0.26100-SP0",
+    "platform": "Windows-10-10.0.19045-SP0",
     "python_version": "3.11.0",
-    "executable": "C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python311\\python.exe"
+    "executable": "C:\\Users\\myk18\\AppData\\Local\\Programs\\Python\\Python311\\python.exe"
   },
-  "compatibility_score": 87.5,
+  "compatibility_score": 100.0,
   "total_checks": 8,
   "check_results": {
     "os": {
       "name": "Windows",
-      "version": "10.0.26100",
+      "version": "10.0.19045",
       "architecture": "64bit",
       "compatible": true,
       "windows_info": {
         "product_name": "Windows 10 Pro",
-        "build_number": "26100",
+        "build_number": "19045",
         "compatible": true
       }
     },
     "python": {
       "version": "3.11.0",
-      "executable": "C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+      "executable": "C:\\Users\\myk18\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
       "path_in_env": false,
       "compatible": true,
       "encoding": "utf-8",
       "filesystem_encoding": "utf-8",
       "virtual_env": {
         "active": false,
-        "base_prefix": "C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python311",
-        "prefix": "C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python311"
+        "base_prefix": "C:\\Users\\myk18\\AppData\\Local\\Programs\\Python\\Python311",
+        "prefix": "C:\\Users\\myk18\\AppData\\Local\\Programs\\Python\\Python311"
       }
     },
     "dependencies": {
@@ -60,7 +60,7 @@
         },
         "edge-tts": {
           "installed": true,
-          "version": "7.0.2"
+          "version": "7.2.3"
         },
         "whisper": {
           "installed": true,
@@ -68,35 +68,38 @@
         },
         "faster-whisper": {
           "installed": true,
-          "version": "1.1.1"
+          "version": "0.10.0"
         },
         "transformers": {
           "installed": true,
-          "version": "4.54.1"
+          "version": "4.35.2"
         }
       },
       "optional": {
         "psutil": {
           "installed": true,
-          "version": "7.0.0"
+          "version": "5.9.6"
         },
         "requests": {
           "installed": true,
-          "version": "2.32.4"
+          "version": "2.32.5"
         },
         "flask": {
-          "installed": true,
-          "version": "3.1.1"
+          "installed": false,
+          "version": null
         },
         "sqlalchemy": {
-          "installed": true,
-          "version": "2.0.42"
+          "installed": false,
+          "version": null
         }
       },
       "missing_required": [
         "opencv-python"
       ],
-      "missing_optional": [],
+      "missing_optional": [
+        "flask",
+        "sqlalchemy"
+      ],
       "compatibility": {
         "required_installed": 9,
         "total_required": 10,
@@ -104,12 +107,19 @@
       }
     },
     "cuda": {
-      "available": false,
-      "version": null,
-      "gpu_count": 0,
-      "gpu_names": [],
-      "memory_info": {},
-      "compatible": false
+      "available": true,
+      "version": "12.1",
+      "gpu_count": 1,
+      "gpu_names": [
+        "NVIDIA GeForce RTX 2060"
+      ],
+      "memory_info": {
+        "gpu_0": {
+          "free_mb": 5105,
+          "total_mb": 6143
+        }
+      },
+      "compatible": true
     },
     "ffmpeg": {
       "available": true,
@@ -119,20 +129,20 @@
     },
     "resources": {
       "memory": {
-        "total_gb": 31,
-        "available_gb": 10,
-        "percent_used": 65.9,
+        "total_gb": 11,
+        "available_gb": 4,
+        "percent_used": 60.2,
         "compatible": true
       },
       "disk": {
-        "free_gb": 471,
-        "total_gb": 731,
-        "percent_used": 35.502559078452016,
+        "free_gb": 115,
+        "total_gb": 376,
+        "percent_used": 69.20469430660778,
         "compatible": true
       },
       "cpu": {
-        "count": 16,
-        "usage_percent": 17.1,
+        "count": 8,
+        "usage_percent": 33.6,
         "compatible": true
       },
       "compatible": true
@@ -140,7 +150,7 @@
     "permissions": {
       "current_dir_writable": true,
       "temp_dir_writable": true,
-      "admin_rights": 1,
+      "admin_rights": 0,
       "compatible": true
     },
     "network": {
@@ -150,8 +160,7 @@
     }
   },
   "recommendations": [
-    "需要安装缺失的必需包: opencv-python",
-    "CUDA不可用，建议安装CUDA环境或使用CPU模式"
+    "需要安装缺失的必需包: opencv-python"
   ],
-  "compatibility_level": "良好"
+  "compatibility_level": "优秀"
 }

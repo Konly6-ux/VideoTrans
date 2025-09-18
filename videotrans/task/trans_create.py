@@ -1157,6 +1157,9 @@ class TransCreate(BaseTask):
             config.logger.info(f"[CONFIG] 处理字幕 {pair_idx+1}: 长度={text_length}, 内容='{original_text[:50]}{'...' if text_length > 50 else ''}'")
             
             filename_md5 = tools.get_md5(f"{self.cfg['tts_type']}-{s_it['start_time']}-{s_it['end_time']}-{voice_role}-{rate}-{self.cfg['volume']}-{self.cfg['pitch']}-{len(original_text)}-{pair_idx}")
+            # 统一使用按任务ID隔离的配音缓存目录
+            dubbing_dir = Path(config.TEMP_DIR) / 'dubbing_cache' / str(self.uuid)
+            dubbing_dir.mkdir(parents=True, exist_ok=True)
             tmp_dict = {
                 "text": original_text,
                 "ref_text": s_it.get('text', ''),
@@ -1171,7 +1174,7 @@ class TransCreate(BaseTask):
                 "volume": self.cfg['volume'],
                 "pitch": self.cfg['pitch'],
                 "tts_type": self.cfg['tts_type'],
-                "filename": config.TEMP_DIR + f"/dubbing_cache/{filename_md5}.mp3"
+                "filename": str(dubbing_dir / f"{filename_md5}.mp3")
             }
             # 克隆语音的参考音频切片
             if self.cfg['tts_type'] in [COSYVOICE_TTS, CLONE_VOICE_TTS, F5_TTS] and voice_role == 'clone':
@@ -1189,6 +1192,7 @@ class TransCreate(BaseTask):
             queue_tts.append(tmp_dict)
         
         self.queue_tts = copy.deepcopy(queue_tts)
+        # 兼容：保留旧目录创建（无副作用）
         Path(config.TEMP_DIR + "/dubbing_cache").mkdir(parents=True, exist_ok=True)
         if not self.queue_tts or len(self.queue_tts) < 1:
             raise Exception(f'Queue tts length is 0')

@@ -30,8 +30,19 @@ except ImportError:
     EDGE_TTS_AVAILABLE = False
 
 def remove_excessive_silence(audio_file: str) -> str:
-    """移除音频中的过长静音，保留自然停顿"""
+    """移除开头过长静音；保留结尾静音以用于字幕间隔"""
     try:
+        # 为 pydub/ffmpeg 设置稳定的临时目录，避免被任务清理
+        try:
+            import tempfile
+            temp_root = Path(config.TEMP_DIR) / 'pydub_tmp'
+            temp_root.mkdir(parents=True, exist_ok=True)
+            os.environ['TMPDIR'] = str(temp_root)
+            os.environ['TEMP'] = str(temp_root)
+            os.environ['TMP'] = str(temp_root)
+            tempfile.tempdir = str(temp_root)
+        except Exception:
+            pass
         from pydub import AudioSegment
         from pydub.silence import split_on_silence, detect_leading_silence
         
@@ -47,14 +58,7 @@ def remove_excessive_silence(audio_file: str) -> str:
             audio = audio[trim_start:]
             config.logger.info(f"   移除开头静音: {leading_silence}ms -> 保留100ms")
         
-        # 检测并移除结尾静音（保留100ms）
-        # 反转音频检测结尾静音
-        reversed_audio = audio.reverse()
-        trailing_silence = detect_leading_silence(reversed_audio, silence_threshold=-40.0, chunk_size=10)
-        if trailing_silence > 100:  # 如果结尾静音超过100ms
-            trim_end = max(0, trailing_silence - 100)  # 保留100ms
-            audio = audio[:-trim_end] if trim_end > 0 else audio
-            config.logger.info(f"   移除结尾静音: {trailing_silence}ms -> 保留100ms")
+        # 不裁剪结尾静音：保留尾部自然停顿，供字幕间隔对齐
         
         # 保存处理后的音频
         processed_duration = len(audio)
@@ -271,6 +275,8 @@ class EdgeTTS(BaseTTS):
                         volume=actual_volume,
                         proxy=None,
                         pitch=actual_pitch)
+                    # 保存前确保父目录存在（批量模式下每任务独立子目录）
+                    Path(task_data['filename']).parent.mkdir(parents=True, exist_ok=True)
                     await communicate.save(task_data['filename'])
                     
                     # 批量模式下做严格文件校验
