@@ -130,19 +130,19 @@
     "resources": {
       "memory": {
         "total_gb": 11,
-        "available_gb": 4,
-        "percent_used": 60.2,
+        "available_gb": 6,
+        "percent_used": 49.2,
         "compatible": true
       },
       "disk": {
-        "free_gb": 115,
+        "free_gb": 101,
         "total_gb": 376,
-        "percent_used": 69.20469430660778,
+        "percent_used": 73.04597237388778,
         "compatible": true
       },
       "cpu": {
         "count": 8,
-        "usage_percent": 33.6,
+        "usage_percent": 4.3,
         "compatible": true
       },
       "compatible": true

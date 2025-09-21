@@ -968,8 +968,16 @@ class PreciseSpeedRate:
             
             result = subprocess.run(cmd, capture_output=True, text=True)
             if result.returncode == 0 and result.stdout.strip():
-                duration_sec = float(result.stdout.strip())
-                return int(duration_sec * 1000)
+                duration_str = result.stdout.strip()
+                if duration_str == 'N/A' or duration_str == 'inf' or duration_str == '-inf':
+                    config.logger.warning(f"视频文件时长无效: {duration_str}")
+                    return 0
+                try:
+                    duration_sec = float(duration_str)
+                    return int(duration_sec * 1000)
+                except ValueError:
+                    config.logger.warning(f"无法解析视频时长: {duration_str}")
+                    return 0
             else:
                 return 0
         except Exception as e:
@@ -1897,8 +1905,16 @@ class PreciseSpeedRate:
             
             result = subprocess.run(cmd, capture_output=True, text=True)
             if result.returncode == 0 and result.stdout.strip():
-                duration_sec = float(result.stdout.strip())
-                return int(duration_sec * 1000)
+                duration_str = result.stdout.strip()
+                if duration_str == 'N/A' or duration_str == 'inf' or duration_str == '-inf':
+                    config.logger.warning(f"视频文件时长无效: {duration_str}")
+                    return 0
+                try:
+                    duration_sec = float(duration_str)
+                    return int(duration_sec * 1000)
+                except ValueError:
+                    config.logger.warning(f"无法解析视频时长: {duration_str}")
+                    return 0
             else:
                 return 0
         except Exception as e:
@@ -1954,8 +1970,16 @@ class PreciseSpeedRate:
             
             result = subprocess.run(cmd, capture_output=True, text=True)
             if result.returncode == 0 and result.stdout.strip():
-                duration_sec = float(result.stdout.strip())
-                return int(duration_sec * 1000)
+                duration_str = result.stdout.strip()
+                if duration_str == 'N/A' or duration_str == 'inf' or duration_str == '-inf':
+                    config.logger.warning(f"视频文件时长无效: {duration_str}")
+                    return 0
+                try:
+                    duration_sec = float(duration_str)
+                    return int(duration_sec * 1000)
+                except ValueError:
+                    config.logger.warning(f"无法解析视频时长: {duration_str}")
+                    return 0
             else:
                 return 0
         except Exception as e:

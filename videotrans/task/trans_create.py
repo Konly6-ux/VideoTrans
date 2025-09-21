@@ -1,4 +1,4 @@
-import copy
+﻿import copy
 import math
 import os
 import random
@@ -227,46 +227,18 @@ class TransCreate(BaseTask):
             self._unlink_size0(self.cfg['instrument'])
             self._unlink_size0(self.cfg['vocal'])
 
-        # [HOT] 严格检查：如果存在字幕文件，绝对不允许使用识别模型
-        has_subtitle_file = False
+        # [HOT] 完全禁用识别逻辑 - 用户要求删除所有识别相关代码
+        config.logger.info("🚫 已完全禁用识别逻辑，跳过所有识别相关处理")
+        self.shoud_recogn = False
         
-        # 检查方式1：subtitles字段
+        # 如果有subtitles内容，写入源字幕文件
         if "subtitles" in self.cfg and self.cfg['subtitles'].strip():
-            has_subtitle_file = True
-            config.logger.info(f"[OK] 检测到subtitles字段，内容长度: {len(self.cfg['subtitles'])}")
-        
-        # 检查方式2：subtitle_file字段
-        if "subtitle_file" in self.cfg and self.cfg['subtitle_file'].strip():
-            subtitle_path = Path(self.cfg['subtitle_file'])
-            if subtitle_path.exists():
-                has_subtitle_file = True
-                config.logger.info(f"[OK] 检测到字幕文件: {subtitle_path}")
-        
-        # 检查方式3：use_external_srt标志
-        if self.cfg.get('use_external_srt', False):
-            has_subtitle_file = True
-            config.logger.info(f"[OK] 检测到use_external_srt标志")
-        
-        # 检查方式4：skip_recognition标志
-        if self.cfg.get('skip_recognition', False):
-            has_subtitle_file = True
-            config.logger.info(f"[OK] 检测到skip_recognition标志")
-        
-        if has_subtitle_file:
-            config.logger.info("🚫 检测到字幕文件，严格禁止使用识别模型")
-            self.shoud_recogn = False
-            
-            # 如果有subtitles内容，写入源字幕文件
-            if "subtitles" in self.cfg and self.cfg['subtitles'].strip():
-                sub_file = self.cfg['source_sub']
-                with open(sub_file, 'w', encoding="utf-8", errors="ignore") as f:
-                    txt = re.sub(r':\d+\.\d+', lambda m: m.group().replace('.', ','),
-                                 self.cfg['subtitles'].strip(), re.S | re.M)
-                    f.write(txt)
-                config.logger.info(f"[OK] 已写入源字幕文件: {sub_file}")
-        else:
-            config.logger.info("[OK] 未检测到字幕文件，允许使用识别模型")
-            self.shoud_recogn = True
+            sub_file = self.cfg['source_sub']
+            with open(sub_file, 'w', encoding="utf-8", errors="ignore") as f:
+                txt = re.sub(r':\d+\.\d+', lambda m: m.group().replace('.', ','),
+                             self.cfg['subtitles'].strip(), re.S | re.M)
+                f.write(txt)
+            config.logger.info(f"[OK] 已写入源字幕文件: {sub_file}")
         config.logger.info(f"{self.cfg=}")
         # 获取set.ini配置
         config.settings = config.parse_init()
@@ -316,13 +288,9 @@ class TransCreate(BaseTask):
 
         if self.cfg['source_language_code'] != 'auto' and Path(f"{self.cfg['cache_folder']}/auto.m4a").exists():
             Path(f"{self.cfg['cache_folder']}/auto.m4a").rename(self.cfg['source_wav'])
-        # [HOT] 严格检查：如果已经检测到字幕文件，绝对不允许覆盖识别设置
-        if not hasattr(self, 'shoud_recogn') or self.shoud_recogn is None:
-            # 只有在没有明确设置的情况下才默认需要识别
-            self.shoud_recogn = True
-            config.logger.info("[OK] 默认设置：需要语音识别")
-        else:
-            config.logger.info(f"[OK] 保持现有识别设置: {self.shoud_recogn}")
+        # [HOT] 完全禁用识别逻辑 - 用户要求删除所有识别相关代码
+        self.shoud_recogn = False
+        config.logger.info("🚫 已完全禁用识别逻辑，跳过所有识别相关处理")
         # 作为识别音频
         self.cfg['shibie_audio'] = f"{self.cfg['target_dir']}/shibie.wav"
 
@@ -410,180 +378,35 @@ class TransCreate(BaseTask):
         if self._exit():
             return
         
-        # [HOT] 严格检查：如果检测到字幕文件，绝对不允许进行识别
-        has_subtitle_file = False
+        # [HOT] 完全禁用识别逻辑 - 用户要求删除所有识别相关代码
+        config.logger.info("🚫 已完全禁用识别逻辑，跳过识别阶段")
+        self._signal(text="识别逻辑已完全禁用，跳过语音识别阶段", type='info')
         
-        # 检查方式1：subtitles字段
-        if "subtitles" in self.cfg and self.cfg['subtitles'].strip():
-            has_subtitle_file = True
-        
-        # 检查方式2：subtitle_file字段
-        if "subtitle_file" in self.cfg and self.cfg['subtitle_file'].strip():
-            subtitle_path = Path(self.cfg['subtitle_file'])
-            if subtitle_path.exists():
-                has_subtitle_file = True
-        
-        # 检查方式3：use_external_srt标志
-        if self.cfg.get('use_external_srt', False):
-            has_subtitle_file = True
-        
-        # 检查方式4：skip_recognition标志
-        if self.cfg.get('skip_recognition', False):
-            has_subtitle_file = True
-        
-        if has_subtitle_file:
-            config.logger.warning("🚫 检测到字幕文件，严格禁止使用识别模型，跳过识别阶段")
-            self._signal(text="检测到字幕文件，跳过语音识别阶段", type='info')
-            return
-        
-        if not self.shoud_recogn:
-            config.logger.info("[OK] 识别已禁用，跳过识别阶段")
-            return
-        self.status_text = '开始识别创建字幕' if config.defaulelang=='zh' else 'Start to create subtitles'
+        # [FIX] 即使禁用识别，仍需要执行翻译逻辑
+        # 跳过识别相关的代码，直接进入翻译部分
         self.precent += 3
-        self._signal(text=config.transobj["kaishishibie"])
-        
-        # [HOT] 【倒计时测试】- 后期要删除，做记号
-        print("[HOT] 【倒计时测试】开始：2分钟倒计时启动")
-        self._signal(text="[HOT] 【倒计时测试】开始：2分钟倒计时启动", type='info')
-        
-        # 启动倒计时线程
-        import threading
-        import time
-        
-        def countdown_timer():
-            remaining_time = 120  # 2分钟 = 120秒
-            while remaining_time > 0:
-                if self._exit():
-                    print("[HOT] 【倒计时测试】被中断")
-                    return
-                time.sleep(1)
-                remaining_time -= 1
-                if remaining_time % 30 == 0:  # 每30秒输出一次
-                    print(f"[HOT] 【倒计时测试】剩余时间: {remaining_time}秒")
-                    self._signal(text=f"[HOT] 【倒计时测试】剩余时间: {remaining_time}秒", type='info')
-            
-            print("[HOT] 【倒计时测试】时间到！如果看到这个消息，说明识别过程超过了2分钟")
-            self._signal(text="[HOT] 【倒计时测试】时间到！如果看到这个消息，说明识别过程超过了2分钟", type='error')
-        
-        # 启动倒计时线程
-        countdown_thread = threading.Thread(target=countdown_timer, daemon=True)
-        countdown_thread.start()
-        print("[HOT] 【倒计时测试】线程已启动")
-        
-        # 修复：强制重新进行语音识别，避免使用缓存的源字幕文件
-        # 检查是否有明确要求使用现有源字幕的标志
-        use_existing_source_sub = self.cfg.get('use_existing_source_sub', False)
-        
-        if use_existing_source_sub and tools.vail_file(self.cfg['source_sub']):
-            print(f'用户明确要求使用现有源字幕文件: {self.cfg["source_sub"]}')
-            self._recogn_succeed()
-            return
-        else:
-            # 强制删除已存在的源字幕文件，确保重新识别
-            if Path(self.cfg['source_sub']).exists():
-                print(f'🗑️ 删除已存在的源字幕文件，强制重新识别: {self.cfg["source_sub"]}')
-                Path(self.cfg['source_sub']).unlink(missing_ok=True)
-        # 分离未完成，需等待
-        if not tools.vail_file(self.cfg['source_wav']):
-            error="分离音频失败，请检查日志或重试" if config.defaulelang=='zh' else "Failed to separate audio, please check the log or retry"
-            self._signal(text=error, type='error')
-            tools.send_notification(error, f'{self.cfg["basename"]}')
-            self.hasend = True
-            raise Exception(error)
-
-        try:
-            if not tools.vail_file(self.cfg['shibie_audio']):
-                tools.conver_to_16k(self.cfg['source_wav'], self.cfg['shibie_audio'])
-            # todo
-            if self.cfg['remove_noise']:
-                self.status_text='开始语音降噪处理，用时可能较久，请耐心等待' if config.defaulelang=='zh' else 'Starting to process speech noise reduction, which may take a long time, please be patient'
-                self.cfg['shibie_audio']=remove_noise(self.cfg['shibie_audio'],f"{self.cfg['cache_folder']}/remove_noise.wav")
-            self.status_text = '语音识别文字处理中' if config.defaulelang == 'zh' else 'Speech Recognition to Word Processing'
-            
-            if self.cfg['recogn_type']==Faster_Whisper_XXL:
-                import subprocess,shutil
-                cmd=[
-                    config.settings.get('Faster_Whisper_XXL',''),
-                    self.cfg['shibie_audio'],
-                    "-f","srt"
-                ]
-                if self.cfg['detect_language']!='auto':
-                    cmd.extend(['-l',self.cfg['detect_language'][:2]])
-                cmd.extend(['--model',self.cfg['model_name'],'--output_dir',self.cfg['target_dir']])
-                txt_file=Path(config.settings.get('Faster_Whisper_XXL','')).parent.as_posix()+'/pymimi_custom.txt'
-                if Path(txt_file).exists():
-                    cmd.extend(Path(txt_file).read_text(encoding='utf-8').strip().split(' '))
-                
-                while 1:
-                    if not config.copying:
-                        break
-                    time.sleep(1)
-                
-                subprocess.run(cmd)
-                outsrt_file=self.cfg['target_dir']+'/'+Path(self.cfg['shibie_audio']).stem+".srt"
-                if outsrt_file!=self.cfg['source_sub']:
-                    shutil.copy2(outsrt_file,self.cfg['source_sub'])
-                    Path(outsrt_file).unlink(missing_ok=True)
-                self._signal(text=Path(self.cfg['source_sub']).read_text(encoding='utf-8'), type='replace_subtitle')
-            else:
-                raw_subtitles = run_recogn(
-                    # faster-whisper openai-whisper googlespeech
-                    recogn_type=self.cfg['recogn_type'],
-                    # 整体 预先 均等
-                    split_type=self.cfg['split_type'],
-                    uuid=self.uuid,
-                    # 模型名
-                    model_name=self.cfg['model_name'],
-                    # 识别音频
-                    audio_file=self.cfg['shibie_audio'],
-                    detect_language=self.cfg['detect_language'],
-                    cache_folder=self.cfg['cache_folder'],
-                    is_cuda=self.cfg['cuda'],
-                    subtitle_type=self.cfg.get('subtitle_type', 0),
-                    target_code=self.cfg['target_language_code'] if self.shoud_trans else None,
-                    inst=self)
-                if self._exit():
-                    return
-                if not raw_subtitles or len(raw_subtitles) < 1:
-                    raise Exception(
-                        self.cfg['basename'] + config.transobj['recogn result is empty'].replace('{lang}',  self.cfg['source_language']))
-                if isinstance(raw_subtitles,tuple):
-                    self._save_srt_target(raw_subtitles[0], self.cfg['source_sub'])
-                    self.source_srt_list = raw_subtitles[0]
-                    if len(raw_subtitles)==2:
-                        self._save_srt_target(raw_subtitles[1], self.cfg['target_sub'])
-                else:
-                    self._save_srt_target(raw_subtitles, self.cfg['source_sub'])
-                    self.source_srt_list = raw_subtitles
-            self._recogn_succeed()
-
-            
-        except Exception as e:
-            msg = f'{str(e)}{str(e.args)}'
-            if re.search(r'cub[a-zA-Z0-9_.-]+?\.dll', msg, re.I | re.M) is not None:
-                msg = f'【缺少cuBLAS.dll】请点击菜单栏-帮助/支持-下载cublasxx.dll,或者切换为openai模型 {msg} ' if config.defaulelang == 'zh' else f'[missing cublasxx.dll] Open menubar Help&Support->Download cuBLASxx.dll or use openai model {msg}'
-            elif re.search(r'out\s+?of.*?memory', msg, re.I):
-                msg = f'显存不足，请使用较小模型，比如 tiny/base/small {msg}' if config.defaulelang == 'zh' else f'Insufficient video memory, use a smaller model such as tiny/base/small {msg}'
-            elif re.search(r'cudnn', msg, re.I):
-                msg = f'cuDNN错误，请尝试升级显卡驱动，重新安装CUDA12.x和cuDNN9 {msg}' if config.defaulelang == 'zh' else f'cuDNN error, please try upgrading the graphics card driver and reinstalling CUDA12.x and cuDNN9 {msg}'
-            elif re.search(r'没有识别到任何说话声', msg, re.I):
-                import sys
-                if sys.platform == 'darwin':
-                    msg = f'Mac系统上没有检测到语音。可能原因：1.输入文件没有语音 2.Mac系统兼容性问题。请尝试：1.检查输入文件是否有语音 2.使用较小的模型(tiny) 3.确保已安装samplerate库' if config.defaulelang == 'zh' else f'No speech detected on Mac system. Possible reasons: 1.Input file has no speech 2.Mac system compatibility issue. Try: 1.Check if input file has speech 2.Use smaller model(tiny) 3.Make sure samplerate library is installed'
-                else:
-                    msg = f'没有识别到任何说话声，请检查输入文件是否有语音' if config.defaulelang == 'zh' else f'No speech detected, please check if the input file has speech'
-            self.hasend = True
-            self._signal(text=msg, type='error')
-            tools.send_notification(str(e), f'{self.cfg["basename"]}')
-            raise
-
-    def trans(self) -> None:
-        if self._exit():
-            return
         if not self.shoud_trans:
             return
         self.status_text = config.transobj['starttrans']
+        
+        # [FIX] 确保源字幕文件存在，如果不存在则从subtitles配置创建
+        if not Path(self.cfg['source_sub']).exists() or Path(self.cfg['source_sub']).stat().st_size == 0:
+            if "subtitles" in self.cfg and self.cfg['subtitles'].strip():
+                config.logger.info(f"[FIX] 重新创建源字幕文件: {self.cfg['source_sub']}")
+                with open(self.cfg['source_sub'], 'w', encoding="utf-8", errors="ignore") as f:
+                    txt = re.sub(r':\d+\.\d+', lambda m: m.group().replace('.', ','),
+                                 self.cfg['subtitles'].strip(), re.S | re.M)
+                    f.write(txt)
+                config.logger.info(f"[OK] 已重新写入源字幕文件: {self.cfg['source_sub']}")
+            else:
+                error_msg = (
+                    "由于识别功能已被禁用，但程序无法找到有效的源字幕文件进行翻译。"
+                    "请确保在配置中提供了 'subtitles' 字段，或者重新启用识别功能。"
+                    f"源字幕文件路径: {self.cfg['source_sub']}"
+                )
+                config.logger.error(f"[ERROR] {error_msg}")
+                self._signal(text=error_msg, type='error')
+                raise Exception(error_msg)
 
         # 修复：强制重新翻译，避免不同视频使用相同的缓存结果
         # 检查是否有明确要求使用现有字幕的标志
@@ -604,6 +427,17 @@ class TransCreate(BaseTask):
                 print(f'🗑️ 删除已存在的目标字幕文件，强制重新翻译: {self.cfg["target_sub"]}')
                 Path(self.cfg['target_sub']).unlink(missing_ok=True)
         try:
+            # [FIX] 检查是否有有效的源字幕文件，如果识别被禁用但没有提供字幕，则报错
+            if not Path(self.cfg['source_sub']).exists() or Path(self.cfg['source_sub']).stat().st_size == 0:
+                error_msg = (
+                    "由于识别功能已被禁用，但程序无法找到有效的源字幕文件进行翻译。"
+                    "请确保在配置中提供了 'subtitles' 字段，或者重新启用识别功能。"
+                    f"源字幕文件路径: {self.cfg['source_sub']}"
+                )
+                config.logger.error(f"[ERROR] {error_msg}")
+                self._signal(text=error_msg, type='error')
+                raise Exception(error_msg)
+            
             # 开始翻译,从目标文件夹读取原始字幕
             rawsrt = tools.get_subtitle_from_srt(self.cfg['source_sub'], is_file=True)
             self.status_text = config.transobj['kaishitiquhefanyi']
@@ -671,6 +505,19 @@ class TransCreate(BaseTask):
             tools.send_notification(str(e), f'{self.cfg["basename"]}')
             raise
         self.status_text = config.transobj['endtrans']
+
+    def trans(self) -> None:
+        """翻译函数 - 调用recogn()中的翻译逻辑"""
+        if self._exit():
+            return
+        
+        config.logger.info("🔄 开始翻译阶段")
+        self._signal(text="开始翻译阶段", type='info')
+        
+        # 直接调用recogn()中的翻译逻辑
+        self.recogn()
+        
+        config.logger.info("✅ 翻译阶段完成")
 
 
     def dubbing(self) -> None:
@@ -1047,9 +894,27 @@ class TransCreate(BaseTask):
     # 配音预处理，去掉无效字符，整理开始时间
     def _tts(self) -> None:
         queue_tts = []
+        
+        # [FIX] 检查目标字幕文件是否存在且有效，如果为空则提供清晰的错误信息
+        if not Path(self.cfg['target_sub']).exists() or Path(self.cfg['target_sub']).stat().st_size == 0:
+            error_msg = (
+                "目标字幕文件为空或不存在，无法进行配音。"
+                "这通常是因为翻译过程失败导致的。"
+                f"目标字幕文件路径: {self.cfg['target_sub']}"
+            )
+            config.logger.error(f"[ERROR] {error_msg}")
+            self._signal(text=error_msg, type='error')
+            raise Exception(error_msg)
+        
         # 获取字幕 可能之前写入尚未释放，暂停1s等待并重试一次
         subs = tools.get_subtitle_from_srt(self.cfg['target_sub'])
-        source_subs = tools.get_subtitle_from_srt(self.cfg['source_sub'])
+        
+        # [FIX] 检查源字幕文件是否存在，如果不存在则使用目标字幕
+        if Path(self.cfg['source_sub']).exists() and Path(self.cfg['source_sub']).stat().st_size > 0:
+            source_subs = tools.get_subtitle_from_srt(self.cfg['source_sub'])
+        else:
+            config.logger.warning(f"源字幕文件不存在或为空，使用目标字幕文件: {self.cfg['source_sub']}")
+            source_subs = subs
         if len(subs) < 1:
             raise Exception(f"字幕格式不正确，请打开查看:{self.cfg['target_sub']}")
         try:
@@ -1060,14 +925,9 @@ class TransCreate(BaseTask):
             config.logger.info(f"  - use_smart_speed_adjustment: {self.cfg.get('use_smart_speed_adjustment', True)}")
             config.logger.info(f"  - voice_autorate: {self.cfg.get('voice_autorate', False)}")
             
-            if self.cfg.get('use_smart_speed_adjustment', True):
-                # 智能调速模式下，TTS生成时使用1.0倍速，后续在align阶段进行精确调整
-                rate = 0  # 1.0倍速 = 0%
-                config.logger.info(f"[MELODY] 智能调速模式：TTS生成使用1.0倍速（rate=0）")
-            else:
-                # 传统模式下，使用用户设置的配音速度
-                rate = int(str(self.cfg['voice_rate']).replace('%', ''))
-                config.logger.info(f"[MELODY] 传统模式：使用用户设置配音速度 {self.cfg['voice_rate']}")
+            # [FIX] 修复：始终使用用户设置的配音速度，不再被智能调速覆盖
+            rate = int(str(self.cfg['voice_rate']).replace('%', ''))
+            config.logger.info(f"[MELODY] 使用用户设置配音速度: {self.cfg['voice_rate']} (rate={rate})")
         except Exception as e:
             rate = 0  # 默认1.0倍速
             config.logger.warning(f"[MELODY] 配音速度解析失败: {str(e)}，使用默认1.0倍速")
