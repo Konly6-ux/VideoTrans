@@ -4152,7 +4152,7 @@ class MultiTaskProcessingThread(QThread):
         if '0.8倍速' in voice_speed_text:
             voice_rate = '-20%'  # 0.8倍速 = -20%
         elif '1.0倍速' in voice_speed_text:
-            voice_rate = '+20%'  # [HOT] 修复：配音使用1.2倍速，在视频调速前应用
+            voice_rate = '+0%'
         elif '1.2倍速' in voice_speed_text:
             voice_rate = '+20%'  # 1.2倍速 = +20%
         elif '1.5倍速' in voice_speed_text:
@@ -4215,7 +4215,8 @@ class MultiTaskProcessingThread(QThread):
         min_silence_duration_ms = voice_silence
         speech_pad_ms = voice_silence
         tts_style = 'calm'     # 使用平缓的语音风格
-        remove_silence = False # 不移除静音，保留自然停顿
+        # 当用户选择0毫秒时，彻底移除静音，避免任何人工间隔
+        remove_silence = (voice_silence == 0)
         self.progress_updated.emit(f"[MELODY] TTS配置：间隔={voice_silence}ms，语速{voice_rate}")
         
         # [AIM] 智能调速策略：根据是否有字幕文件决定使用方式
@@ -4367,26 +4368,25 @@ class MultiTaskProcessingThread(QThread):
         
         # [AIM] 根据处理模式更新配置
         if has_subtitle_file:
-            # 字幕模式：使用智能调速，忽略UI界面的大部分参数
+            # 字幕模式：仍然尊重GUI里配音间隔与语速设置
             config.update({
-                'sharpen_level': sharpen_level,      # 使用UI界面的锐化设置
+                'sharpen_level': sharpen_level,            # 使用UI界面的锐化设置
                 'frame_extract_rate': frame_extract_rate,  # 使用UI界面的抽帧设置
-                'voice_autorate': True,              # 强制启用音频调速
-                'video_autorate': True,              # 强制启用视频调速
-                'voice_rate': '+20%',                # [HOT] 修复：配音速度改为1.2倍速，在视频调速前应用
-                'voice_silence': 100,                # [HOT] 修复：间隔音调整为100ms，而不是260ms
-                'min_silence_duration_ms': 0,        # 最小静音时长设为0
-                'speech_pad_ms': 0,                  # 语音填充时长设为0
-                'tts_style': 'calm',                 # 平缓语音风格
-                'remove_silence': False,             # 不移除静音
-                'auto_align': True,                  # 启用自动对齐
-                'use_smart_speed_adjustment': True,  # 启用智能调速
-                'fill_empty_segments_with_background': True,  # 空片段填充背景音频
-                'dynamic_video_segment_adjustment': True,     # 动态调整视频片段长度
-                'disable_voice_interval': True,      # [HOT] 禁用配音间隔功能
-                'smart_speed_enabled': True,         # 启用智能调速系统
-                'empty_segment_handling': 'background',  # 空片段使用背景音频
-                'voice_interval_disabled': True      # 禁用配音间隔
+                'voice_autorate': True,                    # 启用音频调速
+                'video_autorate': True,                    # 启用视频调速
+                'voice_rate': voice_rate,                  # 使用GUI选择的语速倍率
+                'voice_silence': voice_silence,            # 使用GUI选择的语句间隔
+                'min_silence_duration_ms': voice_silence,  # 与间隔保持一致
+                'speech_pad_ms': voice_silence,            # 与间隔保持一致
+                'tts_style': 'calm',                       # 平缓语音风格
+                'remove_silence': remove_silence,          # 跟随GUI选择
+                'auto_align': True,                        # 启用自动对齐
+                'use_smart_speed_adjustment': True,        # 启用智能调速
+                # 若用户希望0毫秒间隔，则不再用背景音填充空片段
+                'fill_empty_segments_with_background': (voice_silence != 0),
+                'dynamic_video_segment_adjustment': True,
+                'smart_speed_enabled': True,               # 启用智能调速系统
+                'empty_segment_handling': 'background' if voice_silence != 0 else 'none'
             })
         else:
             # 普通模式：使用UI界面的所有参数
@@ -4401,7 +4401,7 @@ class MultiTaskProcessingThread(QThread):
                 'min_silence_duration_ms': voice_silence,
                 'speech_pad_ms': voice_silence,
                 'tts_style': 'calm',
-                'remove_silence': False,
+                'remove_silence': remove_silence,
                 'auto_align': True,
                 'use_smart_speed_adjustment': False,  # 普通模式不使用智能调速
                 'fill_empty_segments_with_background': False,

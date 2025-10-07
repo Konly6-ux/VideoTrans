@@ -115,7 +115,7 @@
       ],
       "memory_info": {
         "gpu_0": {
-          "free_mb": 5105,
+          "free_mb": 5107,
           "total_mb": 6143
         }
       },
@@ -130,19 +130,19 @@
     "resources": {
       "memory": {
         "total_gb": 11,
-        "available_gb": 6,
-        "percent_used": 49.2,
+        "available_gb": 5,
+        "percent_used": 54.1,
         "compatible": true
       },
       "disk": {
-        "free_gb": 101,
+        "free_gb": 116,
         "total_gb": 376,
-        "percent_used": 73.04597237388778,
+        "percent_used": 69.05327313138258,
         "compatible": true
       },
       "cpu": {
         "count": 8,
-        "usage_percent": 4.3,
+        "usage_percent": 0.8,
         "compatible": true
       },
       "compatible": true
