@@ -337,7 +337,7 @@ def parse_init():
 
         # "rephrase" parameter removed (LLM rephrase feature removed)
 
-        "voice_silence": 200,
+        "voice_silence": 0,
         "interval_split": 10,
         "bgm_split_time": 300,
         "trans_thread": 20,

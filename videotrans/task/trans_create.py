@@ -1068,6 +1068,14 @@ class TransCreate(BaseTask):
             uuid=self.uuid,
             inst=self
         )
+        # 标准化每个片段的尾部静音为100ms，确保句间只保留100ms停顿
+        try:
+            for item in self.queue_tts:
+                fname = item.get('filename')
+                if fname and Path(fname).exists():
+                    tools.standardize_tail_silence(fname, keep_ms=100)
+        except Exception:
+            pass
         
         # [CONFIG] 增强TTS音频文件检查
         config.logger.info(f"TTS完成，检查目标音频文件: {self.cfg['target_wav']}")

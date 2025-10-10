@@ -3774,9 +3774,8 @@ class MultiTaskProcessingThread(QThread):
                 # 设置基本的调速参数
                 config.settings.update({
                     'audio_rate': 1.2,      # 配音速度默认1.2倍速
-                    'video_rate': 1.0,      # 视频速度默认1.0倍速
-                    'voice_silence': cfg.get('voice_silence', 200),
-                    'auto_align': True      # 启用AI对齐
+                    'video_rate': 1.0,      # 视频速度默认1.0倍速             'voice_silence': cfg.get('voice_silence', 0),
+                    'auto_align': True      # 启用AI对齐7
                 })
                 self.progress_updated.emit("[AIM] 智能调速系统已启用：配音1.2倍速，视频1.0倍速")
             else:

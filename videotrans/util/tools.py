@@ -1878,6 +1878,32 @@ def remove_qsettings_data():
         Path(config.ROOT_DIR + "/mimi_custom/cfg.json").unlink(missing_ok=True)
     except Exception:
         pass
+def standardize_tail_silence(input_file_path, keep_ms: int = 100, silence_threshold: float = -50.0, chunk_size: int = 10):
+    from pydub import AudioSegment
+    from pydub.silence import detect_nonsilent
+    try:
+        # 读取音频
+        fmt = str(input_file_path).split('.')[-1].lower()
+        audio = AudioSegment.from_file(input_file_path, format=fmt if fmt in ['wav', 'mp3'] else 'mp4')
+
+        # 检测非静音区间，截断至最后非静音末尾
+        nonsilent = detect_nonsilent(audio, min_silence_len=chunk_size, silence_thresh=silence_threshold)
+        if not nonsilent:
+            # 全静音：直接保留keep_ms静音
+            AudioSegment.silent(duration=keep_ms).export(
+                input_file_path,
+                format=fmt if fmt in ['wav', 'mp3'] else 'mp4'
+            )
+            return input_file_path
+
+        end_index = nonsilent[-1][1]
+        trimmed = audio[:end_index]
+        # 追加标准化尾部静音
+        finalized = trimmed + AudioSegment.silent(duration=max(0, int(keep_ms)))
+        finalized.export(input_file_path, format=fmt if fmt in ['wav', 'mp3'] else 'mp4')
+        return input_file_path
+    except Exception:
+        return input_file_path
 
 
 def open_url(url=None, title: str = None):
