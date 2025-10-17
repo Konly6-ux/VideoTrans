@@ -71,6 +71,34 @@ def check_dependencies():
                       creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0)
         print("✅ PyInstaller安装完成")
 
+    # 额外依赖：确保 hooks 与 packaging 到位，减少构建警告并提升兼容性
+    try:
+        import packaging
+        from packaging.version import Version  # noqa: F401 仅用于验证可用性
+    except Exception:
+        print("❌ packaging 未安装或版本过低，正在安装 packaging>=24.2 ...")
+        subprocess.run([sys.executable, "-m", "pip", "install", "packaging>=24.2"], check=True,
+                      creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0)
+        print("✅ packaging 安装/升级完成")
+
+    try:
+        import _pyinstaller_hooks_contrib  # noqa: F401
+        print("✅ pyinstaller-hooks-contrib 已安装")
+    except Exception:
+        print("❌ pyinstaller-hooks-contrib 未安装，正在安装...")
+        subprocess.run([sys.executable, "-m", "pip", "install", "pyinstaller-hooks-contrib"], check=True,
+                      creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0)
+        print("✅ pyinstaller-hooks-contrib 安装完成")
+
+    # 解决 pydantic 对 typing_extensions 的依赖（TypeIs 等）
+    try:
+        import typing_extensions  # noqa: F401
+    except Exception:
+        print("❌ typing_extensions 缺失或过低，正在安装 typing_extensions>=4.9.0 ...")
+        subprocess.run([sys.executable, "-m", "pip", "install", "typing_extensions>=4.9.0"], check=True,
+                      creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0)
+        print("✅ typing_extensions 安装/升级完成")
+
 def fix_numpy_compatibility():
     """修复NumPy兼容性问题"""
     print("🔧 检查NumPy兼容性...")
@@ -399,15 +427,27 @@ def build_main_program():
     
     print(f"✅ 找到主程序入口文件: {main_entry}")
     
-    # 跳过PyTorch/torchaudio相关检查（已移除CUDA/PyTorch逻辑）
-    print("⏭️ 跳过PyTorch/torchaudio相关检查（已移除CUDA/PyTorch逻辑）")
+    # PyTorch/torchaudio相关检查（已恢复PyTorch支持）
+    print("🔧 PyTorch/torchaudio支持已恢复，将在构建时包含相关模块")
     
     # 构建PyInstaller命令 - 修复路径分隔符问题
+    # 额外收集Torch DLL目录，避免 _C 未定义
+    torch_binaries = []
+    try:
+        import torch  # noqa: F401
+        torch_lib_dir = (Path(torch.__file__).parent / "lib").resolve()
+        if torch_lib_dir.exists():
+            torch_binaries.append(f"{torch_lib_dir.as_posix()}/*;torch/lib")
+    except Exception:
+        pass
     pyinstaller_cmd = [
         "python", "-m", "PyInstaller",
-        "--onefile",  # 打包成单个exe文件
+        "--onedir",  # 目录式打包（避免单文件PKG过大导致struct.error）
+        "--noconfirm",  # 覆盖已有构建，无需交互确认
         # "--windowed",  # 移除禁用命令行窗口参数，允许FFmpeg日志显示
         "--name=VideoTrans主程序",  # exe文件名
+        # 运行时Hook，确保Torch/CUDA DLL在运行时可被发现
+        f"--runtime-hook={(Path(__file__).parent / 'hooks' / 'pyi_rth_torch_cuda_paths.py').as_posix()}",
         # "--icon=videotrans_icon.ico",  # 图标（已注释）
         f"--add-data={current_dir}/videotrans{os.pathsep}videotrans",  # 添加videotrans目录
         f"--add-data={current_dir}/ffmpeg{os.pathsep}ffmpeg",  # 添加ffmpeg目录
@@ -434,8 +474,7 @@ def build_main_program():
         f"--add-data={current_dir}/videotrans/separate/lib_v5{os.pathsep}videotrans/separate/lib_v5",  # 添加separate/lib_v5目录
         f"--add-data={current_dir}/videotrans/ui/dark{os.pathsep}videotrans/ui/dark",  # 添加dark主题目录
         f"--add-data={current_dir}/videotrans/styles/themes{os.pathsep}videotrans/styles/themes",  # 添加themes目录
-        "--hidden-import=PySide6",  # 隐藏导入
-        "--hidden-import=PyQt5",
+        "--hidden-import=PySide6",  # 隐藏导入（保留 PySide6）
         "--hidden-import=pymysql",
         "--hidden-import=sqlite3",
         "--hidden-import=json",
@@ -458,7 +497,12 @@ def build_main_program():
         "--hidden-import=charset_normalizer",
         "--hidden-import=idna",
         "--hidden-import=urllib3",
-        # GPU版本PyTorch在打包后不可用，已删除
+        "--hidden-import=torch",  # PyTorch支持
+        "--hidden-import=torch.nn",  # PyTorch神经网络
+        "--hidden-import=torch.optim",  # PyTorch优化器
+        "--hidden-import=torch.utils",  # PyTorch工具
+        "--hidden-import=videotrans.util.torch_fix",  # Torch导入修复
+        "--hidden-import=torchaudio",  # PyTorch音频处理
         "--hidden-import=edge_tts",  # Edge TTS支持
         "--hidden-import=pydub",  # 音频处理
         "--hidden-import=whisper",  # Whisper语音识别
@@ -492,14 +536,29 @@ def build_main_program():
         "--hidden-import=videotrans.component",  # 组件模块
         "--hidden-import=videotrans.separate",  # 分离模块
         "--collect-all=videotrans",  # 收集所有videotrans相关文件
-        # GPU版本PyTorch在打包后不可用，已删除
-                 "--exclude-module=tensorboard",  # 排除tensorboard模块
+        # 由官方hooks收集Torch/Torchaudio
+        "--exclude-module=tensorboard",  # 排除tensorboard模块
         "--exclude-module=matplotlib.tests",  # 排除matplotlib测试模块
         "--exclude-module=numpy.tests",  # 排除numpy测试模块
         "--exclude-module=scipy.tests",  # 排除scipy测试模块
-        "--exclude-module=torch",  # 排除torch
-        "--exclude-module=torchvision",  # 排除torchvision
-        "--exclude-module=torchaudio",  # 排除torchaudio
+        "--exclude-module=torchvision",  # 排除torchvision（可选，如果不需要计算机视觉功能）
+        # 仅使用 PySide6，排除 PyQt5 以避免多Qt绑定冲突
+        "--exclude-module=PyQt5",
+        "--exclude-module=sip",
+        # 显式排除导致扫描缓慢/报错的超大子包
+        "--exclude-module=torch.utils.tensorboard",
+        "--exclude-module=torch.distributed",
+        "--exclude-module=torch.distributed._shard",
+        "--exclude-module=torch.distributed._sharded_tensor",
+        "--exclude-module=torch.distributed._sharding_spec",
+        "--exclude-module=torch.testing",
+        "--exclude-module=torch._export.db",
+        "--exclude-module=torch.fx.experimental",
+        # 不使用tkinter，避免Tcl运行时错误
+        "--exclude-module=tkinter",
+        "--exclude-module=_tkinter",
+        # 项目内可选模块缺失容忍
+        "--exclude-module=videotrans.ui.baidu",
         "--exclude-module=pysqlite2",  # 排除pysqlite2
         "--exclude-module=MySQLdb",  # 排除MySQLdb
         "--exclude-module=psycopg2",  # 排除psycopg2
@@ -512,6 +571,10 @@ def build_main_program():
         "--specpath=build",  # spec文件目录
         str(main_entry)  # 主程序入口文件路径
     ]
+
+    # 注入torch二进制目录（如果可用）
+    for bin_spec in torch_binaries:
+        pyinstaller_cmd.insert(pyinstaller_cmd.index("--name=VideoTrans主程序") + 1, f"--add-binary={bin_spec}")
     
     print("🔨 执行主程序打包...")
     print(f"📁 工作目录: {current_dir}")
@@ -529,10 +592,20 @@ def build_main_program():
         print("💡 如果看到CUDA相关警告，这是预期的（程序将在CPU模式下运行）")
         
         # 实时输出 PyInstaller 日志，便于观察进度
-        with subprocess.Popen(pyinstaller_cmd, cwd=current_dir, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace') as proc:
-            for line in proc.stdout:
-                # 过滤掉一些常见的无关警告
-                if any(warning in line for warning in [
+        try:
+            with subprocess.Popen(
+                pyinstaller_cmd,
+                cwd=current_dir,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                encoding='utf-8',
+                errors='replace',
+                bufsize=1
+            ) as proc:
+                for line in proc.stdout:
+                    # 过滤掉一些常见的无关警告
+                    if any(warning in line for warning in [
                     "Hidden import", "not found",
                     "Library nvcuda.dll required via ctypes not found",
                     "Library cudart64.dll required via ctypes not found",
@@ -548,30 +621,38 @@ def build_main_program():
                     "TORCH] PyTorch版本",
                     "TORCH] _C模块正常",
                     "TORCH] CUDA不可用"
-                ]):
-                    # 只显示重要的警告，忽略PyTorch和NumPy相关的警告
-                    if "ERROR" in line and not any(ignore in line for ignore in [
-                        "NumPy", "torch", "PyTorch", "CUDA", "nvcuda", "cudart64"
                     ]):
-                        print(f"⚠️ {line.rstrip()}")
-                else:
-                    print(line.rstrip())
-            returncode = proc.wait()
+                        # 只显示重要的警告，忽略PyTorch和NumPy相关的警告
+                        if "ERROR" in line and not any(ignore in line for ignore in [
+                        "NumPy", "torch", "PyTorch", "CUDA", "nvcuda", "cudart64"
+                        ]):
+                            print(f"⚠️ {line.rstrip()}")
+                    else:
+                        print(line.rstrip())
+                returncode = proc.wait()
+        except KeyboardInterrupt:
+            try:
+                # 用户主动中断时，优雅终止子进程并给出提示
+                print("\n⏹️ 检测到手动中断（Ctrl+C）。正在安全终止构建进程...")
+                subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True)
+            except Exception:
+                pass
+            returncode = -1
         
         print(f"📊 PyInstaller执行完成，返回码: {returncode}")
         
         if returncode == 0:
             print("✅ 主程序打包成功！")
             
-            # 检查生成的exe文件
-            exe_file = current_dir / "dist" / "VideoTrans主程序.exe"
-            if exe_file.exists():
-                file_size = exe_file.stat().st_size / (1024 * 1024)  # MB
-                print(f"📦 主程序EXE文件: {exe_file}")
-                print(f"📏 文件大小: {file_size:.2f} MB")
+            # 检查生成的目录式可执行文件
+            app_dir = current_dir / "dist" / "VideoTrans主程序"
+            exe_file = app_dir / "VideoTrans主程序.exe"
+            if app_dir.exists() and exe_file.exists():
+                print(f"📦 主程序目录: {app_dir}")
+                print(f"🚀 启动文件: {exe_file}")
                 return True
             else:
-                print("❌ 主程序EXE文件未生成")
+                print("❌ 主程序目录未生成或缺少exe")
                 # 检查dist目录内容
                 dist_dir = current_dir / "dist"
                 if dist_dir.exists():
@@ -852,22 +933,8 @@ def main():
     # 9. 管理工具构建 - 已删除
     admin_success = False
     
-    # 10. 复制重要文件夹
-    if main_success or admin_success:
-        copied_folders = copy_essential_folders()
-    
-    # 11. 复制CUDA相关文件
-    if main_success or admin_success:
-        copy_cuda_files()
-        
-        # 复制CUDA自动安装脚本
-        cuda_installer_bat = Path(__file__).parent / "CUDA自动安装.bat"
-        if cuda_installer_bat.exists():
-            dest_file = Path("dist") / "CUDA自动安装.bat"
-            shutil.copy2(cuda_installer_bat, dest_file)
-            print("✅ 已复制CUDA自动安装脚本: CUDA自动安装.bat")
-        else:
-            print("⚠️ 未找到CUDA自动安装脚本")
+    # 10/11. onedir输出下不再冗余复制项目目录，避免目录复杂
+    # 如需额外随附文件，可以在此最小化添加
     
     # 12. 创建使用说明
     if main_success or admin_success:
