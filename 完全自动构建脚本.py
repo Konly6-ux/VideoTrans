@@ -435,7 +435,7 @@ def build_main_program():
         f"--add-data={current_dir}/videotrans/ui/dark{os.pathsep}videotrans/ui/dark",  # 添加dark主题目录
         f"--add-data={current_dir}/videotrans/styles/themes{os.pathsep}videotrans/styles/themes",  # 添加themes目录
         "--hidden-import=PySide6",  # 隐藏导入
-        "--hidden-import=PyQt5",
+        # "--hidden-import=PyQt5",  # 注释掉PyQt5，避免与PySide6冲突
         "--hidden-import=pymysql",
         "--hidden-import=sqlite3",
         "--hidden-import=json",
@@ -507,6 +507,7 @@ def build_main_program():
         "--exclude-module=tokenizers",  # 排除tokenizers
         "--exclude-module=numba",  # 排除numba
         "--exclude-module=llvmlite",  # 排除llvmlite
+        "--exclude-module=PyQt5",  # 排除PyQt5，避免与PySide6冲突
         "--distpath=dist",  # 输出到dist目录
         "--workpath=build",  # 工作目录
         "--specpath=build",  # spec文件目录

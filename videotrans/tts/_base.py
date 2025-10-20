@@ -33,9 +33,15 @@ class BaseTTS(BaseCon):
         self.uuid = uuid
         self.is_test = is_test
 
-        self.volume = '+0%'
-        self.rate = '+0%'
-        self.pitch = '+0Hz'
+        # 从任务配置中获取语速、音量、音调参数
+        if inst and hasattr(inst, 'cfg'):
+            self.volume = inst.cfg.get('voice_volume', '+0%')
+            self.rate = inst.cfg.get('voice_rate', '+0%')
+            self.pitch = inst.cfg.get('voice_pitch', '+0Hz')
+        else:
+            self.volume = '+0%'
+            self.rate = '+0%'
+            self.pitch = '+0Hz'
 
         # 处理queue_tts为None的情况
         if queue_tts is None:

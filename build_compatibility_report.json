@@ -60,7 +60,7 @@
         },
         "edge-tts": {
           "installed": true,
-          "version": "7.2.3"
+          "version": "6.1.10"
         },
         "whisper": {
           "installed": true,
@@ -115,7 +115,7 @@
       ],
       "memory_info": {
         "gpu_0": {
-          "free_mb": 5107,
+          "free_mb": 5105,
           "total_mb": 6143
         }
       },
@@ -129,20 +129,20 @@
     },
     "resources": {
       "memory": {
-        "total_gb": 11,
-        "available_gb": 5,
-        "percent_used": 54.1,
+        "total_gb": 15,
+        "available_gb": 8,
+        "percent_used": 45.8,
         "compatible": true
       },
       "disk": {
-        "free_gb": 116,
+        "free_gb": 167,
         "total_gb": 376,
-        "percent_used": 69.05327313138258,
+        "percent_used": 55.57905024701719,
         "compatible": true
       },
       "cpu": {
         "count": 8,
-        "usage_percent": 0.8,
+        "usage_percent": 49.8,
         "compatible": true
       },
       "compatible": true

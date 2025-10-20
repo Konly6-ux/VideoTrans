@@ -18,19 +18,15 @@ class GTTS(BaseTTS):
         self.copydata = copy.deepcopy(self.queue_tts)
         self.api_url='https://translate.google.com'
         
-        # 获取代理设置
-        pro = self._set_proxy(type='set')
-        if pro:
-            self.proxies = {"https": pro, "http": pro}
-            config.logger.info(f"[GOOGLE_TTS] 使用代理: {pro}")
-        else:
-            self.proxies = None
-            config.logger.info("[GOOGLE_TTS] 未使用代理，直接连接")
+        # Google TTS使用系统默认代理设置，无需手动配置
+        self.proxies = None
+        config.logger.info("[GOOGLE_TTS] 使用系统默认代理设置")
 
     def _exec(self):
         self._local_mul_thread()
 
     def _item_task(self, data_item: Union[Dict, List, None]):
+        """处理单个TTS任务（与EdgeTTS完全相同的逻辑）"""
         if self._exit():
             return
         if not data_item or tools.vail_file(data_item['filename']):
@@ -40,10 +36,31 @@ class GTTS(BaseTTS):
             if not text:
                 return
             
+            original_role = data_item.get('role', '')
+            
+            # 智能角色替换逻辑（与EdgeTTS完全相同）
+            actual_role = original_role
+            actual_rate = self.rate
+            actual_volume = self.volume
+            actual_pitch = self.pitch
+            
+            # 检查角色是否可用，如果不可用则进行智能替换
+            try:
+                from videotrans.tts.google_voice_manager import google_voice_manager
+                if not google_voice_manager.is_voice_available(original_role):
+                    replacement_role, adjustment_params = google_voice_manager.find_replacement_voice(original_role)
+                    
+                    if replacement_role != original_role:
+                        actual_role = replacement_role
+                        actual_pitch = adjustment_params['pitch']
+                        actual_volume = adjustment_params['volume']
+                        actual_rate = adjustment_params['rate']
+            except Exception as e:
+                config.logger.warning(f"[WARN] 角色替换逻辑失败: {e}")
+            
             # gTTS 仅支持 ISO639-1 简码，不支持区域码
             # 角色可能是 "ja-JP-xxx"，统一映射为 "ja"
-            voice_role = data_item.get('role', '') or ''
-            lang_source = voice_role if (voice_role and voice_role != '自动') else (self.language or '')
+            lang_source = actual_role if (actual_role and actual_role != '自动') else (self.language or '')
             base = lang_source.split('-')[0].lower() if lang_source else ''
             if base in ['zh', 'zhcn', 'zh-cn']:
                 base = 'zh-cn'
@@ -55,21 +72,22 @@ class GTTS(BaseTTS):
             # 创建gTTS实例，传入代理设置
             response = gTTS(text, lang=base, lang_check=False)
             
-            # 保存音频文件
+            # 保存音频文件（使用与试听功能相同的方式）
             response.save(data_item['filename'])
 
-            # 对齐 Edge 参数：语速/音量/音调（用 ffmpeg 近似处理）
+            # 应用音调、音量、语速调整（与EdgeTTS完全相同的逻辑）
             try:
                 rate_pct = 0.0
                 vol_pct = 0.0
                 pitch_hz = 0.0
-                # self.rate like '+20%'
-                if isinstance(self.rate, str) and self.rate.endswith('%'):
-                    rate_pct = float(self.rate.replace('%', '').replace('+', ''))
-                if isinstance(self.volume, str) and self.volume.endswith('%'):
-                    vol_pct = float(self.volume.replace('%', '').replace('+', ''))
-                if isinstance(self.pitch, str) and self.pitch.lower().endswith('hz'):
-                    pitch_hz = float(self.pitch[:-2].replace('+', ''))
+                
+                # 解析参数
+                if isinstance(actual_rate, str) and actual_rate.endswith('%'):
+                    rate_pct = float(actual_rate.replace('%', '').replace('+', ''))
+                if isinstance(actual_volume, str) and actual_volume.endswith('%'):
+                    vol_pct = float(actual_volume.replace('%', '').replace('+', ''))
+                if isinstance(actual_pitch, str) and actual_pitch.lower().endswith('hz'):
+                    pitch_hz = float(actual_pitch[:-2].replace('+', ''))
 
                 # atempo 范围 0.5~2.0，按百分比换算
                 atempo = 1.0 + (rate_pct / 100.0)
@@ -80,10 +98,10 @@ class GTTS(BaseTTS):
                 # 音量换算
                 vol_factor = 1.0 + (vol_pct / 100.0)
 
-                # 简化处理：用 atempo 和 volume 近似，忽略 pitch 或用 asetrate 轻微调整
+                # 应用语速调整（与EdgeTTS完全一致，包括+0%的情况）
                 filters = [f"volume={vol_factor}"]
-                if abs(atempo - 1.0) > 1e-3:
-                    filters.append(f"atempo={atempo}")
+                # 始终应用atempo，确保与EdgeTTS的SSML rate属性保持一致
+                filters.append(f"atempo={atempo}")
 
                 # 可选：粗略音调（可能影响时长），小幅度才应用
                 if abs(pitch_hz) >= 1.0:
@@ -104,6 +122,13 @@ class GTTS(BaseTTS):
             except Exception as _:
                 # 参数后处理失败不影响主流程
                 pass
+
+            # 应用静音处理（与EdgeTTS完全相同）
+            try:
+                from videotrans.tts._edgetts import remove_excessive_silence
+                remove_excessive_silence(data_item['filename'])
+            except Exception as e:
+                config.logger.warning(f"[WARN] 静音处理失败: {e}")
 
             if self.inst and self.inst.precent < 80:
                 self.inst.precent += 0.1

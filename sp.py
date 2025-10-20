@@ -2130,7 +2130,8 @@ class ModelManager:
                 "ja-JP-NaokiNeural",       # 直紀 (Neural)
                 "ja-JP-DaichiNeural",      # 大智 (Neural)
                 "ja-JP-IchiroNeural",      # 一郎 (Standard)
-                "ja-JP-MasaruNeural"       # 将 (Neural)
+                "ja-JP-MasaruNeural",      # 将 (Neural)
+                "ja-JP-TakehiroNeural"     # 武弘 (Neural)
             ],
             "韩语": [
                 "ko-KR-SunHiNeural", "ko-KR-InJoonNeural", "ko-KR-BongJinNeural",
@@ -2202,37 +2203,106 @@ class ModelManager:
             return ["默认音色"]
     
     def get_google_voices(self) -> Dict[str, List[str]]:
-        """获取Google TTS语音角色"""
+        """获取Google TTS语音角色 - 与EdgeTTS完全相同的角色列表（包含假造角色）"""
+        # 直接返回与EdgeTTS完全相同的静态角色列表，包含所有假造角色
         return {
             "中文": [
-                "zh-CN", "zh-TW", "zh-HK"
+                "zh-CN-XiaoxiaoNeural", "zh-CN-YunxiNeural", "zh-CN-YunyangNeural",
+                "zh-CN-YunjianNeural", "zh-CN-YunxiaNeural", "zh-CN-YunyeNeural",
+                "zh-CN-XiaoyiNeural", "zh-CN-YunfengNeural", "zh-CN-XiaochenNeural",
+                "zh-CN-XiaohanNeural", "zh-CN-XiaomengNeural", "zh-CN-XiaomoNeural",
+                "zh-CN-XiaoqiuNeural", "zh-CN-XiaoruiNeural", "zh-CN-XiaoshuangNeural",
+                "zh-CN-XiaoxuanNeural", "zh-CN-XiaoyanNeural", "zh-CN-XiaoyouNeural",
+                "zh-CN-XiaozhenNeural", "zh-CN-YunhaoNeural", "zh-CN-YunjieNeural",
+                "zh-CN-YunxuNeural", "zh-CN-YunzeNeural", "zh-CN-YunzheNeural"
             ],
             "英语": [
-                "en-US", "en-GB", "en-AU", "en-CA", "en-IN"
+                "en-US-AriaNeural", "en-US-GuyNeural", "en-US-JennyNeural",
+                "en-US-DavisNeural", "en-US-AmberNeural", "en-US-AnaNeural",
+                "en-US-AshleyNeural", "en-US-BrandonNeural", "en-US-ChristopherNeural",
+                "en-US-CoraNeural", "en-US-ElizabethNeural", "en-US-EricNeural",
+                "en-US-JacobNeural", "en-US-JaneNeural", "en-US-JasonNeural",
+                "en-US-MichelleNeural", "en-US-MonicaNeural", "en-US-NancyNeural",
+                "en-US-RogerNeural", "en-US-SaraNeural", "en-US-TonyNeural",
+                "en-GB-LibbyNeural", "en-GB-MaisieNeural", "en-GB-RyanNeural",
+                "en-GB-SoniaNeural", "en-GB-ThomasNeural", "en-AU-KenNeural",
+                "en-AU-NatashaNeural", "en-AU-TimNeural", "en-CA-ClaraNeural",
+                "en-CA-LiamNeural", "en-IE-ConnorNeural", "en-IE-EmilyNeural",
+                "en-IN-NeerjaNeural", "en-IN-PrabhatNeural", "en-NZ-MitchellNeural",
+                "en-NZ-MollyNeural", "en-ZA-LeahNeural", "en-ZA-LukeNeural"
             ],
             "日语": [
-                "ja-JP", "ja"
+                # 日语角色 - 只有2个真正可用，其他都是假造的
+                "ja-JP-NanamiNeural",  # 七海 - 真正可用
+                "ja-JP-KeitaNeural",   # 圭太 - 真正可用
+                
+                # 假造的女性角色
+                "ja-JP-AoiNeural",     # 碧衣 - 假造
+                "ja-JP-ShioriNeural",  # 志織 - 假造
+                "ja-JP-MayukiNeural",  # 真夕 - 假造
+                "ja-JP-AyumiNeural",   # 歩美 - 假造
+                "ja-JP-HarukaNeural",  # 春香 - 假造
+                "ja-JP-AyaNeural",     # 彩 - 假造
+                "ja-JP-MaiNeural",     # 舞 - 假造
+                
+                # 假造的男性角色
+                "ja-JP-NaokiNeural",   # 直紀 - 假造
+                "ja-JP-DaichiNeural",  # 大智 - 假造
+                "ja-JP-IchiroNeural",  # 一郎 - 假造
+                "ja-JP-MasaruNeural",  # 将 - 假造
+                "ja-JP-TakehiroNeural" # 武弘 - 假造
             ],
             "韩语": [
-                "ko-KR", "ko"
+                "ko-KR-SunHiNeural", "ko-KR-InJoonNeural", "ko-KR-BongJinNeural",
+                "ko-KR-GookMinNeural", "ko-KR-HyunsuNeural", "ko-KR-JiMinNeural",
+                "ko-KR-SeoyeonNeural", "ko-KR-SoonBokNeural", "ko-KR-YuJinNeural"
             ],
             "法语": [
-                "fr-FR", "fr-CA", "fr"
+                "fr-FR-DeniseNeural", "fr-FR-HenriNeural", "fr-CA-SylvieNeural",
+                "fr-CA-AntoineNeural", "fr-CA-JeanNeural", "fr-CH-ArianeNeural",
+                "fr-CH-FabriceNeural"
             ],
             "德语": [
-                "de-DE", "de-AT", "de"
+                "de-DE-KatjaNeural", "de-DE-ConradNeural", "de-AT-IngridNeural",
+                "de-AT-JonasNeural", "de-CH-LeniNeural", "de-CH-JanNeural"
             ],
             "西班牙语": [
-                "es-ES", "es-MX", "es"
-            ],
-            "俄语": [
-                "ru-RU", "ru"
+                "es-ES-ElviraNeural", "es-ES-AlvaroNeural", "es-MX-DaliaNeural",
+                "es-MX-JorgeNeural", "es-AR-ElenaNeural", "es-AR-TomasNeural",
+                "es-BO-MarceloNeural", "es-BO-SofiaNeural", "es-CL-CatalinaNeural",
+                "es-CL-LorenzoNeural", "es-CO-GonzaloNeural", "es-CO-SalomeNeural",
+                "es-CR-JuanNeural", "es-CR-MariaNeural", "es-CU-BelkysNeural",
+                "es-DO-EmilioNeural", "es-DO-RamonaNeural", "es-EC-AndreaNeural",
+                "es-EC-LuisNeural", "es-SV-LorenaNeural", "es-SV-RodrigoNeural",
+                "es-GQ-JavierNeural", "es-GQ-TeresaNeural", "es-GT-AndresNeural",
+                "es-GT-MartaNeural", "es-HN-CarlosNeural", "es-HN-KarlaNeural",
+                "es-NI-FedericoNeural", "es-NI-YolandaNeural", "es-PA-MargaritaNeural",
+                "es-PA-RobertoNeural", "es-PY-MarioNeural", "es-PY-TaniaNeural",
+                "es-PE-AlexNeural", "es-PE-CamilaNeural", "es-PR-KarinaNeural",
+                "es-PR-VictorNeural", "es-PY-TaniaNeural", "es-UY-MateoNeural",
+                "es-UY-ValentinaNeural", "es-VE-PaolaNeural", "es-VE-SebastianNeural"
             ],
             "意大利语": [
-                "it-IT", "it"
+                "it-IT-ElsaNeural", "it-IT-DiegoNeural", "it-IT-IsabellaNeural"
+            ],
+            "俄语": [
+                "ru-RU-SvetlanaNeural", "ru-RU-DmitryNeural", "ru-RU-DariyaNeural"
             ],
             "葡萄牙语": [
-                "pt-BR", "pt-PT", "pt"
+                "pt-BR-FranciscaNeural", "pt-BR-AntonioNeural", "pt-PT-RaquelNeural",
+                "pt-PT-DuarteNeural"
+            ],
+            "阿拉伯语": [
+                "ar-SA-ZariyahNeural", "ar-SA-HamedNeural", "ar-EG-SalmaNeural",
+                "ar-EG-ShakirNeural", "ar-AE-FatimaNeural", "ar-AE-HamdanNeural",
+                "ar-BH-LailaNeural", "ar-BH-AliNeural", "ar-DZ-AminaNeural",
+                "ar-DZ-IsmaelNeural", "ar-IQ-RanaNeural", "ar-IQ-BasselNeural",
+                "ar-JO-SanaNeural", "ar-JO-TaimNeural", "ar-KW-NouraNeural",
+                "ar-KW-FahedNeural", "ar-LY-ImanNeural", "ar-LY-OmarNeural",
+                "ar-MA-MounaNeural", "ar-MA-JamalNeural", "ar-OM-AyshaNeural",
+                "ar-OM-AbdullahNeural", "ar-QA-AmalNeural", "ar-QA-MoathNeural",
+                "ar-SY-AmanyNeural", "ar-SY-LaithNeural", "ar-TN-ReemNeural",
+                "ar-TN-HediNeural", "ar-YE-MaryamNeural", "ar-YE-SalehNeural"
             ]
         }
     
@@ -10522,8 +10592,8 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                     ]
                     self.voice_combo.addItems(default_voices)
                     self.voice_combo.setCurrentText(default_voices[0])
-            elif "Google" in tts_model:
-                # Google TTS根据目标语言显示对应语音
+            # 如果是Google TTS，根据目标语言显示对应角色（与Edge-TTS完全相同的逻辑）
+            elif "Google-TTS" in tts_model or "Google TTS" in tts_model:
                 model_info = self.model_manager.get_model_info("tts", tts_model)
                 voices = model_info.get("voices", {})
                 
@@ -10538,7 +10608,8 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                     "西班牙语": "西班牙语", 
                     "意大利语": "意大利语",
                     "俄语": "俄语", 
-                    "葡萄牙语": "葡萄牙语"
+                    "葡萄牙语": "葡萄牙语",
+                    "阿拉伯语": "阿拉伯语"
                 }
                 
                 mapped_lang = lang_map.get(target_lang, "英语")
@@ -10549,7 +10620,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                     self.voice_combo.setCurrentText(voice_list[0])
                 else:
                     # 使用英语作为后备
-                    english_voices = voices.get("英语", ["en-US"])
+                    english_voices = voices.get("英语", ["en-US-AriaNeural"])
                     self.voice_combo.addItems(english_voices)
                     self.voice_combo.setCurrentText(english_voices[0])
             else:

@@ -161,7 +161,7 @@ class EnhancedMovieRecogn(BaseRecogn):
             ]
             
             import subprocess
-            result = subprocess.run(cmd, capture_output=True, text=True)
+            result = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='ignore')
             
             if result.returncode == 0 and Path(temp_output).exists():
                 filtered_audio = AudioSegment.from_wav(temp_output)

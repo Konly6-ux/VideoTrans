@@ -4,7 +4,7 @@
 """
 精确调速处理类 - 集成版本
 在调速系统内部统一处理：
-1. 强制1.2倍速配音（视频调速前）
+1. 使用用户设置的语速配音（视频调速前）
 2. 强制100ms间隔音（视频调速前）
 3. 优化片段识别，减少过度分割
 4. 所有逻辑集中在调速系统内部
@@ -82,14 +82,14 @@ class PreciseSpeedRate:
     精确调速处理类 - 集成版本
     
     [HOT] 核心改进：
-    1. 内置1.2倍速配音处理
+    1. 使用用户设置的语速配音处理
     2. 内置100ms间隔音处理  
     3. 智能片段识别（跳过<3秒短间隔）
     4. 所有逻辑在调速系统内部完成
     """
 
     # [HOT] 内置配置 - 根据用户逻辑优化
-    FORCED_AUDIO_SPEED = 1.2        # 强制1.2倍速配音
+    FORCED_AUDIO_SPEED = 1.2        # 已废弃：现在使用用户设置的语速
     FORCED_INTERVAL_MS = 100        # 强制100ms间隔音
     BACKGROUND_AUDIO_THRESHOLD_MS = 2000  # 背景音频阈值：大于2秒的空片段（修复：从3秒改为2秒）
     
@@ -102,6 +102,9 @@ class PreciseSpeedRate:
         """
         self.queue_tts = queue_tts
         self.uuid = uuid
+        
+        # [CRITICAL] 从queue_tts中获取用户设置的语速，而不是硬编码1.2倍速
+        self.user_audio_speed = self._extract_user_speed_from_queue()
         
         # [HOT] 兼容性处理：支持新接口和旧接口
         if novoice_mp4 is not None:
@@ -146,11 +149,43 @@ class PreciseSpeedRate:
         
         # [HOT] 用户逻辑配置日志
         config.logger.info(f"[AIM] 调速系统逻辑配置:")
-        config.logger.info(f"   [MELODY] 配音速度: {self.FORCED_AUDIO_SPEED}倍速")
+        config.logger.info(f"   [MELODY] 配音速度: {self.user_audio_speed}倍速 (用户设置)")
         config.logger.info(f"   ⏱️  间隔音: {self.FORCED_INTERVAL_MS}ms")
         config.logger.info(f"   🎼 背景音频阈值: >{self.BACKGROUND_AUDIO_THRESHOLD_MS/1000:.1f}秒")
         config.logger.info(f"   [CONFIG] 处理模式: 根据用户逻辑优化")
     
+    def _extract_user_speed_from_queue(self):
+        """从queue_tts中提取用户设置的语速"""
+        try:
+            # 从queue_tts中查找语速设置
+            for item in self.queue_tts:
+                if 'rate' in item:
+                    rate_str = str(item['rate'])
+                    # 解析语速字符串，如 "+20%" -> 1.2倍速
+                    if rate_str.endswith('%'):
+                        rate_pct = int(rate_str.replace('%', '').replace('+', ''))
+                        speed_multiplier = 1.0 + (rate_pct / 100.0)
+                        config.logger.info(f"[SPEED] 从queue_tts提取语速: {rate_str} -> {speed_multiplier:.2f}倍速")
+                        return speed_multiplier
+            
+            # 如果没找到，尝试从全局配置获取
+            if hasattr(config, 'current_task_config') and config.current_task_config:
+                voice_rate = config.current_task_config.get('voice_rate', '+0%')
+                rate_str = str(voice_rate)
+                if rate_str.endswith('%'):
+                    rate_pct = int(rate_str.replace('%', '').replace('+', ''))
+                    speed_multiplier = 1.0 + (rate_pct / 100.0)
+                    config.logger.info(f"[SPEED] 从全局配置提取语速: {rate_str} -> {speed_multiplier:.2f}倍速")
+                    return speed_multiplier
+            
+            # 默认返回1.0倍速（+0%）
+            config.logger.info(f"[SPEED] 未找到语速设置，使用默认1.0倍速")
+            return 1.0
+            
+        except Exception as e:
+            config.logger.warning(f"[SPEED] 语速提取失败: {e}，使用默认1.0倍速")
+            return 1.0
+
     def _init_processing_log(self):
         """初始化处理日志文件"""
         try:
@@ -333,7 +368,7 @@ class PreciseSpeedRate:
                 '-of', 'csv=p=0', self.novoice_mp4
             ]
             
-            result = subprocess.run(cmd, capture_output=True, text=True)
+            result = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='ignore')
             if result.returncode == 0 and result.stdout.strip():
                 duration_sec = float(result.stdout.strip())
                 return int(duration_sec * 1000)
@@ -491,9 +526,9 @@ class PreciseSpeedRate:
                 config.logger.info(f"   📄 字幕时长: {target_duration_ms}ms ({target_duration_ms/1000:.2f}s)")
                 config.logger.info(f"   [MELODY] TTS原时长: {original_duration_ms}ms ({original_duration_ms/1000:.2f}s)")
                 
-                # [FIX] 修复：固定1.2倍速，不再进行智能调速
-                speed_ratio = 1.2  # 所有音频片段都使用固定的1.2倍速
-                config.logger.info(f"   [AIM] 固定倍速处理: {speed_ratio:.2f}x")
+                # [FIX] 修复：使用用户设置的语速，不再进行智能调速
+                speed_ratio = self.user_audio_speed  # 使用用户设置的语速
+                config.logger.info(f"   [AIM] 用户设置倍速处理: {speed_ratio:.2f}x")
                 
                 # 调整音频速度
                 adjusted_audio_file = f"{self.temp_dir}/tts_adjusted_{segment_index}.m4a"
@@ -704,14 +739,14 @@ class PreciseSpeedRate:
                     # 限制速度范围：0.8x - 1.8x（避免过快语速）
                     audio_speed = max(0.8, min(1.8, required_speed))
                 else:
-                    audio_speed = 1.2  # 默认1.2倍速
+                    audio_speed = self.user_audio_speed  # 使用用户设置的语速
                 
                 config.logger.info(f"   [AIM] 长音频片段(>{5.0}s) → 适当调速: {audio_speed:.2f}x")
                 speed_adjusted_file = self._apply_simple_audio_speed(original_tts_file, audio_speed, segment_index)
                 
             else:
-                # 音频 <= 5秒：使用1.2倍速
-                audio_speed = 1.2
+                # 音频 <= 5秒：使用用户设置的语速
+                audio_speed = self.user_audio_speed
                 config.logger.info(f"   [AIM] 短音频片段(<={5.0}s) → 固定调速: {audio_speed:.2f}x")
                 speed_adjusted_file = self._apply_simple_audio_speed(original_tts_file, audio_speed, segment_index)
             
@@ -806,7 +841,7 @@ class PreciseSpeedRate:
                 output_file
             ]
             
-            result = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+            result = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='ignore', timeout=30)
             success = result.returncode == 0 and Path(output_file).exists()
             
             if success:
@@ -832,7 +867,7 @@ class PreciseSpeedRate:
                 audio_file
             ]
             
-            result = subprocess.run(cmd, capture_output=True, text=True)
+            result = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='ignore')
             if result.returncode != 0:
                 return None
                 
@@ -846,7 +881,7 @@ class PreciseSpeedRate:
                 '-f', 'null', '-'
             ]
             
-            silence_result = subprocess.run(silence_cmd, capture_output=True, text=True)
+            silence_result = subprocess.run(silence_cmd, capture_output=True, text=True, encoding='utf-8', errors='ignore')
             stderr_output = silence_result.stderr
             
             # 解析静音检测结果
@@ -906,7 +941,7 @@ class PreciseSpeedRate:
                 output_file
             ]
             
-            result = subprocess.run(cmd, capture_output=True, text=True)
+            result = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='ignore')
             if result.returncode == 0:
                 # 验证裁剪后的时长
                 actual_duration_ms = self._get_audio_duration_ms(output_file)
@@ -942,7 +977,7 @@ class PreciseSpeedRate:
                 output_file
             ]
             
-            result = subprocess.run(cmd, capture_output=True, text=True)
+            result = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='ignore')
             if result.returncode == 0:
                 return True
             else:
@@ -966,7 +1001,7 @@ class PreciseSpeedRate:
                 '-of', 'csv=p=0', audio_file
             ]
             
-            result = subprocess.run(cmd, capture_output=True, text=True)
+            result = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='ignore')
             if result.returncode == 0 and result.stdout.strip():
                 duration_str = result.stdout.strip()
                 if duration_str == 'N/A' or duration_str == 'inf' or duration_str == '-inf':
@@ -1436,7 +1471,7 @@ class PreciseSpeedRate:
             
             config.logger.info(f"[MELODY] 执行背景音频提取命令: {' '.join(cmd)}")
                         
-            result = subprocess.run(cmd, capture_output=True, text=True)
+            result = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='ignore')
             if result.returncode == 0 and Path(background_audio).exists():
                 config.logger.info(f"[MELODY] 成功提取背景音频片段: {start_sec:.2f}s - {end_sec:.2f}s")
                 config.logger.info(f"[MELODY] 背景音频文件: {Path(background_audio).name}")
@@ -1476,7 +1511,7 @@ class PreciseSpeedRate:
                 output_file
             ]
             
-            result = subprocess.run(cmd, capture_output=True, text=True)
+            result = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='ignore')
             return result.returncode == 0 and Path(output_file).exists()
         except Exception as e:
             config.logger.error(f"加速音频失败: {str(e)}")
@@ -1903,7 +1938,7 @@ class PreciseSpeedRate:
                 '-of', 'csv=p=0', video_file
             ]
             
-            result = subprocess.run(cmd, capture_output=True, text=True)
+            result = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='ignore')
             if result.returncode == 0 and result.stdout.strip():
                 duration_str = result.stdout.strip()
                 if duration_str == 'N/A' or duration_str == 'inf' or duration_str == '-inf':
@@ -1968,7 +2003,7 @@ class PreciseSpeedRate:
                 '-of', 'csv=p=0', video_file
             ]
             
-            result = subprocess.run(cmd, capture_output=True, text=True)
+            result = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='ignore')
             if result.returncode == 0 and result.stdout.strip():
                 duration_str = result.stdout.strip()
                 if duration_str == 'N/A' or duration_str == 'inf' or duration_str == '-inf':
@@ -2079,6 +2114,17 @@ class PreciseSpeedRate:
                 total_expected_duration_ms += expected_duration_ms
                 total_actual_duration_ms += actual_duration_ms
                 
+                # 验证音频文件存在且不为空
+                if not Path(seg['audio_file']).exists():
+                    config.logger.error(f"[ERROR] 音频文件不存在: {seg['audio_file']}")
+                    self._write_processing_log(f"[ERROR] 音频文件不存在: {seg['audio_file']}\n")
+                    return False
+                
+                if Path(seg['audio_file']).stat().st_size == 0:
+                    config.logger.error(f"[ERROR] 音频文件为空: {seg['audio_file']}")
+                    self._write_processing_log(f"[ERROR] 音频文件为空: {seg['audio_file']}\n")
+                    return False
+                
                 # 添加到输入列表
                 inputs.extend(['-i', seg['audio_file']])
                 filter_parts.append(f"[{i}:a]")
@@ -2102,7 +2148,7 @@ class PreciseSpeedRate:
                 output_file
             ]
             
-            result = subprocess.run(cmd, capture_output=True, text=True)
+            result = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='ignore')
             if result.returncode == 0 and Path(output_file).exists():
                 merged_duration_ms = self._get_audio_duration_ms(output_file)
                 self._write_processing_log(f"合并结果: {merged_duration_ms}ms")
@@ -2752,7 +2798,7 @@ class PreciseSpeedRate:
                 '-of', 'csv=p=0', video_file
             ]
             
-            result = subprocess.run(cmd, capture_output=True, text=True)
+            result = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='ignore')
             return result.returncode == 0 and 'audio' in result.stdout
         except Exception as e:
             config.logger.error(f"检查视频音频流失败: {str(e)}")
@@ -2768,7 +2814,7 @@ class PreciseSpeedRate:
                 '-of', 'csv=p=0', video_file
             ]
             
-            result = subprocess.run(cmd, capture_output=True, text=True)
+            result = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='ignore')
             if result.returncode == 0 and result.stdout.strip():
                 return float(result.stdout.strip())
             else:
@@ -3191,26 +3237,26 @@ class PreciseSpeedRate:
     def _apply_basic_speed_adjustment(self):
         """
         [HOT] 兼容旧接口的基础调速处理
-        只对TTS文件应用1.2倍速，不做复杂的视频处理
+        只对TTS文件应用用户设置的语速，不做复杂的视频处理
         """
         try:
             # 如果处理失败则继续使用原始队列
             config.logger.info("[CONFIG] 开始基础调速处理（兼容模式）...")
             
-            # 为每个TTS文件应用1.2倍速
+            # 为每个TTS文件应用用户设置的语速
             processed_count = 0
             for i, tts_item in enumerate(self.queue_tts):
                 if 'filename' in tts_item and Path(tts_item['filename']).exists():
                     try:
                         original_file = tts_item['filename']
                         
-                        # 应用1.2倍速
-                        speed_file = f"{Path(original_file).stem}_speed1.2x{Path(original_file).suffix}"
+                        # 应用用户设置的语速
+                        speed_file = f"{Path(original_file).stem}_speed{self.user_audio_speed:.1f}x{Path(original_file).suffix}"
                         speed_path = Path(self.cache_folder) / speed_file
                         
                         cmd = [
                             config.FFMPEG_BIN, '-y', '-i', original_file,
-                            '-filter:a', 'atempo=1.2',
+                            '-filter:a', f'atempo={self.user_audio_speed:.2f}',
                             '-c:a', 'aac', str(speed_path)
                         ]
                         
@@ -3220,7 +3266,7 @@ class PreciseSpeedRate:
                             # 更新文件路径
                                 tts_item['filename'] = str(speed_path) if speed_path else tts_item['filename']
                                 processed_count += 1
-                                config.logger.debug(f"[OK] TTS文件{i+1}应用1.2倍速: {speed_file}")
+                                config.logger.debug(f"[OK] TTS文件{i+1}应用{self.user_audio_speed:.1f}倍速: {speed_file}")
                         else:
                             config.logger.warning(f"[WARN] TTS文件{i+1}调速失败，保持原文件")
                     
@@ -3247,7 +3293,7 @@ class PreciseSpeedRate:
                 output_file
             ]
             
-            result = subprocess.run(cmd, capture_output=True, text=True)
+            result = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='ignore')
             if result.returncode == 0:
                 return True
             else:
