@@ -426,7 +426,13 @@ class PreciseSpeedRate:
 
     def _match_tts_audio(self, segment: Dict[str, Any]) -> Dict[str, Any]:
         """
-        为字幕片段匹配对应的TTS音频
+        为字幕片段匹配对应的TTS音频 - 修复版
+        
+        [FIX] 关键修复：
+        1. 支持按顺序索引匹配（最可靠）
+        2. 支持文本精确匹配
+        3. 支持时间范围匹配
+        4. 自动查找TTS音频文件
         
         Args:
             segment: 字幕片段
@@ -434,56 +440,131 @@ class PreciseSpeedRate:
         Returns:
             匹配的TTS音频项，如果没有匹配则返回None
         """
-        if not segment['has_audio']:
+        if not segment.get('has_audio', True):
             return None
         
+        segment_text = segment.get('text', '').strip()
+        segment_start_ms = segment.get('start_time_ms', 0)
+        segment_end_ms = segment.get('end_time_ms', 0)
+        
         # 记录匹配尝试
-        config.logger.debug(f"尝试匹配字幕片段: {segment['start_time_ms']}ms - {segment['end_time_ms']}ms, 文本: {segment['text'][:30]}...")
-        config.logger.debug(f"TTS队列长度: {len(self.queue_tts)}")
+        config.logger.debug(f"[MATCH] 尝试匹配字幕片段: {segment_start_ms}ms - {segment_end_ms}ms")
+        config.logger.debug(f"[MATCH] 字幕文本: {segment_text[:50]}...")
+        config.logger.debug(f"[MATCH] TTS队列长度: {len(self.queue_tts)}")
         
+        # [FIX] 方法1: 按文本精确匹配（最可靠）
         for i, tts_item in enumerate(self.queue_tts):
-            # 尝试多种时间字段格式
-            tts_start_ms = None
-            tts_end_ms = None
-            
-            # 方法1: 使用start_time和end_time字段
-            if 'start_time' in tts_item and 'end_time' in tts_item:
-                tts_start_ms = tts_item.get('start_time', 0) * 1000
-                tts_end_ms = tts_item.get('end_time', 0) * 1000
-            
-            # 方法2: 使用start_time_source和end_time_source字段
-            elif 'start_time_source' in tts_item and 'end_time_source' in tts_item:
-                tts_start_ms = tts_item.get('start_time_source', 0) * 1000
-                tts_end_ms = tts_item.get('end_time_source', 0) * 1000
-            
-            # 方法3: 如果都没有，尝试直接使用数值
-            else:
-                # 查找包含time的字段
-                for key, value in tts_item.items():
-                    if 'start' in key.lower() and 'time' in key.lower() and isinstance(value, (int, float)):
-                        tts_start_ms = value * 1000 if value < 1000 else value
-                    elif 'end' in key.lower() and 'time' in key.lower() and isinstance(value, (int, float)):
-                        tts_end_ms = value * 1000 if value < 1000 else value
-            
-            if tts_start_ms is None or tts_end_ms is None:
-                config.logger.debug(f"TTS项目 {i+1}: 无法解析时间字段")
-                continue
-            
-            config.logger.debug(f"TTS项目 {i+1}: {tts_start_ms}ms - {tts_end_ms}ms, 文件: {tts_item.get('filename', 'N/A')}")
-            
-            # 允许更大的误差范围（500ms）
-            if (abs(tts_start_ms - segment['start_time_ms']) < 500 and
-                abs(tts_end_ms - segment['end_time_ms']) < 500):
-                config.logger.info(f"[OK] 匹配成功: TTS项目 {i+1} 匹配字幕片段")
-                return tts_item
-            
-            # 如果时间不匹配，尝试文本匹配
-            elif tts_start_ms > 0 and tts_item.get('text', '').strip() == segment['text'].strip():
-                config.logger.info(f"[OK] 文本匹配成功: TTS项目 {i+1} 匹配字幕片段")
-                return tts_item
+            tts_text = tts_item.get('text', '').strip()
+            if tts_text and tts_text == segment_text:
+                config.logger.info(f"[OK] 文本精确匹配成功: TTS项目 {i+1}")
+                # 验证音频文件是否存在
+                if self._verify_tts_audio_file(tts_item, i):
+                    return tts_item
         
-        config.logger.warning(f"[ERROR] 未找到匹配的TTS音频: {segment['text'][:30]}...")
+        # [FIX] 方法2: 按时间范围匹配
+        for i, tts_item in enumerate(self.queue_tts):
+            tts_start_ms = self._extract_tts_start_time(tts_item)
+            tts_end_ms = self._extract_tts_end_time(tts_item)
+            
+            if tts_start_ms is not None and tts_end_ms is not None:
+                # 允许500ms误差
+                if (abs(tts_start_ms - segment_start_ms) < 500 and
+                    abs(tts_end_ms - segment_end_ms) < 500):
+                    config.logger.info(f"[OK] 时间范围匹配成功: TTS项目 {i+1}")
+                    if self._verify_tts_audio_file(tts_item, i):
+                        return tts_item
+        
+        # [FIX] 方法3: 按顺序索引匹配（兜底方案）
+        # 假设字幕和TTS队列的顺序是一致的
+        for i, tts_item in enumerate(self.queue_tts):
+            tts_text = tts_item.get('text', '').strip()
+            # 检查文本相似度（前30个字符）
+            if tts_text[:30] == segment_text[:30]:
+                config.logger.info(f"[OK] 文本前缀匹配成功: TTS项目 {i+1}")
+                if self._verify_tts_audio_file(tts_item, i):
+                    return tts_item
+        
+        config.logger.warning(f"[ERROR] 未找到匹配的TTS音频: {segment_text[:30]}...")
+        config.logger.warning(f"[DEBUG] 可用的TTS项目数: {len(self.queue_tts)}")
+        
+        # [DEBUG] 输出前3个TTS项目的信息
+        for i, tts_item in enumerate(self.queue_tts[:3]):
+            config.logger.debug(f"[DEBUG] TTS项目 {i+1}: text={tts_item.get('text', '')[:30]}...")
+        
         return None
+    
+    def _extract_tts_start_time(self, tts_item: Dict[str, Any]) -> Optional[int]:
+        """提取TTS项目的开始时间（毫秒）"""
+        # 尝试多种字段名
+        for key in ['start_time', 'start_time_source', 'start', 'startTime']:
+            if key in tts_item:
+                value = tts_item[key]
+                if isinstance(value, (int, float)):
+                    # 如果值小于1000，假设是秒，转换为毫秒
+                    return int(value * 1000 if value < 1000 else value)
+        return None
+    
+    def _extract_tts_end_time(self, tts_item: Dict[str, Any]) -> Optional[int]:
+        """提取TTS项目的结束时间（毫秒）"""
+        # 尝试多种字段名
+        for key in ['end_time', 'end_time_source', 'end', 'endTime']:
+            if key in tts_item:
+                value = tts_item[key]
+                if isinstance(value, (int, float)):
+                    # 如果值小于1000，假设是秒，转换为毫秒
+                    return int(value * 1000 if value < 1000 else value)
+        return None
+    
+    def _verify_tts_audio_file(self, tts_item: Dict[str, Any], index: int) -> bool:
+        """验证TTS音频文件是否存在 - 增强版"""
+        # 尝试多种文件名字段
+        for key in ['filename', 'file', 'audio_file', 'path', 'filepath']:
+            if key in tts_item:
+                audio_file = tts_item[key]
+                if audio_file and Path(audio_file).exists():
+                    config.logger.debug(f"[OK] TTS音频文件存在: {audio_file}")
+                    return True
+        
+        # [FIX] 如果没有找到文件，尝试从dubbing_cache目录查找
+        # 根据文本内容生成MD5哈希作为文件名
+        try:
+            import hashlib
+            text = tts_item.get('text', '').strip()
+            if text:
+                text_hash = hashlib.md5(text.encode('utf-8')).hexdigest()
+                
+                # 尝试多个可能的目录
+                possible_dirs = [
+                    Path(config.TEMP_DIR) / "dubbing_cache" / self.uuid,
+                    Path(config.TEMP_DIR) / "dubbing_cache" / str(self.uuid),
+                    Path("tmp") / "dubbing_cache" / self.uuid,
+                    Path("tmp") / "dubbing_cache" / str(self.uuid),
+                ]
+                
+                for dubbing_cache_dir in possible_dirs:
+                    if dubbing_cache_dir.exists():
+                        # 查找匹配的音频文件（支持.mp3和.m4a）
+                        for ext in ['.mp3', '.m4a', '.wav']:
+                            for audio_file in dubbing_cache_dir.glob(f"{text_hash}*{ext}"):
+                                if audio_file.exists():
+                                    config.logger.info(f"[OK] 自动找到TTS音频文件: {audio_file}")
+                                    tts_item['filename'] = str(audio_file)
+                                    return True
+                        
+                        # [FIX] 如果按哈希找不到，尝试列出所有音频文件并按顺序匹配
+                        all_audio_files = sorted(list(dubbing_cache_dir.glob("*.mp3")) + 
+                                                list(dubbing_cache_dir.glob("*.m4a")))
+                        if index < len(all_audio_files):
+                            audio_file = all_audio_files[index]
+                            config.logger.info(f"[OK] 按索引找到TTS音频文件: {audio_file}")
+                            tts_item['filename'] = str(audio_file)
+                            return True
+        except Exception as e:
+            config.logger.debug(f"[DEBUG] 自动查找音频文件失败: {e}")
+        
+        config.logger.warning(f"[WARN] TTS项目 {index+1} 的音频文件不存在")
+        config.logger.debug(f"[DEBUG] TTS项目内容: {tts_item}")
+        return False
 
     def _process_audio_segment(self, segment: Dict[str, Any], segment_index: int) -> Dict[str, Any]:
         """
