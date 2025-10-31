@@ -598,7 +598,7 @@ class TransCreate(BaseTask):
             
             # [HOT] 传递智能调速配置到全局配置
             config.use_smart_speed_adjustment = self.cfg.get('use_smart_speed_adjustment', True)
-            config.fill_empty_segments_with_background = self.cfg.get('fill_empty_segments_with_background', True)
+            config.fill_empty_segments_with_background = True  # [FIX] 强制启用背景音填充
             config.dynamic_video_segment_adjustment = self.cfg.get('dynamic_video_segment_adjustment', True)
             config.disable_voice_interval = self.cfg.get('disable_voice_interval', False)
             

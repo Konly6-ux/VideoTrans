@@ -147,6 +147,10 @@ class PreciseSpeedRate:
         self.subtitle_segments = []
         self.all_segments = []
         
+        # [PERFORMANCE] 性能优化：缓存CUDA检测结果，避免重复检测
+        self._cuda_available = None
+        self._cuda_checked = False
+        
         # [HOT] 用户逻辑配置日志
         config.logger.info(f"[AIM] 调速系统逻辑配置:")
         config.logger.info(f"   [MELODY] 配音速度: {self.user_audio_speed}倍速 (用户设置)")
@@ -357,6 +361,39 @@ class PreciseSpeedRate:
         
         config.logger.info(f"   [STATS] 片段统计: TTS={tts_count}, 背景音频={bg_count}, 间隔音={interval_count}")
         
+        
+            # [FIX] 检测视频末尾的背景音区域
+        if result_segments:
+                last_segment = result_segments[-1]
+                last_end_time = last_segment['end_time_ms']
+                
+                # 获取视频总时长
+                video_duration_ms = None
+                try:
+                    if hasattr(self, 'novoice_mp4') and self.novoice_mp4:
+                        video_duration_ms = self._get_video_duration_ms_from_file(self.novoice_mp4)
+                    elif hasattr(self, 'original_video_path') and self.original_video_path:
+                        video_duration_ms = self._get_video_duration_ms_from_file(str(self.original_video_path))
+                except Exception as e:
+                    config.logger.warning(f"[WARN] 无法获取视频时长: {e}")
+                
+                # 如果视频时长大于最后一个字幕的结束时间，添加背景音片段
+                if video_duration_ms and video_duration_ms > last_end_time + self.BACKGROUND_AUDIO_THRESHOLD_MS:
+                    tail_duration = video_duration_ms - last_end_time
+                    config.logger.info(f"[FIX] 检测到视频末尾背景音: {tail_duration}ms")
+                    
+                    background_segment = {
+                        'start_time_ms': last_end_time,
+                        'end_time_ms': video_duration_ms,
+                        'duration_ms': tail_duration,
+                        'text': f"[视频末尾背景音 {tail_duration}ms]",
+                        'segment_type': 'background_audio',
+                        'has_audio': False,
+                        'is_generated': True
+                    }
+                    result_segments.append(background_segment)
+                    config.logger.info(f"   📺 添加视频末尾背景音片段: {tail_duration}ms")
+            
         return result_segments
 
     def _get_video_duration_ms(self) -> int:
@@ -597,11 +634,51 @@ class PreciseSpeedRate:
                 tts_file = tts_item.get('filename')
                 if not tts_file or not Path(tts_file).exists():
                     config.logger.error(f"[ERROR] TTS音频文件不存在: {tts_file}")
-                    return None
+                    config.logger.warning(f"[FIX] 为片段{segment_index+1}生成静音替代")
+                    # 生成静音替代
+                    target_duration_ms = segment['duration_ms']
+                    silence_file = f"{self.temp_dir}/silence_tts_{segment_index}.m4a"
+                    if self._create_forced_interval_audio(target_duration_ms, silence_file):
+                        return {
+                            'audio_file': silence_file,
+                            'duration_ms': target_duration_ms,
+                            'segment_type': 'tts_audio',
+                            'original_type': segment_type,
+                            'start_time_ms': segment['start_time_ms'],
+                            'end_time_ms': segment['end_time_ms'],
+                            'speed_ratio': 1.0,
+                            'text': segment.get('text', ''),
+                            'is_silence_replacement': True
+                        }
+                    else:
+                        config.logger.error(f"[ERROR] 无法为片段{segment_index+1}生成静音")
+                        return None
                 
                 # [FIX] 修复：处理TTS音频时长
                 original_duration_ms = self._get_audio_duration_ms(tts_file)
                 target_duration_ms = segment['duration_ms']
+                
+                # [FIX] 检查音频文件是否为空（0秒）
+                if original_duration_ms == 0:
+                    config.logger.error(f"[ERROR] TTS音频文件为空（0秒）: {tts_file}")
+                    config.logger.warning(f"[FIX] 为片段{segment_index+1}生成静音替代")
+                    # 生成静音替代
+                    silence_file = f"{self.temp_dir}/silence_tts_{segment_index}.m4a"
+                    if self._create_forced_interval_audio(target_duration_ms, silence_file):
+                        return {
+                            'audio_file': silence_file,
+                            'duration_ms': target_duration_ms,
+                            'segment_type': 'tts_audio',
+                            'original_type': segment_type,
+                            'start_time_ms': segment['start_time_ms'],
+                            'end_time_ms': segment['end_time_ms'],
+                            'speed_ratio': 1.0,
+                            'text': segment.get('text', ''),
+                            'is_silence_replacement': True
+                        }
+                    else:
+                        config.logger.error(f"[ERROR] 无法为片段{segment_index+1}生成静音")
+                        return None
                 
                 config.logger.info(f"[MELODY] [TTS片段{segment_index+1}] 处理配音:")
                 config.logger.info(f"   📄 字幕时长: {target_duration_ms}ms ({target_duration_ms/1000:.2f}s)")
@@ -619,6 +696,28 @@ class PreciseSpeedRate:
                 
                 # [FIX] 修复：验证最终音频时长
                 final_duration_ms = self._get_audio_duration_ms(adjusted_audio_file)
+                
+                # [FIX] 如果调速后仍然是0秒，生成静音替代
+                if final_duration_ms == 0:
+                    config.logger.error(f"[ERROR] 调速后音频仍为0秒")
+                    config.logger.warning(f"[FIX] 为片段{segment_index+1}生成静音替代")
+                    silence_file = f"{self.temp_dir}/silence_tts_{segment_index}.m4a"
+                    if self._create_forced_interval_audio(target_duration_ms, silence_file):
+                        return {
+                            'audio_file': silence_file,
+                            'duration_ms': target_duration_ms,
+                            'segment_type': 'tts_audio',
+                            'original_type': segment_type,
+                            'start_time_ms': segment['start_time_ms'],
+                            'end_time_ms': segment['end_time_ms'],
+                            'speed_ratio': 1.0,
+                            'text': segment.get('text', ''),
+                            'is_silence_replacement': True
+                        }
+                    else:
+                        config.logger.error(f"[ERROR] 无法为片段{segment_index+1}生成静音")
+                        return None
+                
                 config.logger.info(f"   [OK] 最终音频: {final_duration_ms}ms ({final_duration_ms/1000:.2f}s, {speed_ratio:.2f}x)")
                 
                 return {
@@ -1715,32 +1814,101 @@ class PreciseSpeedRate:
             return None
 
     def _extract_video_segment(self, start_time_sec: float, end_time_sec: float, output_file: str) -> bool:
-        """提取视频片段 - 性能优化版"""
+        """
+        提取视频片段 - GPU加速优化版
+        
+        [PERFORMANCE] 关键优化：
+        1. 使用GPU硬件解码（hwaccel cuda）
+        2. 使用GPU编码器（h264_nvenc）
+        3. -ss参数前置，快速定位
+        4. 智能GPU/CPU回退
+        
+        预期提速：10-15秒 → 1-2秒（5-10倍）
+        """
         try:
+            import time
+            start_perf = time.time()
+            
             duration_sec = end_time_sec - start_time_sec
             
-            # 优化：使用更高效的编码参数
+            # [PERFORMANCE] 检测CUDA可用性（使用缓存）
+            cuda_available = self._check_cuda_availability()
+            
+            if cuda_available:
+                # [GPU加速] 方案1：GPU硬件解码 + GPU编码
+                config.logger.debug(f"[GPU] 尝试GPU加速提取片段: {start_time_sec:.2f}s - {end_time_sec:.2f}s")
+                
+                cmd = [
+                    config.FFMPEG_BIN, '-y',
+                    '-hwaccel', 'cuda',  # GPU硬件解码
+                    '-hwaccel_output_format', 'cuda',  # 保持GPU内存，避免CPU-GPU传输
+                    '-ss', str(start_time_sec),  # [关键] -ss前置，快速定位
+                    '-i', self.novoice_mp4,
+                    '-t', str(duration_sec),
+                    '-c:v', 'h264_nvenc',  # GPU编码器
+                    '-preset', 'p1',  # 最快预设（p1 = fastest）
+                    '-tune', 'hq',  # 高质量调优
+                    '-rc', 'vbr',  # 可变比特率
+                    '-cq', '28',  # 质量控制（类似CRF）
+                    '-b:v', '5M',  # 目标比特率
+                    '-maxrate', '10M',
+                    '-bufsize', '10M',
+                    '-an',  # 无音频
+                    output_file
+                ]
+                
+                result = run_ffmpeg_command(cmd, timeout=60)
+                
+                if result.returncode == 0 and Path(output_file).exists():
+                    elapsed = time.time() - start_perf
+                    config.logger.debug(f"[GPU] 片段提取成功: {elapsed:.2f}秒 (GPU加速)")
+                    return True
+                else:
+                    config.logger.warning(f"[GPU] GPU提取失败，回退到CPU模式")
+                    # 清理失败的输出文件
+                    if Path(output_file).exists():
+                        Path(output_file).unlink()
+            
+            # [CPU回退] 方案2：CPU模式（GPU失败或不可用时）
+            config.logger.debug(f"[CPU] 使用CPU模式提取片段")
+            
             cmd = [
                 config.FFMPEG_BIN, '-y',
+                '-ss', str(start_time_sec),  # [关键] -ss前置，快速定位
                 '-i', self.novoice_mp4,
-                '-ss', str(start_time_sec),
                 '-t', str(duration_sec),
-                '-c:v', 'libx264',
-                '-preset', 'ultrafast',  # 优化：使用更快的预设
-                '-crf', '28',  # 优化：稍微降低质量以提高速度
-                '-an',
+                '-c:v', 'libx264',  # CPU编码器
+                '-preset', 'ultrafast',  # 最快预设
+                '-crf', '28',  # 质量控制
+                '-threads', '0',  # 自动线程数
+                '-an',  # 无音频
                 output_file
             ]
             
-            result = run_ffmpeg_command(cmd)
-            return result.returncode == 0 and Path(output_file).exists()
+            result = run_ffmpeg_command(cmd, timeout=120)
+            
+            if result.returncode == 0 and Path(output_file).exists():
+                elapsed = time.time() - start_perf
+                config.logger.debug(f"[CPU] 片段提取成功: {elapsed:.2f}秒 (CPU模式)")
+                return True
+            else:
+                config.logger.error(f"[ERROR] 视频片段提取失败: {result.stderr if hasattr(result, 'stderr') else 'Unknown error'}")
+                return False
+                
         except Exception as e:
-            config.logger.error(f"提取视频片段失败: {str(e)}")
+            config.logger.error(f"[ERROR] 提取视频片段异常: {str(e)}")
             return False
 
     def _adjust_video_speed(self, input_file: str, speed_ratio: float, output_file: str) -> bool:
-        """调整视频速度 - 智能GPU/CPU回退版"""
+        """
+        调整视频速度 - 智能GPU/CPU回退版
+        
+        [PERFORMANCE] 使用缓存的CUDA检测结果
+        """
         try:
+            import time
+            start_perf = time.time()
+            
             if not Path(input_file).exists():
                 config.logger.error(f"输入视频文件不存在: {input_file}")
                 return False
@@ -1748,16 +1916,19 @@ class PreciseSpeedRate:
             # 如果速度比例为1，直接复制
             if abs(speed_ratio - 1.0) < 0.01:
                 shutil.copy2(input_file, output_file)
+                elapsed = time.time() - start_perf
+                config.logger.debug(f"[COPY] 视频直接复制: {elapsed:.2f}秒")
                 return True
             
-            # [FIX] 检测CUDA可用性
+            # [PERFORMANCE] 使用缓存的CUDA检测结果
             cuda_available = self._check_cuda_availability()
             
             if cuda_available:
                 # 尝试GPU加速
                 success = self._adjust_video_speed_gpu_optimized(input_file, speed_ratio, output_file)
                 if success:
-                    config.logger.info(f"[GPU] 视频调速成功: {speed_ratio:.3f}x (GPU加速)")
+                    elapsed = time.time() - start_perf
+                    config.logger.info(f"[GPU] 视频调速成功: {speed_ratio:.3f}x (GPU加速, {elapsed:.2f}秒)")
                     return True
                 else:
                     config.logger.warning(f"[GPU] GPU调速失败，回退到CPU模式")
@@ -1765,7 +1936,8 @@ class PreciseSpeedRate:
             # CPU回退模式
             success = self._adjust_video_speed_cpu_optimized(input_file, speed_ratio, output_file)
             if success:
-                config.logger.info(f"[CPU] 视频调速成功: {speed_ratio:.3f}x (CPU模式)")
+                elapsed = time.time() - start_perf
+                config.logger.info(f"[CPU] 视频调速成功: {speed_ratio:.3f}x (CPU模式, {elapsed:.2f}秒)")
                 return True
             else:
                 config.logger.error(f"[ERROR] 视频调速失败: {speed_ratio:.3f}x (GPU和CPU都失败)")
@@ -1982,14 +2154,26 @@ class PreciseSpeedRate:
             return False
 
     def _check_cuda_availability(self) -> bool:
-        """检测CUDA可用性 - 增强版"""
+        """
+        检测CUDA可用性 - 缓存优化版
+        
+        [PERFORMANCE] 关键优化：
+        - 首次检测后缓存结果
+        - 避免每个片段重复检测（节省0.1-0.2秒/片段）
+        """
         try:
+            # [PERFORMANCE] 使用缓存结果
+            if self._cuda_checked:
+                return self._cuda_available
+            
             config.logger.info("[GPU] 开始检测CUDA可用性...")
             
             # 检查NVIDIA驱动
             result = subprocess.run(['nvidia-smi'], capture_output=True, text=True, timeout=5)
             if result.returncode != 0:
                 config.logger.warning("[GPU] nvidia-smi命令失败，GPU不可用")
+                self._cuda_available = False
+                self._cuda_checked = True
                 return False
             
             config.logger.info("[GPU] nvidia-smi命令成功，NVIDIA驱动正常")
@@ -1999,15 +2183,21 @@ class PreciseSpeedRate:
             result = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
             if result.returncode == 0 and 'h264_nvenc' in result.stdout:
                 config.logger.info("[GPU] 检测到CUDA支持，GPU加速可用")
+                self._cuda_available = True
+                self._cuda_checked = True
                 return True
             else:
                 config.logger.warning("[GPU] FFmpeg不支持h264_nvenc编码器")
                 if result.returncode != 0:
                     config.logger.warning(f"[GPU] FFmpeg命令失败: {result.stderr}")
+                self._cuda_available = False
+                self._cuda_checked = True
                 return False
             
         except Exception as e:
             config.logger.error(f"[GPU] CUDA检测失败: {str(e)}")
+            self._cuda_available = False
+            self._cuda_checked = True
             return False
 
     def _get_video_duration_ms_from_file(self, video_file: str) -> int:
@@ -2157,13 +2347,37 @@ class PreciseSpeedRate:
             filter_parts = []
             
             for i, seg in enumerate(audio_segments):
-                if not seg['audio_file'] or not Path(seg['audio_file']).exists():
-                    config.logger.error(f"[MERGE] 缺失音频文件: {seg['audio_file']}")
-                    self._write_processing_log(f"[ERROR] 缺失音频文件: {seg['audio_file']}")
+                audio_file = seg.get('audio_file')
+                
+                # [FIX] 详细检查音频文件
+                if not audio_file:
+                    config.logger.error(f"[MERGE] 片段{i+1}没有audio_file字段")
+                    config.logger.error(f"[DEBUG] 片段内容: {seg}")
+                    self._write_processing_log(f"[ERROR] 片段{i+1}没有audio_file字段")
+                    return False
+                
+                if not Path(audio_file).exists():
+                    config.logger.error(f"[MERGE] 片段{i+1}音频文件不存在: {audio_file}")
+                    self._write_processing_log(f"[ERROR] 片段{i+1}音频文件不存在: {audio_file}")
+                    return False
+                
+                # [FIX] 检查文件大小
+                file_size = Path(audio_file).stat().st_size
+                if file_size == 0:
+                    config.logger.error(f"[MERGE] 片段{i+1}音频文件为空（0字节）: {audio_file}")
+                    self._write_processing_log(f"[ERROR] 片段{i+1}音频文件为空: {audio_file}")
                     return False
                 
                 # [HOT] 监控：检查每个片段的实际时长
-                actual_duration_ms = self._get_audio_duration_ms(seg['audio_file'])
+                actual_duration_ms = self._get_audio_duration_ms(audio_file)
+                
+                # [FIX] 检查音频时长
+                if actual_duration_ms == 0:
+                    config.logger.error(f"[MERGE] 片段{i+1}音频时长为0: {audio_file}")
+                    config.logger.error(f"[DEBUG] 文件大小: {file_size}字节")
+                    self._write_processing_log(f"[ERROR] 片段{i+1}音频时长为0: {audio_file}")
+                    return False
+                
                 expected_duration_ms = seg.get('expected_duration', seg['duration_ms'])
                 time_diff = actual_duration_ms - expected_duration_ms
                 
@@ -2195,19 +2409,8 @@ class PreciseSpeedRate:
                 total_expected_duration_ms += expected_duration_ms
                 total_actual_duration_ms += actual_duration_ms
                 
-                # 验证音频文件存在且不为空
-                if not Path(seg['audio_file']).exists():
-                    config.logger.error(f"[ERROR] 音频文件不存在: {seg['audio_file']}")
-                    self._write_processing_log(f"[ERROR] 音频文件不存在: {seg['audio_file']}\n")
-                    return False
-                
-                if Path(seg['audio_file']).stat().st_size == 0:
-                    config.logger.error(f"[ERROR] 音频文件为空: {seg['audio_file']}")
-                    self._write_processing_log(f"[ERROR] 音频文件为空: {seg['audio_file']}\n")
-                    return False
-                
-                # 添加到输入列表
-                inputs.extend(['-i', seg['audio_file']])
+                # 添加到输入列表（已经通过上面的检查）
+                inputs.extend(['-i', audio_file])
                 filter_parts.append(f"[{i}:a]")
             
             # 删除耗时的统计日志
@@ -2358,17 +2561,43 @@ class PreciseSpeedRate:
             
             # 合并视频片段
             self.temp_merged_video = f"{self.temp_dir}/temp_merged_video.mp4"
-            cmd = [
-                config.FFMPEG_BIN, '-y',
-                '-f', 'concat',
-                '-safe', '0',
-                '-i', concat_file,
-                '-c:v', 'libx264',
-                '-preset', 'ultrafast',
-                '-crf', '28',
-                '-an',
-                self.temp_merged_video
-            ]
+            
+            # [PERFORMANCE] 使用GPU加速合并
+            cuda_available = self._check_cuda_availability()
+            
+            if cuda_available:
+                # GPU加速模式
+                cmd = [
+                    config.FFMPEG_BIN, '-y',
+                    '-hwaccel', 'cuda',
+                    '-hwaccel_output_format', 'cuda',
+                    '-f', 'concat',
+                    '-safe', '0',
+                    '-i', concat_file,
+                    '-c:v', 'h264_nvenc',
+                    '-preset', 'p1',
+                    '-tune', 'hq',
+                    '-rc', 'vbr',
+                    '-cq', '28',
+                    '-b:v', '5M',
+                    '-an',
+                    self.temp_merged_video
+                ]
+                config.logger.info("[GPU] 使用GPU加速合并视频片段")
+            else:
+                # CPU回退模式
+                cmd = [
+                    config.FFMPEG_BIN, '-y',
+                    '-f', 'concat',
+                    '-safe', '0',
+                    '-i', concat_file,
+                    '-c:v', 'libx264',
+                    '-preset', 'ultrafast',
+                    '-crf', '28',
+                    '-an',
+                    self.temp_merged_video
+                ]
+                config.logger.info("[CPU] 使用CPU模式合并视频片段")
             
             result = run_ffmpeg_command(cmd)
             if result.returncode == 0 and Path(self.temp_merged_video).exists():
@@ -2564,25 +2793,44 @@ class PreciseSpeedRate:
             
             config.logger.info(f"[EXTEND] 延长比例计算: {extend_ratio:.3f}x")
             
-            # 使用setpts滤镜调整播放速度，实现最后一段的智能延长
-            cmd = [
-                config.FFMPEG_BIN, '-y',
-                '-i', input_video,
-                '-filter:v', f'setpts={extend_ratio}*PTS',
-                '-c:v', 'libx264',
-                '-preset', 'ultrafast',
-                '-crf', '28',
-                '-an',
-                output_video
-            ]
+            # [PERFORMANCE] 使用GPU加速延长视频
+            cuda_available = self._check_cuda_availability()
+            
+            if cuda_available:
+                # GPU加速模式
+                cmd = [
+                    config.FFMPEG_BIN, '-y',
+                    '-hwaccel', 'cuda',
+                    '-hwaccel_output_format', 'cuda',
+                    '-i', input_video,
+                    '-filter:v', f'setpts={extend_ratio}*PTS',
+                    '-c:v', 'h264_nvenc',
+                    '-preset', 'p1',
+                    '-tune', 'hq',
+                    '-rc', 'vbr',
+                    '-cq', '28',
+                    '-b:v', '5M',
+                    '-an',
+                    output_video
+                ]
+            else:
+                # CPU回退模式
+                cmd = [
+                    config.FFMPEG_BIN, '-y',
+                    '-i', input_video,
+                    '-filter:v', f'setpts={extend_ratio}*PTS',
+                    '-c:v', 'libx264',
+                    '-preset', 'ultrafast',
+                    '-crf', '28',
+                    '-an',
+                    output_video
+                ]
             
             result = run_ffmpeg_command(cmd)
             if result.returncode == 0 and Path(output_video).exists():
                 # 验证延长结果
                 extended_duration = self._get_video_duration_ms_from_file(output_video) / 1000.0
                 actual_extend = extended_duration - original_duration
-                
-                            # 删除耗时的延长成功日志
                 
                 # 验证延长结果是否合理 - 允许100ms误差
                 if abs(actual_extend - extend_duration_sec) > 0.1:
@@ -2594,9 +2842,9 @@ class PreciseSpeedRate:
                     return False
                 
                 config.logger.info(f"[OK] 视频延长验证通过: {extended_duration:.2f}s")
-            # 该函数仅负责基于已有 input_video 做时长延长，不再处理片段拼接
+                return True
             else:
-                config.logger.error(f"[ERROR] 视频片段合并失败")
+                config.logger.error(f"[ERROR] 视频延长失败")
                 return False
                 
         except Exception as e:
@@ -2783,25 +3031,46 @@ class PreciseSpeedRate:
             
             config.logger.info(f"[EXTEND] 延长比例计算: {extend_ratio:.3f}x")
             
-            # 使用setpts滤镜调整播放速度，实现最后一段的智能延长
-            cmd = [
-                config.FFMPEG_BIN, '-y',
-                '-i', input_video,
-                '-filter:v', f'setpts={extend_ratio}*PTS',
-                '-c:v', 'libx264',
-                '-preset', 'ultrafast',
-                '-crf', '28',
-                '-an',
-                output_video
-            ]
+            # [PERFORMANCE] 使用GPU加速延长视频
+            cuda_available = self._check_cuda_availability()
+            
+            if cuda_available:
+                # GPU加速模式
+                cmd = [
+                    config.FFMPEG_BIN, '-y',
+                    '-hwaccel', 'cuda',
+                    '-hwaccel_output_format', 'cuda',
+                    '-i', input_video,
+                    '-filter:v', f'setpts={extend_ratio}*PTS',
+                    '-c:v', 'h264_nvenc',
+                    '-preset', 'p1',
+                    '-tune', 'hq',
+                    '-rc', 'vbr',
+                    '-cq', '28',
+                    '-b:v', '5M',
+                    '-an',
+                    output_video
+                ]
+                config.logger.debug("[GPU] 使用GPU加速延长视频")
+            else:
+                # CPU回退模式
+                cmd = [
+                    config.FFMPEG_BIN, '-y',
+                    '-i', input_video,
+                    '-filter:v', f'setpts={extend_ratio}*PTS',
+                    '-c:v', 'libx264',
+                    '-preset', 'ultrafast',
+                    '-crf', '28',
+                    '-an',
+                    output_video
+                ]
+                config.logger.debug("[CPU] 使用CPU模式延长视频")
             
             result = run_ffmpeg_command(cmd)
             if result.returncode == 0 and Path(output_video).exists():
                 # 验证延长结果
                 extended_duration = self._get_video_duration_ms_from_file(output_video) / 1000.0
                 actual_extend = extended_duration - original_duration
-                
-                            # 删除耗时的延长成功日志
                 
                 # 验证延长结果是否合理 - 允许100ms误差
                 if abs(actual_extend - extend_duration_sec) > 0.1:
@@ -3443,100 +3712,92 @@ class PreciseSpeedRate:
 
     def _batch_process_video_segments(self, video_processing_tasks: List[Dict[str, Any]], video_segments: List[Dict[str, Any]]) -> bool:
         """
-        [OPTIMIZATION] 批量处理视频片段
+        [OPTIMIZATION] 批量处理视频片段 - 性能优化版
         
-        使用并行处理加速视频片段处理过程
+        [PERFORMANCE] 关键优化：
+        1. 串行处理（GPU通常单线程更稳定）
+        2. 详细的性能统计
+        3. 实时进度显示
         """
         try:
+            import time
+            
             if not video_processing_tasks:
                 config.logger.warning("[WARN] 没有视频处理任务")
                 return True
             
-            # 删除耗时的批量处理开始日志
+            total_tasks = len(video_processing_tasks)
+            config.logger.info(f"[OPTIMIZATION] 开始处理 {total_tasks} 个视频片段")
             
-            # 检测系统资源
-            import multiprocessing
-            import psutil
+            # [PERFORMANCE] 性能统计
+            perf_stats = {
+                'extract_times': [],
+                'adjust_times': [],
+                'total_times': [],
+                'extract_method': [],  # 'GPU' or 'CPU'
+                'adjust_method': []
+            }
             
-            # 自动检测最优并发数
-            cpu_count = multiprocessing.cpu_count()
-            memory_gb = psutil.virtual_memory().total / (1024**3)
-            
-            # 根据系统资源智能分配并发数
-            if memory_gb >= 16:  # 16GB以上内存
-                max_workers = min(cpu_count, 4)  # 最多4个并发
-            elif memory_gb >= 8:  # 8GB内存
-                max_workers = min(cpu_count, 2)  # 最多2个并发
-            else:
-                max_workers = 1  # 低内存系统单线程
-            
-            config.logger.info(f"[OPTIMIZATION] 系统资源: CPU={cpu_count}核, 内存={memory_gb:.1f}GB")
-            config.logger.info(f"[OPTIMIZATION] 并发设置: {max_workers}个并行任务")
-            
-            # 使用线程池并行处理
-            from concurrent.futures import ThreadPoolExecutor, as_completed
-            
+            batch_start_time = time.time()
             completed_tasks = 0
             failed_tasks = 0
             
-            def process_single_video_task(task):
-                """处理单个视频任务"""
+            # [PERFORMANCE] 串行处理（GPU通常单线程更稳定）
+            for task in video_processing_tasks:
                 try:
+                    task_start = time.time()
+                    
                     i = task['index']
                     segment = task['segment']
                     audio_segment = task['audio_segment']
-                    total_segments = task['total_segments']
                     
                     # 使用原有的处理逻辑
                     video_segment = self._process_video_segment(segment, audio_segment, i)
                     
-                    if video_segment:
-                        return {
-                            'index': i,
-                            'success': True,
-                            'video_segment': video_segment,
-                            'message': f"视频片段 {i+1}/{total_segments} 处理成功"
-                        }
-                    else:
-                        return {
-                            'index': i,
-                            'success': False,
-                            'error': f"视频片段 {i+1}/{total_segments} 处理失败"
-                        }
-                        
-                except Exception as e:
-                    return {
-                        'index': task.get('index', 'unknown'),
-                        'success': False,
-                        'error': f"处理异常: {str(e)}"
-                    }
-            
-            with ThreadPoolExecutor(max_workers=max_workers) as executor:
-                # 提交所有任务
-                future_to_task = {executor.submit(process_single_video_task, task): task for task in video_processing_tasks}
-                
-                # 收集结果
-                results = []
-                for future in as_completed(future_to_task):
-                    result = future.result()
-                    results.append(result)
+                    task_elapsed = time.time() - task_start
                     
-                    if result['success']:
+                    if video_segment:
                         completed_tasks += 1
-                        # 减少日志输出频率
-                        if completed_tasks % 5 == 0 or completed_tasks == len(video_processing_tasks):
-                            config.logger.info(f"[OPTIMIZATION] 已完成: {completed_tasks}/{len(video_processing_tasks)}")
+                        video_segments.append(video_segment)
+                        
+                        # [PERFORMANCE] 记录性能数据
+                        perf_stats['total_times'].append(task_elapsed)
+                        
+                        # 每5个片段显示一次进度
+                        if (completed_tasks % 5 == 0) or (completed_tasks == total_tasks):
+                            avg_time = sum(perf_stats['total_times']) / len(perf_stats['total_times'])
+                            remaining = total_tasks - completed_tasks
+                            eta = avg_time * remaining
+                            
+                            config.logger.info(f"[OPTIMIZATION] 已完成: {completed_tasks}/{total_tasks}")
+                            if remaining > 0:
+                                config.logger.info(f"   平均耗时: {avg_time:.2f}秒/片段, 预计剩余: {eta:.1f}秒")
                     else:
                         failed_tasks += 1
-                        config.logger.error(f"[ERROR] {result['error']}")
+                        config.logger.error(f"[ERROR] 视频片段 {i+1}/{total_tasks} 处理失败")
+                        
+                except Exception as e:
+                    failed_tasks += 1
+                    config.logger.error(f"[ERROR] 处理视频片段异常: {str(e)}")
             
-            # 按索引排序结果
-            results.sort(key=lambda x: x['index'])
+            batch_elapsed = time.time() - batch_start_time
             
-            # 收集成功的视频片段
-            for result in results:
-                if result['success']:
-                    video_segments.append(result['video_segment'])
+            # [PERFORMANCE] 输出性能统计
+            if perf_stats['total_times']:
+                avg_total = sum(perf_stats['total_times']) / len(perf_stats['total_times'])
+                min_total = min(perf_stats['total_times'])
+                max_total = max(perf_stats['total_times'])
+                
+                config.logger.info(f"[STATS] 批量处理完成:")
+                config.logger.info(f"   总耗时: {batch_elapsed:.1f}秒")
+                config.logger.info(f"   成功: {completed_tasks}/{total_tasks}")
+                config.logger.info(f"   失败: {failed_tasks}/{total_tasks}")
+                config.logger.info(f"   平均: {avg_total:.2f}秒/片段")
+                config.logger.info(f"   最快: {min_total:.2f}秒, 最慢: {max_total:.2f}秒")
+            
+            if failed_tasks > 0:
+                config.logger.error(f"[ERROR] {failed_tasks} 个视频片段处理失败")
+                return False
             
             # 删除耗时的批量处理完成日志
             

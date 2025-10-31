@@ -1,604 +1,118 @@
-2025-10-31 19:59:12,325 - Mimi定制版 - INFO - 分析视频数据，用时可能较久请稍等..
-2025-10-31 19:59:12,326 - Mimi定制版 - INFO - [NO_POPUP] 执行FFprobe命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffprobe.exe', '-v', 'quiet', '-print_format', 'json', '-show_format', '-show_streams', 'C:/Users/myk18/Desktop/王胤凯/汽车.mp4']
-2025-10-31 19:59:12,414 - Mimi定制版 - INFO - [NO_POPUP] FFprobe执行成功
-2025-10-31 19:59:12,414 - Mimi定制版 - INFO - [OUTPUT] 使用用户指定输出目录: C:/Users/myk18/Desktop
-2025-10-31 19:59:12,416 - Mimi定制版 - INFO - [OUTPUT] 创建用户输出子目录: C:\Users\myk18\Desktop\汽车
-2025-10-31 19:59:12,416 - Mimi定制版 - INFO - [OUTPUT] 最终配置 - target_dir: C:\Users\myk18\Desktop\汽车
-2025-10-31 19:59:12,416 - Mimi定制版 - INFO - [OUTPUT] 最终配置 - cache_folder: cache/dae02f78bb8d
-2025-10-31 19:59:12,417 - Mimi定制版 - INFO - 🚫 已完全禁用识别逻辑，跳过所有识别相关处理
-2025-10-31 19:59:12,423 - Mimi定制版 - INFO - 设置输出视频路径: C:\Users\myk18\Desktop\汽车/汽车.mp4
-2025-10-31 19:59:12,423 - Mimi定制版 - INFO - 🚫 已完全禁用识别逻辑，跳过所有识别相关处理
-2025-10-31 19:59:12,424 - Mimi定制版 - INFO - [OK] 已写入源字幕文件: C:\Users\myk18\Desktop\汽车/ja.srt
-2025-10-31 19:59:12,424 - Mimi定制版 - INFO - self.cfg={'cache_folder': 'cache/dae02f78bb8d', 'target_dir': 'C:\\Users\\myk18\\Desktop\\汽车', 'remove_noise': False, 'detect_language': 'jpn', 'subtitle_language': None, 'source_language_code': 'ja', 'target_language_code': 'ja', 'source_sub': 'C:\\Users\\myk18\\Desktop\\汽车/ja.srt', 'target_sub': 'C:\\Users\\myk18\\Desktop\\汽车/ja.srt', 'source_wav': 'cache/dae02f78bb8d/ja.m4a', 'source_wav_output': 'C:\\Users\\myk18\\Desktop\\汽车/ja.m4a', 'target_wav': 'cache/dae02f78bb8d/target-dubbing.m4a', 'target_wav_output': 'C:\\Users\\myk18\\Desktop\\汽车/ja-dubbing.m4a', 'novoice_mp4': 'cache/dae02f78bb8d/novoice.mp4', 'targetdir_mp4': 'C:\\Users\\myk18\\Desktop\\汽车/汽车.mp4', 'instrument': None, 'vocal': None, 'shibie_audio': 'C:\\Users\\myk18\\Desktop\\汽车/shibie.wav', 'background_music': None, 'app_mode': 'subtitle_based', 'subtitle_type': 0, 'append_video': False, 'only_video': False, 'volume': '+0%', 'pitch': '+0Hz', 'voice_rate': '+20%', 'source_language': '日语', 'target_language': '日语', 'model_name': 'large-v3-turbo', 'translate_type': 1, 'tts_type': 10, 'voice_role': 'ja-JP-NanamiNeural', 'back_audio': '', 'name': 'C:\\Users\\myk18\\Desktop\\王胤凯\\汽车.mp4', 'basename': '汽车.mp4', 'noextname': '汽车', 'ext': 'mp4', 'dirname': 'C:\\Users\\myk18\\Desktop\\王胤凯', 'recogn_type': -1, 'task_id': '1_5f5d766f', 'task_temp_dir': 'temp_files/task_1_5f5d766f', 'task_cache_dir': 'cache/task_1_5f5d766f', 'task_output_dir': 'output/task_1_5f5d766f', 'task_isolation': True, 'exclusive_file_access': True, 'cuda': True, 'split_type': 0, 'voice_autorate': True, 'video_autorate': True, 'auto_align': True, 'audio_rate_param': 1.0, 'video_rate_param': 1.0, 'frame_extract_rate': 1, 'video_speed_rate': 1.0, 'sharpen_level': 'none', 'voice_silence': 0, 'min_silence_duration_ms': 0, 'speech_pad_ms': 0, 'remove_silence': True, 'tts_style': 'calm', 'clear_cache': True, 'device': 'cuda', 'compute_type': 'float16', 'copysrt_rawvideo': False, 'is_separate': False, 'video_codec': 'libx264', 'audio_codec': 'aac', 'video_quality': 18, 'audio_quality': 'high', 'bitrate_mode': 'high', 'video_bitrate': '8000k', 'audio_bitrate': '320k', 'video_preset': 'slow', 'audio_channels': '2', 'audio_sample_rate': '48000', 'uvr5_fallback': True, 'force_split': False, 'cuda_decode': True, 'ffmpeg_cmd': '', 'use_smart_speed_adjustment': True, 'fill_empty_segments_with_background': False, 'dynamic_video_segment_adjustment': True, 'smart_speed_enabled': True, 'empty_segment_handling': 'none', 'subtitle_file': 'd:\\APPPP\\VideoTrans\\temp_files\\汽车_optimized.srt', 'subtitles': '1\n00:00:00,000 --> 00:00:01,800\nこれは2002年式\n\n2\n00:00:01,800 --> 00:00:03,966\n500万円で購入したトヨタ・ランドクルーザープラド\n\n3\n00:00:03,966 --> 00:00:06,066\n走行わずか67キロ\n\n4\n00:00:06,066 --> 00:00:07,466\nまずは徹底的にバラす\n\n5\n00:00:07,466 --> 00:00:09,033\n車内をすべて空っぽに\n\n6\n00:00:09,166 --> 00:00:10,300\n車内はカビだらけだ\n\n7\n00:00:10,300 --> 00:00:11,566\n水没歴はないよな？\n\n8\n00:00:11,900 --> 00:00:14,700\n内装パーツもすべてきれいに洗浄\n\n9\n00:00:14,700 --> 00:00:15,933\nボディとシャシを分離\n\n10\n00:00:25,866 --> 00:00:28,333\nボルトのゴムブッシュはすべて重度錆び\n\n11\n00:00:28,333 --> 00:00:30,533\nシャシも泥まみれ\n\n12\n00:00:30,600 --> 00:00:31,800\nまずはきれいに洗浄\n\n13\n00:00:31,800 --> 00:00:33,133\nこれで燃費が2つ分かるか\n\n14\n00:00:33,133 --> 00:00:34,133\nしっかり養生する\n\n15\n00:00:47,500 --> 00:00:48,500\nエンジンを吊り出す\n\n16\n00:00:48,500 --> 00:00:49,333\nシャシを分解\n\n17\n00:01:02,133 --> 00:01:04,333\n上下ストラットアームのボールジョイントはすべて破損\n\n18\n00:01:13,766 --> 00:01:15,000\nタイロッドブッシュが外れている\n\n19\n00:01:15,166 --> 00:01:16,066\n走行異音の原因だ\n\n20\n00:01:17,600 --> 00:01:18,533\nシャシをすっかりバラす\n\n21\n00:01:18,533 --> 00:01:20,566\n全パーツをリフレッシュ\n\n22\n00:01:20,600 --> 00:01:21,933\nレーザー除錆へ\n\n23\n00:01:32,933 --> 00:01:35,700\nダイヤモンドコート防錆塗装でリニューアル\n\n24\n00:01:38,800 --> 00:01:40,766\n全パーツを揃える\n\n25\n00:01:40,866 --> 00:01:43,100\n一本一本のボルトまで完璧にリフレッシュ\n\n26\n00:01:43,100 --> 00:01:45,133\n3か月かけて整備完了\n\n27\n00:01:45,200 --> 00:01:47,533\n膨大な労力と費用を投入\n\n28\n00:01:47,633 --> 00:01:50,300\n名車を再び頂点へ\n\n29\n00:01:50,366 --> 00:01:52,166\nさあ、仕上がりを見てみよう', 'source_mp4': 'C:/Users/myk18/Desktop/王胤凯/汽车.mp4', 'use_external_srt': True, 'skip_recognition': True, 'subtitle_optimized': True, 'subtitle_format_detected': True, 'subtitle_timeline_validated': True, 'subtitle_fallback_enabled': True, 'subtitle_error_tolerance': 'high', 'subtitle_auto_repair': True, 'subtitle_encoding_fallback': ['utf-8', 'gbk', 'gb2312', 'latin-1'], 'user_output_dir': 'C:\\Users\\myk18\\Desktop\\汽车', 'uuid': 'dae02f78bb8d', 'isolation_level': 'complete'}
-2025-10-31 19:59:12,426 - Mimi定制版 - INFO - forbid
-2025-10-31 19:59:12,890 - Mimi定制版 - INFO - 平台: Windows。正在检测最佳的 'h264' 编码器。
-2025-10-31 19:59:12,890 - Mimi定制版 - INFO - PyTorch 报告 CUDA 可用。正在测试 nvenc...
-2025-10-31 19:59:12,890 - Mimi定制版 - INFO - 正在尝试测试编码器: h264_nvenc...
-2025-10-31 19:59:12,893 - Mimi定制版 - INFO - 平台: Windows。正在检测最佳的 'h264' 编码器。
-2025-10-31 19:59:12,895 - Mimi定制版 - INFO - PyTorch 报告 CUDA 可用。正在测试 nvenc...
-2025-10-31 19:59:12,895 - Mimi定制版 - INFO - 正在尝试测试编码器: h264_nvenc...
-2025-10-31 19:59:12,931 - Mimi定制版 - WARNING - 失败: 编码器 'h264_nvenc' 测试失败。返回码: 4294967294
-2025-10-31 19:59:12,931 - Mimi定制版 - WARNING - FFmpeg 命令: ffmpeg -y -hide_banner -loglevel error -t 1 -i D:\APPPP\VideoTrans\mimi_custom\styles\no-remove.mp4 -c:v h264_nvenc -f mp4 D:\APPPP\VideoTrans\tmp\test_h264_nvenc_1761911952890.mp4
-2025-10-31 19:59:12,931 - Mimi定制版 - WARNING - FFmpeg 标准错误输出(stderr):
-[in#0 @ 00000000006b25c0] Error opening input: No such file or directory
-Error opening input file D:\APPPP\VideoTrans\mimi_custom\styles\no-remove.mp4.
-Error opening input files: No such file or directory
-2025-10-31 19:59:12,932 - Mimi定制版 - INFO - h264_nvenc 测试失败或不可用。
-2025-10-31 19:59:12,933 - Mimi定制版 - INFO - 正在尝试直接进行 nvenc 测试 (如果尚未选择)。
-2025-10-31 19:59:12,933 - Mimi定制版 - INFO - 正在尝试测试编码器: h264_nvenc...
-2025-10-31 19:59:12,936 - Mimi定制版 - WARNING - 失败: 编码器 'h264_nvenc' 测试失败。返回码: 4294967294
-2025-10-31 19:59:12,937 - Mimi定制版 - WARNING - FFmpeg 命令: ffmpeg -y -hide_banner -loglevel error -t 1 -i D:\APPPP\VideoTrans\mimi_custom\styles\no-remove.mp4 -c:v h264_nvenc -f mp4 D:\APPPP\VideoTrans\tmp\test_h264_nvenc_1761911952895.mp4
-2025-10-31 19:59:12,937 - Mimi定制版 - WARNING - FFmpeg 标准错误输出(stderr):
-[in#0 @ 0000000000102d80] Error opening input: No such file or directory
-Error opening input file D:\APPPP\VideoTrans\mimi_custom\styles\no-remove.mp4.
-Error opening input files: No such file or directory
-2025-10-31 19:59:12,938 - Mimi定制版 - INFO - h264_nvenc 测试失败或不可用。
-2025-10-31 19:59:12,938 - Mimi定制版 - INFO - 正在尝试直接进行 nvenc 测试 (如果尚未选择)。
-2025-10-31 19:59:12,939 - Mimi定制版 - INFO - 正在尝试测试编码器: h264_nvenc...
-2025-10-31 19:59:12,973 - Mimi定制版 - WARNING - 失败: 编码器 'h264_nvenc' 测试失败。返回码: 4294967294
-2025-10-31 19:59:12,974 - Mimi定制版 - WARNING - FFmpeg 命令: ffmpeg -y -hide_banner -loglevel error -t 1 -i D:\APPPP\VideoTrans\mimi_custom\styles\no-remove.mp4 -c:v h264_nvenc -f mp4 D:\APPPP\VideoTrans\tmp\test_h264_nvenc_1761911952933.mp4
-2025-10-31 19:59:12,974 - Mimi定制版 - WARNING - FFmpeg 标准错误输出(stderr):
-[in#0 @ 00000000006d2500] Error opening input: No such file or directory
-Error opening input file D:\APPPP\VideoTrans\mimi_custom\styles\no-remove.mp4.
-Error opening input files: No such file or directory
-2025-10-31 19:59:12,976 - Mimi定制版 - INFO - h264_nvenc 测试失败或不可用。
-2025-10-31 19:59:12,976 - Mimi定制版 - INFO - 正在测试 qsv...
-2025-10-31 19:59:12,977 - Mimi定制版 - INFO - 正在尝试测试编码器: h264_qsv...
-2025-10-31 19:59:12,979 - Mimi定制版 - WARNING - 失败: 编码器 'h264_nvenc' 测试失败。返回码: 4294967294
-2025-10-31 19:59:12,979 - Mimi定制版 - WARNING - FFmpeg 命令: ffmpeg -y -hide_banner -loglevel error -t 1 -i D:\APPPP\VideoTrans\mimi_custom\styles\no-remove.mp4 -c:v h264_nvenc -f mp4 D:\APPPP\VideoTrans\tmp\test_h264_nvenc_1761911952939.mp4
-2025-10-31 19:59:12,980 - Mimi定制版 - WARNING - FFmpeg 标准错误输出(stderr):
-[in#0 @ 0000000000802040] Error opening input: No such file or directory
-Error opening input file D:\APPPP\VideoTrans\mimi_custom\styles\no-remove.mp4.
-Error opening input files: No such file or directory
-2025-10-31 19:59:12,980 - Mimi定制版 - INFO - h264_nvenc 测试失败或不可用。
-2025-10-31 19:59:12,980 - Mimi定制版 - INFO - 正在测试 qsv...
-2025-10-31 19:59:12,981 - Mimi定制版 - INFO - 正在尝试测试编码器: h264_qsv...
-2025-10-31 19:59:13,013 - Mimi定制版 - WARNING - 失败: 编码器 'h264_qsv' 测试失败。返回码: 4294967294
-2025-10-31 19:59:13,014 - Mimi定制版 - WARNING - FFmpeg 命令: ffmpeg -y -hide_banner -loglevel error -t 1 -i D:\APPPP\VideoTrans\mimi_custom\styles\no-remove.mp4 -c:v h264_qsv -f mp4 D:\APPPP\VideoTrans\tmp\test_h264_qsv_1761911952976.mp4
-2025-10-31 19:59:13,014 - Mimi定制版 - WARNING - FFmpeg 标准错误输出(stderr):
-[in#0 @ 0000000000672280] Error opening input: No such file or directory
-Error opening input file D:\APPPP\VideoTrans\mimi_custom\styles\no-remove.mp4.
-Error opening input files: No such file or directory
-2025-10-31 19:59:13,014 - Mimi定制版 - INFO - h264_qsv 测试失败或不可用。
-2025-10-31 19:59:13,014 - Mimi定制版 - INFO - 正在测试 amf...
-2025-10-31 19:59:13,014 - Mimi定制版 - INFO - 正在尝试测试编码器: h264_amf...
-2025-10-31 19:59:13,019 - Mimi定制版 - WARNING - 失败: 编码器 'h264_qsv' 测试失败。返回码: 4294967294
-2025-10-31 19:59:13,020 - Mimi定制版 - WARNING - FFmpeg 命令: ffmpeg -y -hide_banner -loglevel error -t 1 -i D:\APPPP\VideoTrans\mimi_custom\styles\no-remove.mp4 -c:v h264_qsv -f mp4 D:\APPPP\VideoTrans\tmp\test_h264_qsv_1761911952981.mp4
-2025-10-31 19:59:13,020 - Mimi定制版 - WARNING - FFmpeg 标准错误输出(stderr):
-[in#0 @ 0000000000802fc0] Error opening input: No such file or directory
-Error opening input file D:\APPPP\VideoTrans\mimi_custom\styles\no-remove.mp4.
-Error opening input files: No such file or directory
-2025-10-31 19:59:13,021 - Mimi定制版 - INFO - h264_qsv 测试失败或不可用。
-2025-10-31 19:59:13,021 - Mimi定制版 - INFO - 正在测试 amf...
-2025-10-31 19:59:13,021 - Mimi定制版 - INFO - 正在尝试测试编码器: h264_amf...
-2025-10-31 19:59:13,051 - Mimi定制版 - WARNING - 失败: 编码器 'h264_amf' 测试失败。返回码: 4294967294
-2025-10-31 19:59:13,051 - Mimi定制版 - WARNING - FFmpeg 命令: ffmpeg -y -hide_banner -loglevel error -t 1 -i D:\APPPP\VideoTrans\mimi_custom\styles\no-remove.mp4 -c:v h264_amf -f mp4 D:\APPPP\VideoTrans\tmp\test_h264_amf_1761911953014.mp4
-2025-10-31 19:59:13,051 - Mimi定制版 - WARNING - FFmpeg 标准错误输出(stderr):
-[in#0 @ 000000000013da80] Error opening input: No such file or directory
-Error opening input file D:\APPPP\VideoTrans\mimi_custom\styles\no-remove.mp4.
-Error opening input files: No such file or directory
-2025-10-31 19:59:13,052 - Mimi定制版 - INFO - h264_amf 测试失败或不可用。
-2025-10-31 19:59:13,052 - Mimi定制版 - INFO - 未找到或未选择合适的硬件编码器。将使用软件编码器: libx264
-2025-10-31 19:59:13,052 - Mimi定制版 - INFO - [CUDA] 启用FFmpeg CUDA硬件加速
-2025-10-31 19:59:13,052 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-hwaccel', 'cuda', '-i', 'C:/Users/myk18/Desktop/王胤凯/汽车.mp4', '-an', '-c:v', 'copy', '-b:v', '8000k', '-crf', '18', '-preset', 'slow', '-c:a', 'aac', '-b:a', '320k', '-ar', '48000', '-ac', '2', 'cache/dae02f78bb8d/novoice.mp4']
-2025-10-31 19:59:13,056 - Mimi定制版 - WARNING - 失败: 编码器 'h264_amf' 测试失败。返回码: 4294967294
-2025-10-31 19:59:13,057 - Mimi定制版 - WARNING - FFmpeg 命令: ffmpeg -y -hide_banner -loglevel error -t 1 -i D:\APPPP\VideoTrans\mimi_custom\styles\no-remove.mp4 -c:v h264_amf -f mp4 D:\APPPP\VideoTrans\tmp\test_h264_amf_1761911953021.mp4
-2025-10-31 19:59:13,057 - Mimi定制版 - WARNING - FFmpeg 标准错误输出(stderr):
-[in#0 @ 0000000000771980] Error opening input: No such file or directory
-Error opening input file D:\APPPP\VideoTrans\mimi_custom\styles\no-remove.mp4.
-Error opening input files: No such file or directory
-2025-10-31 19:59:13,057 - Mimi定制版 - INFO - h264_amf 测试失败或不可用。
-2025-10-31 19:59:13,057 - Mimi定制版 - INFO - 未找到或未选择合适的硬件编码器。将使用软件编码器: libx264
-2025-10-31 19:59:13,058 - Mimi定制版 - INFO - [CUDA] 启用FFmpeg CUDA硬件加速
-2025-10-31 19:59:13,058 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-hwaccel', 'cuda', '-i', 'C:/Users/myk18/Desktop/王胤凯/汽车.mp4', '-vn', '-ac', '1', '-b:a', '128k', '-c:a', 'aac', 'cache/dae02f78bb8d/ja.m4a']
-2025-10-31 19:59:13,401 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:14,645 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:14,829 - Mimi定制版 - INFO - [MELODY] 调试配音速度设置:
-2025-10-31 19:59:14,829 - Mimi定制版 - INFO -   - 原始voice_rate配置: +20%
-2025-10-31 19:59:14,829 - Mimi定制版 - INFO -   - use_smart_speed_adjustment: True
-2025-10-31 19:59:14,830 - Mimi定制版 - INFO -   - voice_autorate: True
-2025-10-31 19:59:14,830 - Mimi定制版 - INFO - [MELODY] 使用用户设置配音速度: +20% (rate=20)
-2025-10-31 19:59:14,830 - Mimi定制版 - INFO - [MELODY] 最终配音速度设置: +20%
-2025-10-31 19:59:14,830 - Mimi定制版 - INFO - [MELODY] 配音速度调试完成，将传递给TTS引擎
-2025-10-31 19:59:14,830 - Mimi定制版 - INFO - [CONFIG] 用户选择的配音角色: ja-JP-NanamiNeural
-2025-10-31 19:59:14,830 - Mimi定制版 - INFO - [FIX] 开始字幕顺序对齐处理
-2025-10-31 19:59:14,830 - Mimi定制版 - INFO - [FIX] 源字幕数量: 29
-2025-10-31 19:59:14,831 - Mimi定制版 - INFO - [FIX] 目标字幕数量: 29
-2025-10-31 19:59:14,831 - Mimi定制版 - INFO - [FIX] 对齐1: 源'これは2002年式...' -> 目标'これは2002年式...'
-2025-10-31 19:59:14,831 - Mimi定制版 - INFO - [FIX] 对齐2: 源'500万円で購入したトヨタ・ランドクルーザープラド...' -> 目标'500万円で購入したトヨタ・ランドクルーザープラド...'
-2025-10-31 19:59:14,831 - Mimi定制版 - INFO - [FIX] 对齐3: 源'走行わずか67キロ...' -> 目标'走行わずか67キロ...'
-2025-10-31 19:59:14,831 - Mimi定制版 - INFO - [FIX] 对齐4: 源'まずは徹底的にバラす...' -> 目标'まずは徹底的にバラす...'
-2025-10-31 19:59:14,832 - Mimi定制版 - INFO - [FIX] 对齐5: 源'車内をすべて空っぽに...' -> 目标'車内をすべて空っぽに...'
-2025-10-31 19:59:14,832 - Mimi定制版 - INFO - [FIX] 对齐6: 源'車内はカビだらけだ...' -> 目标'車内はカビだらけだ...'
-2025-10-31 19:59:14,832 - Mimi定制版 - INFO - [FIX] 对齐7: 源'水没歴はないよな？...' -> 目标'水没歴はないよな？...'
-2025-10-31 19:59:14,832 - Mimi定制版 - INFO - [FIX] 对齐8: 源'内装パーツもすべてきれいに洗浄...' -> 目标'内装パーツもすべてきれいに洗浄...'
-2025-10-31 19:59:14,832 - Mimi定制版 - INFO - [FIX] 对齐9: 源'ボディとシャシを分離...' -> 目标'ボディとシャシを分離...'
-2025-10-31 19:59:14,833 - Mimi定制版 - INFO - [FIX] 对齐10: 源'ボルトのゴムブッシュはすべて重度錆び...' -> 目标'ボルトのゴムブッシュはすべて重度錆び...'
-2025-10-31 19:59:14,833 - Mimi定制版 - INFO - [FIX] 对齐11: 源'シャシも泥まみれ...' -> 目标'シャシも泥まみれ...'
-2025-10-31 19:59:14,833 - Mimi定制版 - INFO - [FIX] 对齐12: 源'まずはきれいに洗浄...' -> 目标'まずはきれいに洗浄...'
-2025-10-31 19:59:14,833 - Mimi定制版 - INFO - [FIX] 对齐13: 源'これで燃費が2つ分かるか...' -> 目标'これで燃費が2つ分かるか...'
-2025-10-31 19:59:14,833 - Mimi定制版 - INFO - [FIX] 对齐14: 源'しっかり養生する...' -> 目标'しっかり養生する...'
-2025-10-31 19:59:14,834 - Mimi定制版 - INFO - [FIX] 对齐15: 源'エンジンを吊り出す...' -> 目标'エンジンを吊り出す...'
-2025-10-31 19:59:14,834 - Mimi定制版 - INFO - [FIX] 对齐16: 源'シャシを分解...' -> 目标'シャシを分解...'
-2025-10-31 19:59:14,834 - Mimi定制版 - INFO - [FIX] 对齐17: 源'上下ストラットアームのボールジョイントはすべて破損...' -> 目标'上下ストラットアームのボールジョイントはすべて破損...'
-2025-10-31 19:59:14,834 - Mimi定制版 - INFO - [FIX] 对齐18: 源'タイロッドブッシュが外れている...' -> 目标'タイロッドブッシュが外れている...'
-2025-10-31 19:59:14,834 - Mimi定制版 - INFO - [FIX] 对齐19: 源'走行異音の原因だ...' -> 目标'走行異音の原因だ...'
-2025-10-31 19:59:14,834 - Mimi定制版 - INFO - [FIX] 对齐20: 源'シャシをすっかりバラす...' -> 目标'シャシをすっかりバラす...'
-2025-10-31 19:59:14,836 - Mimi定制版 - INFO - [FIX] 对齐21: 源'全パーツをリフレッシュ...' -> 目标'全パーツをリフレッシュ...'
-2025-10-31 19:59:14,836 - Mimi定制版 - INFO - [FIX] 对齐22: 源'レーザー除錆へ...' -> 目标'レーザー除錆へ...'
-2025-10-31 19:59:14,837 - Mimi定制版 - INFO - [FIX] 对齐23: 源'ダイヤモンドコート防錆塗装でリニューアル...' -> 目标'ダイヤモンドコート防錆塗装でリニューアル...'
-2025-10-31 19:59:14,837 - Mimi定制版 - INFO - [FIX] 对齐24: 源'全パーツを揃える...' -> 目标'全パーツを揃える...'
-2025-10-31 19:59:14,837 - Mimi定制版 - INFO - [FIX] 对齐25: 源'一本一本のボルトまで完璧にリフレッシュ...' -> 目标'一本一本のボルトまで完璧にリフレッシュ...'
-2025-10-31 19:59:14,837 - Mimi定制版 - INFO - [FIX] 对齐26: 源'3か月かけて整備完了...' -> 目标'3か月かけて整備完了...'
-2025-10-31 19:59:14,838 - Mimi定制版 - INFO - [FIX] 对齐27: 源'膨大な労力と費用を投入...' -> 目标'膨大な労力と費用を投入...'
-2025-10-31 19:59:14,838 - Mimi定制版 - INFO - [FIX] 对齐28: 源'名車を再び頂点へ...' -> 目标'名車を再び頂点へ...'
-2025-10-31 19:59:14,839 - Mimi定制版 - INFO - [FIX] 对齐29: 源'さあ、仕上がりを見てみよう...' -> 目标'さあ、仕上がりを見てみよう...'
-2025-10-31 19:59:14,839 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-NanamiNeural
-2025-10-31 19:59:14,839 - Mimi定制版 - INFO - [CONFIG] 处理字幕 1: 长度=9, 内容='これは2002年式'
-2025-10-31 19:59:14,839 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-NanamiNeural
-2025-10-31 19:59:14,839 - Mimi定制版 - INFO - [CONFIG] 处理字幕 2: 长度=25, 内容='500万円で購入したトヨタ・ランドクルーザープラド'
-2025-10-31 19:59:14,840 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-NanamiNeural
-2025-10-31 19:59:14,840 - Mimi定制版 - INFO - [CONFIG] 处理字幕 3: 长度=9, 内容='走行わずか67キロ'
-2025-10-31 19:59:14,840 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-NanamiNeural
-2025-10-31 19:59:14,841 - Mimi定制版 - INFO - [CONFIG] 处理字幕 4: 长度=10, 内容='まずは徹底的にバラす'
-2025-10-31 19:59:14,841 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-NanamiNeural
-2025-10-31 19:59:14,841 - Mimi定制版 - INFO - [CONFIG] 处理字幕 5: 长度=10, 内容='車内をすべて空っぽに'
-2025-10-31 19:59:14,842 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-NanamiNeural
-2025-10-31 19:59:14,842 - Mimi定制版 - INFO - [CONFIG] 处理字幕 6: 长度=9, 内容='車内はカビだらけだ'
-2025-10-31 19:59:14,842 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-NanamiNeural
-2025-10-31 19:59:14,843 - Mimi定制版 - INFO - [CONFIG] 处理字幕 7: 长度=9, 内容='水没歴はないよな？'
-2025-10-31 19:59:14,843 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-NanamiNeural
-2025-10-31 19:59:14,843 - Mimi定制版 - INFO - [CONFIG] 处理字幕 8: 长度=15, 内容='内装パーツもすべてきれいに洗浄'
-2025-10-31 19:59:14,843 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-NanamiNeural
-2025-10-31 19:59:14,843 - Mimi定制版 - INFO - [CONFIG] 处理字幕 9: 长度=10, 内容='ボディとシャシを分離'
-2025-10-31 19:59:14,844 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-NanamiNeural
-2025-10-31 19:59:14,844 - Mimi定制版 - INFO - [CONFIG] 处理字幕 10: 长度=18, 内容='ボルトのゴムブッシュはすべて重度錆び'
-2025-10-31 19:59:14,844 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-NanamiNeural
-2025-10-31 19:59:14,846 - Mimi定制版 - INFO - [CONFIG] 处理字幕 11: 长度=8, 内容='シャシも泥まみれ'
-2025-10-31 19:59:14,846 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-NanamiNeural
-2025-10-31 19:59:14,846 - Mimi定制版 - INFO - [CONFIG] 处理字幕 12: 长度=9, 内容='まずはきれいに洗浄'
-2025-10-31 19:59:14,846 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-NanamiNeural
-2025-10-31 19:59:14,847 - Mimi定制版 - INFO - [CONFIG] 处理字幕 13: 长度=12, 内容='これで燃費が2つ分かるか'
-2025-10-31 19:59:14,847 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-NanamiNeural
-2025-10-31 19:59:14,847 - Mimi定制版 - INFO - [CONFIG] 处理字幕 14: 长度=8, 内容='しっかり養生する'
-2025-10-31 19:59:14,847 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-NanamiNeural
-2025-10-31 19:59:14,847 - Mimi定制版 - INFO - [CONFIG] 处理字幕 15: 长度=9, 内容='エンジンを吊り出す'
-2025-10-31 19:59:14,849 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-NanamiNeural
-2025-10-31 19:59:14,849 - Mimi定制版 - INFO - [CONFIG] 处理字幕 16: 长度=6, 内容='シャシを分解'
-2025-10-31 19:59:14,850 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-NanamiNeural
-2025-10-31 19:59:14,850 - Mimi定制版 - INFO - [CONFIG] 处理字幕 17: 长度=25, 内容='上下ストラットアームのボールジョイントはすべて破損'
-2025-10-31 19:59:14,850 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-NanamiNeural
-2025-10-31 19:59:14,850 - Mimi定制版 - INFO - [CONFIG] 处理字幕 18: 长度=15, 内容='タイロッドブッシュが外れている'
-2025-10-31 19:59:14,851 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-NanamiNeural
-2025-10-31 19:59:14,851 - Mimi定制版 - INFO - [CONFIG] 处理字幕 19: 长度=8, 内容='走行異音の原因だ'
-2025-10-31 19:59:14,851 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-NanamiNeural
-2025-10-31 19:59:14,851 - Mimi定制版 - INFO - [CONFIG] 处理字幕 20: 长度=11, 内容='シャシをすっかりバラす'
-2025-10-31 19:59:14,852 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-NanamiNeural
-2025-10-31 19:59:14,852 - Mimi定制版 - INFO - [CONFIG] 处理字幕 21: 长度=11, 内容='全パーツをリフレッシュ'
-2025-10-31 19:59:14,852 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-NanamiNeural
-2025-10-31 19:59:14,853 - Mimi定制版 - INFO - [CONFIG] 处理字幕 22: 长度=7, 内容='レーザー除錆へ'
-2025-10-31 19:59:14,853 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-NanamiNeural
-2025-10-31 19:59:14,853 - Mimi定制版 - INFO - [CONFIG] 处理字幕 23: 长度=20, 内容='ダイヤモンドコート防錆塗装でリニューアル'
-2025-10-31 19:59:14,854 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-NanamiNeural
-2025-10-31 19:59:14,854 - Mimi定制版 - INFO - [CONFIG] 处理字幕 24: 长度=8, 内容='全パーツを揃える'
-2025-10-31 19:59:14,854 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-NanamiNeural
-2025-10-31 19:59:14,854 - Mimi定制版 - INFO - [CONFIG] 处理字幕 25: 长度=19, 内容='一本一本のボルトまで完璧にリフレッシュ'
-2025-10-31 19:59:14,856 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-NanamiNeural
-2025-10-31 19:59:14,856 - Mimi定制版 - INFO - [CONFIG] 处理字幕 26: 长度=10, 内容='3か月かけて整備完了'
-2025-10-31 19:59:14,856 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-NanamiNeural
-2025-10-31 19:59:14,856 - Mimi定制版 - INFO - [CONFIG] 处理字幕 27: 长度=11, 内容='膨大な労力と費用を投入'
-2025-10-31 19:59:14,856 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-NanamiNeural
-2025-10-31 19:59:14,857 - Mimi定制版 - INFO - [CONFIG] 处理字幕 28: 长度=8, 内容='名車を再び頂点へ'
-2025-10-31 19:59:14,857 - Mimi定制版 - INFO - [CONFIG] 使用用户选择的角色: ja-JP-NanamiNeural
-2025-10-31 19:59:14,857 - Mimi定制版 - INFO - [CONFIG] 处理字幕 29: 长度=13, 内容='さあ、仕上がりを見てみよう'
-2025-10-31 19:59:14,858 - Mimi定制版 - INFO - [CONFIG] TTS队列准备完成，共 29 个任务
-2025-10-31 19:59:14,858 - Mimi定制版 - INFO - [CONFIG] 任务 1: 角色=ja-JP-NanamiNeural, 文本长度=9, 内容='これは2002年式'
-2025-10-31 19:59:14,859 - Mimi定制版 - INFO - [CONFIG] 任务 2: 角色=ja-JP-NanamiNeural, 文本长度=25, 内容='500万円で購入したトヨタ・ランドクルーザープラド'
-2025-10-31 19:59:14,859 - Mimi定制版 - INFO - [CONFIG] 任务 3: 角色=ja-JP-NanamiNeural, 文本长度=9, 内容='走行わずか67キロ'
-2025-10-31 19:59:14,870 - Mimi定制版 - INFO - [GOOGLE_TTS] 使用系统默认代理设置
-2025-10-31 19:59:15,814 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\2fa551eab761abd72e6348eed8a0fdcd.mp3', '-af', 'volume=1.0,atempo=1.2', '-b:a', '128k', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\2fa551eab761abd72e6348eed8a0fdcd.mp3.tmp.mp3']
-2025-10-31 19:59:15,863 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:15,939 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\2fa551eab761abd72e6348eed8a0fdcd.mp3.tmp.mp3', 'D:/APPPP/VideoTrans/tmp/dubbing_cache/dae02f78bb8d/2fa551eab761abd72e6348eed8a0fdcd.mp3']
-2025-10-31 19:59:15,941 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\470ab15d6628dec3217e5bbd6b05e1df.mp3', '-af', 'volume=1.0,atempo=1.2', '-b:a', '128k', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\470ab15d6628dec3217e5bbd6b05e1df.mp3.tmp.mp3']
-2025-10-31 19:59:15,992 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:15,992 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\2fa551eab761abd72e6348eed8a0fdcd.mp3
-2025-10-31 19:59:15,998 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:16,058 - Mimi定制版 - INFO -    移除开头静音: 110ms -> 保留100ms
-2025-10-31 19:59:16,068 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\fa22685326340aa51fc295e2eba3a08a.mp3', '-af', 'volume=1.0,atempo=1.2', '-b:a', '128k', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\fa22685326340aa51fc295e2eba3a08a.mp3.tmp.mp3']
-2025-10-31 19:59:16,071 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\470ab15d6628dec3217e5bbd6b05e1df.mp3.tmp.mp3', 'D:/APPPP/VideoTrans/tmp/dubbing_cache/dae02f78bb8d/470ab15d6628dec3217e5bbd6b05e1df.mp3']
-2025-10-31 19:59:16,120 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除10ms，剩余2135ms
-2025-10-31 19:59:16,121 - Mimi定制版 - INFO - 配音阶段 1/29
-2025-10-31 19:59:16,134 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:16,136 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:16,137 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\470ab15d6628dec3217e5bbd6b05e1df.mp3
-2025-10-31 19:59:16,199 - Mimi定制版 - INFO -    移除开头静音: 150ms -> 保留100ms
-2025-10-31 19:59:16,202 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\fa22685326340aa51fc295e2eba3a08a.mp3.tmp.mp3', 'D:/APPPP/VideoTrans/tmp/dubbing_cache/dae02f78bb8d/fa22685326340aa51fc295e2eba3a08a.mp3']
-2025-10-31 19:59:16,250 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:16,250 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除50ms，剩余2492ms
-2025-10-31 19:59:16,251 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\fa22685326340aa51fc295e2eba3a08a.mp3
-2025-10-31 19:59:16,251 - Mimi定制版 - INFO - 配音阶段 2/29
-2025-10-31 19:59:16,356 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除0ms，剩余2023ms
-2025-10-31 19:59:16,356 - Mimi定制版 - INFO - 配音阶段 3/29
-2025-10-31 19:59:16,441 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\0dab0dca0a344798d87891f381a083eb.mp3', '-af', 'volume=1.0,atempo=1.2', '-b:a', '128k', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\0dab0dca0a344798d87891f381a083eb.mp3.tmp.mp3']
-2025-10-31 19:59:16,495 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:16,561 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\0dab0dca0a344798d87891f381a083eb.mp3.tmp.mp3', 'D:/APPPP/VideoTrans/tmp/dubbing_cache/dae02f78bb8d/0dab0dca0a344798d87891f381a083eb.mp3']
-2025-10-31 19:59:16,620 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:16,621 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\0dab0dca0a344798d87891f381a083eb.mp3
-2025-10-31 19:59:16,670 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\2157b4c29a71f9473e2327f5754513ca.mp3', '-af', 'volume=1.0,atempo=1.2', '-b:a', '128k', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\2157b4c29a71f9473e2327f5754513ca.mp3.tmp.mp3']
-2025-10-31 19:59:16,724 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:16,748 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除0ms，剩余3902ms
-2025-10-31 19:59:16,748 - Mimi定制版 - INFO - 配音阶段 4/29
-2025-10-31 19:59:16,794 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\2157b4c29a71f9473e2327f5754513ca.mp3.tmp.mp3', 'D:/APPPP/VideoTrans/tmp/dubbing_cache/dae02f78bb8d/2157b4c29a71f9473e2327f5754513ca.mp3']
-2025-10-31 19:59:16,846 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:16,846 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\2157b4c29a71f9473e2327f5754513ca.mp3
-2025-10-31 19:59:16,875 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\1b68f5c7140c42b1cda8e753db74503c.mp3', '-af', 'volume=1.0,atempo=1.2', '-b:a', '128k', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\1b68f5c7140c42b1cda8e753db74503c.mp3.tmp.mp3']
-2025-10-31 19:59:16,925 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:16,966 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除0ms，剩余2274ms
-2025-10-31 19:59:16,966 - Mimi定制版 - INFO - 配音阶段 5/29
-2025-10-31 19:59:16,997 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\1b68f5c7140c42b1cda8e753db74503c.mp3.tmp.mp3', 'D:/APPPP/VideoTrans/tmp/dubbing_cache/dae02f78bb8d/1b68f5c7140c42b1cda8e753db74503c.mp3']
-2025-10-31 19:59:17,044 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:17,044 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\1b68f5c7140c42b1cda8e753db74503c.mp3
-2025-10-31 19:59:17,150 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除0ms，剩余1845ms
-2025-10-31 19:59:17,150 - Mimi定制版 - INFO - 配音阶段 6/29
-2025-10-31 19:59:17,227 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\ec8683f6341ef03c7da721fbfb8aa03f.mp3', '-af', 'volume=1.0,atempo=1.2', '-b:a', '128k', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\ec8683f6341ef03c7da721fbfb8aa03f.mp3.tmp.mp3']
-2025-10-31 19:59:17,279 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:17,337 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\ec8683f6341ef03c7da721fbfb8aa03f.mp3.tmp.mp3', 'D:/APPPP/VideoTrans/tmp/dubbing_cache/dae02f78bb8d/ec8683f6341ef03c7da721fbfb8aa03f.mp3']
-2025-10-31 19:59:17,391 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:17,392 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\ec8683f6341ef03c7da721fbfb8aa03f.mp3
-2025-10-31 19:59:17,507 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除0ms，剩余3021ms
-2025-10-31 19:59:17,507 - Mimi定制版 - INFO - 配音阶段 7/29
-2025-10-31 19:59:17,617 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\1e9c80e7ece1cf39e56dc792f90f6bfd.mp3', '-af', 'volume=1.0,atempo=1.2', '-b:a', '128k', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\1e9c80e7ece1cf39e56dc792f90f6bfd.mp3.tmp.mp3']
-2025-10-31 19:59:17,668 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:17,700 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\24fa476fff06ea8e77b4cd904164726a.mp3', '-af', 'volume=1.0,atempo=1.2', '-b:a', '128k', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\24fa476fff06ea8e77b4cd904164726a.mp3.tmp.mp3']
-2025-10-31 19:59:17,728 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\1e9c80e7ece1cf39e56dc792f90f6bfd.mp3.tmp.mp3', 'D:/APPPP/VideoTrans/tmp/dubbing_cache/dae02f78bb8d/1e9c80e7ece1cf39e56dc792f90f6bfd.mp3']
-2025-10-31 19:59:17,756 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:17,781 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:17,783 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\1e9c80e7ece1cf39e56dc792f90f6bfd.mp3
-2025-10-31 19:59:17,827 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\24fa476fff06ea8e77b4cd904164726a.mp3.tmp.mp3', 'D:/APPPP/VideoTrans/tmp/dubbing_cache/dae02f78bb8d/24fa476fff06ea8e77b4cd904164726a.mp3']
-2025-10-31 19:59:17,888 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\4b3531d4c071fe0f24708a66291e9247.mp3', '-af', 'volume=1.0,atempo=1.2', '-b:a', '128k', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\4b3531d4c071fe0f24708a66291e9247.mp3.tmp.mp3']
-2025-10-31 19:59:17,889 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:17,891 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\24fa476fff06ea8e77b4cd904164726a.mp3
-2025-10-31 19:59:17,910 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除0ms，剩余1903ms
-2025-10-31 19:59:17,911 - Mimi定制版 - INFO - 配音阶段 8/29
-2025-10-31 19:59:17,947 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:17,953 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\bfd4f29006f5d1d7f558d88d77970b9e.mp3', '-af', 'volume=1.0,atempo=1.2', '-b:a', '128k', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\bfd4f29006f5d1d7f558d88d77970b9e.mp3.tmp.mp3']
-2025-10-31 19:59:18,010 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:18,014 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\4b3531d4c071fe0f24708a66291e9247.mp3.tmp.mp3', 'D:/APPPP/VideoTrans/tmp/dubbing_cache/dae02f78bb8d/4b3531d4c071fe0f24708a66291e9247.mp3']
-2025-10-31 19:59:18,029 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除0ms，剩余2922ms
-2025-10-31 19:59:18,029 - Mimi定制版 - INFO - 配音阶段 9/29
-2025-10-31 19:59:18,069 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:18,070 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\4b3531d4c071fe0f24708a66291e9247.mp3
-2025-10-31 19:59:18,075 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\bfd4f29006f5d1d7f558d88d77970b9e.mp3.tmp.mp3', 'D:/APPPP/VideoTrans/tmp/dubbing_cache/dae02f78bb8d/bfd4f29006f5d1d7f558d88d77970b9e.mp3']
-2025-10-31 19:59:18,130 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:18,130 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\bfd4f29006f5d1d7f558d88d77970b9e.mp3
-2025-10-31 19:59:18,184 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\46a611e13beaa790f361db8b26963860.mp3', '-af', 'volume=1.0,atempo=1.2', '-b:a', '128k', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\46a611e13beaa790f361db8b26963860.mp3.tmp.mp3']
-2025-10-31 19:59:18,187 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除0ms，剩余1504ms
-2025-10-31 19:59:18,187 - Mimi定制版 - INFO - 配音阶段 10/29
-2025-10-31 19:59:18,201 - Mimi定制版 - INFO -    移除开头静音: 120ms -> 保留100ms
-2025-10-31 19:59:18,236 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:18,250 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除20ms，剩余1959ms
-2025-10-31 19:59:18,251 - Mimi定制版 - INFO - 配音阶段 11/29
-2025-10-31 19:59:18,304 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\46a611e13beaa790f361db8b26963860.mp3.tmp.mp3', 'D:/APPPP/VideoTrans/tmp/dubbing_cache/dae02f78bb8d/46a611e13beaa790f361db8b26963860.mp3']
-2025-10-31 19:59:18,354 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:18,354 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\46a611e13beaa790f361db8b26963860.mp3
-2025-10-31 19:59:18,459 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除0ms，剩余1998ms
-2025-10-31 19:59:18,459 - Mimi定制版 - INFO - 配音阶段 12/29
-2025-10-31 19:59:18,961 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\3e8afc70a51358979b41b9531c32956a.mp3', '-af', 'volume=1.0,atempo=1.2', '-b:a', '128k', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\3e8afc70a51358979b41b9531c32956a.mp3.tmp.mp3']
-2025-10-31 19:59:18,978 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\5678c16b2c792ccce96cd9ec87aa4b90.mp3', '-af', 'volume=1.0,atempo=1.2', '-b:a', '128k', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\5678c16b2c792ccce96cd9ec87aa4b90.mp3.tmp.mp3']
-2025-10-31 19:59:19,014 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:19,030 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:19,095 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\f036cc8a2f968fe7aeae9c60afca96f2.mp3', '-af', 'volume=1.0,atempo=1.2', '-b:a', '128k', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\f036cc8a2f968fe7aeae9c60afca96f2.mp3.tmp.mp3']
-2025-10-31 19:59:19,097 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\3e8afc70a51358979b41b9531c32956a.mp3.tmp.mp3', 'D:/APPPP/VideoTrans/tmp/dubbing_cache/dae02f78bb8d/3e8afc70a51358979b41b9531c32956a.mp3']
-2025-10-31 19:59:19,110 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\5678c16b2c792ccce96cd9ec87aa4b90.mp3.tmp.mp3', 'D:/APPPP/VideoTrans/tmp/dubbing_cache/dae02f78bb8d/5678c16b2c792ccce96cd9ec87aa4b90.mp3']
-2025-10-31 19:59:19,154 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\b0cff4a8fe52afde9d839fca4453dd9d.mp3', '-af', 'volume=1.0,atempo=1.2', '-b:a', '128k', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\b0cff4a8fe52afde9d839fca4453dd9d.mp3.tmp.mp3']
-2025-10-31 19:59:19,157 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:19,157 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\3e8afc70a51358979b41b9531c32956a.mp3
-2025-10-31 19:59:19,160 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:19,172 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:19,173 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\5678c16b2c792ccce96cd9ec87aa4b90.mp3
-2025-10-31 19:59:19,265 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\f036cc8a2f968fe7aeae9c60afca96f2.mp3.tmp.mp3', 'D:/APPPP/VideoTrans/tmp/dubbing_cache/dae02f78bb8d/f036cc8a2f968fe7aeae9c60afca96f2.mp3']
-2025-10-31 19:59:19,278 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:19,330 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:19,331 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\f036cc8a2f968fe7aeae9c60afca96f2.mp3
-2025-10-31 19:59:19,354 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除0ms，剩余1384ms
-2025-10-31 19:59:19,355 - Mimi定制版 - INFO - 配音阶段 13/29
-2025-10-31 19:59:19,356 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\b0cff4a8fe52afde9d839fca4453dd9d.mp3.tmp.mp3', 'D:/APPPP/VideoTrans/tmp/dubbing_cache/dae02f78bb8d/b0cff4a8fe52afde9d839fca4453dd9d.mp3']
-2025-10-31 19:59:19,362 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除0ms，剩余1524ms
-2025-10-31 19:59:19,363 - Mimi定制版 - INFO - 配音阶段 14/29
-2025-10-31 19:59:19,410 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:19,410 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\b0cff4a8fe52afde9d839fca4453dd9d.mp3
-2025-10-31 19:59:19,458 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除0ms，剩余2366ms
-2025-10-31 19:59:19,458 - Mimi定制版 - INFO - 配音阶段 15/29
-2025-10-31 19:59:19,520 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除0ms，剩余1642ms
-2025-10-31 19:59:19,520 - Mimi定制版 - INFO - 配音阶段 16/29
-2025-10-31 19:59:19,533 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\ebba20aff5dba867eb09d04c7e307b42.mp3', '-af', 'volume=1.0,atempo=1.2', '-b:a', '128k', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\ebba20aff5dba867eb09d04c7e307b42.mp3.tmp.mp3']
-2025-10-31 19:59:19,586 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:19,640 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\ebba20aff5dba867eb09d04c7e307b42.mp3.tmp.mp3', 'D:/APPPP/VideoTrans/tmp/dubbing_cache/dae02f78bb8d/ebba20aff5dba867eb09d04c7e307b42.mp3']
-2025-10-31 19:59:19,700 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:19,700 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\ebba20aff5dba867eb09d04c7e307b42.mp3
-2025-10-31 19:59:19,810 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除0ms，剩余3764ms
-2025-10-31 19:59:19,810 - Mimi定制版 - INFO - 配音阶段 17/29
-2025-10-31 19:59:20,019 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\84312a95c4b1c5a69719d42a47381e05.mp3', '-af', 'volume=1.0,atempo=1.2', '-b:a', '128k', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\84312a95c4b1c5a69719d42a47381e05.mp3.tmp.mp3']
-2025-10-31 19:59:20,065 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:20,129 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\84312a95c4b1c5a69719d42a47381e05.mp3.tmp.mp3', 'D:/APPPP/VideoTrans/tmp/dubbing_cache/dae02f78bb8d/84312a95c4b1c5a69719d42a47381e05.mp3']
-2025-10-31 19:59:20,179 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:20,179 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\84312a95c4b1c5a69719d42a47381e05.mp3
-2025-10-31 19:59:20,193 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\9d9191ffbd53dfdf096fe1de9e9bdf64.mp3', '-af', 'volume=1.0,atempo=1.2', '-b:a', '128k', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\9d9191ffbd53dfdf096fe1de9e9bdf64.mp3.tmp.mp3']
-2025-10-31 19:59:20,240 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:20,286 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除0ms，剩余2321ms
-2025-10-31 19:59:20,286 - Mimi定制版 - INFO - 配音阶段 18/29
-2025-10-31 19:59:20,301 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\9d9191ffbd53dfdf096fe1de9e9bdf64.mp3.tmp.mp3', 'D:/APPPP/VideoTrans/tmp/dubbing_cache/dae02f78bb8d/9d9191ffbd53dfdf096fe1de9e9bdf64.mp3']
-2025-10-31 19:59:20,344 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:20,346 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\9d9191ffbd53dfdf096fe1de9e9bdf64.mp3
-2025-10-31 19:59:20,447 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除0ms，剩余1822ms
-2025-10-31 19:59:20,449 - Mimi定制版 - INFO - 配音阶段 19/29
-2025-10-31 19:59:20,459 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\95130943514f69336d9785e02fee3ea2.mp3', '-af', 'volume=1.0,atempo=1.2', '-b:a', '128k', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\95130943514f69336d9785e02fee3ea2.mp3.tmp.mp3']
-2025-10-31 19:59:20,503 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:20,562 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\95130943514f69336d9785e02fee3ea2.mp3.tmp.mp3', 'D:/APPPP/VideoTrans/tmp/dubbing_cache/dae02f78bb8d/95130943514f69336d9785e02fee3ea2.mp3']
-2025-10-31 19:59:20,607 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:20,608 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\95130943514f69336d9785e02fee3ea2.mp3
-2025-10-31 19:59:20,662 - Mimi定制版 - INFO -    移除开头静音: 110ms -> 保留100ms
-2025-10-31 19:59:20,707 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除10ms，剩余1875ms
-2025-10-31 19:59:20,708 - Mimi定制版 - INFO - 配音阶段 20/29
-2025-10-31 19:59:20,858 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\14cc192ef1520f2950893889a61934a8.mp3', '-af', 'volume=1.0,atempo=1.2', '-b:a', '128k', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\14cc192ef1520f2950893889a61934a8.mp3.tmp.mp3']
-2025-10-31 19:59:20,899 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:20,950 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\14cc192ef1520f2950893889a61934a8.mp3.tmp.mp3', 'D:/APPPP/VideoTrans/tmp/dubbing_cache/dae02f78bb8d/14cc192ef1520f2950893889a61934a8.mp3']
-2025-10-31 19:59:20,994 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:20,996 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\14cc192ef1520f2950893889a61934a8.mp3
-2025-10-31 19:59:21,094 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除0ms，剩余1405ms
-2025-10-31 19:59:21,094 - Mimi定制版 - INFO - 配音阶段 21/29
-2025-10-31 19:59:21,139 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\e27833d28a70050960765389a7c28d65.mp3', '-af', 'volume=1.0,atempo=1.2', '-b:a', '128k', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\e27833d28a70050960765389a7c28d65.mp3.tmp.mp3']
-2025-10-31 19:59:21,189 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:21,249 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\e27833d28a70050960765389a7c28d65.mp3.tmp.mp3', 'D:/APPPP/VideoTrans/tmp/dubbing_cache/dae02f78bb8d/e27833d28a70050960765389a7c28d65.mp3']
-2025-10-31 19:59:21,301 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:21,302 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\e27833d28a70050960765389a7c28d65.mp3
-2025-10-31 19:59:21,344 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\7d1c653f3aeae45ac04187e9ca928223.mp3', '-af', 'volume=1.0,atempo=1.2', '-b:a', '128k', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\7d1c653f3aeae45ac04187e9ca928223.mp3.tmp.mp3']
-2025-10-31 19:59:21,389 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:21,415 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除0ms，剩余3302ms
-2025-10-31 19:59:21,415 - Mimi定制版 - INFO - 配音阶段 22/29
-2025-10-31 19:59:21,452 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\7d1c653f3aeae45ac04187e9ca928223.mp3.tmp.mp3', 'D:/APPPP/VideoTrans/tmp/dubbing_cache/dae02f78bb8d/7d1c653f3aeae45ac04187e9ca928223.mp3']
-2025-10-31 19:59:21,497 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:21,498 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\7d1c653f3aeae45ac04187e9ca928223.mp3
-2025-10-31 19:59:21,513 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\e11f7416e83d143ac03ecc8c3deb4ca5.mp3', '-af', 'volume=1.0,atempo=1.2', '-b:a', '128k', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\e11f7416e83d143ac03ecc8c3deb4ca5.mp3.tmp.mp3']
-2025-10-31 19:59:21,555 - Mimi定制版 - INFO -    移除开头静音: 110ms -> 保留100ms
-2025-10-31 19:59:21,569 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:21,602 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除10ms，剩余1672ms
-2025-10-31 19:59:21,602 - Mimi定制版 - INFO - 配音阶段 23/29
-2025-10-31 19:59:21,626 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\e11f7416e83d143ac03ecc8c3deb4ca5.mp3.tmp.mp3', 'D:/APPPP/VideoTrans/tmp/dubbing_cache/dae02f78bb8d/e11f7416e83d143ac03ecc8c3deb4ca5.mp3']
-2025-10-31 19:59:21,678 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:21,678 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\e11f7416e83d143ac03ecc8c3deb4ca5.mp3
-2025-10-31 19:59:21,784 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除0ms，剩余3503ms
-2025-10-31 19:59:21,785 - Mimi定制版 - INFO - 配音阶段 24/29
-2025-10-31 19:59:21,874 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\02e39a3f633ac0e6e515096274014c5f.mp3', '-af', 'volume=1.0,atempo=1.2', '-b:a', '128k', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\02e39a3f633ac0e6e515096274014c5f.mp3.tmp.mp3']
-2025-10-31 19:59:21,920 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:21,982 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\02e39a3f633ac0e6e515096274014c5f.mp3.tmp.mp3', 'D:/APPPP/VideoTrans/tmp/dubbing_cache/dae02f78bb8d/02e39a3f633ac0e6e515096274014c5f.mp3']
-2025-10-31 19:59:22,030 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:22,031 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\02e39a3f633ac0e6e515096274014c5f.mp3
-2025-10-31 19:59:22,086 - Mimi定制版 - INFO -    移除开头静音: 180ms -> 保留100ms
-2025-10-31 19:59:22,136 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除80ms，剩余2423ms
-2025-10-31 19:59:22,136 - Mimi定制版 - INFO - 配音阶段 25/29
-2025-10-31 19:59:22,140 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\9fcc9b02080dbfcbb0ceccc87571d284.mp3', '-af', 'volume=1.0,atempo=1.2', '-b:a', '128k', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\9fcc9b02080dbfcbb0ceccc87571d284.mp3.tmp.mp3']
-2025-10-31 19:59:22,186 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:22,246 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\9fcc9b02080dbfcbb0ceccc87571d284.mp3.tmp.mp3', 'D:/APPPP/VideoTrans/tmp/dubbing_cache/dae02f78bb8d/9fcc9b02080dbfcbb0ceccc87571d284.mp3']
-2025-10-31 19:59:22,293 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\5f84a73a007fe05ab160f8913483cb69.mp3', '-af', 'volume=1.0,atempo=1.2', '-b:a', '128k', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\5f84a73a007fe05ab160f8913483cb69.mp3.tmp.mp3']
-2025-10-31 19:59:22,296 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:22,297 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\9fcc9b02080dbfcbb0ceccc87571d284.mp3
-2025-10-31 19:59:22,338 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:22,352 - Mimi定制版 - INFO -    移除开头静音: 150ms -> 保留100ms
-2025-10-31 19:59:22,403 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\5f84a73a007fe05ab160f8913483cb69.mp3.tmp.mp3', 'D:/APPPP/VideoTrans/tmp/dubbing_cache/dae02f78bb8d/5f84a73a007fe05ab160f8913483cb69.mp3']
-2025-10-31 19:59:22,403 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除50ms，剩余2093ms
-2025-10-31 19:59:22,403 - Mimi定制版 - INFO - 配音阶段 26/29
-2025-10-31 19:59:22,449 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:22,450 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\5f84a73a007fe05ab160f8913483cb69.mp3
-2025-10-31 19:59:22,542 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\cc6620f0e81fcc88fc81a313d506e844.mp3', '-af', 'volume=1.0,atempo=1.2', '-b:a', '128k', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\cc6620f0e81fcc88fc81a313d506e844.mp3.tmp.mp3']
-2025-10-31 19:59:22,557 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除0ms，剩余2223ms
-2025-10-31 19:59:22,557 - Mimi定制版 - INFO - 配音阶段 27/29
-2025-10-31 19:59:22,591 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:22,653 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\cc6620f0e81fcc88fc81a313d506e844.mp3.tmp.mp3', 'D:/APPPP/VideoTrans/tmp/dubbing_cache/dae02f78bb8d/cc6620f0e81fcc88fc81a313d506e844.mp3']
-2025-10-31 19:59:22,699 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:22,700 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\cc6620f0e81fcc88fc81a313d506e844.mp3
-2025-10-31 19:59:22,752 - Mimi定制版 - INFO -    移除开头静音: 180ms -> 保留100ms
-2025-10-31 19:59:22,837 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除80ms，剩余2404ms
-2025-10-31 19:59:22,837 - Mimi定制版 - INFO - 配音阶段 28/29
-2025-10-31 19:59:23,574 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\ade59a14117e4a79f948f5bd791908cd.mp3', '-af', 'volume=1.0,atempo=1.2', '-b:a', '128k', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\ade59a14117e4a79f948f5bd791908cd.mp3.tmp.mp3']
-2025-10-31 19:59:23,623 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:23,684 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-i', 'D:\\APPPP\\VideoTrans\\tmp\\dubbing_cache\\dae02f78bb8d\\ade59a14117e4a79f948f5bd791908cd.mp3.tmp.mp3', 'D:/APPPP/VideoTrans/tmp/dubbing_cache/dae02f78bb8d/ade59a14117e4a79f948f5bd791908cd.mp3']
-2025-10-31 19:59:23,733 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:23,733 - Mimi定制版 - INFO - [CONFIG] 处理音频静音: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\ade59a14117e4a79f948f5bd791908cd.mp3
-2025-10-31 19:59:23,837 - Mimi定制版 - INFO - [OK] 静音处理完成: 移除0ms，剩余2786ms
-2025-10-31 19:59:23,837 - Mimi定制版 - INFO - 配音阶段 29/29
-2025-10-31 19:59:27,086 - Mimi定制版 - INFO - TTS完成，检查目标音频文件: cache/dae02f78bb8d/target-dubbing.m4a
-2025-10-31 19:59:27,086 - Mimi定制版 - ERROR - TTS完成但目标音频文件不存在: cache/dae02f78bb8d/target-dubbing.m4a
-2025-10-31 19:59:27,087 - Mimi定制版 - INFO - 尝试合并TTS分段音频...
-2025-10-31 19:59:27,087 - Mimi定制版 - INFO - 找到音频文件: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\fa22685326340aa51fc295e2eba3a08a.mp3
-2025-10-31 19:59:27,087 - Mimi定制版 - INFO - 找到音频文件: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\0dab0dca0a344798d87891f381a083eb.mp3
-2025-10-31 19:59:27,087 - Mimi定制版 - INFO - 找到音频文件: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\470ab15d6628dec3217e5bbd6b05e1df.mp3
-2025-10-31 19:59:27,088 - Mimi定制版 - INFO - 找到音频文件: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\2157b4c29a71f9473e2327f5754513ca.mp3
-2025-10-31 19:59:27,088 - Mimi定制版 - INFO - 找到音频文件: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\2fa551eab761abd72e6348eed8a0fdcd.mp3
-2025-10-31 19:59:27,088 - Mimi定制版 - INFO - 找到音频文件: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\1b68f5c7140c42b1cda8e753db74503c.mp3
-2025-10-31 19:59:27,089 - Mimi定制版 - INFO - 找到音频文件: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\bfd4f29006f5d1d7f558d88d77970b9e.mp3
-2025-10-31 19:59:27,089 - Mimi定制版 - INFO - 找到音频文件: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\ec8683f6341ef03c7da721fbfb8aa03f.mp3
-2025-10-31 19:59:27,089 - Mimi定制版 - INFO - 找到音频文件: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\1e9c80e7ece1cf39e56dc792f90f6bfd.mp3
-2025-10-31 19:59:27,090 - Mimi定制版 - INFO - 找到音频文件: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\24fa476fff06ea8e77b4cd904164726a.mp3
-2025-10-31 19:59:27,090 - Mimi定制版 - INFO - 找到音频文件: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\4b3531d4c071fe0f24708a66291e9247.mp3
-2025-10-31 19:59:27,091 - Mimi定制版 - INFO - 找到音频文件: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\46a611e13beaa790f361db8b26963860.mp3
-2025-10-31 19:59:27,091 - Mimi定制版 - INFO - 找到音频文件: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\f036cc8a2f968fe7aeae9c60afca96f2.mp3
-2025-10-31 19:59:27,091 - Mimi定制版 - INFO - 找到音频文件: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\b0cff4a8fe52afde9d839fca4453dd9d.mp3
-2025-10-31 19:59:27,091 - Mimi定制版 - INFO - 找到音频文件: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\5678c16b2c792ccce96cd9ec87aa4b90.mp3
-2025-10-31 19:59:27,093 - Mimi定制版 - INFO - 找到音频文件: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\3e8afc70a51358979b41b9531c32956a.mp3
-2025-10-31 19:59:27,093 - Mimi定制版 - INFO - 找到音频文件: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\ebba20aff5dba867eb09d04c7e307b42.mp3
-2025-10-31 19:59:27,093 - Mimi定制版 - INFO - 找到音频文件: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\84312a95c4b1c5a69719d42a47381e05.mp3
-2025-10-31 19:59:27,093 - Mimi定制版 - INFO - 找到音频文件: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\9fcc9b02080dbfcbb0ceccc87571d284.mp3
-2025-10-31 19:59:27,093 - Mimi定制版 - INFO - 找到音频文件: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\9d9191ffbd53dfdf096fe1de9e9bdf64.mp3
-2025-10-31 19:59:27,094 - Mimi定制版 - INFO - 找到音频文件: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\95130943514f69336d9785e02fee3ea2.mp3
-2025-10-31 19:59:27,094 - Mimi定制版 - INFO - 找到音频文件: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\14cc192ef1520f2950893889a61934a8.mp3
-2025-10-31 19:59:27,094 - Mimi定制版 - INFO - 找到音频文件: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\e27833d28a70050960765389a7c28d65.mp3
-2025-10-31 19:59:27,094 - Mimi定制版 - INFO - 找到音频文件: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\7d1c653f3aeae45ac04187e9ca928223.mp3
-2025-10-31 19:59:27,095 - Mimi定制版 - INFO - 找到音频文件: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\e11f7416e83d143ac03ecc8c3deb4ca5.mp3
-2025-10-31 19:59:27,096 - Mimi定制版 - INFO - 找到音频文件: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\02e39a3f633ac0e6e515096274014c5f.mp3
-2025-10-31 19:59:27,096 - Mimi定制版 - INFO - 找到音频文件: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\ade59a14117e4a79f948f5bd791908cd.mp3
-2025-10-31 19:59:27,097 - Mimi定制版 - INFO - 找到音频文件: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\5f84a73a007fe05ab160f8913483cb69.mp3
-2025-10-31 19:59:27,097 - Mimi定制版 - INFO - 找到音频文件: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\cc6620f0e81fcc88fc81a313d506e844.mp3
-2025-10-31 19:59:27,097 - Mimi定制版 - INFO - 找到 29 个音频片段，按时间顺序排序
-2025-10-31 19:59:27,097 - Mimi定制版 - INFO -   片段 1: 0ms - これは2002年式...
-2025-10-31 19:59:27,097 - Mimi定制版 - INFO -   片段 2: 1800ms - 500万円で購入したトヨタ・ランドクルーザープラド...
-2025-10-31 19:59:27,098 - Mimi定制版 - INFO -   片段 3: 3966ms - 走行わずか67キロ...
-2025-10-31 19:59:27,098 - Mimi定制版 - INFO -   片段 4: 6066ms - まずは徹底的にバラす...
-2025-10-31 19:59:27,098 - Mimi定制版 - INFO -   片段 5: 7466ms - 車内をすべて空っぽに...
-2025-10-31 19:59:27,098 - Mimi定制版 - INFO -   片段 6: 9166ms - 車内はカビだらけだ...
-2025-10-31 19:59:27,098 - Mimi定制版 - INFO -   片段 7: 10300ms - 水没歴はないよな？...
-2025-10-31 19:59:27,098 - Mimi定制版 - INFO -   片段 8: 11900ms - 内装パーツもすべてきれいに洗浄...
-2025-10-31 19:59:27,098 - Mimi定制版 - INFO -   片段 9: 14700ms - ボディとシャシを分離...
-2025-10-31 19:59:27,098 - Mimi定制版 - INFO -   片段 10: 25866ms - ボルトのゴムブッシュはすべて重度錆び...
-2025-10-31 19:59:27,098 - Mimi定制版 - INFO -   片段 11: 28333ms - シャシも泥まみれ...
-2025-10-31 19:59:27,099 - Mimi定制版 - INFO -   片段 12: 30600ms - まずはきれいに洗浄...
-2025-10-31 19:59:27,099 - Mimi定制版 - INFO -   片段 13: 31800ms - これで燃費が2つ分かるか...
-2025-10-31 19:59:27,099 - Mimi定制版 - INFO -   片段 14: 33133ms - しっかり養生する...
-2025-10-31 19:59:27,099 - Mimi定制版 - INFO -   片段 15: 47500ms - エンジンを吊り出す...
-2025-10-31 19:59:27,099 - Mimi定制版 - INFO -   片段 16: 48500ms - シャシを分解...
-2025-10-31 19:59:27,099 - Mimi定制版 - INFO -   片段 17: 62133ms - 上下ストラットアームのボールジョイントはすべて破損...
-2025-10-31 19:59:27,100 - Mimi定制版 - INFO -   片段 18: 73766ms - タイロッドブッシュが外れている...
-2025-10-31 19:59:27,100 - Mimi定制版 - INFO -   片段 19: 75166ms - 走行異音の原因だ...
-2025-10-31 19:59:27,100 - Mimi定制版 - INFO -   片段 20: 77600ms - シャシをすっかりバラす...
-2025-10-31 19:59:27,100 - Mimi定制版 - INFO -   片段 21: 78533ms - 全パーツをリフレッシュ...
-2025-10-31 19:59:27,100 - Mimi定制版 - INFO -   片段 22: 80600ms - レーザー除錆へ...
-2025-10-31 19:59:27,100 - Mimi定制版 - INFO -   片段 23: 92933ms - ダイヤモンドコート防錆塗装でリニューアル...
-2025-10-31 19:59:27,100 - Mimi定制版 - INFO -   片段 24: 98800ms - 全パーツを揃える...
-2025-10-31 19:59:27,100 - Mimi定制版 - INFO -   片段 25: 100866ms - 一本一本のボルトまで完璧にリフレッシュ...
-2025-10-31 19:59:27,100 - Mimi定制版 - INFO -   片段 26: 103100ms - 3か月かけて整備完了...
-2025-10-31 19:59:27,100 - Mimi定制版 - INFO -   片段 27: 105200ms - 膨大な労力と費用を投入...
-2025-10-31 19:59:27,100 - Mimi定制版 - INFO -   片段 28: 107633ms - 名車を再び頂点へ...
-2025-10-31 19:59:27,101 - Mimi定制版 - INFO -   片段 29: 110366ms - さあ、仕上がりを見てみよう...
-2025-10-31 19:59:27,101 - Mimi定制版 - INFO - 添加音频文件到合并列表: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\fa22685326340aa51fc295e2eba3a08a.mp3
-2025-10-31 19:59:27,101 - Mimi定制版 - INFO - 添加音频文件到合并列表: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\0dab0dca0a344798d87891f381a083eb.mp3
-2025-10-31 19:59:27,102 - Mimi定制版 - INFO - 添加音频文件到合并列表: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\470ab15d6628dec3217e5bbd6b05e1df.mp3
-2025-10-31 19:59:27,102 - Mimi定制版 - INFO - 添加音频文件到合并列表: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\2157b4c29a71f9473e2327f5754513ca.mp3
-2025-10-31 19:59:27,102 - Mimi定制版 - INFO - 添加音频文件到合并列表: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\2fa551eab761abd72e6348eed8a0fdcd.mp3
-2025-10-31 19:59:27,102 - Mimi定制版 - INFO - 添加音频文件到合并列表: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\1b68f5c7140c42b1cda8e753db74503c.mp3
-2025-10-31 19:59:27,103 - Mimi定制版 - INFO - 添加音频文件到合并列表: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\bfd4f29006f5d1d7f558d88d77970b9e.mp3
-2025-10-31 19:59:27,103 - Mimi定制版 - INFO - 添加音频文件到合并列表: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\ec8683f6341ef03c7da721fbfb8aa03f.mp3
-2025-10-31 19:59:27,104 - Mimi定制版 - INFO - 添加音频文件到合并列表: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\1e9c80e7ece1cf39e56dc792f90f6bfd.mp3
-2025-10-31 19:59:27,104 - Mimi定制版 - INFO - 添加音频文件到合并列表: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\24fa476fff06ea8e77b4cd904164726a.mp3
-2025-10-31 19:59:27,104 - Mimi定制版 - INFO - 添加音频文件到合并列表: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\4b3531d4c071fe0f24708a66291e9247.mp3
-2025-10-31 19:59:27,105 - Mimi定制版 - INFO - 添加音频文件到合并列表: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\46a611e13beaa790f361db8b26963860.mp3
-2025-10-31 19:59:27,105 - Mimi定制版 - INFO - 添加音频文件到合并列表: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\f036cc8a2f968fe7aeae9c60afca96f2.mp3
-2025-10-31 19:59:27,105 - Mimi定制版 - INFO - 添加音频文件到合并列表: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\b0cff4a8fe52afde9d839fca4453dd9d.mp3
-2025-10-31 19:59:27,106 - Mimi定制版 - INFO - 添加音频文件到合并列表: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\5678c16b2c792ccce96cd9ec87aa4b90.mp3
-2025-10-31 19:59:27,106 - Mimi定制版 - INFO - 添加音频文件到合并列表: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\3e8afc70a51358979b41b9531c32956a.mp3
-2025-10-31 19:59:27,107 - Mimi定制版 - INFO - 添加音频文件到合并列表: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\ebba20aff5dba867eb09d04c7e307b42.mp3
-2025-10-31 19:59:27,107 - Mimi定制版 - INFO - 添加音频文件到合并列表: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\84312a95c4b1c5a69719d42a47381e05.mp3
-2025-10-31 19:59:27,107 - Mimi定制版 - INFO - 添加音频文件到合并列表: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\9fcc9b02080dbfcbb0ceccc87571d284.mp3
-2025-10-31 19:59:27,108 - Mimi定制版 - INFO - 添加音频文件到合并列表: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\9d9191ffbd53dfdf096fe1de9e9bdf64.mp3
-2025-10-31 19:59:27,108 - Mimi定制版 - INFO - 添加音频文件到合并列表: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\95130943514f69336d9785e02fee3ea2.mp3
-2025-10-31 19:59:27,109 - Mimi定制版 - INFO - 添加音频文件到合并列表: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\14cc192ef1520f2950893889a61934a8.mp3
-2025-10-31 19:59:27,109 - Mimi定制版 - INFO - 添加音频文件到合并列表: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\e27833d28a70050960765389a7c28d65.mp3
-2025-10-31 19:59:27,109 - Mimi定制版 - INFO - 添加音频文件到合并列表: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\7d1c653f3aeae45ac04187e9ca928223.mp3
-2025-10-31 19:59:27,109 - Mimi定制版 - INFO - 添加音频文件到合并列表: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\e11f7416e83d143ac03ecc8c3deb4ca5.mp3
-2025-10-31 19:59:27,110 - Mimi定制版 - INFO - 添加音频文件到合并列表: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\02e39a3f633ac0e6e515096274014c5f.mp3
-2025-10-31 19:59:27,110 - Mimi定制版 - INFO - 添加音频文件到合并列表: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\ade59a14117e4a79f948f5bd791908cd.mp3
-2025-10-31 19:59:27,110 - Mimi定制版 - INFO - 添加音频文件到合并列表: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\5f84a73a007fe05ab160f8913483cb69.mp3
-2025-10-31 19:59:27,110 - Mimi定制版 - INFO - 添加音频文件到合并列表: D:\APPPP\VideoTrans\tmp\dubbing_cache\dae02f78bb8d\cc6620f0e81fcc88fc81a313d506e844.mp3
-2025-10-31 19:59:27,111 - Mimi定制版 - INFO - 执行音频合并命令: -y -f concat -safe 0 -i cache/dae02f78bb8d/tts_concat.txt -c:a aac -b:a 128k -ac 1 -ar 22050 -f mp4 cache/dae02f78bb8d/target-dubbing.m4a
-2025-10-31 19:59:27,166 - Mimi定制版 - INFO - [CUDA] 启用FFmpeg CUDA硬件加速
-2025-10-31 19:59:27,167 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-f', 'concat', '-safe', '0', '-hwaccel', 'cuda', '-i', 'cache/dae02f78bb8d/tts_concat.txt', '-c:a', 'aac', '-b:a', '128k', '-ac', '1', '-ar', '22050', '-f', 'mp4', 'cache/dae02f78bb8d/target-dubbing.m4a']
-2025-10-31 19:59:28,377 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:28,377 - Mimi定制版 - INFO - 成功合并音频文件: cache/dae02f78bb8d/target-dubbing.m4a (大小: 653806 字节)
-2025-10-31 19:59:28,377 - Mimi定制版 - INFO - TTS音频合并成功
-2025-10-31 19:59:28,830 - Mimi定制版 - INFO - [HOT] 强制启用调速处理，重置ignore_align=False
-2025-10-31 19:59:28,830 - Mimi定制版 - INFO - [AIM] 精确调速检查: voice_autorate=True, video_autorate=True
-2025-10-31 19:59:28,830 - Mimi定制版 - INFO - [CONFIG] 传递智能调速配置:
-2025-10-31 19:59:28,831 - Mimi定制版 - INFO -    - 智能调速: True
-2025-10-31 19:59:28,831 - Mimi定制版 - INFO -    - 背景音频填充: False
-2025-10-31 19:59:28,831 - Mimi定制版 - INFO -    - 动态视频调整: True
-2025-10-31 19:59:28,831 - Mimi定制版 - INFO -    - 禁用配音间隔: False
-2025-10-31 19:59:28,832 - Mimi定制版 - INFO - [SPEED] 从queue_tts提取语速: +20% -> 1.20倍速
-2025-10-31 19:59:28,832 - Mimi定制版 - INFO - [AIM] 调速系统逻辑配置:
-2025-10-31 19:59:28,832 - Mimi定制版 - INFO -    [MELODY] 配音速度: 1.2倍速 (用户设置)
-2025-10-31 19:59:28,833 - Mimi定制版 - INFO -    ⏱️  间隔音: 100ms
-2025-10-31 19:59:28,833 - Mimi定制版 - INFO -    🎼 背景音频阈值: >2.0秒
-2025-10-31 19:59:28,833 - Mimi定制版 - INFO -    [CONFIG] 处理模式: 根据用户逻辑优化
-2025-10-31 19:59:28,833 - Mimi定制版 - INFO - [MELODY] 设置原始视频路径: C:\Users\myk18\Desktop\王胤凯\汽车.mp4
-2025-10-31 19:59:28,833 - Mimi定制版 - INFO - [MELODY] 设置原始视频路径: C:\Users\myk18\Desktop\王胤凯\汽车.mp4
-2025-10-31 19:59:28,834 - Mimi定制版 - INFO - 步骤1: 解析字幕时间轴...
-2025-10-31 19:59:28,834 - Mimi定制版 - INFO - 解析字幕完成，共 29 个配音片段
-2025-10-31 19:59:28,834 - Mimi定制版 - INFO - 步骤2: 识别所有片段...
-2025-10-31 19:59:28,834 - Mimi定制版 - INFO - [SEARCH] [片段识别] 开始分析 29 个字幕片段
-2025-10-31 19:59:28,835 - Mimi定制版 - INFO - [SEARCH] [阈值] 背景音阈值=2000ms, 间隔音下限=100ms
-2025-10-31 19:59:28,835 - Mimi定制版 - INFO -    [GAP] 片段1->2 间隔: 0ms
-2025-10-31 19:59:28,835 - Mimi定制版 - INFO -    [GAP] 片段2->3 间隔: 0ms
-2025-10-31 19:59:28,835 - Mimi定制版 - INFO -    [GAP] 片段3->4 间隔: 0ms
-2025-10-31 19:59:28,835 - Mimi定制版 - INFO -    [GAP] 片段4->5 间隔: 0ms
-2025-10-31 19:59:28,835 - Mimi定制版 - INFO -    [GAP] 片段5->6 间隔: 133ms
-2025-10-31 19:59:28,836 - Mimi定制版 - INFO -    [MUTE] 添加间隔音片段: 133ms
-2025-10-31 19:59:28,836 - Mimi定制版 - INFO -    [GAP] 片段6->7 间隔: 0ms
-2025-10-31 19:59:28,836 - Mimi定制版 - INFO -    [GAP] 片段7->8 间隔: 334ms
-2025-10-31 19:59:28,836 - Mimi定制版 - INFO -    [MUTE] 添加间隔音片段: 334ms
-2025-10-31 19:59:28,836 - Mimi定制版 - INFO -    [GAP] 片段8->9 间隔: 0ms
-2025-10-31 19:59:28,836 - Mimi定制版 - INFO -    [GAP] 片段9->10 间隔: 9933ms
-2025-10-31 19:59:28,836 - Mimi定制版 - INFO -    📺 添加背景音频片段: 9933ms
-2025-10-31 19:59:28,837 - Mimi定制版 - INFO -    [GAP] 片段10->11 间隔: 0ms
-2025-10-31 19:59:28,837 - Mimi定制版 - INFO -    [GAP] 片段11->12 间隔: 67ms
-2025-10-31 19:59:28,837 - Mimi定制版 - INFO -    [GAP] 片段12->13 间隔: 0ms
-2025-10-31 19:59:28,837 - Mimi定制版 - INFO -    [GAP] 片段13->14 间隔: 0ms
-2025-10-31 19:59:28,837 - Mimi定制版 - INFO -    [GAP] 片段14->15 间隔: 13367ms
-2025-10-31 19:59:28,837 - Mimi定制版 - INFO -    📺 添加背景音频片段: 13367ms
-2025-10-31 19:59:28,837 - Mimi定制版 - INFO -    [GAP] 片段15->16 间隔: 0ms
-2025-10-31 19:59:28,837 - Mimi定制版 - INFO -    [GAP] 片段16->17 间隔: 12800ms
-2025-10-31 19:59:28,838 - Mimi定制版 - INFO -    📺 添加背景音频片段: 12800ms
-2025-10-31 19:59:28,838 - Mimi定制版 - INFO -    [GAP] 片段17->18 间隔: 9433ms
-2025-10-31 19:59:28,838 - Mimi定制版 - INFO -    📺 添加背景音频片段: 9433ms
-2025-10-31 19:59:28,838 - Mimi定制版 - INFO -    [GAP] 片段18->19 间隔: 166ms
-2025-10-31 19:59:28,838 - Mimi定制版 - INFO -    [MUTE] 添加间隔音片段: 166ms
-2025-10-31 19:59:28,838 - Mimi定制版 - INFO -    [GAP] 片段19->20 间隔: 1534ms
-2025-10-31 19:59:28,838 - Mimi定制版 - INFO -    [MUTE] 添加间隔音片段: 1534ms
-2025-10-31 19:59:28,838 - Mimi定制版 - INFO -    [GAP] 片段20->21 间隔: 0ms
-2025-10-31 19:59:28,838 - Mimi定制版 - INFO -    [GAP] 片段21->22 间隔: 34ms
-2025-10-31 19:59:28,839 - Mimi定制版 - INFO -    [GAP] 片段22->23 间隔: 11000ms
-2025-10-31 19:59:28,839 - Mimi定制版 - INFO -    📺 添加背景音频片段: 11000ms
-2025-10-31 19:59:28,839 - Mimi定制版 - INFO -    [GAP] 片段23->24 间隔: 3100ms
-2025-10-31 19:59:28,839 - Mimi定制版 - INFO -    📺 添加背景音频片段: 3100ms
-2025-10-31 19:59:28,839 - Mimi定制版 - INFO -    [GAP] 片段24->25 间隔: 100ms
-2025-10-31 19:59:28,839 - Mimi定制版 - INFO -    [MUTE] 添加间隔音片段: 100ms
-2025-10-31 19:59:28,839 - Mimi定制版 - INFO -    [GAP] 片段25->26 间隔: 0ms
-2025-10-31 19:59:28,839 - Mimi定制版 - INFO -    [GAP] 片段26->27 间隔: 67ms
-2025-10-31 19:59:28,840 - Mimi定制版 - INFO -    [GAP] 片段27->28 间隔: 100ms
-2025-10-31 19:59:28,840 - Mimi定制版 - INFO -    [MUTE] 添加间隔音片段: 100ms
-2025-10-31 19:59:28,840 - Mimi定制版 - INFO -    [GAP] 片段28->29 间隔: 66ms
-2025-10-31 19:59:28,840 - Mimi定制版 - INFO - [SEARCH] [片段识别] 处理完成: 29 -> 41 个片段
-2025-10-31 19:59:28,840 - Mimi定制版 - INFO -    [STATS] 片段统计: TTS=29, 背景音频=6, 间隔音=6
-2025-10-31 19:59:28,840 - Mimi定制版 - INFO - 步骤3: 处理音频片段...
-2025-10-31 19:59:28,841 - Mimi定制版 - INFO - [AUDIO] 处理音频片段 1/41
-2025-10-31 19:59:28,841 - Mimi定制版 - INFO -    片段类型: tts_audio
-2025-10-31 19:59:28,841 - Mimi定制版 - INFO -    时间范围: 0ms - 1800ms
-2025-10-31 19:59:28,841 - Mimi定制版 - INFO -    原始时长: 1800ms
-2025-10-31 19:59:28,841 - Mimi定制版 - WARNING - [ERROR] 未找到匹配的TTS音频: これは2002年式...
-2025-10-31 19:59:28,841 - Mimi定制版 - ERROR - [ERROR] TTS项目 1 匹配失败
-2025-10-31 19:59:28,841 - Mimi定制版 - ERROR - 音频片段 1 处理失败
-2025-10-31 19:59:28,842 - Mimi定制版 - INFO - 临时文件清理完成
-2025-10-31 19:59:28,842 - Mimi定制版 - WARNING - [AIM] 精确调速处理失败：将使用原始音频和视频
-2025-10-31 19:59:28,842 - Mimi定制版 - INFO - [CLEAN] 已清理多余字幕，仅保留: ja.srt
-2025-10-31 19:59:29,330 - Mimi定制版 - INFO - 准备视频合成，无声视频文件: cache/dae02f78bb8d/novoice.mp4, 是否存在: True
-2025-10-31 19:59:29,330 - Mimi定制版 - INFO - [SUBTITLE] 已按要求禁用最终输出阶段的字幕处理与嵌入
-2025-10-31 19:59:29,331 - Mimi定制版 - INFO - [NO_POPUP] 执行FFprobe命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffprobe.exe', '-v', 'quiet', '-print_format', 'json', '-show_format', '-show_streams', 'cache/dae02f78bb8d/target-dubbing.m4a']
-2025-10-31 19:59:29,365 - Mimi定制版 - INFO - [NO_POPUP] FFprobe执行成功
-2025-10-31 19:59:29,366 - Mimi定制版 - WARNING - 无法导入增强视频校验器，跳过增强验证
-2025-10-31 19:59:29,368 - Mimi定制版 - INFO - [OUTPUT] 直接输出到用户指定目录: C:\Users\myk18\Desktop\汽车
-2025-10-31 19:59:29,369 - Mimi定制版 - INFO - 已复制音频文件: cache/dae02f78bb8d/target-dubbing.m4a -> C:\Users\myk18\Desktop\汽车/ja-dubbing.m4a
-2025-10-31 19:59:29,369 - Mimi定制版 - WARNING - [SUBTITLE] 保留源语言字幕时异常: 'C:\\Users\\myk18\\Desktop\\汽车/ja.srt' and WindowsPath('C:/Users/myk18/Desktop/汽车/ja.srt') are the same file
-2025-10-31 19:59:29,370 - Mimi定制版 - INFO - [SUBTITLE] 已清理多余字幕，仅保留: ja.srt
-2025-10-31 19:59:29,370 - Mimi定制版 - INFO - 开始合成视频，输出路径: C:\Users\myk18\Desktop\汽车/汽车.mp4
-2025-10-31 19:59:29,370 - Mimi定制版 - INFO - 正在嵌入配音，无字幕
-2025-10-31 19:59:29,370 - Mimi定制版 - INFO - 正在嵌入配音，无字幕
-2025-10-31 19:59:29,370 - Mimi定制版 - INFO - 使用仅配音模式（默认）
-2025-10-31 19:59:29,371 - Mimi定制版 - INFO - 执行ffmpeg命令: -y -progress D:/APPPP/VideoTrans/tmp/compose1761911969.3670135.txt -i D:\APPPP\VideoTrans\cache\dae02f78bb8d\novoice.mp4 -i D:\APPPP\VideoTrans\cache\dae02f78bb8d\target-dubbing.m4a -c:v copy -c:a aac -b:a 192k -movflags +faststart C:\Users\myk18\Desktop\汽车\汽车.mp4
-2025-10-31 19:59:29,436 - Mimi定制版 - INFO - [CUDA] 启用FFmpeg CUDA硬件加速
-2025-10-31 19:59:29,436 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-progress', 'D:/APPPP/VideoTrans/tmp/compose1761911969.3670135.txt', '-hwaccel', 'cuda', '-i', 'D:\\APPPP\\VideoTrans\\cache\\dae02f78bb8d\\novoice.mp4', '-i', 'D:\\APPPP\\VideoTrans\\cache\\dae02f78bb8d\\target-dubbing.m4a', '-c:v', 'copy', '-b:v', '8000k', '-crf', '18', '-preset', 'slow', '-c:a', 'aac', '-b:a', '320k', '-ar', '48000', '-ac', '2', '-b:a', '192k', '-movflags', '+faststart', 'C:/Users/myk18/Desktop/汽车/汽车.mp4']
-2025-10-31 19:59:31,621 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 19:59:31,622 - Mimi定制版 - INFO - 成功生成视频文件: C:\Users\myk18\Desktop\汽车/汽车.mp4, 大小: 223756842 字节
-2025-10-31 19:59:31,622 - Mimi定制版 - INFO - C:\Users\myk18\Desktop\汽车/汽车.mp4
-2025-10-31 19:59:31,622 - Mimi定制版 - INFO - C:\Users\myk18\Desktop\汽车/汽车.mp4
-2025-10-31 19:59:31,624 - Mimi定制版 - INFO - ✅ 视频文件成功输出到用户指定目录: C:\Users\myk18\Desktop\汽车/汽车.mp4
-2025-10-31 19:59:31,626 - Mimi定制版 - INFO - 清理完成
-2025-10-31 19:59:31,626 - Mimi定制版 - INFO - [OUTPUT] 保持在当前工作目录，无需切换
-2025-10-31 19:59:31,626 - Mimi定制版 - INFO - C:\Users\myk18\Desktop\王胤凯\汽车.mp4
-2025-10-31 19:59:31,661 - Mimi定制版 - INFO - 清理完成
+2025-10-31 22:22:40,571 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=2044ms probe=50ms -> tail=50ms (start=0.000s)
+2025-10-31 22:22:40,607 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=3544ms probe=134ms -> tail=133ms (start=0.000s)
+2025-10-31 22:22:40,644 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=5565ms probe=167ms -> tail=150ms (start=0.016s)
+2025-10-31 22:22:40,678 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=6963ms probe=167ms -> tail=114ms (start=0.052s)
+2025-10-31 22:22:40,715 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=9551ms probe=200ms -> tail=104ms (start=0.095s)
+2025-10-31 22:22:40,786 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=12463ms probe=133ms -> tail=0ms (no-silence)
+2025-10-31 22:22:40,823 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=13848ms probe=50ms -> tail=50ms (start=0.000s)
+2025-10-31 22:22:40,893 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=15490ms probe=133ms -> tail=0ms (no-silence)
+2025-10-31 22:22:40,963 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=17681ms probe=166ms -> tail=0ms (no-silence)
+2025-10-31 22:22:40,998 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=19364ms probe=200ms -> tail=45ms (start=0.023s)
+2025-10-31 22:22:41,034 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=21964ms probe=133ms -> tail=40ms (start=0.007s)
+2025-10-31 22:22:41,129 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=24467ms probe=50ms -> tail=0ms (no-silence)
+2025-10-31 22:22:41,164 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=26425ms probe=200ms -> tail=29ms (start=0.000s)
+2025-10-31 22:22:41,234 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=28201ms probe=200ms -> tail=0ms (no-silence)
+2025-10-31 22:22:41,302 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=30433ms probe=50ms -> tail=0ms (no-silence)
+2025-10-31 22:22:41,370 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=32861ms probe=267ms -> tail=0ms (no-silence)
+2025-10-31 22:22:41,406 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=34425ms probe=100ms -> tail=60ms (start=0.008s)
+2025-10-31 22:22:41,441 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=35900ms probe=200ms -> tail=37ms (start=0.117s)
+2025-10-31 22:22:41,476 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=38536ms probe=233ms -> tail=41ms (start=0.112s)
+2025-10-31 22:22:41,547 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=40739ms probe=167ms -> tail=0ms (no-silence)
+2025-10-31 22:22:41,626 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=43518ms probe=166ms -> tail=0ms (no-silence)
+2025-10-31 22:22:41,663 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=45664ms probe=200ms -> tail=52ms (start=0.000s)
+2025-10-31 22:22:41,732 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=47817ms probe=100ms -> tail=0ms (no-silence)
+2025-10-31 22:22:41,802 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=49992ms probe=233ms -> tail=0ms (no-silence)
+2025-10-31 22:22:41,873 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=52435ms probe=133ms -> tail=0ms (no-silence)
+2025-10-31 22:22:41,944 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=54538ms probe=50ms -> tail=0ms (no-silence)
+2025-10-31 22:22:41,980 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=57224ms probe=200ms -> tail=79ms (start=0.009s)
+2025-10-31 22:22:42,014 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=59989ms probe=100ms -> tail=42ms (start=0.000s)
+2025-10-31 22:22:42,048 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=61031ms probe=50ms -> tail=50ms (start=0.000s)
+2025-10-31 22:22:42,121 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=63661ms probe=200ms -> tail=0ms (no-silence)
+2025-10-31 22:22:42,193 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=66981ms probe=200ms -> tail=0ms (no-silence)
+2025-10-31 22:22:42,228 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=69341ms probe=233ms -> tail=43ms (start=0.096s)
+2025-10-31 22:22:42,300 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=71742ms probe=50ms -> tail=0ms (no-silence)
+2025-10-31 22:22:42,336 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=73833ms probe=200ms -> tail=47ms (start=0.018s)
+2025-10-31 22:22:42,370 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=76590ms probe=200ms -> tail=49ms (start=0.068s)
+2025-10-31 22:22:42,406 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=79740ms probe=167ms -> tail=50ms (start=0.000s)
+2025-10-31 22:22:42,475 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=81678ms probe=200ms -> tail=0ms (no-silence)
+2025-10-31 22:22:42,511 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=83888ms probe=50ms -> tail=24ms (start=0.000s)
+2025-10-31 22:22:42,580 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=86286ms probe=166ms -> tail=0ms (no-silence)
+2025-10-31 22:22:42,614 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=88211ms probe=167ms -> tail=66ms (start=0.012s)
+2025-10-31 22:22:42,683 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=91311ms probe=233ms -> tail=0ms (no-silence)
+2025-10-31 22:22:42,717 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=95037ms probe=167ms -> tail=70ms (start=0.000s)
+2025-10-31 22:22:42,754 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=97184ms probe=50ms -> tail=50ms (start=0.000s)
+2025-10-31 22:22:42,788 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=98601ms probe=233ms -> tail=165ms (start=0.068s)
+2025-10-31 22:22:42,824 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=100353ms probe=50ms -> tail=50ms (start=0.000s)
+2025-10-31 22:22:42,894 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=101768ms probe=234ms -> tail=0ms (no-silence)
+2025-10-31 22:22:42,964 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=104087ms probe=50ms -> tail=0ms (no-silence)
+2025-10-31 22:22:43,036 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=106037ms probe=134ms -> tail=57ms (start=0.034s)
+2025-10-31 22:22:43,108 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=108018ms probe=200ms -> tail=0ms (no-silence)
+2025-10-31 22:22:43,179 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=111454ms probe=133ms -> tail=0ms (no-silence)
+2025-10-31 22:22:43,215 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=113144ms probe=50ms -> tail=50ms (start=0.000s)
+2025-10-31 22:22:43,252 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=114435ms probe=200ms -> tail=45ms (start=0.102s)
+2025-10-31 22:22:43,325 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=116730ms probe=200ms -> tail=0ms (no-silence)
+2025-10-31 22:22:43,360 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=119710ms probe=200ms -> tail=47ms (start=0.112s)
+2025-10-31 22:22:43,430 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=121851ms probe=200ms -> tail=0ms (no-silence)
+2025-10-31 22:22:43,500 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=124227ms probe=50ms -> tail=0ms (no-silence)
+2025-10-31 22:22:43,571 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=126832ms probe=50ms -> tail=0ms (no-silence)
+2025-10-31 22:22:43,642 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=128970ms probe=50ms -> tail=0ms (no-silence)
+2025-10-31 22:22:43,677 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=131356ms probe=200ms -> tail=70ms (start=0.064s)
+2025-10-31 22:22:43,747 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=133779ms probe=167ms -> tail=0ms (no-silence)
+2025-10-31 22:22:43,782 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=135424ms probe=50ms -> tail=32ms (start=0.000s)
+2025-10-31 22:22:43,851 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=136816ms probe=167ms -> tail=0ms (no-silence)
+2025-10-31 22:22:43,920 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=139156ms probe=167ms -> tail=0ms (no-silence)
+2025-10-31 22:22:43,989 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=141874ms probe=50ms -> tail=0ms (no-silence)
+2025-10-31 22:22:44,057 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=143693ms probe=50ms -> tail=0ms (no-silence)
+2025-10-31 22:22:44,128 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=145564ms probe=233ms -> tail=0ms (no-silence)
+2025-10-31 22:22:44,197 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=147205ms probe=233ms -> tail=0ms (no-silence)
+2025-10-31 22:22:44,266 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=149795ms probe=167ms -> tail=0ms (no-silence)
+2025-10-31 22:22:44,335 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=151256ms probe=50ms -> tail=0ms (no-silence)
+2025-10-31 22:22:44,403 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=152519ms probe=100ms -> tail=0ms (no-silence)
+2025-10-31 22:22:44,437 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=155171ms probe=167ms -> tail=40ms (start=0.072s)
+2025-10-31 22:22:44,506 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=158900ms probe=50ms -> tail=0ms (no-silence)
+2025-10-31 22:22:44,576 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=161443ms probe=50ms -> tail=0ms (no-silence)
+2025-10-31 22:22:44,645 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=162668ms probe=100ms -> tail=0ms (no-silence)
+2025-10-31 22:22:44,680 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=164404ms probe=200ms -> tail=96ms (start=0.049s)
+2025-10-31 22:22:44,714 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=165591ms probe=167ms -> tail=35ms (start=0.010s)
+2025-10-31 22:22:44,749 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=167449ms probe=50ms -> tail=30ms (start=0.006s)
+2025-10-31 22:22:44,818 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=169253ms probe=200ms -> tail=0ms (no-silence)
+2025-10-31 22:22:44,889 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=171150ms probe=50ms -> tail=0ms (no-silence)
+2025-10-31 22:22:44,924 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=173928ms probe=200ms -> tail=23ms (start=0.000s)
+2025-10-31 22:22:44,995 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=175691ms probe=50ms -> tail=0ms (no-silence)
+2025-10-31 22:22:45,066 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=177756ms probe=167ms -> tail=0ms (no-silence)
+2025-10-31 22:22:45,103 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=180323ms probe=233ms -> tail=232ms (start=0.000s)
+2025-10-31 22:22:45,174 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=182327ms probe=50ms -> tail=0ms (no-silence)
+2025-10-31 22:22:45,211 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=184066ms probe=2000ms -> tail=51ms (start=0.079s)
+2025-10-31 22:22:45,353 - Mimi定制版 - INFO - [SUBTITLE] 已生成并校准字幕: C:\Users\myk18\Desktop\宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？/ja.srt
+2025-10-31 22:22:45,353 - Mimi定制版 - INFO - 输出路径已更新，标记文件: cache\e441ffa40343\precise_alignment_complete.txt
+2025-10-31 22:22:45,441 - Mimi定制版 - INFO - 临时文件清理完成
+2025-10-31 22:22:45,442 - Mimi定制版 - INFO - [AIM] 精确调速处理成功
+2025-10-31 22:22:45,442 - Mimi定制版 - INFO - 更新音频文件路径: cache\e441ffa40343\target.m4a
+2025-10-31 22:22:45,442 - Mimi定制版 - INFO - 更新视频文件路径: cache\e441ffa40343\precise_aligned_video_e441ffa40343.mp4
+2025-10-31 22:22:45,442 - Mimi定制版 - INFO - [SUBTITLE] 已生成对齐字幕，保持目标字幕路径不变
+2025-10-31 22:22:45,442 - Mimi定制版 - INFO - [NO_POPUP] 执行FFprobe命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffprobe.exe', '-v', 'quiet', '-print_format', 'json', '-show_format', '-show_streams', 'cache/e441ffa40343/precise_aligned_video_e441ffa40343.mp4']
+2025-10-31 22:22:45,499 - Mimi定制版 - INFO - [NO_POPUP] FFprobe执行成功
+2025-10-31 22:22:45,500 - Mimi定制版 - INFO - 更新视频总时长: 186833ms
+2025-10-31 22:22:45,500 - Mimi定制版 - INFO - [CLEAN] 已清理多余字幕，仅保留: ja.srt, zh-cn.srt
+2025-10-31 22:22:45,735 - Mimi定制版 - INFO - 准备视频合成，无声视频文件: cache\e441ffa40343\precise_aligned_video_e441ffa40343.mp4, 是否存在: True
+2025-10-31 22:22:45,735 - Mimi定制版 - INFO - [SUBTITLE] 已按要求禁用最终输出阶段的字幕处理与嵌入
+2025-10-31 22:22:45,736 - Mimi定制版 - INFO - [NO_POPUP] 执行FFprobe命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffprobe.exe', '-v', 'quiet', '-print_format', 'json', '-show_format', '-show_streams', 'cache/e441ffa40343/target.m4a']
+2025-10-31 22:22:45,777 - Mimi定制版 - INFO - [NO_POPUP] FFprobe执行成功
+2025-10-31 22:22:45,779 - Mimi定制版 - WARNING - 无法导入增强视频校验器，跳过增强验证
+2025-10-31 22:22:45,780 - Mimi定制版 - INFO - [OUTPUT] 直接输出到用户指定目录: C:\Users\myk18\Desktop\宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？
+2025-10-31 22:22:45,782 - Mimi定制版 - INFO - 已复制音频文件: cache\e441ffa40343\target.m4a -> C:\Users\myk18\Desktop\宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？/ja.m4a
+2025-10-31 22:22:45,783 - Mimi定制版 - WARNING - [SUBTITLE] 保留源语言字幕时异常: 'C:\\Users\\myk18\\Desktop\\宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？/zh-cn.srt' and WindowsPath('C:/Users/myk18/Desktop/宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？/zh-cn.srt') are the same file
+2025-10-31 22:22:45,783 - Mimi定制版 - INFO - [SUBTITLE] 已清理多余字幕，仅保留: ja.srt, zh-cn.srt
+2025-10-31 22:22:45,784 - Mimi定制版 - INFO - 开始合成视频，输出路径: C:\Users\myk18\Desktop\宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？/宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？.mp4
+2025-10-31 22:22:45,784 - Mimi定制版 - INFO - 正在嵌入配音，无字幕
+2025-10-31 22:22:45,784 - Mimi定制版 - INFO - 正在嵌入配音，无字幕
+2025-10-31 22:22:45,784 - Mimi定制版 - INFO - 使用仅配音模式（默认）
+2025-10-31 22:22:45,785 - Mimi定制版 - INFO - 执行ffmpeg命令: -y -progress D:/APPPP/VideoTrans/tmp/compose1761920565.779019.txt -i D:\APPPP\VideoTrans\cache\e441ffa40343\precise_aligned_video_e441ffa40343.mp4 -i D:\APPPP\VideoTrans\cache\e441ffa40343\target.m4a -c:v copy -c:a aac -b:a 192k -movflags +faststart C:\Users\myk18\Desktop\宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？\宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？.mp4
+2025-10-31 22:22:45,836 - Mimi定制版 - INFO - [CUDA] 启用FFmpeg CUDA硬件加速
+2025-10-31 22:22:45,837 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-progress', 'D:/APPPP/VideoTrans/tmp/compose1761920565.779019.txt', '-hwaccel', 'cuda', '-i', 'D:\\APPPP\\VideoTrans\\cache\\e441ffa40343\\precise_aligned_video_e441ffa40343.mp4', '-i', 'D:\\APPPP\\VideoTrans\\cache\\e441ffa40343\\target.m4a', '-c:v', 'copy', '-b:v', '8000k', '-crf', '18', '-preset', 'slow', '-c:a', 'aac', '-b:a', '320k', '-ar', '48000', '-ac', '2', '-b:a', '192k', '-movflags', '+faststart', 'C:\\Users\\myk18\\Desktop\\宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？\\宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？.mp4']
+2025-10-31 22:22:51,720 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
+2025-10-31 22:22:51,720 - Mimi定制版 - INFO - 成功生成视频文件: C:\Users\myk18\Desktop\宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？/宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？.mp4, 大小: 85862310 字节
+2025-10-31 22:22:51,721 - Mimi定制版 - INFO - C:\Users\myk18\Desktop\宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？/宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？.mp4
+2025-10-31 22:22:51,721 - Mimi定制版 - INFO - C:\Users\myk18\Desktop\宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？/宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？.mp4
+2025-10-31 22:22:51,721 - Mimi定制版 - INFO - ✅ 视频文件成功输出到用户指定目录: C:\Users\myk18\Desktop\宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？/宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？.mp4
+2025-10-31 22:22:51,723 - Mimi定制版 - INFO - 清理完成
