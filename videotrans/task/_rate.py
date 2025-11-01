@@ -1200,136 +1200,118 @@ class PreciseSpeedRate:
             return 0
 
     def _build_srt_from_final_segments(self, audio_segments: List[Dict[str, Any]], target_srt_path: str) -> bool:
-        """根据最终音频片段时间线重建SRT（仅对有文字的语音片段输出条目）。
-
+        """
+        完美的字幕生成：直接基于音频片段的实际时长
+        
         原则：
-        - 仅对 seg.segment_type in ['tts_audio','tts_processed'] 的片段输出字幕条目；
-        - 背景音只累计时间，不生成字幕条目；
-        - 逐句静音检测：为每个TTS条目检测尾部静音（主逻辑），将字幕延长覆盖静音；
-        - 不再依赖“间隔音文件”或 interval_* 片段；
+        1. 直接使用 audio_segments 中的实际时长
+        2. 不依赖静音检测
+        3. 不进行多次调整
+        4. 使用累积cursor避免误差
+        
+        规则：
+        - TTS片段：生成字幕条目
+        - TTS后紧跟间隔音且间隔音后是背景音：字幕包含间隔音（延长）
+        - 背景音后紧跟间隔音且间隔音后是TTS：字幕从间隔音开始（提前）
+        - 背景音：不生成字幕
         """
         try:
             if not audio_segments:
                 config.logger.error("[SUBTITLE] 空的片段列表，无法重建SRT")
                 return False
-
+            
+            config.logger.info(f"[SUBTITLE-PERFECT] 开始生成完美对齐的字幕，共{len(audio_segments)}个片段")
+            
             timeline = []
-            cursor = 0
-            # 第一遍：建立完整时间轴并记录每段边界
-            expanded = []
-            for seg in audio_segments:
-                d = int(max(1, seg.get('duration_ms', 1)))
-                s = cursor
-                e = s + d
-                expanded.append({
-                    'start': s,
-                    'end': e,
-                    # 主逻辑不再依赖 interval_*：仅保留 tts/background 语义；其他类型视为过渡
-                    'type': seg.get('segment_type', ''),
-                    'text': seg.get('text', '')
-                })
-                cursor = e
-
-            # 第二遍：为每个TTS条目做“逐句静音检测”，将尾部静音并入该句字幕；背景音保持空白
-            def _detect_tail_silence_ms(start_ms: int, max_probe_ms: int) -> int:
-                try:
-                    # 在最终合并后的音频上探测，时间轴与字幕/处理后的片段一致
-                    ref_audio = getattr(self, 'output_audio', None)
-                    if not ref_audio or not Path(ref_audio).exists():
-                        return 0
-                    probe_ms = max(50, min(self.BACKGROUND_AUDIO_THRESHOLD_MS, max_probe_ms))
-                    if probe_ms < 50:
-                        return 0
-                    ss = max(0.0, start_ms / 1000.0)
-                    t = max(0.05, probe_ms / 1000.0)
-                    def run_detect(noise_db: int, d_sec: float) -> Tuple[Optional[float], Optional[float], Optional[float]]:
-                        cmd = [
-                            config.FFMPEG_BIN, '-hide_banner', '-loglevel', 'info',
-                            '-ss', f"{ss}", '-t', f"{t}", '-i', str(ref_audio),
-                            '-af', f'silencedetect=noise={noise_db}dB:d={d_sec}',
-                            '-f', 'null', '-'
-                        ]
-                        result = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='ignore')
-                        out = (result.stderr or '') + '\n' + (result.stdout or '')
-                        first_start = None
-                        first_end = None
-                        first_dur = None
-                        for line in out.splitlines():
-                            line = line.strip()
-                            if 'silence_start:' in line and first_start is None:
-                                try:
-                                    val = float(line.split('silence_start:')[1].strip())
-                                    first_start = val
-                                except Exception:
-                                    pass
-                            if 'silence_end:' in line and 'silence_duration' in line:
-                                try:
-                                    parts_end = line.split('silence_end:')[1].split('|')[0].strip()
-                                    parts_dur = line.split('silence_duration:')[1].strip()
-                                    first_end = float(parts_end)
-                                    first_dur = float(parts_dur)
-                                    break
-                                except Exception:
-                                    pass
-                        return first_start, first_end, first_dur
-
-                    # 第一阶段：严格阈值
-                    fs1, fe1, fd1 = run_detect(-40, 0.02)
-                    # 第二阶段：放宽阈值
-                    fs2, fe2, fd2 = (None, None, None)
-                    if fs1 is None or fe1 is None or fs1 > 0.12:
-                        fs2, fe2, fd2 = run_detect(-35, 0.03)
-
-                    first_start = fs1 if fs1 is not None else fs2
-                    first_end = fe1 if fe1 is not None else fe2
-                    first_dur = fd1 if fd1 is not None else fd2
-
-                    # 允许起点在120ms内算作尾静音
-                    if first_start is None or first_end is None or first_start > 0.12:
-                        config.logger.info(f"[SUBTITLE][SIL] start={start_ms}ms probe={probe_ms}ms -> tail=0ms (no-silence)")
-                        return 0
-
-                    base_ms = first_dur * 1000.0 if first_dur is not None else first_end * 1000.0
-                    dur_ms = int(max(0, min(probe_ms, base_ms)))
-                    config.logger.info(f"[SUBTITLE][SIL] start={start_ms}ms probe={probe_ms}ms -> tail={dur_ms}ms (start={first_start:.3f}s)")
-                    return dur_ms
-                except Exception:
-                    return 0
-
+            cursor = 0  # 当前时间位置（累积）
+            background_count = 0  # [NEW] 记录已经遇到的背景音片段数量
+            
             i = 0
-            tts_idx = 0
-            while i < len(expanded):
-                it = expanded[i]
-                seg_type = it['type']
-                if seg_type in ['tts_audio', 'tts_processed'] and it.get('text'):
-                    s0 = it['start']
-                    e0 = it['end']
-                    # 计算可探测的最大窗口：不跨越到背景音之前（上限2s）
-                    # 若有下一个非背景条目，限制探测窗口为其开始前的剩余时间
-                    next_boundary = None
-                    for k in range(i + 1, len(expanded)):
-                        if expanded[k]['type'] == 'background_audio':
-                            next_boundary = expanded[k]['start']
-                            break
-                        if expanded[k]['type'] in ['tts_audio', 'tts_processed']:
-                            next_boundary = expanded[k]['start']
-                            break
-                    max_probe = self.BACKGROUND_AUDIO_THRESHOLD_MS
-                    if next_boundary is not None:
-                        max_probe = max(0, min(max_probe, next_boundary - e0))
-                    tail_ms = _detect_tail_silence_ms(e0, max_probe)
-                    e1 = e0 + tail_ms
-                    if e1 - s0 >= 1:
-                        timeline.append({'start': s0, 'end': e1, 'text': it['text']})
-                    tts_idx += 1
+            while i < len(audio_segments):
+                seg = audio_segments[i]
+                seg_type = seg.get('segment_type', '')
+                seg_duration = int(max(1, seg.get('duration_ms', 1)))
+                seg_text = seg.get('text', '')
+                
+                config.logger.debug(f"[SUBTITLE-PERFECT] 片段{i}: 类型={seg_type}, 时长={seg_duration}ms, cursor={cursor}ms")
+                
+                if seg_type in ['tts_audio', 'tts_processed']:
+                    # TTS片段：生成字幕
+                    start = cursor
+                    duration = seg_duration
+                    
+                    # 检查后面是否有间隔音需要包含
+                    if i + 1 < len(audio_segments):
+                        next_seg = audio_segments[i + 1]
+                        next_type = next_seg.get('segment_type', '')
+                        
+                        if next_type == 'interval_audio':
+                            # 后面是间隔音，检查间隔音后面是什么
+                            if i + 2 < len(audio_segments):
+                                after_interval = audio_segments[i + 2]
+                                after_type = after_interval.get('segment_type', '')
+                                
+                                if after_type == 'background_audio':
+                                    # TTS -> 间隔音 -> 背景音：包含间隔音
+                                    interval_duration = int(max(1, next_seg.get('duration_ms', 1)))
+                                    duration += interval_duration
+                                    config.logger.info(f"[SUBTITLE-PERFECT] 条目{len(timeline)+1}: 包含后续间隔音{interval_duration}ms")
+                                    i += 1  # 跳过间隔音
+                            else:
+                                # 间隔音是最后一个，包含它
+                                interval_duration = int(max(1, next_seg.get('duration_ms', 1)))
+                                duration += interval_duration
+                                config.logger.info(f"[SUBTITLE-PERFECT] 条目{len(timeline)+1}: 包含最后的间隔音{interval_duration}ms")
+                                i += 1
+                    
+                    end = start + duration
+                    
+                    if seg_text:
+                        timeline.append({
+                            'start': start,
+                            'end': end,
+                            'text': seg_text,
+                            'background_count': background_count  # [NEW] 记录此字幕前有多少个背景音
+                        })
+                        config.logger.info(f"[SUBTITLE-PERFECT] 生成条目{len(timeline)}: {start}ms - {end}ms (时长{duration}ms, 前置背景音数={background_count})")
+                    
+                    cursor = end
                     i += 1
+                    
+                elif seg_type == 'interval_audio':
+                    # 独立的间隔音（前面不是TTS）
+                    # 检查后面是否是TTS
+                    if i + 1 < len(audio_segments):
+                        next_seg = audio_segments[i + 1]
+                        next_type = next_seg.get('segment_type', '')
+                        
+                        if next_type in ['tts_audio', 'tts_processed']:
+                            # 间隔音 -> TTS：不移动cursor，让TTS从这里开始
+                            config.logger.info(f"[SUBTITLE-PERFECT] 间隔音{i}将被下一个TTS包含")
+                            # 不移动cursor
+                        else:
+                            # 间隔音 -> 其他：移动cursor
+                            cursor += seg_duration
+                    else:
+                        # 最后一个间隔音：移动cursor
+                        cursor += seg_duration
+                    
+                    i += 1
+                    
+                elif seg_type == 'background_audio':
+                    # 背景音：不生成字幕，移动cursor
+                    config.logger.info(f"[SUBTITLE-PERFECT] 背景音片段{i}: {cursor}ms - {cursor + seg_duration}ms")
+                    cursor += seg_duration
+                    background_count += 1  # [NEW] 遇到背景音，计数器+1
+                    config.logger.info(f"[SUBTITLE-DELAY-LOGIC] 遇到背景音片段，背景音计数: {background_count}")
+                    i += 1
+                    
                 else:
+                    # 其他类型：移动cursor
+                    cursor += seg_duration
                     i += 1
-
-            # 不再合并，严格保持边界，避免跨越背景/间隔的吸附
-            merged = timeline
-
-            # 生成SRT
+            
+            # 生成SRT文件
             def ms_to_srt(ms: int) -> str:
                 ms = max(0, int(ms))
                 h = ms // 3600000
@@ -1339,29 +1321,43 @@ class PreciseSpeedRate:
                 s = ms // 1000
                 ms = ms % 1000
                 return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
-
+            
+            # [USER-REQUEST] 字幕延迟逻辑：基础100ms + 每个背景音额外200ms
+            BASE_DELAY_MS = 100  # 基础延迟
+            PER_BACKGROUND_DELAY_MS = 200  # 每个背景音额外延迟（测试200ms）
+            
             lines = []
-            idx = 1
-            for it in merged:
-                # 跳过纯留白且时长极短的段
-                if not it['text'] and it['end'] - it['start'] < 120:
-                    continue
-                start_str = ms_to_srt(it['start'])
-                end_str = ms_to_srt(it['end'])
+            for idx, it in enumerate(timeline, start=1):
+                # 计算累积延迟：基础100ms + (背景音数量 × 100ms)
+                bg_count = it.get('background_count', 0)
+                total_delay = BASE_DELAY_MS + (bg_count * PER_BACKGROUND_DELAY_MS)
+                
+                # 开始和结束时间都增加累积延迟
+                delayed_start = it['start'] + total_delay
+                delayed_end = it['end'] + total_delay
+                
+                start_str = ms_to_srt(delayed_start)
+                end_str = ms_to_srt(delayed_end)
                 text = it['text'] if it['text'] is not None else ''
+                
                 lines.append(f"{idx}")
                 lines.append(f"{start_str} --> {end_str}")
                 lines.append(text)
                 lines.append("")
-                idx += 1
-
+                
+                config.logger.info(f"[SUBTITLE-DELAY] 条目{idx}: {it['start']}ms -> {delayed_start}ms (基础{BASE_DELAY_MS}ms + 背景音{bg_count}×{PER_BACKGROUND_DELAY_MS}ms = 总延迟{total_delay}ms)")
+            
             Path(target_srt_path).parent.mkdir(parents=True, exist_ok=True)
             with open(target_srt_path, 'w', encoding='utf-8') as f:
                 f.write('\n'.join(lines).strip())
+            
+            config.logger.info(f"[SUBTITLE-PERFECT] 生成完成: {len(timeline)}个字幕条目，总时长{cursor}ms")
             return True
+                
         except Exception as e:
             config.logger.error(f"[SUBTITLE] 重建SRT失败: {str(e)}")
             return False
+
 
     def _build_aligned_srts(self, audio_segments: List[Dict[str, Any]], target_srt_path: str, source_srt_path: str) -> bool:
         """同时生成目标语种与源语种的对齐字幕。
@@ -1422,11 +1418,21 @@ class PreciseSpeedRate:
             # 构建源语种时间线（与 TTS 段同位置），并对背景邻接做相同钳制
             expanded = []
             cursor = 0
+            background_count = 0  # [NEW] 记录背景音数量
             for seg in audio_segments:
                 d = int(max(1, seg.get('duration_ms', 1)))
                 s = cursor
                 e = s + d
-                expanded.append({'start': s, 'end': e, 'type': seg.get('segment_type', '')})
+                seg_type = seg.get('segment_type', '')
+                expanded.append({
+                    'start': s, 
+                    'end': e, 
+                    'type': seg_type,
+                    'background_count': background_count  # [NEW] 记录此时的背景音数量
+                })
+                # [NEW] 如果是背景音，计数器+1
+                if seg_type == 'background_audio':
+                    background_count += 1
                 cursor = e
 
             GUARD_MS_DEFAULT = 40
@@ -1437,27 +1443,51 @@ class PreciseSpeedRate:
                     s0 = expanded[i]['start']
                     e0 = expanded[i]['end']
                     d0 = max(1, e0 - s0)
-                    guard_adapt = max(20, min(60, int(d0 * 0.15)))
-                    left_guard = right_guard = 0
-                    if i > 0 and (expanded[i-1]['type'].startswith('background') or expanded[i-1]['type'].startswith('interval')):
-                        left_guard = guard_adapt
-                    if i < len(expanded)-1 and (expanded[i+1]['type'].startswith('background') or expanded[i+1]['type'].startswith('interval')):
-                        right_guard = guard_adapt
-                    s = s0 + left_guard
-                    e = e0 - right_guard
+                    # [FIX] 背景音前后的字幕延伸逻辑
+                    # 背景音前的最后一句：延长100ms（覆盖间隔音）
+                    # 背景音后的第一句：提前100ms开始（从间隔音开始）
+                    INTERVAL_MS = 100
+                    s = s0
+                    e = e0
+                    
+                    # 检查后面是否有背景音
+                    if i < len(expanded)-1 and expanded[i+1]['type'].startswith('background'):
+                        # 这是背景音前的最后一句，延长100ms
+                        e = e0 + INTERVAL_MS
+                        config.logger.info(f"[SUBTITLE-EXTEND] 片段{i} 后有背景音，延长100ms: {s}ms -> {e}ms")
+                    
+                    # 检查前面是否有背景音
+                    if i > 0 and expanded[i-1]['type'].startswith('background'):
+                        # 这是背景音后的第一句，提前100ms开始
+                        s = s0 - INTERVAL_MS
+                        config.logger.info(f"[SUBTITLE-EXTEND] 片段{i} 前有背景音，提前100ms: {s}ms -> {e}ms")
+                    
+                    # 确保时间不为负
+                    s = max(0, s)
                     # 防止伪造极短条目：小于120ms则跳过该源字幕条目
                     if e - s < 120:
                         tts_idx += 1
                         continue
-                    s = max(s0, min(s, e0 - 1))
-                    e = max(s + 1, min(e, e0))
+                    # [FIX] 移除限制，允许延伸超出原始范围
+                    # s = max(s0, min(s, e0 - 1))  # 旧代码：限制了延伸
+                    # e = max(s + 1, min(e, e0))   # 旧代码：限制了延伸
+                    # 新代码：只确保 s < e
+                    if s >= e:
+                        s = e - 1
                     text = mapping.get(tts_idx, '')
                     if not text:
                         # 回退保障：没有可用源文本时使用TTS文本以确保文件非空
                         text = tts_texts[tts_idx] if tts_idx < len(tts_texts) else ''
                     tts_idx += 1
                     if text:
-                        timeline.append({'start': s, 'end': e, 'text': text})
+                        # [NEW] 记录此字幕前的背景音数量
+                        bg_count = expanded[i].get('background_count', 0)
+                        timeline.append({
+                            'start': s, 
+                            'end': e, 
+                            'text': text,
+                            'background_count': bg_count  # [NEW] 记录背景音数量
+                        })
 
             def ms_to_srt(ms: int) -> str:
                 ms = max(0, int(ms))
@@ -1469,12 +1499,26 @@ class PreciseSpeedRate:
                 ms = ms % 1000
                 return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
 
+            # [USER-REQUEST] 字幕延迟逻辑：基础100ms + 每个背景音额外200ms（源语言字幕）
+            BASE_DELAY_MS = 100  # 基础延迟
+            PER_BACKGROUND_DELAY_MS = 200  # 每个背景音额外延迟（测试200ms）
+            
             lines = []
             for i, it in enumerate(timeline, start=1):
+                # 计算累积延迟：基础100ms + (背景音数量 × 100ms)
+                bg_count = it.get('background_count', 0)
+                total_delay = BASE_DELAY_MS + (bg_count * PER_BACKGROUND_DELAY_MS)
+                
+                # 开始和结束时间都增加累积延迟
+                delayed_start = it['start'] + total_delay
+                delayed_end = it['end'] + total_delay
+                
                 lines.append(str(i))
-                lines.append(f"{ms_to_srt(it['start'])} --> {ms_to_srt(it['end'])}")
+                lines.append(f"{ms_to_srt(delayed_start)} --> {ms_to_srt(delayed_end)}")
                 lines.append(it['text'])
                 lines.append("")
+                
+                config.logger.info(f"[SUBTITLE-DELAY-SOURCE] 条目{i}: {it['start']}ms -> {delayed_start}ms (基础{BASE_DELAY_MS}ms + 背景音{bg_count}×{PER_BACKGROUND_DELAY_MS}ms = 总延迟{total_delay}ms)")
 
             # 输出到目标字幕同目录；文件名取源字幕 stem（如 zh-cn.srt）
             out_dir = Path(target_srt_path).parent
@@ -1489,6 +1533,30 @@ class PreciseSpeedRate:
             except Exception:
                 pass
 
+            # [SUBTITLE-VERIFY] 验证字幕对齐精度
+            try:
+                if Path(target_srt_path).exists():
+                    target_content = Path(target_srt_path).read_text(encoding='utf-8')
+                    target_blocks = [b for b in target_content.split('\n\n') if b.strip()]
+                    config.logger.info(f"[SUBTITLE-VERIFY] 目标字幕条目数: {len(target_blocks)}")
+                
+                if out_source.exists():
+                    source_content = out_source.read_text(encoding='utf-8')
+                    source_blocks = [b for b in source_content.split('\n\n') if b.strip()]
+                    config.logger.info(f"[SUBTITLE-VERIFY] 源字幕条目数: {len(source_blocks)}")
+                    
+                    # 验证时间轴对齐
+                    for i, (tb, sb) in enumerate(zip(target_blocks[:3], source_blocks[:3])):
+                        t_lines = tb.split('\n')
+                        s_lines = sb.split('\n')
+                        if len(t_lines) >= 2 and len(s_lines) >= 2:
+                            config.logger.info(f"[SUBTITLE-VERIFY] 条目{i+1}:")
+                            config.logger.info(f"  目标: {t_lines[1]}")
+                            config.logger.info(f"  源: {s_lines[1]}")
+            except Exception as e:
+                config.logger.warning(f"[SUBTITLE-VERIFY] 验证失败: {e}")
+            
+            
             return ok_target
         except Exception as e:
             config.logger.error(f"[SUBTITLE] 双字幕生成失败: {e}")

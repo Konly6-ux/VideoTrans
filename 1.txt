@@ -1,118 +1,335 @@
-2025-10-31 22:22:40,571 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=2044ms probe=50ms -> tail=50ms (start=0.000s)
-2025-10-31 22:22:40,607 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=3544ms probe=134ms -> tail=133ms (start=0.000s)
-2025-10-31 22:22:40,644 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=5565ms probe=167ms -> tail=150ms (start=0.016s)
-2025-10-31 22:22:40,678 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=6963ms probe=167ms -> tail=114ms (start=0.052s)
-2025-10-31 22:22:40,715 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=9551ms probe=200ms -> tail=104ms (start=0.095s)
-2025-10-31 22:22:40,786 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=12463ms probe=133ms -> tail=0ms (no-silence)
-2025-10-31 22:22:40,823 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=13848ms probe=50ms -> tail=50ms (start=0.000s)
-2025-10-31 22:22:40,893 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=15490ms probe=133ms -> tail=0ms (no-silence)
-2025-10-31 22:22:40,963 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=17681ms probe=166ms -> tail=0ms (no-silence)
-2025-10-31 22:22:40,998 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=19364ms probe=200ms -> tail=45ms (start=0.023s)
-2025-10-31 22:22:41,034 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=21964ms probe=133ms -> tail=40ms (start=0.007s)
-2025-10-31 22:22:41,129 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=24467ms probe=50ms -> tail=0ms (no-silence)
-2025-10-31 22:22:41,164 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=26425ms probe=200ms -> tail=29ms (start=0.000s)
-2025-10-31 22:22:41,234 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=28201ms probe=200ms -> tail=0ms (no-silence)
-2025-10-31 22:22:41,302 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=30433ms probe=50ms -> tail=0ms (no-silence)
-2025-10-31 22:22:41,370 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=32861ms probe=267ms -> tail=0ms (no-silence)
-2025-10-31 22:22:41,406 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=34425ms probe=100ms -> tail=60ms (start=0.008s)
-2025-10-31 22:22:41,441 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=35900ms probe=200ms -> tail=37ms (start=0.117s)
-2025-10-31 22:22:41,476 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=38536ms probe=233ms -> tail=41ms (start=0.112s)
-2025-10-31 22:22:41,547 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=40739ms probe=167ms -> tail=0ms (no-silence)
-2025-10-31 22:22:41,626 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=43518ms probe=166ms -> tail=0ms (no-silence)
-2025-10-31 22:22:41,663 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=45664ms probe=200ms -> tail=52ms (start=0.000s)
-2025-10-31 22:22:41,732 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=47817ms probe=100ms -> tail=0ms (no-silence)
-2025-10-31 22:22:41,802 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=49992ms probe=233ms -> tail=0ms (no-silence)
-2025-10-31 22:22:41,873 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=52435ms probe=133ms -> tail=0ms (no-silence)
-2025-10-31 22:22:41,944 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=54538ms probe=50ms -> tail=0ms (no-silence)
-2025-10-31 22:22:41,980 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=57224ms probe=200ms -> tail=79ms (start=0.009s)
-2025-10-31 22:22:42,014 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=59989ms probe=100ms -> tail=42ms (start=0.000s)
-2025-10-31 22:22:42,048 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=61031ms probe=50ms -> tail=50ms (start=0.000s)
-2025-10-31 22:22:42,121 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=63661ms probe=200ms -> tail=0ms (no-silence)
-2025-10-31 22:22:42,193 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=66981ms probe=200ms -> tail=0ms (no-silence)
-2025-10-31 22:22:42,228 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=69341ms probe=233ms -> tail=43ms (start=0.096s)
-2025-10-31 22:22:42,300 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=71742ms probe=50ms -> tail=0ms (no-silence)
-2025-10-31 22:22:42,336 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=73833ms probe=200ms -> tail=47ms (start=0.018s)
-2025-10-31 22:22:42,370 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=76590ms probe=200ms -> tail=49ms (start=0.068s)
-2025-10-31 22:22:42,406 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=79740ms probe=167ms -> tail=50ms (start=0.000s)
-2025-10-31 22:22:42,475 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=81678ms probe=200ms -> tail=0ms (no-silence)
-2025-10-31 22:22:42,511 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=83888ms probe=50ms -> tail=24ms (start=0.000s)
-2025-10-31 22:22:42,580 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=86286ms probe=166ms -> tail=0ms (no-silence)
-2025-10-31 22:22:42,614 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=88211ms probe=167ms -> tail=66ms (start=0.012s)
-2025-10-31 22:22:42,683 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=91311ms probe=233ms -> tail=0ms (no-silence)
-2025-10-31 22:22:42,717 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=95037ms probe=167ms -> tail=70ms (start=0.000s)
-2025-10-31 22:22:42,754 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=97184ms probe=50ms -> tail=50ms (start=0.000s)
-2025-10-31 22:22:42,788 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=98601ms probe=233ms -> tail=165ms (start=0.068s)
-2025-10-31 22:22:42,824 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=100353ms probe=50ms -> tail=50ms (start=0.000s)
-2025-10-31 22:22:42,894 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=101768ms probe=234ms -> tail=0ms (no-silence)
-2025-10-31 22:22:42,964 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=104087ms probe=50ms -> tail=0ms (no-silence)
-2025-10-31 22:22:43,036 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=106037ms probe=134ms -> tail=57ms (start=0.034s)
-2025-10-31 22:22:43,108 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=108018ms probe=200ms -> tail=0ms (no-silence)
-2025-10-31 22:22:43,179 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=111454ms probe=133ms -> tail=0ms (no-silence)
-2025-10-31 22:22:43,215 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=113144ms probe=50ms -> tail=50ms (start=0.000s)
-2025-10-31 22:22:43,252 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=114435ms probe=200ms -> tail=45ms (start=0.102s)
-2025-10-31 22:22:43,325 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=116730ms probe=200ms -> tail=0ms (no-silence)
-2025-10-31 22:22:43,360 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=119710ms probe=200ms -> tail=47ms (start=0.112s)
-2025-10-31 22:22:43,430 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=121851ms probe=200ms -> tail=0ms (no-silence)
-2025-10-31 22:22:43,500 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=124227ms probe=50ms -> tail=0ms (no-silence)
-2025-10-31 22:22:43,571 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=126832ms probe=50ms -> tail=0ms (no-silence)
-2025-10-31 22:22:43,642 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=128970ms probe=50ms -> tail=0ms (no-silence)
-2025-10-31 22:22:43,677 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=131356ms probe=200ms -> tail=70ms (start=0.064s)
-2025-10-31 22:22:43,747 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=133779ms probe=167ms -> tail=0ms (no-silence)
-2025-10-31 22:22:43,782 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=135424ms probe=50ms -> tail=32ms (start=0.000s)
-2025-10-31 22:22:43,851 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=136816ms probe=167ms -> tail=0ms (no-silence)
-2025-10-31 22:22:43,920 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=139156ms probe=167ms -> tail=0ms (no-silence)
-2025-10-31 22:22:43,989 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=141874ms probe=50ms -> tail=0ms (no-silence)
-2025-10-31 22:22:44,057 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=143693ms probe=50ms -> tail=0ms (no-silence)
-2025-10-31 22:22:44,128 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=145564ms probe=233ms -> tail=0ms (no-silence)
-2025-10-31 22:22:44,197 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=147205ms probe=233ms -> tail=0ms (no-silence)
-2025-10-31 22:22:44,266 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=149795ms probe=167ms -> tail=0ms (no-silence)
-2025-10-31 22:22:44,335 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=151256ms probe=50ms -> tail=0ms (no-silence)
-2025-10-31 22:22:44,403 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=152519ms probe=100ms -> tail=0ms (no-silence)
-2025-10-31 22:22:44,437 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=155171ms probe=167ms -> tail=40ms (start=0.072s)
-2025-10-31 22:22:44,506 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=158900ms probe=50ms -> tail=0ms (no-silence)
-2025-10-31 22:22:44,576 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=161443ms probe=50ms -> tail=0ms (no-silence)
-2025-10-31 22:22:44,645 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=162668ms probe=100ms -> tail=0ms (no-silence)
-2025-10-31 22:22:44,680 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=164404ms probe=200ms -> tail=96ms (start=0.049s)
-2025-10-31 22:22:44,714 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=165591ms probe=167ms -> tail=35ms (start=0.010s)
-2025-10-31 22:22:44,749 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=167449ms probe=50ms -> tail=30ms (start=0.006s)
-2025-10-31 22:22:44,818 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=169253ms probe=200ms -> tail=0ms (no-silence)
-2025-10-31 22:22:44,889 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=171150ms probe=50ms -> tail=0ms (no-silence)
-2025-10-31 22:22:44,924 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=173928ms probe=200ms -> tail=23ms (start=0.000s)
-2025-10-31 22:22:44,995 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=175691ms probe=50ms -> tail=0ms (no-silence)
-2025-10-31 22:22:45,066 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=177756ms probe=167ms -> tail=0ms (no-silence)
-2025-10-31 22:22:45,103 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=180323ms probe=233ms -> tail=232ms (start=0.000s)
-2025-10-31 22:22:45,174 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=182327ms probe=50ms -> tail=0ms (no-silence)
-2025-10-31 22:22:45,211 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=184066ms probe=2000ms -> tail=51ms (start=0.079s)
-2025-10-31 22:22:45,353 - Mimi定制版 - INFO - [SUBTITLE] 已生成并校准字幕: C:\Users\myk18\Desktop\宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？/ja.srt
-2025-10-31 22:22:45,353 - Mimi定制版 - INFO - 输出路径已更新，标记文件: cache\e441ffa40343\precise_alignment_complete.txt
-2025-10-31 22:22:45,441 - Mimi定制版 - INFO - 临时文件清理完成
-2025-10-31 22:22:45,442 - Mimi定制版 - INFO - [AIM] 精确调速处理成功
-2025-10-31 22:22:45,442 - Mimi定制版 - INFO - 更新音频文件路径: cache\e441ffa40343\target.m4a
-2025-10-31 22:22:45,442 - Mimi定制版 - INFO - 更新视频文件路径: cache\e441ffa40343\precise_aligned_video_e441ffa40343.mp4
-2025-10-31 22:22:45,442 - Mimi定制版 - INFO - [SUBTITLE] 已生成对齐字幕，保持目标字幕路径不变
-2025-10-31 22:22:45,442 - Mimi定制版 - INFO - [NO_POPUP] 执行FFprobe命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffprobe.exe', '-v', 'quiet', '-print_format', 'json', '-show_format', '-show_streams', 'cache/e441ffa40343/precise_aligned_video_e441ffa40343.mp4']
-2025-10-31 22:22:45,499 - Mimi定制版 - INFO - [NO_POPUP] FFprobe执行成功
-2025-10-31 22:22:45,500 - Mimi定制版 - INFO - 更新视频总时长: 186833ms
-2025-10-31 22:22:45,500 - Mimi定制版 - INFO - [CLEAN] 已清理多余字幕，仅保留: ja.srt, zh-cn.srt
-2025-10-31 22:22:45,735 - Mimi定制版 - INFO - 准备视频合成，无声视频文件: cache\e441ffa40343\precise_aligned_video_e441ffa40343.mp4, 是否存在: True
-2025-10-31 22:22:45,735 - Mimi定制版 - INFO - [SUBTITLE] 已按要求禁用最终输出阶段的字幕处理与嵌入
-2025-10-31 22:22:45,736 - Mimi定制版 - INFO - [NO_POPUP] 执行FFprobe命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffprobe.exe', '-v', 'quiet', '-print_format', 'json', '-show_format', '-show_streams', 'cache/e441ffa40343/target.m4a']
-2025-10-31 22:22:45,777 - Mimi定制版 - INFO - [NO_POPUP] FFprobe执行成功
-2025-10-31 22:22:45,779 - Mimi定制版 - WARNING - 无法导入增强视频校验器，跳过增强验证
-2025-10-31 22:22:45,780 - Mimi定制版 - INFO - [OUTPUT] 直接输出到用户指定目录: C:\Users\myk18\Desktop\宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？
-2025-10-31 22:22:45,782 - Mimi定制版 - INFO - 已复制音频文件: cache\e441ffa40343\target.m4a -> C:\Users\myk18\Desktop\宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？/ja.m4a
-2025-10-31 22:22:45,783 - Mimi定制版 - WARNING - [SUBTITLE] 保留源语言字幕时异常: 'C:\\Users\\myk18\\Desktop\\宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？/zh-cn.srt' and WindowsPath('C:/Users/myk18/Desktop/宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？/zh-cn.srt') are the same file
-2025-10-31 22:22:45,783 - Mimi定制版 - INFO - [SUBTITLE] 已清理多余字幕，仅保留: ja.srt, zh-cn.srt
-2025-10-31 22:22:45,784 - Mimi定制版 - INFO - 开始合成视频，输出路径: C:\Users\myk18\Desktop\宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？/宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？.mp4
-2025-10-31 22:22:45,784 - Mimi定制版 - INFO - 正在嵌入配音，无字幕
-2025-10-31 22:22:45,784 - Mimi定制版 - INFO - 正在嵌入配音，无字幕
-2025-10-31 22:22:45,784 - Mimi定制版 - INFO - 使用仅配音模式（默认）
-2025-10-31 22:22:45,785 - Mimi定制版 - INFO - 执行ffmpeg命令: -y -progress D:/APPPP/VideoTrans/tmp/compose1761920565.779019.txt -i D:\APPPP\VideoTrans\cache\e441ffa40343\precise_aligned_video_e441ffa40343.mp4 -i D:\APPPP\VideoTrans\cache\e441ffa40343\target.m4a -c:v copy -c:a aac -b:a 192k -movflags +faststart C:\Users\myk18\Desktop\宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？\宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？.mp4
-2025-10-31 22:22:45,836 - Mimi定制版 - INFO - [CUDA] 启用FFmpeg CUDA硬件加速
-2025-10-31 22:22:45,837 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-progress', 'D:/APPPP/VideoTrans/tmp/compose1761920565.779019.txt', '-hwaccel', 'cuda', '-i', 'D:\\APPPP\\VideoTrans\\cache\\e441ffa40343\\precise_aligned_video_e441ffa40343.mp4', '-i', 'D:\\APPPP\\VideoTrans\\cache\\e441ffa40343\\target.m4a', '-c:v', 'copy', '-b:v', '8000k', '-crf', '18', '-preset', 'slow', '-c:a', 'aac', '-b:a', '320k', '-ar', '48000', '-ac', '2', '-b:a', '192k', '-movflags', '+faststart', 'C:\\Users\\myk18\\Desktop\\宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？\\宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？.mp4']
-2025-10-31 22:22:51,720 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
-2025-10-31 22:22:51,720 - Mimi定制版 - INFO - 成功生成视频文件: C:\Users\myk18\Desktop\宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？/宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？.mp4, 大小: 85862310 字节
-2025-10-31 22:22:51,721 - Mimi定制版 - INFO - C:\Users\myk18\Desktop\宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？/宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？.mp4
-2025-10-31 22:22:51,721 - Mimi定制版 - INFO - C:\Users\myk18\Desktop\宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？/宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？.mp4
-2025-10-31 22:22:51,721 - Mimi定制版 - INFO - ✅ 视频文件成功输出到用户指定目录: C:\Users\myk18\Desktop\宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？/宇宙 关掉手电筒的瞬间，光都去哪了？会不会飞到宇宙尽头呢？.mp4
-2025-10-31 22:22:51,723 - Mimi定制版 - INFO - 清理完成
+2025-10-31 23:07:54,746 - Mimi定制版 - INFO - [OK] 视频延长验证通过: 视频309.00s vs 音频309.01s
+
+2025-10-31 23:08:03,599 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=2941ms probe=100ms -> tail=100ms (start=0.000s)
+
+2025-10-31 23:08:03,638 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=5256ms probe=100ms -> tail=100ms (start=0.000s)
+
+2025-10-31 23:08:03,712 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=7563ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:03,788 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=9019ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:03,863 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=12033ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:03,938 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=15173ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:04,013 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=17140ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:04,087 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=18291ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:04,125 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=20542ms probe=50ms -> tail=48ms (start=0.000s)
+
+2025-10-31 23:08:04,163 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=22103ms probe=50ms -> tail=50ms (start=0.000s)
+
+2025-10-31 23:08:04,201 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=23889ms probe=50ms -> tail=37ms (start=0.013s)
+
+2025-10-31 23:08:04,275 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=26555ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:04,349 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=27979ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:04,422 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=29759ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:04,498 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=31882ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:04,573 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=33833ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:04,611 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=35363ms probe=50ms -> tail=50ms (start=0.000s)
+
+2025-10-31 23:08:04,648 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=38308ms probe=50ms -> tail=27ms (start=0.000s)
+
+2025-10-31 23:08:04,687 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=40954ms probe=50ms -> tail=20ms (start=0.029s)
+
+2025-10-31 23:08:04,723 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=42354ms probe=50ms -> tail=50ms (start=0.000s)
+
+2025-10-31 23:08:04,764 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=44558ms probe=50ms -> tail=50ms (start=0.000s)
+
+2025-10-31 23:08:04,838 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=47423ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:04,912 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=49335ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:04,948 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=53763ms probe=50ms -> tail=48ms (start=0.000s)
+
+2025-10-31 23:08:05,019 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=55409ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:05,092 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=57212ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:05,165 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=58879ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:05,237 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=62618ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:05,309 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=63905ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:05,382 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=64848ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:05,456 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=67754ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:05,529 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=69332ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:05,603 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=70953ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:05,676 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=73854ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:05,749 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=75338ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:05,823 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=77329ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:05,863 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=78806ms probe=50ms -> tail=28ms (start=0.021s)
+
+2025-10-31 23:08:05,938 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=79972ms probe=50ms -> tail=50ms (start=0.000s)
+
+2025-10-31 23:08:06,012 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=82876ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:06,086 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=84743ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:06,158 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=87223ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:06,232 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=89825ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:06,304 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=92169ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:06,375 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=94725ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:06,448 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=96756ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:06,484 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=99050ms probe=50ms -> tail=50ms (start=0.000s)
+
+2025-10-31 23:08:06,559 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=100896ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:06,595 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=104157ms probe=50ms -> tail=50ms (start=0.000s)
+
+2025-10-31 23:08:06,668 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=106081ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:06,740 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=108201ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:06,813 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=116178ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:06,892 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=117458ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:06,969 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=119612ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:07,044 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=121700ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:07,081 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=123408ms probe=50ms -> tail=34ms (start=0.008s)
+
+2025-10-31 23:08:07,154 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=125640ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:07,229 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=127568ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:07,304 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=129706ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:07,377 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=131721ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:07,451 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=133611ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:07,525 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=135481ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:07,598 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=137112ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:07,637 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=138427ms probe=50ms -> tail=34ms (start=0.016s)
+
+2025-10-31 23:08:07,711 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=141327ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:07,785 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=143154ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:07,861 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=146033ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:07,898 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=148160ms probe=50ms -> tail=50ms (start=0.000s)
+
+2025-10-31 23:08:07,973 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=151051ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:08,010 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=152784ms probe=50ms -> tail=50ms (start=0.000s)
+
+2025-10-31 23:08:08,081 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=154891ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:08,118 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=157037ms probe=50ms -> tail=30ms (start=0.000s)
+
+2025-10-31 23:08:08,189 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=159875ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:08,262 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=162516ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:08,334 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=163793ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:08,407 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=165593ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:08,480 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=166253ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:08,553 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=168313ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:08,627 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=171296ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:08,702 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=172606ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:08,739 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=183126ms probe=50ms -> tail=20ms (start=0.030s)
+
+2025-10-31 23:08:08,811 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=193018ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:08,885 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=195070ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:08,956 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=196450ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:09,029 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=197764ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:09,089 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=199434ms probe=50ms -> tail=38ms (start=0.012s)
+
+2025-10-31 23:08:09,162 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=201674ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:09,233 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=204801ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:09,306 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=207224ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:09,378 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=209200ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:09,450 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=211023ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:09,526 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=212563ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:09,603 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=214417ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:09,675 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=217010ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:09,748 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=219407ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:09,785 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=222468ms probe=50ms -> tail=47ms (start=0.000s)
+
+2025-10-31 23:08:09,858 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=225660ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:09,896 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=226503ms probe=50ms -> tail=24ms (start=0.026s)
+
+2025-10-31 23:08:09,968 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=233082ms probe=50ms -> tail=35ms (start=0.000s)
+
+2025-10-31 23:08:10,043 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=234362ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:10,115 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=235762ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:10,187 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=237773ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:10,261 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=241050ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:10,298 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=243212ms probe=50ms -> tail=50ms (start=0.000s)
+
+2025-10-31 23:08:10,371 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=244479ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:10,408 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=246441ms probe=50ms -> tail=50ms (start=0.000s)
+
+2025-10-31 23:08:10,483 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=248304ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:10,557 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=250540ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:10,631 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=254228ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:10,668 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=256379ms probe=50ms -> tail=34ms (start=0.000s)
+
+2025-10-31 23:08:10,742 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=257833ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:10,817 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=259210ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:10,856 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=261864ms probe=50ms -> tail=50ms (start=0.000s)
+
+2025-10-31 23:08:10,930 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=263785ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:10,967 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=264577ms probe=50ms -> tail=50ms (start=0.000s)
+
+2025-10-31 23:08:11,003 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=266508ms probe=50ms -> tail=50ms (start=0.000s)
+
+2025-10-31 23:08:11,040 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=268430ms probe=50ms -> tail=44ms (start=0.006s)
+
+2025-10-31 23:08:11,079 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=269365ms probe=50ms -> tail=30ms (start=0.000s)
+
+2025-10-31 23:08:11,154 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=271481ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:11,227 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=273967ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:11,299 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=276823ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:11,373 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=279309ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:11,410 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=281617ms probe=50ms -> tail=24ms (start=0.000s)
+
+2025-10-31 23:08:11,483 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=283368ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:11,558 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=285866ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:11,596 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=288311ms probe=50ms -> tail=50ms (start=0.000s)
+
+2025-10-31 23:08:11,671 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=290485ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:11,745 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=292556ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:11,818 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=294023ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:11,893 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=295077ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:11,968 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=298702ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:12,004 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=300140ms probe=50ms -> tail=41ms (start=0.008s)
+
+2025-10-31 23:08:12,077 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=302299ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:12,153 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=304395ms probe=50ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:12,229 - Mimi定制版 - INFO - [SUBTITLE][SIL] start=305773ms probe=2000ms -> tail=0ms (no-silence)
+
+2025-10-31 23:08:12,484 - Mimi定制版 - INFO - [SUBTITLE] 已生成并校准字幕: C:\Users\myk18\Desktop\日本高分经典剧情电影《用心棒》第一集，黑泽明的西部模范之作/ja.srt
+
+2025-10-31 23:08:12,484 - Mimi定制版 - INFO - 输出路径已更新，标记文件: cache\f440bb9ff973\precise_alignment_complete.txt
+
+2025-10-31 23:08:12,606 - Mimi定制版 - INFO - 临时文件清理完成
+
+2025-10-31 23:08:12,607 - Mimi定制版 - INFO - [AIM] 精确调速处理成功
+
+2025-10-31 23:08:12,607 - Mimi定制版 - INFO - 更新音频文件路径: cache\f440bb9ff973\target.m4a
+
+2025-10-31 23:08:12,607 - Mimi定制版 - INFO - 更新视频文件路径: cache\f440bb9ff973\precise_aligned_video_f440bb9ff973.mp4
+
+2025-10-31 23:08:12,607 - Mimi定制版 - INFO - [SUBTITLE] 已生成对齐字幕，保持目标字幕路径不变
+
+2025-10-31 23:08:12,608 - Mimi定制版 - INFO - [NO_POPUP] 执行FFprobe命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffprobe.exe', '-v', 'quiet', '-print_format', 'json', '-show_format', '-show_streams', 'cache/f440bb9ff973/precise_aligned_video_f440bb9ff973.mp4']
+
+2025-10-31 23:08:12,677 - Mimi定制版 - INFO - [NO_POPUP] FFprobe执行成功
+
+2025-10-31 23:08:12,677 - Mimi定制版 - INFO - 更新视频总时长: 309010ms
+
+2025-10-31 23:08:12,678 - Mimi定制版 - INFO - [CLEAN] 已清理多余字幕，仅保留: ja.srt, zh-cn.srt
+
+2025-10-31 23:08:12,686 - Mimi定制版 - INFO - 准备视频合成，无声视频文件: cache\f440bb9ff973\precise_aligned_video_f440bb9ff973.mp4, 是否存在: True
+
+2025-10-31 23:08:12,686 - Mimi定制版 - INFO - [SUBTITLE] 已按要求禁用最终输出阶段的字幕处理与嵌入
+
+2025-10-31 23:08:12,687 - Mimi定制版 - INFO - [NO_POPUP] 执行FFprobe命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffprobe.exe', '-v', 'quiet', '-print_format', 'json', '-show_format', '-show_streams', 'cache/f440bb9ff973/target.m4a']
+
+2025-10-31 23:08:12,737 - Mimi定制版 - INFO - [NO_POPUP] FFprobe执行成功
+
+2025-10-31 23:08:12,738 - Mimi定制版 - WARNING - 无法导入增强视频校验器，跳过增强验证
+
+2025-10-31 23:08:12,739 - Mimi定制版 - INFO - [OUTPUT] 直接输出到用户指定目录: C:\Users\myk18\Desktop\日本高分经典剧情电影《用心棒》第一集，黑泽明的西部模范之作
+
+2025-10-31 23:08:12,745 - Mimi定制版 - INFO - 已复制音频文件: cache\f440bb9ff973\target.m4a -> C:\Users\myk18\Desktop\日本高分经典剧情电影《用心棒》第一集，黑泽明的西部模范之作/ja.m4a
+
+2025-10-31 23:08:12,745 - Mimi定制版 - WARNING - [SUBTITLE] 保留源语言字幕时异常: 'C:\\Users\\myk18\\Desktop\\日本高分经典剧情电影《用心棒》第一集，黑泽明的西部模范之作/zh-cn.srt' and WindowsPath('C:/Users/myk18/Desktop/日本高分经典剧情电影《用心棒》第一集，黑泽明的西部模范之作/zh-cn.srt') are the same file
+
+2025-10-31 23:08:12,747 - Mimi定制版 - INFO - [SUBTITLE] 已清理多余字幕，仅保留: ja.srt, zh-cn.srt
+
+2025-10-31 23:08:12,747 - Mimi定制版 - INFO - 开始合成视频，输出路径: C:\Users\myk18\Desktop\日本高分经典剧情电影《用心棒》第一集，黑泽明的西部模范之作/日本高分经典剧情电影《用心棒》第一集，黑泽明的西部模范之作.mp4
+
+2025-10-31 23:08:12,747 - Mimi定制版 - INFO - 正在嵌入配音，无字幕
+
+2025-10-31 23:08:12,747 - Mimi定制版 - INFO - 正在嵌入配音，无字幕
+
+2025-10-31 23:08:12,747 - Mimi定制版 - INFO - 使用仅配音模式（默认）
+
+2025-10-31 23:08:12,748 - Mimi定制版 - INFO - 执行ffmpeg命令: -y -progress D:/APPPP/VideoTrans/tmp/compose1761923292.7386475.txt -i D:\APPPP\VideoTrans\cache\f440bb9ff973\precise_aligned_video_f440bb9ff973.mp4 -i D:\APPPP\VideoTrans\cache\f440bb9ff973\target.m4a -c:v copy -c:a aac -b:a 192k -movflags +faststart C:\Users\myk18\Desktop\日本高分经典剧情电影《用心棒》第一集，黑泽明的西部模范之作\日本高分经典剧情电影《用心棒》第一集，黑泽明的西部模范之作.mp4
+
+2025-10-31 23:08:12,810 - Mimi定制版 - INFO - [CUDA] 启用FFmpeg CUDA硬件加速
+
+2025-10-31 23:08:12,810 - Mimi定制版 - INFO - [NO_POPUP] 执行FFmpeg命令: ['D:/APPPP/VideoTrans\\ffmpeg\\ffmpeg.exe', '-hide_banner', '-ignore_unknown', '-loglevel', 'quiet', '-y', '-y', '-progress', 'D:/APPPP/VideoTrans/tmp/compose1761923292.7386475.txt', '-hwaccel', 'cuda', '-i', 'D:\\APPPP\\VideoTrans\\cache\\f440bb9ff973\\precise_aligned_video_f440bb9ff973.mp4', '-i', 'D:\\APPPP\\VideoTrans\\cache\\f440bb9ff973\\target.m4a', '-c:v', 'copy', '-b:v', '8000k', '-crf', '18', '-preset', 'slow', '-c:a', 'aac', '-b:a', '320k', '-ar', '48000', '-ac', '2', '-b:a', '192k', '-movflags', '+faststart', 'C:\\Users\\myk18\\Desktop\\日本高分经典剧情电影《用心棒》第一集，黑泽明的西部模范之作\\日本高分经典剧情电影《用心棒》第一集，黑泽明的西部模范之作.mp4']
+
+2025-10-31 23:08:22,786 - Mimi定制版 - INFO - [NO_POPUP] FFmpeg执行成功
+
+2025-10-31 23:08:22,786 - Mimi定制版 - INFO - 成功生成视频文件: C:\Users\myk18\Desktop\日本高分经典剧情电影《用心棒》第一集，黑泽明的西部模范之作/日本高分经典剧情电影《用心棒》第一集，黑泽明的西部模范之作.mp4, 大小: 133114040 字节
+
+2025-10-31 23:08:22,787 - Mimi定制版 - INFO - C:\Users\myk18\Desktop\日本高分经典剧情电影《用心棒》第一集，黑泽明的西部模范之作/日本高分经典剧情电影《用心棒》第一集，黑泽明的西部模范之作.mp4
+
+2025-10-31 23:08:22,787 - Mimi定制版 - INFO - C:\Users\myk18\Desktop\日本高分经典剧情电影《用心棒》第一集，黑泽明的西部模范之作/日本高分经典剧情电影《用心棒》第一集，黑泽明的西部模范之作.mp4
+
+2025-10-31 23:08:22,787 - Mimi定制版 - INFO - ✅ 视频文件成功输出到用户指定目录: C:\Users\myk18\Desktop\日本高分经典剧情电影《用心棒》第一集，黑泽明的西部模范之作/日本高分经典剧情电影《用心棒》第一集，黑泽明的西部模范之作.mp4
+
+2025-10-31 23:08:22,788 - Mimi定制版 - INFO - 清理完成
