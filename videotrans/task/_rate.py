@@ -1213,6 +1213,7 @@ class PreciseSpeedRate:
             # 第一遍：建立完整时间轴并记录每段边界
             expanded = []
             background_count = 0  # [NEW] 记录已经遇到的背景音片段数量
+            last_background_index = -1  # [NEW] 记录最后一个背景音片段的索引
             for seg in audio_segments:
                 d = int(max(1, seg.get('duration_ms', 1)))
                 s = cursor
@@ -1229,7 +1230,8 @@ class PreciseSpeedRate:
                 # [NEW] 如果是背景音，计数器+1
                 if seg_type == 'background_audio':
                     background_count += 1
-                    config.logger.info(f"[SUBTITLE-DELAY-LOGIC] 遇到背景音片段，背景音计数: {background_count}")
+                    last_background_index = len(expanded) - 1  # [NEW] 记录最后一个背景音的索引
+                    config.logger.info(f"[SUBTITLE-DELAY-LOGIC] 遇到背景音片段，背景音计数: {background_count}, 索引: {last_background_index}")
                 cursor = e
 
             # 第二遍：为每个TTS条目做“逐句静音检测”，将尾部静音并入该句字幕；背景音保持空白
@@ -1322,11 +1324,14 @@ class PreciseSpeedRate:
                     tail_ms = _detect_tail_silence_ms(e0, max_probe)
                     e1 = e0 + tail_ms
                     if e1 - s0 >= 1:
+                        # [NEW] 检查是否在最后一个背景音之后
+                        is_after_last_background = (last_background_index >= 0 and i > last_background_index)
                         timeline.append({
                             'start': s0, 
                             'end': e1, 
                             'text': it['text'],
-                            'background_count': it.get('background_count', 0)  # [NEW] 记录背景音数量
+                            'background_count': it.get('background_count', 0),  # [NEW] 记录背景音数量
+                            'after_last_background': is_after_last_background  # [NEW] 标记是否在最后一个背景音之后
                         })
                     tts_idx += 1
                     i += 1
@@ -1370,11 +1375,18 @@ class PreciseSpeedRate:
                 if not it['text'] and it['end'] - it['start'] < 120:
                     continue
                 
-                # [USER-REQUEST] 字幕延迟逻辑：基础100ms + 每个背景音额外200ms
+                # [USER-REQUEST] 字幕延迟逻辑：基础100ms + 每个背景音额外200ms + 最后背景音后额外100ms
                 bg_count = it.get('background_count', 0)
                 BASE_DELAY_MS = 100
                 PER_BACKGROUND_DELAY_MS = 200
+                FINAL_BACKGROUND_EXTRA_MS = 100  # [NEW] 最后一个背景音后的额外延迟
+                
                 total_delay = BASE_DELAY_MS + (bg_count * PER_BACKGROUND_DELAY_MS)
+                
+                # [NEW] 如果在最后一个背景音之后，额外增加100ms
+                is_after_last_bg = it.get('after_last_background', False)
+                if is_after_last_bg:
+                    total_delay += FINAL_BACKGROUND_EXTRA_MS
                 
                 # 应用累积延迟
                 delayed_start = it['start'] + total_delay
@@ -1384,7 +1396,8 @@ class PreciseSpeedRate:
                 end_str = ms_to_srt(delayed_end)
                 text = it['text'] if it['text'] is not None else ''
                 
-                config.logger.info(f"[SUBTITLE-DELAY] 条目{idx}: {it['start']}ms -> {delayed_start}ms (基础{BASE_DELAY_MS}ms + 背景音{bg_count}×{PER_BACKGROUND_DELAY_MS}ms = 总延迟{total_delay}ms)")
+                extra_info = f" + 最后背景音后{FINAL_BACKGROUND_EXTRA_MS}ms" if is_after_last_bg else ""
+                config.logger.info(f"[SUBTITLE-DELAY] 条目{idx}: {it['start']}ms -> {delayed_start}ms (基础{BASE_DELAY_MS}ms + 背景音{bg_count}×{PER_BACKGROUND_DELAY_MS}ms{extra_info} = 总延迟{total_delay}ms)")
                 
                 lines.append(f"{idx}")
                 lines.append(f"{start_str} --> {end_str}")
@@ -1460,6 +1473,7 @@ class PreciseSpeedRate:
             expanded = []
             cursor = 0
             background_count = 0  # [NEW] 记录背景音数量
+            last_background_index = -1  # [NEW] 记录最后一个背景音片段的索引
             for seg in audio_segments:
                 d = int(max(1, seg.get('duration_ms', 1)))
                 s = cursor
@@ -1474,6 +1488,7 @@ class PreciseSpeedRate:
                 # [NEW] 如果是背景音，计数器+1
                 if seg_type == 'background_audio':
                     background_count += 1
+                    last_background_index = len(expanded) - 1  # [NEW] 记录最后一个背景音的索引
                 cursor = e
 
             GUARD_MS_DEFAULT = 40
@@ -1523,11 +1538,14 @@ class PreciseSpeedRate:
                     if text:
                         # [NEW] 记录此字幕前的背景音数量
                         bg_count = expanded[i].get('background_count', 0)
+                        # [NEW] 检查是否在最后一个背景音之后
+                        is_after_last_background = (last_background_index >= 0 and i > last_background_index)
                         timeline.append({
                             'start': s, 
                             'end': e, 
                             'text': text,
-                            'background_count': bg_count  # [NEW] 记录背景音数量
+                            'background_count': bg_count,  # [NEW] 记录背景音数量
+                            'after_last_background': is_after_last_background  # [NEW] 标记是否在最后一个背景音之后
                         })
 
             def ms_to_srt(ms: int) -> str:
@@ -1542,11 +1560,18 @@ class PreciseSpeedRate:
 
             lines = []
             for i, it in enumerate(timeline, start=1):
-                # [USER-REQUEST] 字幕延迟逻辑：基础100ms + 每个背景音额外200ms（源语言字幕）
+                # [USER-REQUEST] 字幕延迟逻辑：基础100ms + 每个背景音额外200ms + 最后背景音后额外100ms（源语言字幕）
                 bg_count = it.get('background_count', 0)
                 BASE_DELAY_MS = 100
                 PER_BACKGROUND_DELAY_MS = 200
+                FINAL_BACKGROUND_EXTRA_MS = 100  # [NEW] 最后一个背景音后的额外延迟
+                
                 total_delay = BASE_DELAY_MS + (bg_count * PER_BACKGROUND_DELAY_MS)
+                
+                # [NEW] 如果在最后一个背景音之后，额外增加100ms
+                is_after_last_bg = it.get('after_last_background', False)
+                if is_after_last_bg:
+                    total_delay += FINAL_BACKGROUND_EXTRA_MS
                 
                 # 应用累积延迟
                 delayed_start = it['start'] + total_delay
@@ -1555,7 +1580,8 @@ class PreciseSpeedRate:
                 lines.append(str(i))
                 lines.append(f"{ms_to_srt(delayed_start)} --> {ms_to_srt(delayed_end)}")
                 
-                config.logger.info(f"[SUBTITLE-DELAY-SOURCE] 条目{i}: {it['start']}ms -> {delayed_start}ms (基础{BASE_DELAY_MS}ms + 背景音{bg_count}×{PER_BACKGROUND_DELAY_MS}ms = 总延迟{total_delay}ms)")
+                extra_info = f" + 最后背景音后{FINAL_BACKGROUND_EXTRA_MS}ms" if is_after_last_bg else ""
+                config.logger.info(f"[SUBTITLE-DELAY-SOURCE] 条目{i}: {it['start']}ms -> {delayed_start}ms (基础{BASE_DELAY_MS}ms + 背景音{bg_count}×{PER_BACKGROUND_DELAY_MS}ms{extra_info} = 总延迟{total_delay}ms)")
                 lines.append(it['text'])
                 lines.append("")
 

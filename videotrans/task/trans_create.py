@@ -484,9 +484,13 @@ class TransCreate(BaseTask):
             if self.cfg['app_mode'] == 'tiqu':
                 shutil.copy2(self.cfg['target_sub'],
                              f"{self.cfg['target_dir']}/{self.cfg['noextname']}.srt")
+                # [CRITICAL-FIX] 禁止复制字幕到原始视频目录，避免覆盖用户原始文件
+                # 用户的原始输入目录应该是只读的，程序不应该修改它
                 if self.cfg.get('copysrt_rawvideo'):
-                    p=Path(self.cfg['name'])
-                    shutil.copy2(self.cfg['target_sub'],f'{p.parent.as_posix()}/{p.stem}.srt')
+                    config.logger.warning("[SECURITY] 已禁用复制字幕到原始视频目录的功能，避免覆盖用户原始文件")
+                    config.logger.info("[INFO] 所有生成的字幕文件都保存在输出目录中")
+                    # p=Path(self.cfg['name'])
+                    # shutil.copy2(self.cfg['target_sub'],f'{p.parent.as_posix()}/{p.stem}.srt')
                 Path(self.cfg['source_sub']).unlink(missing_ok=True)
                 Path(self.cfg['target_sub']).unlink(missing_ok=True)
                 self.hasend = True
@@ -1430,9 +1434,18 @@ class TransCreate(BaseTask):
             possible_source = self.cfg.get('source_sub')
             if keep_source_sub and source_lang and target_dir.exists():
                 out_source = target_dir / f"{source_lang}.srt"
+                # [CRITICAL-FIX] 确保只从cache目录复制，不覆盖用户原始文件
                 if possible_source and Path(possible_source).exists():
-                    shutil.copy2(possible_source, out_source)
-                    config.logger.info(f"[SUBTITLE] 已保留源语言字幕: {out_source}")
+                    # 检查源文件是否在cache目录中（安全）
+                    source_path = Path(possible_source).resolve()
+                    cache_dir = Path(self.cfg.get('cache_folder', 'cache')).resolve()
+                    
+                    # 只允许从cache目录复制
+                    if str(source_path).startswith(str(cache_dir)):
+                        shutil.copy2(possible_source, out_source)
+                        config.logger.info(f"[SUBTITLE] 已保留源语言字幕: {out_source}")
+                    else:
+                        config.logger.warning(f"[SECURITY] 源字幕文件不在cache目录中，跳过复制: {possible_source}")
                 else:
                     # 回退：若识别阶段将源字幕以 noextname 命名，也尝试拾取
                     fallback = target_dir / f"{self.cfg['noextname']}.srt"
