@@ -47,60 +47,76 @@ import time
 import re
 from pathlib import Path
 
-# [QT] 彻底修复Qt路径问题 - 使用完全英文路径，避免中文路径元数据问题
+# [QT] 彻底修复Qt路径问题 - 直接使用PySide6原始路径
 try:
+    # 创建stderr过滤器，抑制Qt插件的"invalid metadata"警告
+    # 这是PySide6 6.5.3的已知问题，不影响功能
+    import sys as _sys
+    import io as _io
+    
+    class _StderrFilter(_io.TextIOWrapper):
+        """过滤stderr中的Qt元数据警告"""
+        def __init__(self, original_stderr):
+            self._original = original_stderr
+            self._buffer = []
+            
+        def write(self, text):
+            # 过滤掉"Found invalid metadata"警告
+            if text and 'Found invalid metadata' not in text and 'Invalid metadata version' not in text:
+                return self._original.write(text)
+            return len(text)
+        
+        def flush(self):
+            return self._original.flush()
+        
+        def reconfigure(self, **kwargs):
+            """支持 reconfigure 方法"""
+            if hasattr(self._original, 'reconfigure'):
+                return self._original.reconfigure(**kwargs)
+            return None
+        
+        def __getattr__(self, name):
+            return getattr(self._original, name)
+    
+    # 安装stderr过滤器
+    _sys.stderr = _StderrFilter(_sys.stderr)
+    
+    # 在导入PySide6之前设置环境变量
+    _os.environ['QT_QPA_PLATFORM'] = 'windows'
+    
     import PySide6 as _p6
     
-    # 创建完全英文路径的Qt运行时目录（C盘根目录）
-    qt_runtime_dir = Path('C:/VTQtRuntime')
-    qt_runtime_dir.mkdir(exist_ok=True)
-    
-    # 复制PySide6插件到完全英文路径
+    # 直接使用PySide6的原始安装路径
     _p6_dir = Path(_p6.__file__).parent
-    _plugins_source = _p6_dir / 'plugins'
-    _plugins_target = qt_runtime_dir / 'plugins'
+    _plugins_path = _p6_dir / 'plugins'
     
-    # 如果目标目录不存在或需要更新，则复制
-    if not _plugins_target.exists() or _plugins_target.stat().st_mtime < _plugins_source.stat().st_mtime:
-        try:
-            if _plugins_target.exists():
-                shutil.rmtree(_plugins_target)
-            shutil.copytree(_plugins_source, _plugins_target)
-            print(f'[QT] 已复制Qt插件到完全英文路径: {_plugins_target}')
-        except Exception as e:
-            print(f'[QT] 复制Qt插件失败: {e}')
-            # 回退到原始路径
-            _plugins_target = _plugins_source
-    
-    # 设置Qt环境变量 - 使用完全英文路径
-    _os.environ['QT_QPA_PLATFORM_PLUGIN_PATH'] = str(_plugins_target)
+    # 设置Qt环境变量
+    _os.environ['QT_QPA_PLATFORM_PLUGIN_PATH'] = str(_plugins_path)
     _os.environ.pop('QT_PLUGIN_PATH', None)  # 移除可能冲突的变量
-    _os.environ['QT_QPA_PLATFORM'] = 'windows'
-    _os.environ['PYSIDE_DISABLE_INTERNAL_QT_CONF'] = '1'
     
-    print(f'[QT] QT_QPA_PLATFORM_PLUGIN_PATH = {_plugins_target}')
+    # 将PySide6目录添加到PATH，确保DLL可以被找到
+    _p6_dir_str = str(_p6_dir)
+    if _p6_dir_str not in _os.environ.get('PATH', ''):
+        _os.environ['PATH'] = _p6_dir_str + _os.pathsep + _os.environ.get('PATH', '')
+    
+    # 添加DLL搜索目录（Windows 10+）
+    try:
+        if hasattr(_os, 'add_dll_directory'):
+            _os.add_dll_directory(_p6_dir_str)
+    except Exception as e:
+        pass  # 忽略错误，PATH已经设置
+    
+    print(f'[QT] QT_QPA_PLATFORM_PLUGIN_PATH = {_plugins_path}')
     
     # 设置Qt库搜索路径
     try:
         from PySide6.QtCore import QCoreApplication
-        QCoreApplication.setLibraryPaths([str(_plugins_target)])
+        QCoreApplication.setLibraryPaths([str(_plugins_path)])
         print(f'[QT] Qt libraryPaths = {QCoreApplication.libraryPaths()}')
     except Exception as e:
         print(f'[QT] 设置Qt libraryPaths失败: {e}')
     
-    # 将Qt运行时目录添加到PATH
-    qt_runtime_str = str(qt_runtime_dir)
-    if qt_runtime_str not in _os.environ.get('PATH', ''):
-        _os.environ['PATH'] = qt_runtime_str + _os.pathsep + _os.environ.get('PATH', '')
-    
-    # 添加DLL搜索目录
-    try:
-        if hasattr(_os, 'add_dll_directory'):
-            _os.add_dll_directory(qt_runtime_str)
-    except Exception as e:
-        print(f'[QT] add_dll_directory失败: {e}')
-        
-    print(f'[QT] Qt运行时已配置到完全英文路径: {qt_runtime_dir}')
+    print(f'[QT] Qt运行时已配置: {_p6_dir}')
     
 except Exception as e:
     print(f'[QT] 设置Qt平台插件目录失败: {e}')
@@ -179,13 +195,6 @@ class PreciseSpeedRateOptimizer:
             self.temp_dir = str(temp_dir)
             
             print(f"[OPTIMIZATION] 临时文件目录已设置到: {temp_dir}")
-            
-            # 自动应用默认主题
-            try:
-                self.apply_theme("default")
-                print("[THEME] 默认主题已自动应用")
-            except Exception as e:
-                print(f"[THEME] 默认主题应用失败: {e}")
             
             return True
             
@@ -899,7 +908,9 @@ class ThemeManager:
             return False
 
 # 创建全局主题管理器实例
+print("[THEME] 正在创建主题管理器...")
 theme_manager = ThemeManager()
+print("[THEME] 主题管理器创建完成")
 
 # [CRITICAL] 任务隔离和文件保护系统
 class TaskIsolationManager:
@@ -1145,25 +1156,28 @@ class ResourceManager:
         """获取资源开始时间（简化实现）"""
         return time.time() - 60  # 默认1分钟前
 
+print("[SYSTEM] 任务隔离和资源管理器类定义完成")
+
 # [HOT] 编码兼容性修复 - 必须在所有其他代码之前
 
 import os
 import locale
+print("[SYSTEM] 开始编码兼容性修复...")
 
 # 强制设置UTF-8编码
 if sys.platform.startswith('win'):
     try:
-        # 尝试设置控制台编码为UTF-8
-        os.system('chcp 65001 > nul 2>&1')
+        # 注意：不使用 os.system('chcp') 因为可能会卡住
         # 设置环境变量
         os.environ['PYTHONIOENCODING'] = 'utf-8'
         os.environ['PYTHONUTF8'] = '1'
         
+        # 注意：跳过 reconfigure，因为我们已经用自定义过滤器替换了 stderr
         # 修复标准输出编码
-        if hasattr(sys.stdout, 'reconfigure'):
-            sys.stdout.reconfigure(encoding='utf-8', errors='replace')
-        if hasattr(sys.stderr, 'reconfigure'):
-            sys.stderr.reconfigure(encoding='utf-8', errors='replace')
+        # if hasattr(sys.stdout, 'reconfigure'):
+        #     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+        # if hasattr(sys.stderr, 'reconfigure'):
+        #     sys.stderr.reconfigure(encoding='utf-8', errors='replace')
             
         print("[OK] Windows编码兼容性修复已应用")
     except Exception as e:
@@ -1173,10 +1187,14 @@ if sys.platform.startswith('win'):
 if hasattr(sys, 'setdefaultencoding'):
     sys.setdefaultencoding('utf-8')
 
+print("[SYSTEM] 编码兼容性修复完成")
+
 # [HOT] 紧急处理启动修复 - 强制立即开始处理
 
 # 添加项目路径到sys.path
 from pathlib import Path
+
+print("[SYSTEM] 正在设置项目路径...")
 
 # 获取当前文件所在目录
 current_dir = Path(__file__).parent
@@ -1247,7 +1265,7 @@ import threading
 
 def force_processing_start():
     # 强制立即开始处理
-    print("🚨 紧急模式：强制立即开始处理")
+    print("[URGENT] 紧急模式：强制立即开始处理")
     # 设置环境变量，强制立即处理
     os.environ['FORCE_IMMEDIATE_PROCESSING'] = '1'
     os.environ['DISABLE_PROCESSING_DELAY'] = '1'
@@ -1333,7 +1351,7 @@ import os
 os.environ['CUDA_VISIBLE_DEVICES'] = '0'  # 强制使用第一个GPU
 os.environ['CUDA_LAUNCH_BLOCKING'] = '1'  # 同步CUDA操作
 os.environ['TORCH_USE_CUDA_DSA'] = '1'    # 启用CUDA设备端断言
-print("🚨 紧急模式：强制启用CUDA环境变量")
+print("[URGENT] 紧急模式：强制启用CUDA环境变量")
 
 
 
@@ -1465,7 +1483,9 @@ class GlobalStateManager:
             return self._last_process_id
 
 # 创建全局状态管理器实例
+print("[STATE] 正在创建全局状态管理器...")
 global_state_manager = GlobalStateManager()
+print("[STATE] 全局状态管理器创建完成")
 
 def setup_logging():
     """设置日志系统"""
@@ -1480,7 +1500,8 @@ def setup_logging():
     return logging.getLogger(__name__)
 
 # 检查是否存在必要的函数
-logger = setup_logging()
+# 注意：这里不能调用 setup_logging()，因为 DEBUG_MODE 还未定义
+# logger = setup_logging()  # 移到后面定义 DEBUG_MODE 之后
 
 def missing_function_placeholder():
     """占位函数，用于替代缺失的函数"""
@@ -1523,7 +1544,7 @@ def auto_system_optimization():
     
     # 系统特定优化
     if system == "Windows":
-        print("🪟 Windows系统优化...")
+        print("[WINDOWS] Windows系统优化...")
         os.environ["CUDA_LAUNCH_BLOCKING"] = "1"  # 同步CUDA操作，便于调试
         os.environ["TORCH_USE_CUDA_DSA"] = "1"    # 启用CUDA设备端断言
         # Windows路径处理优化
@@ -1591,7 +1612,9 @@ def detect_and_configure_cuda():
 detect_and_configure_cuda()
 
 # 初始化日志系统
+print("[LOG] 正在初始化日志系统...")
 logger = setup_logging()
+print("[LOG] 日志系统初始化完成")
 
 # [SEARCH] 调试装饰器
 def debug_function(func):
@@ -6485,7 +6508,7 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             self.tts_combo.currentTextChanged.connect(self.on_tts_model_changed)
             
             print("[OK] 所有组合框已初始化")
-            print("📋 界面已优化：添加滚动条，支持任意分辨率")
+            print("[UI] 界面已优化：添加滚动条，支持任意分辨率")
             
             # 显示CUDA状态
             if hasattr(self, 'cuda_checkbox'):
@@ -16037,12 +16060,12 @@ if __name__ == "__main__":
     print("=" * 80)
     print("[START] Mimi定制版 智能音色克隆系统启动")
     print("=" * 80)
-    print(f"🕐 启动时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    print(f"[TIME] 启动时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     print(f"[GUI]  Python版本: {sys.version}")
-    print(f"🌍 工作目录: {os.getcwd()}")
-    print(f"📁 脚本路径: {__file__}")
-    print(f"🆔 进程ID: {os.getpid()}")
-    print(f"🏷️  调试模式: {DEBUG_MODE}")
+    print(f"[DIR] 工作目录: {os.getcwd()}")
+    print(f"[FILE] 脚本路径: {__file__}")
+    print(f"[PID] 进程ID: {os.getpid()}")
+    print(f"[DEBUG] 调试模式: {DEBUG_MODE}")
     print("=" * 80)
     
     multiprocessing.freeze_support()  # Windows 上需要这个来避免子进程的递归执行问题
@@ -16082,8 +16105,8 @@ if __name__ == "__main__":
     
     # 云端数据库授权验证
     if LICENSE_AVAILABLE:
-        print("🗄️ 准备连接云端数据库进行授权验证...")
-        print("📡 所有授权和更新操作将通过云端MySQL数据库处理")
+        print("[DB] 准备连接云端数据库进行授权验证...")
+        print("[CLOUD] 所有授权和更新操作将通过云端MySQL数据库处理")
     
     # 授权验证（云端数据库模式）
     if LICENSE_AVAILABLE:
@@ -16130,7 +16153,7 @@ if __name__ == "__main__":
     if LICENSE_AVAILABLE:
         try:
             print("[REFRESH] 检查更新状态...")
-            print(f"📋 当前版本: 1.4")
+            print(f"[VERSION] 当前版本: 1.4")
             print("[OK] 当前已是最新版本")
             
         except Exception as e:
