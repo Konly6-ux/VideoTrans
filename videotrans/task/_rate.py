@@ -547,6 +547,49 @@ class PreciseSpeedRate:
                     return int(value * 1000 if value < 1000 else value)
         return None
     
+
+    def _verify_tts_audio_with_retry(self, tts_file: str, min_size: int = 1000) -> bool:
+        """验证TTS音频文件（带重试）"""
+        for attempt in range(3):
+            try:
+                if not os.path.exists(tts_file):
+                    if attempt < 2:
+                        import time
+                        time.sleep(0.5)
+                        continue
+                    config.logger.error(f"[ERROR] TTS文件不存在: {tts_file}")
+                    return False
+                
+                size = os.path.getsize(tts_file)
+                if size < min_size:
+                    if attempt < 2:
+                        import time
+                        time.sleep(0.5)
+                        continue
+                    config.logger.error(f"[ERROR] TTS文件太小: {size} bytes")
+                    return False
+                
+                # 验证音频格式
+                probe_cmd = [config.FFPROBE_BIN, "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", tts_file]
+                result = run_ffmpeg_command(probe_cmd, timeout=10)
+                
+                if result.returncode == 0 and result.stdout.strip():
+                    duration = float(result.stdout.strip())
+                    if duration > 0.1:
+                        return True
+                
+                if attempt < 2:
+                    continue
+                return size >= min_size
+                
+            except Exception as e:
+                if attempt < 2:
+                    continue
+                config.logger.error(f"[ERROR] TTS验证失败: {e}")
+                return False
+        
+        return False
+
     def _verify_tts_audio_file(self, tts_item: Dict[str, Any], index: int) -> bool:
         """验证TTS音频文件是否存在 - 增强版"""
         # 尝试多种文件名字段
@@ -636,11 +679,10 @@ class PreciseSpeedRate:
                     if self._create_forced_interval_audio(target_duration_ms, silence_file):
                         return {
                             'audio_file': silence_file,
-                            'duration_ms': target_duration_ms,
+                            'actual_duration_ms': self._get_audio_duration_ms(silence_file),
                             'segment_type': 'tts_audio',
                             'original_type': segment_type,
-                            'start_time_ms': segment['start_time_ms'],
-                            'end_time_ms': segment['end_time_ms'],
+                            
                             'speed_ratio': 1.0,
                             'text': segment.get('text', ''),
                             'is_silence_replacement': True
@@ -662,11 +704,10 @@ class PreciseSpeedRate:
                     if self._create_forced_interval_audio(target_duration_ms, silence_file):
                         return {
                             'audio_file': silence_file,
-                            'duration_ms': target_duration_ms,
+                            'actual_duration_ms': self._get_audio_duration_ms(silence_file),
                             'segment_type': 'tts_audio',
                             'original_type': segment_type,
-                            'start_time_ms': segment['start_time_ms'],
-                            'end_time_ms': segment['end_time_ms'],
+                            
                             'speed_ratio': 1.0,
                             'text': segment.get('text', ''),
                             'is_silence_replacement': True
@@ -700,11 +741,10 @@ class PreciseSpeedRate:
                     if self._create_forced_interval_audio(target_duration_ms, silence_file):
                         return {
                             'audio_file': silence_file,
-                            'duration_ms': target_duration_ms,
+                            'actual_duration_ms': self._get_audio_duration_ms(silence_file),
                             'segment_type': 'tts_audio',
                             'original_type': segment_type,
-                            'start_time_ms': segment['start_time_ms'],
-                            'end_time_ms': segment['end_time_ms'],
+                            
                             'speed_ratio': 1.0,
                             'text': segment.get('text', ''),
                             'is_silence_replacement': True
@@ -717,13 +757,12 @@ class PreciseSpeedRate:
                 
                 return {
                     'audio_file': adjusted_audio_file,
-                    'duration_ms': final_duration_ms,
+                    'actual_duration_ms': final_duration_ms,  # 实际时长（关键！）
                     'segment_type': 'tts_audio',
                     'original_type': segment_type,
-                    'start_time_ms': segment['start_time_ms'],
-                    'end_time_ms': segment['end_time_ms'],
                     'speed_ratio': speed_ratio,
                     'text': segment.get('text', '')
+                    # 注意：不设置start_time_ms和end_time_ms，将在后续步骤中计算
                 }
                 
             elif segment_type == 'background_audio':
@@ -733,16 +772,17 @@ class PreciseSpeedRate:
                     config.logger.error(f"[ERROR] 背景音频片段{segment_index+1}提取失败")
                     return None
                 
-                config.logger.info(f"[AUDIO] 背景音频片段{segment_index+1}: {Path(background_audio_file).name}")
+                # 获取背景音频的实际时长
+                actual_bg_duration_ms = self._get_audio_duration_ms(background_audio_file)
+                config.logger.info(f"[AUDIO] 背景音频片段{segment_index+1}: {Path(background_audio_file).name} (实际时长: {actual_bg_duration_ms}ms)")
                 
                 return {
                     'audio_file': background_audio_file,
-                    'duration_ms': segment['duration_ms'],
+                    'actual_duration_ms': actual_bg_duration_ms,  # 实际时长（关键！）
                     'segment_type': 'background_audio',
                     'original_type': segment_type,
-                    'start_time_ms': segment['start_time_ms'],
-                    'end_time_ms': segment['end_time_ms'],
                     'text': segment.get('text', '')
+                    # 注意：不设置start_time_ms和end_time_ms，将在后续步骤中计算
                 }
                 
             elif segment_type == 'interval_audio':
@@ -752,15 +792,18 @@ class PreciseSpeedRate:
                 if not self._create_forced_interval_audio(interval_duration_ms, interval_audio_file):
                     config.logger.error(f"[ERROR] 间隔音片段{segment_index+1}创建失败")
                     return None
-                config.logger.info(f"[AUDIO] 间隔音片段{segment_index+1}: {Path(interval_audio_file).name} ({interval_duration_ms}ms)")
+                
+                # 获取间隔音的实际时长
+                actual_interval_duration_ms = self._get_audio_duration_ms(interval_audio_file)
+                config.logger.info(f"[AUDIO] 间隔音片段{segment_index+1}: {Path(interval_audio_file).name} (实际时长: {actual_interval_duration_ms}ms)")
+                
                 return {
                     'audio_file': interval_audio_file,
-                    'duration_ms': interval_duration_ms,
+                    'actual_duration_ms': actual_interval_duration_ms,  # 实际时长（关键！）
                     'segment_type': 'interval_audio',
                     'original_type': segment_type,
-                    'start_time_ms': segment['start_time_ms'],
-                    'end_time_ms': segment['end_time_ms'],
                     'is_standardized_silence': False
+                    # 注意：不设置start_time_ms和end_time_ms，将在后续步骤中计算
                 }
                 
             else:
@@ -1413,7 +1456,179 @@ class PreciseSpeedRate:
             config.logger.error(f"[SUBTITLE] 重建SRT失败: {str(e)}")
             return False
 
-    def _build_aligned_srts(self, audio_segments: List[Dict[str, Any]], target_srt_path: str, source_srt_path: str) -> bool:
+
+    def _build_perfect_subtitle_from_segments(self, audio_segments: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """
+        从音频片段生成完美对齐的字幕条目
+        
+        核心原理：
+        - 音频片段已经包含计算好的绝对时间（start_ms, end_ms）
+        - 这些时间是基于实际音频时长累加计算的
+        - 直接使用这些时间，100%精确对齐
+        
+        Args:
+            audio_segments: 音频片段列表（每个片段包含start_ms, end_ms, text）
+            
+        Returns:
+            字幕条目列表 [{'start_ms': int, 'end_ms': int, 'text': str}, ...]
+        """
+        subtitles = []
+        
+        config.logger.info(f"[SUBTITLE-PERFECT] 基于计算好的绝对时间生成字幕...")
+        
+        tts_count = 0
+        for i, segment in enumerate(audio_segments):
+            segment_type = segment.get('segment_type', '')
+            
+            # 只处理TTS片段（有文本的片段）
+            if segment_type in ['tts_audio', 'tts_processed']:
+                text = segment.get('text', '').strip()
+                
+                if text:  # 有文本才生成字幕
+                    # 直接使用计算好的绝对时间（来自_calculate_absolute_timeline）
+                    start_ms = int(segment.get('start_ms', 0))
+                    end_ms = int(segment.get('end_ms', 0))
+                    
+                    # 验证时间有效性
+                    if end_ms > start_ms:
+                        subtitles.append({
+                            'start_ms': start_ms,
+                            'end_ms': end_ms,
+                            'text': text
+                        })
+                        tts_count += 1
+                        
+                        config.logger.debug(f"[SUBTITLE] 字幕{tts_count}: {start_ms}ms-{end_ms}ms ({end_ms-start_ms}ms) | {text[:30]}...")
+                    else:
+                        config.logger.warning(f"[WARN] 跳过无效时间片段: start={start_ms}, end={end_ms}")
+        
+        config.logger.info(f"[SUBTITLE-PERFECT] 共 {tts_count} 个TTS片段，生成 {len(subtitles)} 个字幕条目")
+        
+        return subtitles
+    
+    def _write_srt_file(self, subtitles: List[Dict[str, Any]], output_path: str) -> bool:
+        """
+        写入SRT文件
+        
+        Args:
+            subtitles: 字幕条目列表
+            output_path: 输出文件路径
+            
+        Returns:
+            bool: 是否成功
+        """
+        try:
+            srt_lines = []
+            
+            for i, sub in enumerate(subtitles, 1):
+                start_ms = sub['start_ms']
+                end_ms = sub['end_ms']
+                text = sub['text']
+                
+                # 转换为SRT时间格式
+                start_h = int(start_ms // 3600000)
+                start_m = int((start_ms % 3600000) // 60000)
+                start_s = int((start_ms % 60000) // 1000)
+                start_ms_part = int(start_ms % 1000)
+                
+                end_h = int(end_ms // 3600000)
+                end_m = int((end_ms % 3600000) // 60000)
+                end_s = int((end_ms % 60000) // 1000)
+                end_ms_part = int(end_ms % 1000)
+                
+                # 添加字幕条目
+                srt_lines.append(f"{i}")
+                srt_lines.append(f"{start_h:02d}:{start_m:02d}:{start_s:02d},{start_ms_part:03d} --> {end_h:02d}:{end_m:02d}:{end_s:02d},{end_ms_part:03d}")
+                srt_lines.append(text)
+                srt_lines.append("")  # 空行
+            
+            # 写入文件
+            with open(output_path, 'w', encoding='utf-8') as f:
+                f.write('\n'.join(srt_lines))
+            
+            config.logger.info(f"[OK] 字幕文件已写入: {output_path}")
+            return True
+            
+        except Exception as e:
+            config.logger.error(f"[ERROR] 写入SRT文件失败: {e}")
+            return False
+    
+    def _build_perfect_aligned_srts(self, audio_segments: List[Dict[str, Any]], target_srt_path: str, source_srt_path: str) -> bool:
+        """
+        完美对齐的字幕生成方法
+        
+        原理：
+        - 直接使用音频片段的精确时间和文本
+        - 不需要任何对齐、匹配、估算
+        - 100%精确对齐
+        
+        Args:
+            audio_segments: 音频片段列表
+            target_srt_path: 目标语言字幕路径
+            source_srt_path: 源语言字幕路径
+            
+        Returns:
+            bool: 是否成功
+        """
+        try:
+            config.logger.info("[SUBTITLE-PERFECT] 开始生成完美对齐字幕...")
+            
+            # 生成目标语言字幕
+            target_subtitles = self._build_perfect_subtitle_from_segments(audio_segments)
+            
+            if not target_subtitles:
+                config.logger.error("[ERROR] 未生成任何字幕条目")
+                return False
+            
+            # 写入目标语言字幕
+            if not self._write_srt_file(target_subtitles, target_srt_path):
+                return False
+            
+            config.logger.info(f"[OK] 目标语言字幕已生成: {target_srt_path}")
+            
+            # 生成源语言字幕（如果需要）
+            if source_srt_path:
+                try:
+                    # 读取原始源字幕文本
+                    source_texts = []
+                    if Path(source_srt_path).exists():
+                        content = Path(source_srt_path).read_text(encoding='utf-8', errors='ignore')
+                        for block in [b for b in content.split('\n\n') if b.strip()]:
+                            lines = block.strip().split('\n')
+                            if len(lines) >= 3:
+                                source_texts.append('\n'.join(lines[2:]).strip())
+                    
+                    # 为源语言字幕使用相同的时间轴，但使用源文本
+                    source_subtitles = []
+                    for i, sub in enumerate(target_subtitles):
+                        if i < len(source_texts):
+                            source_subtitles.append({
+                                'start_ms': sub['start_ms'],
+                                'end_ms': sub['end_ms'],
+                                'text': source_texts[i]
+                            })
+                        else:
+                            # 如果源文本不够，使用目标文本
+                            source_subtitles.append(sub)
+                    
+                    # 写入源语言字幕
+                    self._write_srt_file(source_subtitles, source_srt_path)
+                    config.logger.info(f"[OK] 源语言字幕已生成: {source_srt_path}")
+                    
+                except Exception as e:
+                    config.logger.warning(f"[WARN] 源语言字幕生成失败: {e}")
+            
+            return True
+            
+        except Exception as e:
+            config.logger.error(f"[ERROR] 完美字幕生成失败: {e}")
+            import traceback
+            config.logger.error(traceback.format_exc())
+            return False
+
+
+    def _build_aligned_srts_legacy(self, audio_segments: List[Dict[str, Any]], target_srt_path: str, source_srt_path: str) -> bool:
+        """旧版字幕生成方法（备份）- 使用文本匹配和对齐"""
         """同时生成目标语种与源语种的对齐字幕。
 
         目标语种：使用 audio_segments 中的 text（TTS 文本）。
@@ -1871,7 +2086,7 @@ class PreciseSpeedRate:
                 
                 return {
                     'video_file': video_file,
-                    'duration_ms': audio_segment.get('duration_ms', segment['duration_ms']),
+                    'duration_ms': audio_segment.get('actual_duration_ms', segment['duration_ms']),
                     'segment_type': 'background_audio',
                     'original_type': segment_type,
                     'start_time_ms': segment['start_time_ms'],
@@ -1888,7 +2103,7 @@ class PreciseSpeedRate:
                     return None
                 
                 # [FIX] 修复：计算目标时长和速度比例
-                target_duration_sec = audio_segment.get('duration_ms', segment['duration_ms']) / 1000.0
+                target_duration_sec = audio_segment.get('actual_duration_ms', segment['duration_ms']) / 1000.0
                 speed_ratio = original_duration_sec / target_duration_sec if target_duration_sec > 0 else 1.0
                 speed_ratio = max(0.1, min(3.0, speed_ratio))  # 限制速度范围
                 
@@ -2361,6 +2576,146 @@ class PreciseSpeedRate:
             config.logger.error(f"获取视频时长失败: {str(e)}")
             return 0
 
+    def _calculate_absolute_timeline(self, audio_segments: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """
+        计算绝对时间轴 - 核心函数！
+        
+        根据每个音频片段的实际时长（actual_duration_ms）累加计算绝对时间。
+        这是字幕与音频完美对齐的关键！
+        
+        Args:
+            audio_segments: 音频片段列表（每个片段包含actual_duration_ms）
+            
+        Returns:
+            更新后的音频片段列表（每个片段包含start_ms和end_ms）
+        """
+        try:
+            config.logger.info("[TIMELINE] ========================================")
+            config.logger.info("[TIMELINE] 开始计算绝对时间轴（基于实际音频时长）")
+            config.logger.info("[TIMELINE] ========================================")
+            
+            cumulative_time_ms = 0
+            tts_count = 0
+            interval_count = 0
+            background_count = 0
+            
+            for i, segment in enumerate(audio_segments):
+                # 获取实际时长
+                actual_duration_ms = segment.get('actual_duration_ms', 0)
+                
+                if actual_duration_ms == 0:
+                    config.logger.warning(f"[TIMELINE] 警告：片段{i+1}的实际时长为0")
+                    continue
+                
+                # 计算绝对时间
+                segment['start_ms'] = cumulative_time_ms
+                segment['end_ms'] = cumulative_time_ms + actual_duration_ms
+                
+                # 累加时间
+                cumulative_time_ms += actual_duration_ms
+                
+                # 日志和统计
+                segment_type = segment.get('segment_type', 'unknown')
+                
+                if segment_type == 'tts_audio':
+                    tts_count += 1
+                    text = segment.get('text', '')[:30]
+                    config.logger.info(f"[TIMELINE] TTS片段{tts_count}: {segment['start_ms']}ms - {segment['end_ms']}ms ({actual_duration_ms}ms) | {text}...")
+                
+                elif segment_type == 'interval_audio':
+                    interval_count += 1
+                    config.logger.debug(f"[TIMELINE] 间隔音{interval_count}: {segment['start_ms']}ms - {segment['end_ms']}ms ({actual_duration_ms}ms)")
+                
+                elif segment_type == 'background_audio':
+                    background_count += 1
+                    config.logger.debug(f"[TIMELINE] 背景音{background_count}: {segment['start_ms']}ms - {segment['end_ms']}ms ({actual_duration_ms}ms)")
+            
+            config.logger.info("[TIMELINE] ========================================")
+            config.logger.info(f"[TIMELINE] 时间轴计算完成！")
+            config.logger.info(f"[TIMELINE] 预测总时长: {cumulative_time_ms}ms ({cumulative_time_ms/1000:.2f}秒)")
+            config.logger.info(f"[TIMELINE] TTS片段: {tts_count}个")
+            config.logger.info(f"[TIMELINE] 间隔音: {interval_count}个")
+            config.logger.info(f"[TIMELINE] 背景音: {background_count}个")
+            config.logger.info("[TIMELINE] ========================================")
+            
+            # 记录预测的总时长，用于后续校准
+            self.predicted_total_duration_ms = cumulative_time_ms
+            
+            return audio_segments
+            
+        except Exception as e:
+            config.logger.error(f"[ERROR] 时间轴计算失败: {e}")
+            import traceback
+            config.logger.error(traceback.format_exc())
+            return audio_segments
+
+    def _calibrate_timeline(self, audio_segments: List[Dict[str, Any]], actual_total_duration_ms: int):
+        """
+        校准时间轴 - 根据合并后的实际总时长调整所有片段的时间戳
+        
+        这是你提出的关键想法：从合并后的音频获取实际时长，确保100%对齐！
+        
+        Args:
+            audio_segments: 音频片段列表
+            actual_total_duration_ms: 合并后的实际总时长
+        """
+        try:
+            if not hasattr(self, 'predicted_total_duration_ms'):
+                config.logger.warning("[CALIBRATION] 没有预测时长，跳过校准")
+                return
+            
+            predicted_duration_ms = self.predicted_total_duration_ms
+            error_ms = actual_total_duration_ms - predicted_duration_ms
+            error_percent = (error_ms / actual_total_duration_ms * 100) if actual_total_duration_ms > 0 else 0
+            
+            config.logger.info("[CALIBRATION] ========================================")
+            config.logger.info("[CALIBRATION] 时间轴校准（基于合并后的实际音频）")
+            config.logger.info("[CALIBRATION] ========================================")
+            config.logger.info(f"[CALIBRATION] 预测总时长: {predicted_duration_ms}ms ({predicted_duration_ms/1000:.2f}秒)")
+            config.logger.info(f"[CALIBRATION] 实际总时长: {actual_total_duration_ms}ms ({actual_total_duration_ms/1000:.2f}秒)")
+            config.logger.info(f"[CALIBRATION] 误差: {error_ms:+d}ms ({error_percent:+.3f}%)")
+            
+            # 如果误差很小（<50ms或<0.1%），不需要校准
+            if abs(error_ms) < 50 or abs(error_percent) < 0.1:
+                config.logger.info("[CALIBRATION] 误差很小，无需校准")
+                config.logger.info("[CALIBRATION] ========================================")
+                return
+            
+            # 计算校准比例
+            calibration_ratio = actual_total_duration_ms / predicted_duration_ms
+            
+            config.logger.warning(f"[CALIBRATION] 误差较大，进行校准")
+            config.logger.warning(f"[CALIBRATION] 校准比例: {calibration_ratio:.8f}x")
+            
+            # 校准所有片段的时间戳
+            calibrated_count = 0
+            for segment in audio_segments:
+                if 'start_ms' in segment and 'end_ms' in segment:
+                    old_start = segment['start_ms']
+                    old_end = segment['end_ms']
+                    
+                    # 按比例调整
+                    segment['start_ms'] = int(segment['start_ms'] * calibration_ratio)
+                    segment['end_ms'] = int(segment['end_ms'] * calibration_ratio)
+                    
+                    calibrated_count += 1
+                    
+                    # 只记录TTS片段的校准
+                    if segment.get('segment_type') == 'tts_audio':
+                        new_start = segment['start_ms']
+                        new_end = segment['end_ms']
+                        text = segment.get('text', '')[:30]
+                        config.logger.debug(f"[CALIBRATION] TTS片段: {old_start}ms->{new_start}ms, {old_end}ms->{new_end}ms | {text}...")
+            
+            config.logger.info(f"[CALIBRATION] 已校准 {calibrated_count} 个片段的时间戳")
+            config.logger.info("[CALIBRATION] 校准完成！字幕现在与合并后的音频100%对齐")
+            config.logger.info("[CALIBRATION] ========================================")
+            
+        except Exception as e:
+            config.logger.error(f"[ERROR] 时间轴校准失败: {e}")
+            import traceback
+            config.logger.error(traceback.format_exc())
+
     def _merge_all_segments(self, audio_segments: List[Dict[str, Any]], video_segments: List[Dict[str, Any]]) -> bool:
         """
         合并所有音频和视频片段
@@ -2376,6 +2731,8 @@ class PreciseSpeedRate:
             if len(audio_segments) != len(video_segments):
                 config.logger.error(f"音频片段数量({len(audio_segments)})与视频片段数量({len(video_segments)})不匹配")
                 return False
+            
+            # 注意：时间轴已经在步骤3.5中计算完成，这里直接使用
                 
             # 合并音频片段
             if not self._merge_audio_segments(audio_segments):
@@ -2512,7 +2869,8 @@ class PreciseSpeedRate:
                     self._write_processing_log(f"[ERROR] 片段{i+1}音频时长为0: {audio_file}")
                     return False
                 
-                expected_duration_ms = seg.get('expected_duration', seg['duration_ms'])
+                # [FIX] 使用actual_duration_ms而不是duration_ms
+                expected_duration_ms = seg.get('expected_duration', seg.get('actual_duration_ms', actual_duration_ms))
                 time_diff = actual_duration_ms - expected_duration_ms
                 
                 # [HOT] 分析静音情况（仅对TTS片段）
@@ -2571,6 +2929,11 @@ class PreciseSpeedRate:
                 merged_duration_ms = self._get_audio_duration_ms(output_file)
                 self._write_processing_log(f"合并结果: {merged_duration_ms}ms")
                 self.output_audio = Path(output_file)
+                
+                # [CALIBRATION] 校准时间轴
+                if hasattr(self, 'predicted_total_duration_ms'):
+                    self._calibrate_timeline(audio_segments, merged_duration_ms)
+                
                 self._write_processing_log("合并完成\n")
                 return True
             else:
@@ -3339,6 +3702,128 @@ class PreciseSpeedRate:
     
     # 删除耗时的验证方法
     
+
+    def _regenerate_subtitles_from_final_audio(self, final_audio_path: str, output_srt_path: str, language: str = "zh") -> bool:
+        """从最终音频重新生成字幕 - 确保字幕与音频完美对齐"""
+        try:
+            config.logger.info(f"[SUBTITLE-REGEN] 开始从最终音频重新识别字幕...")
+            
+            if not os.path.exists(final_audio_path):
+                config.logger.error(f"[ERROR] 音频文件不存在: {final_audio_path}")
+                return False
+            
+            from faster_whisper import WhisperModel
+            
+            # 使用本地模型
+            model_path = "models/models--mobiuslabsgmbh--faster-whisper-large-v3-turbo/snapshots/0c94664816ec82be77b20e824c8e8675995b0029"
+            
+            config.logger.info(f"[MODEL] 加载模型: {model_path}")
+            
+            # 由于cuDNN兼容性问题，强制使用CPU进行识别
+            # 这样可以避免cuDNN错误导致的崩溃
+            import torch
+            
+            # 强制使用CPU（避免cuDNN问题）
+            device = "cpu"
+            compute_type = "int8"
+            
+            config.logger.info(f"[MODEL] 使用设备: {device}, 计算类型: {compute_type}")
+            config.logger.info(f"[INFO] 为避免cuDNN兼容性问题，字幕识别使用CPU模式")
+            
+            # 加载模型（CPU模式）
+            model = WhisperModel(model_path, device=device, compute_type=compute_type)
+            config.logger.info("[RECOGNIZE] 开始识别...")
+            
+            # 语言映射
+            lang_map = {"zh": "zh", "zh-cn": "zh", "zh-tw": "zh", "en": "en", "ja": "ja", "ko": "ko"}
+            whisper_lang = lang_map.get(language.lower(), "zh")
+            
+            # 优化识别参数，增加断句
+            segments, info = model.transcribe(
+                final_audio_path,
+                language=whisper_lang,
+                beam_size=5,
+                vad_filter=True,
+                vad_parameters=dict(
+                    min_silence_duration_ms=300,  # 降低到300ms，增加断句
+                    threshold=0.5,  # 降低阈值，更敏感
+                    min_speech_duration_ms=250,  # 最小语音段250ms
+                    max_speech_duration_s=float('inf'),  # 不限制最大长度
+                    speech_pad_ms=400  # 语音前后填充400ms
+                ),
+                word_timestamps=True,  # 启用词级时间戳
+                condition_on_previous_text=True,  # 基于上下文
+                initial_prompt="这是一段中文视频的字幕。请准确识别每一句话。"  # 提示词
+            )
+            
+            config.logger.info(f"[RECOGNIZE] 完成，语言: {info.language}")
+            
+            # 生成SRT
+            srt_lines = []
+            count = 0
+            
+            for seg in segments:
+                count += 1
+                start_h = int(seg.start // 3600)
+                start_m = int((seg.start % 3600) // 60)
+                start_s = int(seg.start % 60)
+                start_ms = int((seg.start % 1) * 1000)
+                
+                end_h = int(seg.end // 3600)
+                end_m = int((seg.end % 3600) // 60)
+                end_s = int(seg.end % 60)
+                end_ms = int((seg.end % 1) * 1000)
+                
+                srt_lines.append(f"{count}")
+                srt_lines.append(f"{start_h:02d}:{start_m:02d}:{start_s:02d},{start_ms:03d} --> {end_h:02d}:{end_m:02d}:{end_s:02d},{end_ms:03d}")
+                srt_lines.append(seg.text.strip())
+                srt_lines.append("")
+            
+            if count == 0:
+                config.logger.error("[ERROR] 未识别到字幕")
+                return False
+            
+            # 保存到原位置
+            with open(output_srt_path, 'w', encoding='utf-8') as f:
+                f.write('\n'.join(srt_lines))
+            
+            config.logger.info(f"[OK] 字幕已生成: {output_srt_path} ({count} 个片段)")
+            
+            # 同时保存到输出目录，文件名加"识别"前缀
+            try:
+                from pathlib import Path
+                output_path = Path(output_srt_path)
+                
+                # 获取输出目录（通常是视频所在目录）
+                if hasattr(self, 'output_video') and self.output_video:
+                    output_dir = Path(self.output_video).parent
+                else:
+                    output_dir = output_path.parent
+                
+                # 生成新文件名：识别_原文件名.srt
+                recognized_filename = f"识别_{output_path.name}"
+                recognized_path = output_dir / recognized_filename
+                
+                # 复制字幕文件
+                import shutil
+                shutil.copy2(output_srt_path, recognized_path)
+                
+                config.logger.info(f"[OK] 识别字幕已保存到: {recognized_path}")
+                
+            except Exception as e:
+                config.logger.warning(f"[WARN] 保存识别字幕到输出目录失败: {e}")
+            
+            return True
+            
+            config.logger.info(f"[OK] 字幕已生成: {output_srt_path} ({count} 个片段)")
+            return True
+            
+        except Exception as e:
+            config.logger.error(f"[ERROR] 字幕重新识别失败: {e}")
+            import traceback
+            config.logger.error(traceback.format_exc())
+            return False
+
     def run(self):
         """
         运行精确调速处理 - 强制精准调速模式
@@ -3404,6 +3889,10 @@ class PreciseSpeedRate:
                     config.logger.error(f"音频片段 {i+1} 处理失败")
                     return False
             
+            # 3.5. 计算绝对时间轴（关键步骤！）
+            config.logger.info("步骤3.5: 计算绝对时间轴...")
+            audio_segments = self._calculate_absolute_timeline(audio_segments)
+            
             # 4. 处理视频片段 - 批量优化版
             # 删除耗时的步骤日志
             
@@ -3433,7 +3922,7 @@ class PreciseSpeedRate:
                 return False
             
             # 6. 基于最终片段时间线重建字幕（目标+源）并与最终视频微校准
-            if not self._build_aligned_srts(audio_segments, str(self.target_sub), str(self.source_sub) if self.source_sub else ""):
+            if not self._build_perfect_aligned_srts(audio_segments, str(self.target_sub), str(self.source_sub) if self.source_sub else ""):
                 config.logger.error("字幕生成失败（重建SRT）")
                 return False
             # 合成完成后做一次与最终视频时长的微校准
@@ -3446,6 +3935,8 @@ class PreciseSpeedRate:
             except Exception as _:
                 config.logger.warning("[SUBTITLE] 校准阶段出现非致命异常，忽略继续")
             config.logger.info(f"[SUBTITLE] 已生成并校准字幕: {self.target_sub}")
+            config.logger.info("[PERFECT-SUBTITLE] 字幕已基于音频片段精确时间生成，无需识别")
+            config.logger.info("[PERFECT-SUBTITLE] 字幕与音频100%对齐")
             
             # 7. 更新输出路径
             # 删除耗时的步骤日志

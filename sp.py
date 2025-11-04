@@ -2109,16 +2109,16 @@ class ModelManager:
             try:
                 voices = loop.run_until_complete(EdgeTTS.get_available_voices())
                 if voices and any(len(voice_list) > 0 for voice_list in voices.values()):
-                    print("✓ Edge TTS语音列表动态获取成功")
+                    print("[OK] Edge TTS语音列表动态获取成功")
                     return voices
                 else:
-                    print("⚠ Edge TTS动态获取失败，使用备用语音列表")
+                    print("[WARN] Edge TTS动态获取失败，使用备用语音列表")
                     return self._get_edge_fallback_voices()
             finally:
                 loop.close()
                 
         except Exception as e:
-            print(f"⚠ Edge TTS动态获取失败: {e}，使用备用语音列表")
+            print(f"[WARN] Edge TTS动态获取失败: {e}，使用备用语音列表")
             return self._get_edge_fallback_voices()
     
     def _get_edge_fallback_voices(self) -> Dict[str, List[str]]:
@@ -3607,9 +3607,9 @@ class MultiTaskProcessingThread(QThread):
             subtitle_path = task.get('subtitle_path')
             original_error = retry_info.get('error_msg', '未知错误')
             
-            self.progress_updated.emit(f"🔄 [{i}/{len(retry_tasks)}] 重试处理: {task_name}")
-            self.progress_updated.emit(f"📹 视频文件: {video_path}")
-            self.progress_updated.emit(f"⚠️ 原始错误: {original_error}")
+            self.progress_updated.emit(f"[RETRY] [{i}/{len(retry_tasks)}] 重试处理: {task_name}")
+            self.progress_updated.emit(f"[VIDEO] 视频文件: {video_path}")
+            self.progress_updated.emit(f"[ERROR] 原始错误: {original_error}")
             
             # 创建重试任务环境
             task_env = self.task_isolation_manager.create_task_environment(f"retry_{i}", task_name)
