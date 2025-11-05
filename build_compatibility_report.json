@@ -1,35 +1,35 @@
 {
-  "timestamp": "D:\\软件\\VideoTrans",
+  "timestamp": "D:\\APPPP\\VideoTrans",
   "system_info": {
-    "platform": "Windows-10-10.0.19045-SP0",
+    "platform": "Windows-10-10.0.26200-SP0",
     "python_version": "3.11.0",
-    "executable": "C:\\Users\\myk18\\AppData\\Local\\Programs\\Python\\Python311\\python.exe"
+    "executable": "D:\\APPPP\\VideoTrans\\.venv\\Scripts\\python.exe"
   },
   "compatibility_score": 100.0,
   "total_checks": 8,
   "check_results": {
     "os": {
       "name": "Windows",
-      "version": "10.0.19045",
+      "version": "10.0.26200",
       "architecture": "64bit",
       "compatible": true,
       "windows_info": {
-        "product_name": "Windows 10 Pro",
-        "build_number": "19045",
+        "product_name": "Windows 10 Pro for Workstations",
+        "build_number": "26200",
         "compatible": true
       }
     },
     "python": {
       "version": "3.11.0",
-      "executable": "C:\\Users\\myk18\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+      "executable": "D:\\APPPP\\VideoTrans\\.venv\\Scripts\\python.exe",
       "path_in_env": false,
       "compatible": true,
       "encoding": "utf-8",
       "filesystem_encoding": "utf-8",
       "virtual_env": {
-        "active": false,
+        "active": true,
         "base_prefix": "C:\\Users\\myk18\\AppData\\Local\\Programs\\Python\\Python311",
-        "prefix": "C:\\Users\\myk18\\AppData\\Local\\Programs\\Python\\Python311"
+        "prefix": "D:\\APPPP\\VideoTrans\\.venv"
       }
     },
     "dependencies": {
@@ -60,7 +60,7 @@
         },
         "edge-tts": {
           "installed": true,
-          "version": "6.1.10"
+          "version": "7.2.3"
         },
         "whisper": {
           "installed": true,
@@ -68,17 +68,17 @@
         },
         "faster-whisper": {
           "installed": true,
-          "version": "0.10.0"
+          "version": "1.2.0"
         },
         "transformers": {
           "installed": true,
-          "version": "4.35.2"
+          "version": "4.55.4"
         }
       },
       "optional": {
         "psutil": {
           "installed": true,
-          "version": "5.9.6"
+          "version": "7.0.0"
         },
         "requests": {
           "installed": true,
@@ -131,18 +131,18 @@
       "memory": {
         "total_gb": 15,
         "available_gb": 8,
-        "percent_used": 45.8,
+        "percent_used": 48.8,
         "compatible": true
       },
       "disk": {
-        "free_gb": 167,
+        "free_gb": 99,
         "total_gb": 376,
-        "percent_used": 55.57905024701719,
+        "percent_used": 73.55091219612746,
         "compatible": true
       },
       "cpu": {
         "count": 8,
-        "usage_percent": 49.8,
+        "usage_percent": 2.7,
         "compatible": true
       },
       "compatible": true

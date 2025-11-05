@@ -100,10 +100,10 @@ class CudaManager:
         try:
             if platform.system().lower() == 'windows':
                 result = subprocess.run(['nvidia-smi'], 
-                                      capture_output=True, text=True, shell=True)
+                                      capture_output=True, text=True, shell=False, creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0)
             else:
                 result = subprocess.run(['nvidia-smi'], 
-                                      capture_output=True, text=True)
+                                      capture_output=True, text=True, creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0)
             return result.returncode == 0
         except:
             return False

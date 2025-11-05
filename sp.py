@@ -1,3 +1,25 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+
+# [CRITICAL] 导入subprocess无弹窗补丁（必须在所有其他导入之前）
+try:
+    from videotrans.util import subprocess_no_popup
+except ImportError:
+    print("[WARNING] 无法导入subprocess无弹窗补丁")
+
+# [PYINSTALLER] 打包后的stderr初始化
+# 在--windowed模式下，sys.stderr可能为None，需要初始化
+import sys as _init_sys
+import io as _init_io
+
+if _init_sys.stderr is None:
+    # 创建一个StringIO作为stderr的替代
+    _init_sys.stderr = _init_io.StringIO()
+    
+if _init_sys.stdout is None:
+    # 创建一个StringIO作为stdout的替代
+    _init_sys.stdout = _init_io.StringIO()
+
 # 全局导入安全机制（发布默认禁用，避免启动时加载重量库）
 import os as _os
 if _os.environ.get('VT_DISABLE_SAFE_IMPORT', '0') != '1':
@@ -55,31 +77,62 @@ try:
     import io as _io
     
     class _StderrFilter(_io.TextIOWrapper):
-        """过滤stderr中的Qt元数据警告"""
+        """过滤stderr中的Qt元数据警告（支持打包后的None stderr）"""
         def __init__(self, original_stderr):
             self._original = original_stderr
             self._buffer = []
+            # 如果original_stderr为None，创建一个dummy对象
+            if self._original is None:
+                self._original = _io.StringIO()
             
         def write(self, text):
+            # 安全检查：确保_original不为None
+            if self._original is None:
+                return len(text) if text else 0
+            
             # 过滤掉"Found invalid metadata"警告
             if text and 'Found invalid metadata' not in text and 'Invalid metadata version' not in text:
-                return self._original.write(text)
-            return len(text)
+                try:
+                    return self._original.write(text)
+                except (AttributeError, ValueError):
+                    # 如果写入失败，返回文本长度
+                    return len(text) if text else 0
+            return len(text) if text else 0
         
         def flush(self):
-            return self._original.flush()
+            # 安全检查：确保_original不为None且有flush方法
+            if self._original is not None and hasattr(self._original, 'flush'):
+                try:
+                    return self._original.flush()
+                except (AttributeError, ValueError):
+                    pass
+            return None
         
         def reconfigure(self, **kwargs):
             """支持 reconfigure 方法"""
-            if hasattr(self._original, 'reconfigure'):
-                return self._original.reconfigure(**kwargs)
+            if self._original is not None and hasattr(self._original, 'reconfigure'):
+                try:
+                    return self._original.reconfigure(**kwargs)
+                except (AttributeError, ValueError):
+                    pass
             return None
         
         def __getattr__(self, name):
-            return getattr(self._original, name)
+            # 安全检查：确保_original不为None
+            if self._original is not None:
+                try:
+                    return getattr(self._original, name)
+                except AttributeError:
+                    pass
+            # 返回一个dummy函数
+            return lambda *args, **kwargs: None
     
-    # 安装stderr过滤器
-    _sys.stderr = _StderrFilter(_sys.stderr)
+    # 安装stderr过滤器（只设置一次，并检查None）
+    if _sys.stderr is not None:
+        _sys.stderr = _StderrFilter(_sys.stderr)
+    else:
+        # 打包后可能stderr为None，创建一个dummy stderr
+        _sys.stderr = _StderrFilter(_io.StringIO())
     
     # 在导入PySide6之前设置环境变量
     _os.environ['QT_QPA_PLATFORM'] = 'windows'

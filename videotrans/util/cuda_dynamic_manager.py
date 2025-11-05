@@ -102,12 +102,12 @@ class DynamicCudaManager:
         try:
             if platform.system().lower() == 'windows':
                 result = subprocess.run(['nvidia-smi'], 
-                                      capture_output=True, text=True, shell=True,
-                                      timeout=10)
+                                      capture_output=True, text=True, shell=False,
+                                      timeout=10, creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0)
             else:
                 result = subprocess.run(['nvidia-smi'], 
                                       capture_output=True, text=True,
-                                      timeout=10)
+                                      timeout=10, creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0)
             
             if result.returncode == 0:
                 logger.info("✅ NVIDIA驱动可用")
@@ -189,7 +189,7 @@ class DynamicCudaManager:
             
             # 检查FFmpeg是否支持NVENC
             cmd = [config.FFMPEG_BIN, '-hide_banner', '-encoders']
-            result = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
+            result = subprocess.run(cmd, capture_output=True, text=True, timeout=10, creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0)
             
             if result.returncode == 0 and 'h264_nvenc' in result.stdout:
                 logger.info("✅ FFmpeg CUDA编码器可用")

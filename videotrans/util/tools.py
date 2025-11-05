@@ -9,6 +9,61 @@ import random
 import re
 import shutil
 import subprocess
+
+# [GLOBAL] 全局subprocess包装 - 禁用所有弹窗
+import subprocess as _original_subprocess
+import sys as _sys
+
+class _NoPopupSubprocess:
+    """无弹窗的subprocess包装"""
+    
+    def __init__(self):
+        self._original = _original_subprocess
+    
+    def _add_no_window_kwargs(self, kwargs):
+        """添加无弹窗参数"""
+        if _sys.platform == 'win32':
+            if 'creationflags' not in kwargs:
+                kwargs['creationflags'] = _original_subprocess.CREATE_NO_WINDOW
+            
+            if 'startupinfo' not in kwargs:
+                startupinfo = _original_subprocess.STARTUPINFO()
+                startupinfo.dwFlags |= _original_subprocess.STARTF_USESHOWWINDOW
+                startupinfo.wShowWindow = _original_subprocess.SW_HIDE
+                kwargs['startupinfo'] = startupinfo
+            
+            # 强制shell=False（除非明确指定）
+            if 'shell' not in kwargs:
+                kwargs['shell'] = False
+        
+        return kwargs
+    
+    def run(self, *args, **kwargs):
+        """包装subprocess.run"""
+        kwargs = self._add_no_window_kwargs(kwargs)
+        return self._original.run(*args, **kwargs)
+    
+    def call(self, *args, **kwargs):
+        """包装subprocess.call"""
+        kwargs = self._add_no_window_kwargs(kwargs)
+        return self._original.call(*args, **kwargs)
+    
+    def Popen(self, *args, **kwargs):
+        """包装subprocess.Popen"""
+        kwargs = self._add_no_window_kwargs(kwargs)
+        return self._original.Popen(*args, **kwargs)
+    
+    def check_output(self, *args, **kwargs):
+        """包装subprocess.check_output"""
+        kwargs = self._add_no_window_kwargs(kwargs)
+        return self._original.check_output(*args, **kwargs)
+    
+    def __getattr__(self, name):
+        """其他属性直接从原始subprocess获取"""
+        return getattr(self._original, name)
+
+# 替换subprocess
+subprocess = _NoPopupSubprocess()
 import sys
 import textwrap
 import time
@@ -1719,7 +1774,20 @@ def kill_ffmpeg_processes():
         current_user = getpass.getuser()
 
         if system_platform == "Windows":
-            subprocess.call(f"taskkill /F /FI \"USERNAME eq {current_user}\" /IM ffmpeg.exe", shell=True)
+            # 使用无弹窗的taskkill
+            creationflags = subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0
+            startupinfo = None
+            if sys.platform == 'win32':
+                startupinfo = subprocess.STARTUPINFO()
+                startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+                startupinfo.wShowWindow = subprocess.SW_HIDE
+            
+            subprocess.call(
+                f"taskkill /F /FI \"USERNAME eq {current_user}\" /IM ffmpeg.exe",
+                shell=True,
+                creationflags=creationflags,
+                startupinfo=startupinfo
+            )
         elif system_platform == "Linux" or system_platform == "Darwin":
             process = subprocess.Popen(['ps', '-U', current_user], stdout=subprocess.PIPE)
             out, err = process.communicate()

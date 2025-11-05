@@ -173,6 +173,15 @@ class UltimateBuildSolution:
             'numpy', 'scipy', 'scikit-learn', 'pandas',
             
             # AI和机器学习
+                        # CUDA和GPU加速
+            'torch.cuda', 'torch.cuda.amp', 'torch.backends.cudnn',
+            'torch._C', 'torch._C._cuda', 'torch.cuda.nccl',
+            'nvidia', 'nvidia.cuda_runtime', 'nvidia.cudnn',
+            'cupy', 'pycuda', 'numba.cuda',
+            
+            # TensorRT和加速库
+            'tensorrt', 'onnxruntime', 'onnxruntime.capi',
+            
             'torch', 'torch.nn', 'torch.optim', 'torch.utils',
             'torchaudio', 'transformers', 'faster_whisper',
             'whisper', 'openai', 'anthropic',
@@ -270,6 +279,23 @@ if ffmpeg_dir.exists():
         if ffmpeg_subdir.is_dir() and 'bin' in ffmpeg_subdir.name:
             for exe_file in ffmpeg_subdir.glob('*.exe'):
                 binaries.append((str(exe_file), 'ffmpeg/'))
+# CUDA DLL文件
+import os
+cuda_paths = [
+    os.path.join(os.environ.get('CUDA_PATH', ''), 'bin'),
+    os.path.join(os.environ.get('CUDA_PATH_V11_8', ''), 'bin'),
+    os.path.join(os.environ.get('CUDA_PATH_V12_0', ''), 'bin'),
+    'C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v11.8\bin',
+    'C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v12.0\bin',
+]
+
+for cuda_path in cuda_paths:
+    if os.path.exists(cuda_path):
+        for dll_file in Path(cuda_path).glob('*.dll'):
+            if any(name in dll_file.name.lower() for name in ['cudart', 'cublas', 'cufft', 'curand', 'cusolver', 'cusparse', 'cudnn', 'nccl', 'nvrtc']):
+                binaries.append((str(dll_file), '.'))
+                print(f"  [CUDA] 收集DLL: {dll_file.name}")
+
 
 a = Analysis(
     ['{self.main_script}'],
@@ -279,7 +305,7 @@ a = Analysis(
     hiddenimports=hiddenimports,
     hookspath=[],
     hooksconfig={{}},
-    runtime_hooks=[],
+    runtime_hooks=['runtime_hook_cuda.py'],
     excludes=[
         'matplotlib', 'tkinter', 'jupyter', 'IPython', 'notebook',
         'spyder', 'anaconda', 'conda', 'pytest', 'unittest',
@@ -307,7 +333,9 @@ exe = EXE(
     upx=True,
     upx_exclude=[],
     runtime_tmpdir=None,
-    console=False,
+    console=False,  # 不显示控制台窗口
+    uac_admin=False,  # 不请求管理员权限
+    uac_uiaccess=False,  # 不请求UI访问权限
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,

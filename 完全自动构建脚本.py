@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-VideoTrans 完全自动构建脚本
+VideoTrans 完全自动构建脚本3
 自动构建主程序和管理工具的exe文件
 """
 
@@ -406,12 +406,17 @@ def build_main_program():
     pyinstaller_cmd = [
         "python", "-m", "PyInstaller",
         "--onefile",  # 打包成单个exe文件
-        # "--windowed",  # 移除禁用命令行窗口参数，允许FFmpeg日志显示
+        "--runtime-hook=runtime_hook_videotrans.py",  # 运行时钩子
+        "--windowed",  # 禁用命令行窗口（黑窗口）
         "--name=VideoTrans主程序",  # exe文件名
         # "--icon=videotrans_icon.ico",  # 图标（已注释）
         f"--add-data={current_dir}/videotrans{os.pathsep}videotrans",  # 添加videotrans目录
+        
+        # 注意：models文件夹（1.6GB）不打包到exe中
+        # 需要在程序运行时从外部加载
+        # 请确保models文件夹与exe在同一目录
         f"--add-data={current_dir}/ffmpeg{os.pathsep}ffmpeg",  # 添加ffmpeg目录
-        f"--add-data={current_dir}/models{os.pathsep}models",  # 添加models目录
+        # f"--add-data={current_dir}/models{os.pathsep}models",  # 注释：models太大，不打包  # 添加models目录
         f"--add-data={current_dir}/docs{os.pathsep}docs",  # 添加docs目录
         # 已移除CUDA目录注入，减小体积并加快构建速度
         f"--add-data={current_dir}/videotrans/styles{os.pathsep}videotrans/styles",  # 添加styles目录
@@ -459,8 +464,28 @@ def build_main_program():
         "--hidden-import=idna",
         "--hidden-import=urllib3",
         # GPU版本PyTorch在打包后不可用，已删除
-        "--hidden-import=edge_tts",  # Edge TTS支持
+                "--hidden-import=edge_tts",  # Edge TTS支持
+        "--hidden-import=edge_tts.communicate",  # Edge TTS通信模块
+        "--hidden-import=edge_tts.list_voices",  # Edge TTS语音列表
+        "--hidden-import=aiohttp",  # Edge TTS依赖的异步HTTP库
+        "--hidden-import=aiohttp.client",
+        "--hidden-import=aiohttp.connector",
+        "--hidden-import=certifi",  # SSL证书
+        "--hidden-import=ssl",  # SSL支持
+        "--hidden-import=certifi.core",  # certifi核心
+        "--hidden-import=websockets",  # WebSocket支持（Edge TTS需要）
+        "--hidden-import=websockets.client",
+        "--hidden-import=websockets.protocol",
+        "--hidden-import=asyncio",  # 异步IO支持
         "--hidden-import=pydub",  # 音频处理
+        "--hidden-import=torch",  # PyTorch核心
+        "--hidden-import=torch.nn",  # PyTorch神经网络
+        "--hidden-import=torch.cuda",  # PyTorch CUDA支持
+        "--hidden-import=torch.backends.cudnn",  # cuDNN支持
+        "--hidden-import=torch._C",  # PyTorch C扩展
+        "--hidden-import=torchaudio",  # 音频处理
+        "--hidden-import=torchaudio.backend",
+        "--hidden-import=torchaudio.transforms",
         "--hidden-import=whisper",  # Whisper语音识别
         "--hidden-import=faster_whisper",  # Faster Whisper
         "--hidden-import=openai",  # OpenAI API
@@ -492,14 +517,17 @@ def build_main_program():
         "--hidden-import=videotrans.component",  # 组件模块
         "--hidden-import=videotrans.separate",  # 分离模块
         "--collect-all=videotrans",  # 收集所有videotrans相关文件
+        "--collect-submodules=edge_tts",  # 收集edge_tts所有子模块
+        "--collect-submodules=torch",  # 收集torch所有子模块
+        "--collect-submodules=torchaudio",  # 收集torchaudio所有子模块
         # GPU版本PyTorch在打包后不可用，已删除
                  "--exclude-module=tensorboard",  # 排除tensorboard模块
         "--exclude-module=matplotlib.tests",  # 排除matplotlib测试模块
         "--exclude-module=numpy.tests",  # 排除numpy测试模块
         "--exclude-module=scipy.tests",  # 排除scipy测试模块
-        "--exclude-module=torch",  # 排除torch
-        "--exclude-module=torchvision",  # 排除torchvision
-        "--exclude-module=torchaudio",  # 排除torchaudio
+        # "--exclude-module=torch",  # 排除torch  # 已恢复PyTorch支持
+        # "--exclude-module=torchvision",  # 排除torchvision  # 已恢复PyTorch支持
+        # "--exclude-module=torchaudio",  # 排除torchaudio  # 已恢复PyTorch支持
         "--exclude-module=pysqlite2",  # 排除pysqlite2
         "--exclude-module=MySQLdb",  # 排除MySQLdb
         "--exclude-module=psycopg2",  # 排除psycopg2
