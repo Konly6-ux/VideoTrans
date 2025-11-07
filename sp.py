@@ -4296,7 +4296,13 @@ class MultiTaskProcessingThread(QThread):
         if '0.8倍速' in voice_speed_text:
             voice_rate = '-20%'  # 0.8倍速 = -20%
         elif '1.0倍速' in voice_speed_text:
-            voice_rate = '+0%'
+            voice_rate = '+0%'   # 1.0倍速 = +0%
+        elif '1.05倍速' in voice_speed_text:
+            voice_rate = '+5%'   # 1.05倍速 = +5%
+        elif '1.1倍速' in voice_speed_text:
+            voice_rate = '+10%'  # 1.1倍速 = +10%
+        elif '1.15倍速' in voice_speed_text:
+            voice_rate = '+15%'  # 1.15倍速 = +15%
         elif '1.2倍速' in voice_speed_text:
             voice_rate = '+20%'  # 1.2倍速 = +20%
         elif '1.5倍速' in voice_speed_text:
@@ -6222,9 +6228,18 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         speed_layout = QHBoxLayout()
         speed_layout.addWidget(QLabel("速度选择:"))
         self.voice_speed_combo = NoWheelComboBox()
-        self.voice_speed_combo.addItems(["0.8倍速", "1.0倍速", "1.2倍速(推荐默认)", "1.5倍速", "2.0倍速"])
+        self.voice_speed_combo.addItems([
+            "0.8倍速", 
+            "1.0倍速", 
+            "1.05倍速", 
+            "1.1倍速", 
+            "1.15倍速", 
+            "1.2倍速(推荐默认)", 
+            "1.5倍速", 
+            "2.0倍速"
+        ])
         self.voice_speed_combo.setCurrentText("1.2倍速(推荐默认)")
-        self.voice_speed_combo.setToolTip("AI配音的语速控制")
+        self.voice_speed_combo.setToolTip("AI配音的语速控制\n支持0.8x到2.0x之间的精细调节")
         speed_layout.addWidget(self.voice_speed_combo)
         
         # 分段输出间隔
