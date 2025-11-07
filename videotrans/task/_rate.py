@@ -3059,12 +3059,13 @@ class PreciseSpeedRate:
             # 合并视频片段
             self.temp_merged_video = f"{self.temp_dir}/temp_merged_video.mp4"
             
-            # [PERFORMANCE] 使用GPU加速合并
+            # [PERFORMANCE] 智能GPU/CPU回退合并
             cuda_available = self._check_cuda_availability()
             
+            # 尝试GPU加速（如果可用）
             if cuda_available:
                 # GPU加速模式
-                cmd = [
+                gpu_cmd = [
                     config.FFMPEG_BIN, '-y',
                     '-hwaccel', 'cuda',
                     '-hwaccel_output_format', 'cuda',
@@ -3081,29 +3082,50 @@ class PreciseSpeedRate:
                     self.temp_merged_video
                 ]
                 config.logger.info("[GPU] 使用GPU加速合并视频片段")
-            else:
-                # CPU回退模式
-                cmd = [
-                    config.FFMPEG_BIN, '-y',
-                    '-f', 'concat',
-                    '-safe', '0',
-                    '-i', concat_file,
-                    '-c:v', 'libx264',
-                    '-preset', 'ultrafast',
-                    '-crf', '28',
-                    '-an',
-                    self.temp_merged_video
-                ]
-                config.logger.info("[CPU] 使用CPU模式合并视频片段")
+                
+                result = run_ffmpeg_command(gpu_cmd, timeout=300)
+                
+                if result.returncode == 0 and Path(self.temp_merged_video).exists():
+                    # GPU成功
+                    merged_video_duration = self._get_video_duration_ms_from_file(self.temp_merged_video) / 1000.0
+                    config.logger.info("[GPU] GPU加速合并成功")
+                    return True
+                else:
+                    # GPU失败，记录错误并回退到CPU
+                    config.logger.warning("[GPU] GPU合并失败，自动回退到CPU模式")
+                    if hasattr(result, 'stderr') and result.stderr:
+                        config.logger.warning(f"[GPU] 错误信息: {result.stderr[:200]}")
+                    # 删除失败的临时文件
+                    if Path(self.temp_merged_video).exists():
+                        try:
+                            Path(self.temp_merged_video).unlink()
+                        except:
+                            pass
             
-            result = run_ffmpeg_command(cmd)
+            # CPU模式（无GPU或GPU失败后回退）
+            config.logger.info("[CPU] 使用CPU模式合并视频片段")
+            cpu_cmd = [
+                config.FFMPEG_BIN, '-y',
+                '-f', 'concat',
+                '-safe', '0',
+                '-i', concat_file,
+                '-c:v', 'libx264',
+                '-preset', 'ultrafast',
+                '-crf', '28',
+                '-an',
+                self.temp_merged_video
+            ]
+            
+            result = run_ffmpeg_command(cpu_cmd, timeout=300)
+            
             if result.returncode == 0 and Path(self.temp_merged_video).exists():
-                # [FIX] 验证合并后的视频时长
                 merged_video_duration = self._get_video_duration_ms_from_file(self.temp_merged_video) / 1000.0
-                # 删除耗时的合并成功日志
+                config.logger.info("[CPU] CPU模式合并成功")
                 return True
             else:
-                config.logger.error(f"[ERROR] 视频片段合并失败")
+                config.logger.error(f"[ERROR] CPU模式合并也失败")
+                if hasattr(result, 'stderr') and result.stderr:
+                    config.logger.error(f"[ERROR] 错误信息: {result.stderr[:200]}")
                 return False
                 
         except Exception as e:

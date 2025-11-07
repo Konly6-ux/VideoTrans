@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 
-# [CRITICAL] 导入subprocess无弹窗补丁（必须在所有其他导入之前）
+# [CRITICAL] 先导入asyncio，避免subprocess补丁冲突
+import asyncio
+
+# [CRITICAL] 导入subprocess无弹窗补丁（必须在asyncio之后）
 try:
     from videotrans.util import subprocess_no_popup
 except ImportError:
@@ -26,12 +29,14 @@ if _os.environ.get('VT_DISABLE_SAFE_IMPORT', '0') != '1':
     try:
         from videotrans.util.enhanced_global_import_safety import import_common_modules as _safe_import_common
         try:
-            _ = _safe_import_common()
+            _common_modules = _safe_import_common()
             print("[IMPORT] 全局导入安全机制已启用")
         except Exception as _e:
             print(f"[IMPORT] 全局导入安全机制启用失败: {_e}")
-    except Exception as _e:
+    except ImportError as _e:
         print(f"[IMPORT] 跳过安全导入（模块不可用）: {_e}")
+    except Exception as _e:
+        print(f"[IMPORT] 跳过安全导入（执行错误）: {_e}")
 else:
     print('[IMPORT] 已禁用安全导入 (VT_DISABLE_SAFE_IMPORT=1)')
 
@@ -67,7 +72,26 @@ import tempfile
 import shutil
 import time
 import re
+import subprocess
+import threading
+import json
+import multiprocessing
+import signal
+import faulthandler
+import traceback
+import platform
+import logging
+import argparse
+import locale
+import warnings
 from pathlib import Path
+from datetime import datetime
+from typing import Dict, List, Optional
+
+# 禁用警告
+warnings.filterwarnings('ignore', category=UserWarning)
+warnings.filterwarnings('ignore', category=FutureWarning)
+warnings.filterwarnings('ignore', category=DeprecationWarning)
 
 # [QT] 彻底修复Qt路径问题 - 直接使用PySide6原始路径
 try:
@@ -1213,8 +1237,6 @@ print("[SYSTEM] 任务隔离和资源管理器类定义完成")
 
 # [HOT] 编码兼容性修复 - 必须在所有其他代码之前
 
-import os
-import locale
 print("[SYSTEM] 开始编码兼容性修复...")
 
 # 强制设置UTF-8编码
@@ -1312,10 +1334,6 @@ except ImportError as e:
     def show_license_dialog(*args, **kwargs):
         return True
 
-import os
-import time
-import threading
-
 def force_processing_start():
     # 强制立即开始处理
     print("[URGENT] 紧急模式：强制立即开始处理")
@@ -1400,7 +1418,7 @@ class CudaConfigThread(QThread):
             error_msg = f"CUDA配置过程中发生错误: {str(e)}"
             self.progress_updated.emit(f"❌ {error_msg}")
             self.config_finished.emit(False, error_msg)
-import os
+
 os.environ['CUDA_VISIBLE_DEVICES'] = '0'  # 强制使用第一个GPU
 os.environ['CUDA_LAUNCH_BLOCKING'] = '1'  # 同步CUDA操作
 os.environ['TORCH_USE_CUDA_DSA'] = '1'    # 启用CUDA设备端断言
@@ -1468,14 +1486,6 @@ if missing_core:
     print("[TIP] 建议手动安装缺失的包")
 else:
     print("[OK] 所有核心依赖已满足")
-
-import logging
-import time
-from pathlib import Path
-from typing import Dict, List, Optional
-from PySide6.QtCore import Signal, Qt
-from PySide6.QtWidgets import QApplication, QMainWindow, QDialog, QVBoxLayout, QLabel, QProgressBar, QTextEdit, QMessageBox
-from PySide6 import QtWidgets
 
 # 全局调试模式
 DEBUG_MODE = True
@@ -1559,17 +1569,6 @@ def setup_logging():
 def missing_function_placeholder():
     """占位函数，用于替代缺失的函数"""
     pass
-import json
-import multiprocessing
-import sys, os
-import signal
-import faulthandler
-import traceback
-import platform
-import time
-import logging
-import argparse
-from datetime import datetime
 
 # [CONFIG] 配置常量定义
 DEBUG_MODE = True  # 调试模式开关
