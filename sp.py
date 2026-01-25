@@ -41,6 +41,24 @@ else:
     print('[IMPORT] 已禁用安全导入 (VT_DISABLE_SAFE_IMPORT=1)')
 
 import sys
+# [FROZEN] 打包环境：添加 site-packages 到 sys.path
+# 这样可以加载运行时安装的包（如更新后的 edge-tts）
+if getattr(sys, 'frozen', False):
+    import os
+    exe_dir = os.path.dirname(sys.executable)
+    site_packages_dir = os.path.join(exe_dir, 'site-packages')
+    
+    if os.path.exists(site_packages_dir):
+        # 添加到 sys.path 最前面，优先使用运行时安装的包
+        if site_packages_dir not in sys.path:
+            sys.path.insert(0, site_packages_dir)
+            print(f"[FROZEN] 已添加运行时 site-packages: {site_packages_dir}")
+        else:
+            # 确保在最前面
+            sys.path.remove(site_packages_dir)
+            sys.path.insert(0, site_packages_dir)
+            print(f"[FROZEN] 已调整 site-packages 优先级: {site_packages_dir}")
+
 # 隐藏控制台窗口
 if hasattr(sys, '_MEIPASS'):  # 如果是打包后的EXE
     import ctypes
@@ -225,6 +243,9 @@ try:
 
         # 2) 软拦截本进程内对 pip install 的调用（仅限当前进程，不影响外部）
         _orig_run = _subprocess.run
+        # 保存原始的 subprocess.run，供自动更新器使用
+        _subprocess._original_run = _orig_run
+        
         def _safe_run(cmd, *args, **kwargs):
             try:
                 cmd_list = cmd if isinstance(cmd, (list, tuple)) else str(cmd).split()
@@ -12153,6 +12174,77 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                     self.log("[OK] FFmpeg配置成功")
                 else:
                     errors.append("FFmpeg配置失败，请手动安装")
+            
+            # 3. 检查 Edge TTS 版本（使用新的自动修复系统）
+            try:
+                self.log("[SEARCH] 检查 Edge TTS 可用性...")
+                
+                # 先快速测试当前版本是否可用
+                import asyncio
+                import edge_tts
+                import tempfile
+                import os
+                
+                async def quick_test():
+                    try:
+                        communicate = edge_tts.Communicate("test", voice="en-US-AriaNeural")
+                        with tempfile.NamedTemporaryFile(suffix='.mp3', delete=False) as f:
+                            temp_file = f.name
+                        try:
+                            await asyncio.wait_for(communicate.save(temp_file), timeout=10)
+                            if os.path.exists(temp_file) and os.path.getsize(temp_file) > 100:
+                                return True
+                        finally:
+                            if os.path.exists(temp_file):
+                                os.remove(temp_file)
+                    except Exception as e:
+                        error_msg = str(e).lower()
+                        # 检测 403 错误
+                        if "403" in error_msg:
+                            return False
+                    return False
+                
+                edge_ok = asyncio.run(quick_test())
+                
+                if edge_ok:
+                    self.log(f"[OK] Edge TTS 当前版本可用")
+                else:
+                    self.log("[WARN] Edge TTS 服务不可用，启动自动修复...")
+                    
+                    # 使用新的带 GUI 的自动修复系统
+                    try:
+                        from videotrans.util.update_progress_dialog import show_update_progress_dialog
+                        
+                        self.log("[AUTO_FIX] 显示自动修复进度对话框...")
+                        fix_success, fix_message = show_update_progress_dialog()
+                        
+                        if fix_success:
+                            self.log(f"[OK] Edge TTS 自动修复成功: {fix_message}")
+                            self.log("[INFO] 请重新启动程序以应用更新")
+                            warnings.append("Edge TTS 已修复，请重启程序")
+                        else:
+                            self.log(f"[WARN] Edge TTS 自动修复失败: {fix_message}")
+                            warnings.append(f"Edge TTS 修复失败: {fix_message}")
+                    
+                    except ImportError:
+                        # 降级到命令行模式
+                        self.log("[AUTO_FIX] GUI 不可用，使用命令行模式...")
+                        try:
+                            from videotrans.util.auto_dependency_updater import auto_fix_dependencies
+                            fix_success, fix_message = auto_fix_dependencies()
+                            
+                            if fix_success:
+                                self.log(f"[OK] Edge TTS 自动修复成功: {fix_message}")
+                                warnings.append("Edge TTS 已修复，请重启程序")
+                            else:
+                                self.log(f"[WARN] Edge TTS 自动修复失败: {fix_message}")
+                                warnings.append(f"Edge TTS: {fix_message}")
+                        except Exception as e:
+                            self.log(f"[ERROR] 自动修复失败: {e}")
+                            warnings.append("Edge TTS 不可用，请手动修复")
+            
+            except Exception as e:
+                self.log(f"[WARN] Edge TTS 检查跳过: {e}")
             
             # 3. 检查输出目录
             if hasattr(self, 'current_output_dir') and self.current_output_dir:

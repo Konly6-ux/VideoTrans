@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-VideoTrans - 直连数据库卡密管理器
+VideoTrans - 云端卡密管理器（优化版）
+- 所有新用户验证必须通过云端数据库
+- 老用户本地缓存可用于快速启动
+- 严格的一机一码绑定
+- 精确的过期时间校验
 """
 
 import os
@@ -12,120 +16,90 @@ import platform
 import subprocess
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Tuple
+from typing import Tuple, Optional, Dict
 import uuid
-import pymysql
-from pymysql.cursors import DictCursor
 import base64
 
+try:
+    import pymysql
+    from pymysql.cursors import DictCursor
+    PYMYSQL_AVAILABLE = True
+except ImportError:
+    PYMYSQL_AVAILABLE = False
+    print("[WARN] pymysql 未安装，卡密验证功能不可用")
+
+
 class LicenseManager:
-    """直连数据库卡密管理器"""
+    """云端卡密管理器（优化版）"""
     
     def __init__(self):
         # MySQL数据库配置 - 使用外网地址
         self.db_config = {
-            'host': 'rm-f8z3k8k041qa2u3mcio.mysql.rds.aliyuncs.com',  # 外网地址
+            'host': 'rm-f8z3k8k041qa2u3mcio.mysql.rds.aliyuncs.com',
             'port': 3306,
             'user': 'root',
             'password': 'm18003918041-',
             'database': 'mimi',
             'charset': 'utf8mb4',
-            'cursorclass': DictCursor
+            'cursorclass': DictCursor,
+            'connect_timeout': 10,
+            'read_timeout': 30,
+            'write_timeout': 30
         }
         
         self.software_version = self._get_current_version()
         self.cache_file = self._get_cache_path()
         self.encryption_key = self._get_encryption_key()
+        self.hardware_id = self._get_hardware_id()
         
-        # 测试数据库连接
-        self._test_connection()
+        # 连接状态
+        self._connection_tested = False
+        self._connection_ok = False
     
-    def _test_connection(self):
-        """测试数据库连接"""
-        try:
-            conn = pymysql.connect(**self.db_config)
-            conn.close()
-            print("[OK] 云端MySQL数据库连接成功")
-        except Exception as e:
-            print(f"[ERROR] 云端MySQL数据库连接失败: {e}")
-            raise
-    
-    def _get_current_version(self):
+    def _get_current_version(self) -> str:
         """动态获取当前软件版本"""
         try:
-            # 尝试从version.json文件读取版本号
             version_file = Path(__file__).parent.parent.parent / 'version.json'
             if version_file.exists():
                 with open(version_file, 'r', encoding='utf-8') as f:
                     version_data = json.load(f)
                     return version_data.get('version', '1.0')
         except Exception as e:
-            print(f"读取版本文件失败: {e}")
-        
-        # 如果无法读取版本文件，返回默认版本
+            print(f"[WARN] 读取版本文件失败: {e}")
         return "1.0"
     
-    def _get_cache_path(self):
-        """获取缓存文件路径（相对程序目录，不使用 C 盘或 APPDATA）"""
+    def _get_cache_path(self) -> Path:
+        """获取缓存文件路径"""
         try:
-            # 优先使用程序根目录（与运行目录相对），兼容打包与源码运行
             if getattr(sys, 'frozen', False):
                 base_dir = Path(sys.executable).parent
                 internal_dir = base_dir / '_internal'
                 base_dir = internal_dir if internal_dir.exists() else base_dir
             else:
-                # 项目结构: videotrans/license/license_manager.py → 根目录上溯三级
-                base_dir = Path(__file__).resolve().parents[3]
+                base_dir = Path(__file__).resolve().parents[2]
 
             cache_dir = base_dir / 'mimi_custom' / 'license'
             cache_dir.mkdir(parents=True, exist_ok=True)
             return cache_dir / 'license_cache.dat'
         except Exception:
-            # 回退到当前工作目录
             fallback = Path.cwd() / 'mimi_custom' / 'license'
             fallback.mkdir(parents=True, exist_ok=True)
             return fallback / 'license_cache.dat'
     
-    def _get_encryption_key(self):
+    def _get_encryption_key(self) -> bytes:
         """获取加密密钥"""
-        # 基于硬件信息生成固定密钥
         hardware_info = self._get_hardware_info()
         key_string = f"VIDEOTRANS_{hardware_info.get('cpu', '')}_{hardware_info.get('motherboard', '')}"
         key_hash = hashlib.sha256(key_string.encode()).digest()
         return base64.urlsafe_b64encode(key_hash)
     
-    def _get_hardware_id(self):
-        """获取硬件ID"""
+    def _get_hardware_id(self) -> str:
+        """获取硬件ID（用于一机一码绑定）"""
         hardware_info = self._get_hardware_info()
         hardware_string = json.dumps(hardware_info, sort_keys=True)
         return hashlib.md5(hardware_string.encode()).hexdigest()
     
-    def _encrypt_data(self, data):
-        """加密数据"""
-        try:
-            from cryptography.fernet import Fernet
-            f = Fernet(self.encryption_key)
-            json_data = json.dumps(data)
-            return f.encrypt(json_data.encode())
-        except:
-            # 如果加密失败，使用简单编码
-            return base64.b64encode(json.dumps(data).encode())
-    
-    def _decrypt_data(self, encrypted_data):
-        """解密数据"""
-        try:
-            from cryptography.fernet import Fernet
-            f = Fernet(self.encryption_key)
-            decrypted_data = f.decrypt(encrypted_data)
-            return json.loads(decrypted_data.decode())
-        except:
-            # 尝试简单解码
-            try:
-                return json.loads(base64.b64decode(encrypted_data).decode())
-            except:
-                return None
-    
-    def _get_hardware_info(self):
+    def _get_hardware_info(self) -> Dict:
         """获取硬件信息"""
         try:
             hardware_info = {
@@ -136,33 +110,32 @@ class LicenseManager:
                 'motherboard': '',
             }
             
-            # Windows系统获取CPU和主板信息
             if platform.system() == "Windows":
                 try:
-                    # 获取CPU信息
                     cpu_info = subprocess.check_output(
                         ['wmic', 'cpu', 'get', 'name'], 
                         text=True, 
-                        stderr=subprocess.DEVNULL
+                        stderr=subprocess.DEVNULL,
+                        creationflags=subprocess.CREATE_NO_WINDOW if hasattr(subprocess, 'CREATE_NO_WINDOW') else 0
                     ).strip().split('\n')[1]
-                    hardware_info['cpu'] = cpu_info[:20]  # 取前20个字符
+                    hardware_info['cpu'] = cpu_info[:20]
                 except:
                     hardware_info['cpu'] = platform.processor()[:20]
                 
                 try:
-                    # 获取主板信息
                     board_info = subprocess.check_output(
                         ['wmic', 'baseboard', 'get', 'product'], 
                         text=True, 
-                        stderr=subprocess.DEVNULL
+                        stderr=subprocess.DEVNULL,
+                        creationflags=subprocess.CREATE_NO_WINDOW if hasattr(subprocess, 'CREATE_NO_WINDOW') else 0
                     ).strip().split('\n')[1]
-                    hardware_info['motherboard'] = board_info[:20]  # 取前20个字符
+                    hardware_info['motherboard'] = board_info[:20]
                 except:
                     hardware_info['motherboard'] = platform.machine()[:20]
             
             return hardware_info
         except Exception as e:
-            print(f"获取硬件信息失败: {e}")
+            print(f"[WARN] 获取硬件信息失败: {e}")
             return {
                 'system': platform.system(),
                 'machine': platform.machine(),
@@ -171,7 +144,30 @@ class LicenseManager:
                 'motherboard': 'unknown'
             }
     
-    def _save_cache(self, data):
+    def _encrypt_data(self, data: Dict) -> bytes:
+        """加密数据"""
+        try:
+            from cryptography.fernet import Fernet
+            f = Fernet(self.encryption_key)
+            json_data = json.dumps(data)
+            return f.encrypt(json_data.encode())
+        except:
+            return base64.b64encode(json.dumps(data).encode())
+    
+    def _decrypt_data(self, encrypted_data: bytes) -> Optional[Dict]:
+        """解密数据"""
+        try:
+            from cryptography.fernet import Fernet
+            f = Fernet(self.encryption_key)
+            decrypted_data = f.decrypt(encrypted_data)
+            return json.loads(decrypted_data.decode())
+        except:
+            try:
+                return json.loads(base64.b64decode(encrypted_data).decode())
+            except:
+                return None
+    
+    def _save_cache(self, data: Dict) -> bool:
         """保存缓存数据"""
         try:
             encrypted_data = self._encrypt_data(data)
@@ -179,32 +175,76 @@ class LicenseManager:
                 f.write(encrypted_data)
             return True
         except Exception as e:
-            print(f"保存缓存失败: {e}")
+            print(f"[WARN] 保存缓存失败: {e}")
             return False
     
-    def _load_cache(self):
+    def _load_cache(self) -> Optional[Dict]:
         """加载缓存数据"""
         try:
             if not self.cache_file.exists():
                 return None
-            
             with open(self.cache_file, 'rb') as f:
                 encrypted_data = f.read()
-            
             return self._decrypt_data(encrypted_data)
         except Exception as e:
-            print(f"加载缓存失败: {e}")
+            print(f"[WARN] 加载缓存失败: {e}")
             return None
     
-    def verify_license_direct(self, license_key, force_online=False):
-        """直接验证卡密（云端数据库）"""
+    def clear_cache(self) -> bool:
+        """清除缓存"""
+        try:
+            if self.cache_file.exists():
+                self.cache_file.unlink()
+            return True
+        except Exception as e:
+            print(f"[WARN] 清除缓存失败: {e}")
+            return False
+    
+    def get_cached_license_info(self) -> Optional[Dict]:
+        """获取缓存的卡密信息"""
+        return self._load_cache()
+    
+    def test_connection(self) -> Tuple[bool, str]:
+        """测试数据库连接"""
+        if not PYMYSQL_AVAILABLE:
+            return False, "pymysql 未安装"
+        
+        try:
+            conn = pymysql.connect(**self.db_config)
+            conn.close()
+            self._connection_tested = True
+            self._connection_ok = True
+            return True, "连接成功"
+        except Exception as e:
+            self._connection_tested = True
+            self._connection_ok = False
+            return False, f"连接失败: {str(e)}"
+
+    
+    def verify_license_cloud(self, license_key: str) -> Tuple[bool, str, int]:
+        """
+        云端验证卡密（核心方法）
+        - 必须通过云端数据库验证
+        - 严格的一机一码绑定
+        - 精确的过期时间校验
+        
+        返回: (成功/失败, 消息, 剩余天数)
+        """
+        if not PYMYSQL_AVAILABLE:
+            return False, "数据库模块未安装，无法验证", 0
+        
+        if not license_key or not license_key.strip():
+            return False, "卡密不能为空", 0
+        
+        license_key = license_key.strip()
+        
         try:
             conn = pymysql.connect(**self.db_config)
             cursor = conn.cursor()
             
             # 查询卡密
             cursor.execute("""
-                SELECT license_key, key_type, status, activated_at, expires_at, hardware_id
+                SELECT license_key, key_type, status, activated_at, expires_at, hardware_id, created_at
                 FROM licenses
                 WHERE license_key = %s
             """, (license_key,))
@@ -213,247 +253,217 @@ class LicenseManager:
             
             if not result:
                 conn.close()
-                return False, "卡密不存在", 0
+                return False, "卡密不存在，请检查输入是否正确", 0
             
             license_data = result
+            current_time = datetime.utcnow()
             
-            # 检查是否过期
-            if license_data['expires_at']:
-                is_expired = license_data['expires_at'] < datetime.utcnow()
-                
-                if is_expired:
-                    # 更新状态为过期
-                    cursor.execute("""
-                        UPDATE licenses SET status = 'expired'
-                        WHERE license_key = %s
-                    """, (license_key,))
-                    conn.commit()
-                    license_data['status'] = 'expired'
-                    conn.close()
-                    return False, "卡密已过期", 0
+            # 1. 检查卡密状态
+            status = license_data.get('status', '')
             
-            # 检查设备绑定（一机一码逻辑）
-            current_hardware_id = self._get_hardware_id()
+            if status == 'banned':
+                conn.close()
+                return False, "此卡密已被禁用，请联系客服", 0
+            
+            if status == 'expired':
+                conn.close()
+                return False, "此卡密已过期，请续费或购买新卡密", 0
+            
+            # 2. 检查过期时间（精确校验）
+            expires_at = license_data.get('expires_at')
+            if expires_at and expires_at < current_time:
+                # 更新数据库状态为过期
+                cursor.execute("""
+                    UPDATE licenses SET status = 'expired', last_check = %s
+                    WHERE license_key = %s
+                """, (current_time, license_key))
+                conn.commit()
+                conn.close()
+                return False, "此卡密已过期，请续费或购买新卡密", 0
+            
+            # 3. 严格的一机一码绑定检查
             stored_hardware_id = license_data.get('hardware_id')
             
-            # 只有在卡密已经激活且状态为active时才检查设备绑定
-            if license_data['status'] == 'active' and stored_hardware_id and stored_hardware_id != current_hardware_id:
-                conn.close()
-                return False, f"卡密已被其他设备绑定，当前设备ID: {current_hardware_id[:8]}...", 0
+            if status == 'active' and stored_hardware_id:
+                # 卡密已激活，检查设备绑定
+                if stored_hardware_id != self.hardware_id:
+                    conn.close()
+                    return False, f"此卡密已绑定到其他设备，无法在当前设备使用\n如需解绑请联系客服", 0
             
-            # 如果是unused状态，允许绑定到当前设备
-            if license_data['status'] == 'unused' and not stored_hardware_id:
-                # 更新硬件ID（但不激活）
+            # 4. 首次激活处理
+            if status == 'unused':
+                # 计算过期时间
+                key_type = license_data.get('key_type', '30d')
+                days_map = {'7d': 7, '30d': 30, '90d': 90, '365d': 365}
+                days = days_map.get(key_type, 30)
+                new_expires_at = current_time + timedelta(days=days)
+                
+                # 激活卡密并绑定设备
                 cursor.execute("""
                     UPDATE licenses SET 
-                    hardware_id = %s,
-                    last_check = %s
+                        status = 'active',
+                        hardware_id = %s,
+                        activated_at = %s,
+                        expires_at = %s,
+                        last_check = %s
                     WHERE license_key = %s
-                """, (
-                    current_hardware_id,
-                    datetime.utcnow(),
-                    license_key
-                ))
+                """, (self.hardware_id, current_time, new_expires_at, current_time, license_key))
                 conn.commit()
-                license_data['hardware_id'] = current_hardware_id
+                
+                expires_at = new_expires_at
+                print(f"[OK] 卡密首次激活成功，绑定设备: {self.hardware_id[:8]}...")
+            else:
+                # 已激活的卡密，更新最后检查时间
+                cursor.execute("""
+                    UPDATE licenses SET last_check = %s
+                    WHERE license_key = %s
+                """, (current_time, license_key))
+                conn.commit()
             
-            # 记录使用统计（如果表存在）
+            # 5. 记录操作日志
             try:
                 cursor.execute("""
                     INSERT INTO operation_logs (operation_type, license_key, operation_data, created_at)
                     VALUES (%s, %s, %s, %s)
                 """, (
-                    'license_check',
+                    'license_verify',
                     license_key,
-                    json.dumps({'status': license_data['status'], 'software_version': self.software_version}),
-                    datetime.utcnow()
+                    json.dumps({
+                        'hardware_id': self.hardware_id,
+                        'software_version': self.software_version,
+                        'status': 'success'
+                    }),
+                    current_time
                 ))
+                conn.commit()
             except Exception as e:
                 print(f"[WARN] 记录操作日志失败: {e}")
-                # 继续执行，不影响验证流程
-            
-
             
             conn.close()
             
-            # 计算剩余天数
+            # 6. 计算剩余天数
             remaining_days = 0
-            if license_data['status'] == 'unused' or license_data['status'] == 'active':
-                if license_data['expires_at']:
-                    current_date = datetime.utcnow()
-                    if license_data['expires_at'] > current_date:
-                        remaining_days = (license_data['expires_at'] - current_date).days
-                    else:
-                        remaining_days = 0
-                        license_data['status'] = 'expired'
+            if expires_at:
+                remaining_days = max(0, (expires_at - current_time).days)
             
-            # 返回结果
-            if license_data['status'] == 'unused' or license_data['status'] == 'active':
-                return True, "卡密有效", remaining_days
-            elif license_data['status'] == 'expired':
-                return False, "卡密已过期", 0
-            else:
-                return False, f"卡密状态异常: {license_data['status']}", 0
-                
-        except Exception as e:
-            print(f"[ERROR] 验证卡密失败: {e}")
-            return False, f"验证失败: {str(e)}", 0
-    
-    def activate_license(self, license_key: str) -> Tuple[bool, str]:
-        """激活卡密（只有用户点击开始使用后才调用）"""
-        try:
-            conn = pymysql.connect(**self.db_config)
-            cursor = conn.cursor()
-            
-            # 查询卡密信息
-            cursor.execute("""
-                SELECT status, hardware_id FROM licenses 
-                WHERE license_key = %s
-            """, (license_key,))
-            
-            result = cursor.fetchone()
-            if not result:
-                conn.close()
-                return False, "卡密不存在"
-            
-            license_data = dict(result)
-            
-            # 检查设备绑定（只有在卡密已经激活的情况下才检查）
-            current_hardware_id = self._get_hardware_id()
-            stored_hardware_id = license_data.get('hardware_id')
-            
-            if license_data['status'] == 'active' and stored_hardware_id and stored_hardware_id != current_hardware_id:
-                conn.close()
-                return False, "卡密已被其他设备绑定"
-            
-            # 如果卡密已经是激活状态，直接返回成功
-            if license_data['status'] == 'active':
-                # 更新最后检查时间
-                cursor.execute("""
-                    UPDATE licenses SET last_check = %s
-                    WHERE license_key = %s
-                """, (datetime.utcnow(), license_key))
-                conn.commit()
-                conn.close()
-                
-                # 保存到缓存
-                cache_data = {
-                    'license_key': license_key,
-                    'activated_at': datetime.utcnow().isoformat(),
-                    'hardware_id': current_hardware_id,
-                    'status': 'active'
-                }
-                self._save_cache(cache_data)
-                
-                return True, "卡密已激活，无需重复激活"
-            
-            # 激活卡密（只有unused状态的卡密才需要激活）
-            cursor.execute("""
-                UPDATE licenses SET 
-                status = 'active', 
-                activated_at = %s,
-                last_check = %s
-                WHERE license_key = %s
-            """, (
-                datetime.utcnow(),
-                datetime.utcnow(),
-                license_key
-            ))
-            
-            conn.commit()
-            conn.close()
-            
-            # 保存到缓存
+            # 7. 保存到本地缓存（用于老用户快速启动）
             cache_data = {
                 'license_key': license_key,
-                'activated_at': datetime.utcnow().isoformat(),
-                'hardware_id': current_hardware_id,
-                'status': 'active'
-            }
-            self._save_cache(cache_data)
-            
-            return True, "卡密激活成功"
-            
-        except Exception as e:
-            return False, f"激活失败: {e}"
-    
-    def verify_license_offline(self):
-        """离线验证（使用缓存）"""
-        cached_data = self._load_cache()
-        if cached_data:
-            # 检查缓存是否过期
-            cached_time = datetime.fromisoformat(cached_data.get('cached_at', '2000-01-01'))
-            if datetime.utcnow() - cached_time < timedelta(hours=24):  # 24小时缓存
-                remaining_days = cached_data.get('remaining_days', 0)
-                return True, "离线验证通过", remaining_days
-            
-            # 如果没有cached_at，但有activated_at，也认为是有效的
-            if 'activated_at' in cached_data:
-                return True, "离线验证通过", cached_data.get('remaining_days', 0)
-        
-        return False, "离线验证失败", 0
-    
-    def verify_license(self, license_key=None, allow_offline=True, force_online=False):
-        """验证卡密"""
-        # 如果没有提供卡密，尝试从缓存获取
-        if not license_key:
-            cached_data = self._load_cache()
-            if cached_data:
-                license_key = cached_data.get('license_key')
-        
-        if not license_key:
-            return False, "未提供卡密", 0
-        
-        # 如果强制在线验证或不允许离线验证，直接进行云端验证
-        if force_online or not allow_offline:
-            success, message, remaining_days = self.verify_license_direct(license_key, force_online=True)
-            return success, message, remaining_days
-        
-        # 首先尝试离线验证（仅用于程序启动时的缓存检查）
-        if allow_offline:
-            success, message, remaining_days = self.verify_license_offline()
-            if success:
-                # 检查缓存中的卡密是否过期
-                cached_data = self._load_cache()
-                if cached_data:
-                    cached_time = datetime.fromisoformat(cached_data.get('cached_at', '2000-01-01'))
-                    if datetime.utcnow() - cached_time < timedelta(hours=24):  # 24小时缓存
-                        return success, message, remaining_days
-                    else:
-                        # 缓存过期，清除缓存
-                        self.clear_cache()
-                        return False, "缓存已过期，需要重新验证", 0
-        
-        # 直连数据库验证
-        success, message, remaining_days = self.verify_license_direct(license_key, force_online=True)
-        
-        if success:
-            # 保存到缓存
-            cache_data = {
-                'license_key': license_key,
-                'cached_at': datetime.utcnow().isoformat(),
+                'hardware_id': self.hardware_id,
+                'expires_at': expires_at.isoformat() if expires_at else None,
                 'remaining_days': remaining_days,
+                'cached_at': current_time.isoformat(),
                 'status': 'valid'
             }
             self._save_cache(cache_data)
-        
-        return success, message, remaining_days
-    
-    def get_cached_license_info(self):
-        """获取缓存的卡密信息"""
-        return self._load_cache()
-    
-    def clear_cache(self):
-        """清除缓存"""
-        try:
-            if self.cache_file.exists():
-                self.cache_file.unlink()
-            return True
+            
+            return True, "验证成功", remaining_days
+            
+        except pymysql.err.OperationalError as e:
+            error_msg = str(e)
+            if 'connect' in error_msg.lower() or 'timeout' in error_msg.lower():
+                return False, "无法连接到验证服务器，请检查网络连接", 0
+            return False, f"数据库操作失败: {error_msg}", 0
         except Exception as e:
-            print(f"清除缓存失败: {e}")
-            return False
+            print(f"[ERROR] 云端验证失败: {e}")
+            return False, f"验证过程中发生错误: {str(e)}", 0
     
-    def check_update(self):
+    def verify_license_cached(self) -> Tuple[bool, str, int]:
+        """
+        使用本地缓存验证（仅用于老用户快速启动）
+        - 检查缓存是否存在且有效
+        - 检查缓存的设备ID是否匹配
+        - 检查缓存的过期时间
+        
+        返回: (成功/失败, 消息, 剩余天数)
+        """
+        cached_data = self._load_cache()
+        
+        if not cached_data:
+            return False, "未找到本地缓存，请输入卡密进行验证", 0
+        
+        # 检查缓存的设备ID
+        cached_hardware_id = cached_data.get('hardware_id')
+        if cached_hardware_id and cached_hardware_id != self.hardware_id:
+            self.clear_cache()
+            return False, "设备信息不匹配，请重新验证", 0
+        
+        # 检查缓存的过期时间
+        expires_at_str = cached_data.get('expires_at')
+        if expires_at_str:
+            try:
+                expires_at = datetime.fromisoformat(expires_at_str)
+                current_time = datetime.utcnow()
+                
+                if expires_at < current_time:
+                    self.clear_cache()
+                    return False, "卡密已过期，请续费或购买新卡密", 0
+                
+                remaining_days = max(0, (expires_at - current_time).days)
+                
+                # 检查缓存时间（超过24小时需要重新云端验证）
+                cached_at_str = cached_data.get('cached_at')
+                if cached_at_str:
+                    cached_at = datetime.fromisoformat(cached_at_str)
+                    if current_time - cached_at > timedelta(hours=24):
+                        # 缓存超过24小时，需要云端验证
+                        license_key = cached_data.get('license_key')
+                        if license_key:
+                            return self.verify_license_cloud(license_key)
+                        return False, "缓存已过期，请重新验证", 0
+                
+                return True, "本地验证通过", remaining_days
+                
+            except Exception as e:
+                print(f"[WARN] 解析缓存过期时间失败: {e}")
+                return False, "缓存数据损坏，请重新验证", 0
+        
+        return False, "缓存数据不完整，请重新验证", 0
+    
+    def verify_license(self, license_key: str = None, allow_offline: bool = True, force_online: bool = False) -> Tuple[bool, str, int]:
+        """
+        统一的卡密验证入口
+        
+        参数:
+            license_key: 卡密（如果为空，尝试从缓存获取）
+            allow_offline: 是否允许离线验证（使用缓存）
+            force_online: 是否强制在线验证
+        
+        返回: (成功/失败, 消息, 剩余天数)
+        """
+        # 如果提供了卡密，必须进行云端验证
+        if license_key and license_key.strip():
+            return self.verify_license_cloud(license_key.strip())
+        
+        # 如果强制在线验证
+        if force_online:
+            cached_data = self._load_cache()
+            if cached_data and cached_data.get('license_key'):
+                return self.verify_license_cloud(cached_data['license_key'])
+            return False, "未找到卡密，请输入卡密进行验证", 0
+        
+        # 尝试使用缓存验证（老用户快速启动）
+        if allow_offline:
+            success, message, days = self.verify_license_cached()
+            if success:
+                return success, message, days
+            
+            # 缓存验证失败，尝试云端验证
+            cached_data = self._load_cache()
+            if cached_data and cached_data.get('license_key'):
+                return self.verify_license_cloud(cached_data['license_key'])
+        
+        return False, "请输入卡密进行验证", 0
+    
+    def activate_license(self, license_key: str) -> Tuple[bool, str]:
+        """
+        激活卡密（兼容旧接口）
+        实际上 verify_license_cloud 已经包含了激活逻辑
+        """
+        success, message, _ = self.verify_license_cloud(license_key)
+        return success, message
+    
+    def check_update(self) -> Dict:
         """检查更新（简化版本）"""
         return {
             'has_update': False,

@@ -8,7 +8,7 @@ VideoTrans 完全自动构建脚本3
 import os
 import sys
 import shutil
-import subprocess
+import subprocess  
 from pathlib import Path
 import json
 
@@ -402,6 +402,27 @@ def build_main_program():
     # 跳过PyTorch/torchaudio相关检查（已移除CUDA/PyTorch逻辑）
     print("⏭️ 跳过PyTorch/torchaudio相关检查（已移除CUDA/PyTorch逻辑）")
     
+    # 检查图标文件是否存在
+    icon_file = current_dir / "mimi_icon.ico"
+    if not icon_file.exists():
+        print("⚠️ 图标文件 mimi_icon.ico 不存在，尝试创建...")
+        try:
+            # 尝试运行图标创建脚本
+            icon_script = current_dir / "create_mimi_icon.py"
+            if icon_script.exists():
+                subprocess.run([sys.executable, str(icon_script)], check=True,
+                              creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0)
+                if icon_file.exists():
+                    print("✅ 图标文件创建成功")
+                else:
+                    print("⚠️ 图标文件创建失败，将使用默认图标")
+            else:
+                print("⚠️ 图标创建脚本不存在，将使用默认图标")
+        except Exception as e:
+            print(f"⚠️ 创建图标失败: {e}，将使用默认图标")
+    else:
+        print(f"✅ 找到图标文件: {icon_file}")
+    
     # 构建PyInstaller命令 - 修复路径分隔符问题
     pyinstaller_cmd = [
         "python", "-m", "PyInstaller",
@@ -409,7 +430,7 @@ def build_main_program():
         "--runtime-hook=runtime_hook_videotrans.py",  # 运行时钩子
         "--windowed",  # 禁用命令行窗口（黑窗口）
         "--name=VideoTrans主程序",  # exe文件名
-        # "--icon=videotrans_icon.ico",  # 图标（已注释）
+        f"--icon={icon_file}",  # 使用自定义图标（mimi_icon.ico）
         f"--add-data={current_dir}/videotrans{os.pathsep}videotrans",  # 添加videotrans目录
         
         # 注意：models文件夹（1.6GB）不打包到exe中
@@ -424,7 +445,7 @@ def build_main_program():
         f"--add-data={current_dir}/videotrans/prompts{os.pathsep}videotrans/prompts",  # 添加prompts目录
         f"--add-data={current_dir}/videotrans/separate{os.pathsep}videotrans/separate",  # 添加separate目录
         f"--add-data={current_dir}/videotrans/license{os.pathsep}videotrans/license",  # 添加license目录
-        f"--add-data={current_dir}/videotrans/util{os.pathsep}videotrans/util",  # 添加util目录
+        f"--add-data={current_dir}/videotrans/util{os.pathsep}videotrans/util",  # 添加util目录（包含auto_dependency_updater.py）
         f"--add-data={current_dir}/videotrans/task{os.pathsep}videotrans/task",  # 添加task目录
         f"--add-data={current_dir}/videotrans/component{os.pathsep}videotrans/component",  # 添加component目录
         f"--add-data={current_dir}/videotrans/configure{os.pathsep}videotrans/configure",  # 添加configure目录
@@ -497,6 +518,8 @@ def build_main_program():
         "--hidden-import=videotrans.license",  # 许可证模块
         "--hidden-import=videotrans.configure",  # 配置模块
         "--hidden-import=videotrans.recognition",  # 语音识别模块
+        "--hidden-import=videotrans.util.auto_dependency_updater",  # 自动依赖更新器
+        "--hidden-import=videotrans.util.update_progress_dialog",  # 更新进度对话框
         "--hidden-import=videotrans.util.ffmpeg_manager",  # FFmpeg管理器模块
         "--hidden-import=videotrans.util.pe_file_modifier",  # PE文件修改器模块
         "--hidden-import=videotrans.util.import_fix",  # 通用导入修复补丁模块

@@ -98,9 +98,9 @@ def is_edge_tts_service_unavailable(error_msg: str) -> bool:
         "temporarily unavailable"
     ]
     
-    # 检测网络连接问题
+    # 检测网络连接问题（403 是最常见的失效标志）
     network_keywords = [
-        "403",
+        "403",  # 最常见的 Edge TTS 失效错误
         "503", 
         "invalid response status",
         "wsserverhandshakeerror",
@@ -113,11 +113,16 @@ def is_edge_tts_service_unavailable(error_msg: str) -> bool:
         if keyword in error_msg_lower:
             return True
     
-    # 如果包含网络问题关键词，可能是服务不可用
+    # 如果包含 403 错误，直接返回 True（Edge TTS 最常见的失效标志）
+    if "403" in error_msg_lower:
+        return True
+    
+    # 如果包含其他网络问题关键词，可能是服务不可用
     network_error_count = sum(1 for keyword in network_keywords if keyword in error_msg_lower)
     if network_error_count >= 2:  # 多个网络错误同时出现
         return True
     
+    return False
     return False
 
 # 批量模式下的错误是否可重试判断
@@ -406,11 +411,52 @@ class EdgeTTS(BaseTTS):
             
             # 检测服务是否不可用
             if is_edge_tts_service_unavailable(error_msg):
-                config.logger.error("🚫 Edge TTS服务暂时不可用，建议：")
-                config.logger.error("   1. 等待10-30分钟后重试")
-                config.logger.error("   2. 切换到其他TTS服务（如Azure TTS、Google TTS等）")
-                config.logger.error("   3. 检查网络连接是否正常")
-                raise Exception('Edge TTS服务暂时不可用，请稍后重试或切换到其他TTS服务')
+                config.logger.error("🚫 Edge TTS服务暂时不可用")
+                config.logger.info("🔧 启动自动修复程序...")
+                
+                try:
+                    # 尝试使用带进度条的自动修复
+                    from videotrans.util.update_progress_dialog import show_update_progress_dialog
+                    
+                    config.logger.info("📊 显示更新进度对话框...")
+                    fix_success, fix_message = show_update_progress_dialog()
+                    
+                    if fix_success:
+                        config.logger.info(f"✅ Edge TTS 自动修复成功: {fix_message}")
+                        config.logger.info("🔄 请重新启动程序以应用更新")
+                        raise Exception(f'Edge TTS 已自动修复完成\n\n{fix_message}\n\n⚠️ 请重新启动程序以应用更新')
+                    else:
+                        config.logger.error(f"❌ Edge TTS 自动修复失败: {fix_message}")
+                        config.logger.error("💡 建议：")
+                        config.logger.error("   1. 手动运行：一键更新EdgeTTS到最新版本.bat")
+                        config.logger.error("   2. 或切换到其他TTS服务（如Google TTS）")
+                        raise Exception(f'Edge TTS服务不可用且自动修复失败\n\n{fix_message}\n\n💡 请手动运行修复脚本或切换TTS服务')
+                
+                except ImportError as ie:
+                    config.logger.warning(f"⚠️ 无法加载图形界面: {ie}")
+                    config.logger.info("🔧 尝试命令行模式修复...")
+                    
+                    try:
+                        # 降级到命令行模式
+                        from videotrans.util.auto_dependency_updater import auto_fix_dependencies
+                        
+                        fix_success, fix_message = auto_fix_dependencies()
+                        
+                        if fix_success:
+                            config.logger.info(f"✅ Edge TTS 自动修复成功: {fix_message}")
+                            config.logger.info("🔄 请重新启动程序以应用更新")
+                            raise Exception(f'Edge TTS 已自动修复完成\n\n{fix_message}\n\n⚠️ 请重新启动程序以应用更新')
+                        else:
+                            config.logger.error(f"❌ Edge TTS 自动修复失败: {fix_message}")
+                            raise Exception(f'Edge TTS服务不可用且自动修复失败\n\n{fix_message}')
+                    
+                    except ImportError:
+                        config.logger.error("⚠️ 自动修复模块不可用")
+                        config.logger.error("💡 建议：")
+                        config.logger.error("   1. 手动运行：一键更新EdgeTTS到最新版本.bat")
+                        config.logger.error("   2. 切换到其他TTS服务（如Google TTS）")
+                        config.logger.error("   3. 检查网络连接是否正常")
+                        raise Exception('Edge TTS服务暂时不可用，请手动更新或切换到其他TTS服务')
             
             # 检测限流问题
             if "可能被edge限流" in error_msg or "Invalid response status" in error_msg or "503" in error_msg:

@@ -1,5 +1,8 @@
 import copy
-from typing import Union, Dict, List
+import os
+import asyncio
+from typing import Union, Dict, List, Optional
+from pathlib import Path
 
 import requests
 from gtts import gTTS
@@ -9,18 +12,114 @@ from videotrans.tts._base import BaseTTS
 from videotrans.util import tools
 
 
-# 线程池并发
+def get_system_proxy() -> Optional[str]:
+    """
+    自动获取系统代理设置
+    支持 Windows、macOS、Linux
+    """
+    proxy = None
+    
+    # 1. 首先检查环境变量
+    for key in ['HTTP_PROXY', 'HTTPS_PROXY', 'http_proxy', 'https_proxy']:
+        proxy = os.environ.get(key)
+        if proxy:
+            config.logger.info(f"[PROXY] 从环境变量获取代理: {key}={proxy}")
+            return proxy
+    
+    # 2. Windows: 从注册表获取
+    if os.name == 'nt':
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                              r'Software\Microsoft\Windows\CurrentVersion\Internet Settings') as key:
+                proxy_enable, _ = winreg.QueryValueEx(key, 'ProxyEnable')
+                if proxy_enable:
+                    proxy_server, _ = winreg.QueryValueEx(key, 'ProxyServer')
+                    if proxy_server:
+                        # 处理格式：可能是 "host:port" 或 "http=host:port;https=host:port"
+                        if '=' in proxy_server:
+                            for part in proxy_server.split(';'):
+                                if part.startswith('http=') or part.startswith('https='):
+                                    proxy = part.split('=')[1]
+                                    break
+                        else:
+                            proxy = proxy_server
+                        
+                        if proxy and not proxy.startswith('http'):
+                            proxy = f"http://{proxy}"
+                        
+                        config.logger.info(f"[PROXY] 从 Windows 注册表获取代理: {proxy}")
+                        return proxy
+        except Exception as e:
+            config.logger.debug(f"[PROXY] 读取 Windows 注册表失败: {e}")
+    
+    # 3. macOS: 从系统偏好设置获取
+    elif os.name == 'posix' and hasattr(os, 'uname') and os.uname().sysname == 'Darwin':
+        try:
+            import subprocess
+            result = subprocess.run(
+                ['networksetup', '-getwebproxy', 'Wi-Fi'],
+                capture_output=True, text=True, timeout=5
+            )
+            if result.returncode == 0:
+                lines = result.stdout.strip().split('\n')
+                enabled = False
+                server = None
+                port = None
+                for line in lines:
+                    if 'Enabled:' in line and 'Yes' in line:
+                        enabled = True
+                    elif 'Server:' in line:
+                        server = line.split(':')[1].strip()
+                    elif 'Port:' in line:
+                        port = line.split(':')[1].strip()
+                
+                if enabled and server and port:
+                    proxy = f"http://{server}:{port}"
+                    config.logger.info(f"[PROXY] 从 macOS 系统设置获取代理: {proxy}")
+                    return proxy
+        except Exception as e:
+            config.logger.debug(f"[PROXY] 读取 macOS 代理设置失败: {e}")
+    
+    return None
+
+
+def setup_proxy_for_google_tts() -> Optional[str]:
+    """为 Google TTS 设置代理"""
+    proxy = get_system_proxy()
+    
+    if proxy:
+        os.environ['HTTP_PROXY'] = proxy
+        os.environ['HTTPS_PROXY'] = proxy
+        os.environ['http_proxy'] = proxy
+        os.environ['https_proxy'] = proxy
+        config.logger.info(f"[GOOGLE_TTS] 已自动设置代理: {proxy}")
+        return proxy
+    else:
+        config.logger.warning("[GOOGLE_TTS] 未检测到系统代理，Google TTS 可能无法正常工作")
+        return None
+
 
 class GTTS(BaseTTS):
+    """
+    增强版 Google TTS 实现
+    - 自动检测和使用系统代理
+    - 与 Edge TTS 完全对齐的参数处理（语速、音量、音调）
+    """
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.copydata = copy.deepcopy(self.queue_tts)
-        self.api_url='https://translate.google.com'
+        self.api_url = 'https://translate.google.com'
         
-        # Google TTS使用系统默认代理设置，无需手动配置
-        self.proxies = None
-        config.logger.info("[GOOGLE_TTS] 使用系统默认代理设置")
+        # 自动获取并设置系统代理
+        self.proxy = setup_proxy_for_google_tts()
+        
+        # 并发控制（与 Edge TTS 相同）
+        self.max_concurrent = 5
+        
+        # 记录从 GUI 获取的参数（调试用）
+        config.logger.info(f"[GOOGLE_TTS] 初始化参数: rate={self.rate}, volume={self.volume}, pitch={self.pitch}")
 
     def _exec(self):
         self._local_mul_thread()
@@ -76,52 +175,104 @@ class GTTS(BaseTTS):
             response.save(data_item['filename'])
 
             # 应用音调、音量、语速调整（与EdgeTTS完全相同的逻辑）
+            # Edge TTS 使用 SSML prosody 标签：rate, volume, pitch
+            # Google TTS 不支持这些参数，使用 FFmpeg 后处理实现相同效果
             try:
                 rate_pct = 0.0
                 vol_pct = 0.0
                 pitch_hz = 0.0
                 
-                # 解析参数
-                if isinstance(actual_rate, str) and actual_rate.endswith('%'):
-                    rate_pct = float(actual_rate.replace('%', '').replace('+', ''))
-                if isinstance(actual_volume, str) and actual_volume.endswith('%'):
-                    vol_pct = float(actual_volume.replace('%', '').replace('+', ''))
-                if isinstance(actual_pitch, str) and actual_pitch.lower().endswith('hz'):
-                    pitch_hz = float(actual_pitch[:-2].replace('+', ''))
+                # 解析参数（与 Edge TTS SSML 格式完全一致）
+                # 格式示例: "+20%", "-10%", "+0%", "+10Hz"
+                if isinstance(actual_rate, str):
+                    # 保留负号，只移除 % 和 +
+                    rate_str = actual_rate.replace('%', '').strip()
+                    if rate_str.startswith('+'):
+                        rate_str = rate_str[1:]
+                    if rate_str:
+                        try:
+                            rate_pct = float(rate_str)
+                        except ValueError:
+                            rate_pct = 0.0
+                            
+                if isinstance(actual_volume, str):
+                    vol_str = actual_volume.replace('%', '').strip()
+                    if vol_str.startswith('+'):
+                        vol_str = vol_str[1:]
+                    if vol_str:
+                        try:
+                            vol_pct = float(vol_str)
+                        except ValueError:
+                            vol_pct = 0.0
+                            
+                if isinstance(actual_pitch, str):
+                    pitch_str = actual_pitch.lower().replace('hz', '').strip()
+                    if pitch_str.startswith('+'):
+                        pitch_str = pitch_str[1:]
+                    if pitch_str:
+                        try:
+                            pitch_hz = float(pitch_str)
+                        except ValueError:
+                            pitch_hz = 0.0
+                
+                # 记录解析后的参数值（调试用）
+                config.logger.info(f"[GOOGLE_TTS] 音频参数: rate_pct={rate_pct}%, vol_pct={vol_pct}%, pitch_hz={pitch_hz}Hz")
 
-                # atempo 范围 0.5~2.0，按百分比换算
-                atempo = 1.0 + (rate_pct / 100.0)
-                if atempo < 0.5:
-                    atempo = 0.5
-                if atempo > 2.0:
-                    atempo = 2.0
-                # 音量换算
-                vol_factor = 1.0 + (vol_pct / 100.0)
-
-                # 应用语速调整（与EdgeTTS完全一致，包括+0%的情况）
-                filters = [f"volume={vol_factor}"]
-                # 始终应用atempo，确保与EdgeTTS的SSML rate属性保持一致
-                filters.append(f"atempo={atempo}")
-
-                # 可选：粗略音调（可能影响时长），小幅度才应用
+                filters = []
+                
+                # 1. 音调调整（与 Edge TTS pitch 对齐）
+                # Edge TTS pitch 范围约 -50Hz 到 +50Hz
                 if abs(pitch_hz) >= 1.0:
-                    # 以 22050 为基准采样率做轻微偏移
-                    ratio = 1.0 + (pitch_hz / 1000.0)
-                    if ratio > 0:
-                        filters.insert(0, f"asetrate=22050*{ratio},aresample=22050")
+                    # 使用 asetrate + aresample 实现音调变化
+                    # 更精细的调整系数，与 Edge TTS 效果对齐
+                    ratio = 1.0 + (pitch_hz / 500.0)
+                    ratio = max(0.5, min(2.0, ratio))
+                    filters.append(f"asetrate=22050*{ratio},aresample=22050")
+                
+                # 2. 语速调整（与 Edge TTS rate 对齐）
+                # Edge TTS rate 范围约 -50% 到 +100%
+                # 关键修复：gTTS 默认语速比 Edge TTS 慢约 15-20%
+                # 需要基础加速来对齐
+                # 经过测试，1.15 的基础加速更接近 Edge TTS 的默认语速
+                base_speed_adjustment = 1.15  # 基础加速 15% 以对齐 Edge TTS
+                
+                # 计算最终语速倍率
+                # rate_pct: 用户选择的语速调整百分比（如 +20% 表示 1.2 倍速）
+                user_speed_multiplier = 1.0 + (rate_pct / 100.0)
+                atempo = base_speed_adjustment * user_speed_multiplier
+                atempo = max(0.5, min(2.5, atempo))  # 扩大范围以支持更高语速
+                filters.append(f"atempo={atempo:.3f}")
+                
+                config.logger.info(f"[GOOGLE_TTS] 语速计算: base={base_speed_adjustment}, rate_pct={rate_pct}%, user_multiplier={user_speed_multiplier:.2f}, atempo={atempo:.3f}")
+                
+                # 3. 音量调整（与 Edge TTS volume 对齐）
+                vol_factor = 1.0 + (vol_pct / 100.0)
+                vol_factor = max(0.1, min(3.0, vol_factor))
+                filters.append(f"volume={vol_factor:.3f}")
 
                 if filters:
                     out_tmp = data_item['filename'] + '.tmp.mp3'
-                    tools.runffmpeg([
-                        '-y', '-i', data_item['filename'],
-                        '-af', ','.join(filters),
-                        '-b:a', '128k', out_tmp
-                    ])
-                    if tools.vail_file(out_tmp):
-                        tools.runffmpeg(['-y', '-i', out_tmp, data_item['filename']])
-            except Exception as _:
+                    try:
+                        tools.runffmpeg([
+                            '-y', '-i', data_item['filename'],
+                            '-af', ','.join(filters),
+                            '-b:a', '128k',
+                            '-ar', '22050',  # 统一采样率
+                            '-ac', '1',      # 单声道（与 Edge TTS 一致）
+                            out_tmp
+                        ])
+                        if tools.vail_file(out_tmp):
+                            tools.runffmpeg(['-y', '-i', out_tmp, data_item['filename']])
+                    finally:
+                        # 清理临时文件
+                        if os.path.exists(out_tmp):
+                            try:
+                                os.remove(out_tmp)
+                            except:
+                                pass
+            except Exception as e:
+                config.logger.warning(f"[GOOGLE_TTS] 音频效果处理失败: {e}")
                 # 参数后处理失败不影响主流程
-                pass
 
             # 应用静音处理（与EdgeTTS完全相同）
             try:
