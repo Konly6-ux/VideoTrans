@@ -462,6 +462,9 @@ def build_main_program():
         f"--add-data={current_dir}/videotrans/styles/themes{os.pathsep}videotrans/styles/themes",  # 添加themes目录
         "--hidden-import=PySide6",  # 隐藏导入
         # "--hidden-import=PyQt5",  # 注释掉PyQt5，避免与PySide6冲突
+        "--hidden-import=pyexpat",  # XML解析器（pkg_resources需要）
+        "--hidden-import=xml.etree.ElementTree",  # XML支持
+        "--hidden-import=xml.parsers.expat",  # XML解析器
         "--hidden-import=pymysql",
         "--hidden-import=sqlite3",
         "--hidden-import=json",
@@ -484,17 +487,17 @@ def build_main_program():
         "--hidden-import=charset_normalizer",
         "--hidden-import=idna",
         "--hidden-import=urllib3",
-        # GPU版本PyTorch在打包后不可用，已删除
-                "--hidden-import=edge_tts",  # Edge TTS支持
-        "--hidden-import=edge_tts.communicate",  # Edge TTS通信模块
-        "--hidden-import=edge_tts.list_voices",  # Edge TTS语音列表
-        "--hidden-import=aiohttp",  # Edge TTS依赖的异步HTTP库
+        # [EDGE_TTS] 不内嵌 edge-tts，使用外部版本（方案三）
+        # "--hidden-import=edge_tts",  # 已注释：不内嵌 Edge TTS
+        # "--hidden-import=edge_tts.communicate",  # 已注释
+        # "--hidden-import=edge_tts.list_voices",  # 已注释
+        "--hidden-import=aiohttp",  # 异步HTTP库（其他模块也需要）
         "--hidden-import=aiohttp.client",
         "--hidden-import=aiohttp.connector",
         "--hidden-import=certifi",  # SSL证书
         "--hidden-import=ssl",  # SSL支持
         "--hidden-import=certifi.core",  # certifi核心
-        "--hidden-import=websockets",  # WebSocket支持（Edge TTS需要）
+        "--hidden-import=websockets",  # WebSocket支持（其他模块也需要）
         "--hidden-import=websockets.client",
         "--hidden-import=websockets.protocol",
         "--hidden-import=asyncio",  # 异步IO支持
@@ -540,7 +543,8 @@ def build_main_program():
         "--hidden-import=videotrans.component",  # 组件模块
         "--hidden-import=videotrans.separate",  # 分离模块
         "--collect-all=videotrans",  # 收集所有videotrans相关文件
-        "--collect-submodules=edge_tts",  # 收集edge_tts所有子模块
+        # [EDGE_TTS] 不内嵌 edge-tts，使用外部版本（方案三）
+        # "--collect-submodules=edge_tts",  # 已注释：不收集edge_tts子模块
         "--collect-submodules=torch",  # 收集torch所有子模块
         "--collect-submodules=torchaudio",  # 收集torchaudio所有子模块
         # GPU版本PyTorch在打包后不可用，已删除
@@ -559,6 +563,7 @@ def build_main_program():
         "--exclude-module=numba",  # 排除numba
         "--exclude-module=llvmlite",  # 排除llvmlite
         "--exclude-module=PyQt5",  # 排除PyQt5，避免与PySide6冲突
+        "--exclude-module=edge_tts",  # [EDGE_TTS] 排除edge_tts，使用外部版本
         "--distpath=dist",  # 输出到dist目录
         "--workpath=build",  # 工作目录
         "--specpath=build",  # spec文件目录
@@ -621,6 +626,54 @@ def build_main_program():
                 file_size = exe_file.stat().st_size / (1024 * 1024)  # MB
                 print(f"📦 主程序EXE文件: {exe_file}")
                 print(f"📏 文件大小: {file_size:.2f} MB")
+                
+                # [EDGE_TTS] 复制默认 edge-tts 到 dist 目录
+                print("\n🔧 复制默认 edge-tts...")
+                try:
+                    import site
+                    edge_tts_path = None
+                    
+                    # 查找 edge-tts 安装路径
+                    for site_dir in site.getsitepackages():
+                        test_path = Path(site_dir) / 'edge_tts'
+                        if test_path.exists():
+                            edge_tts_path = test_path
+                            break
+                    
+                    if edge_tts_path:
+                        default_dir = current_dir / "dist" / "edge_tts_default"
+                        
+                        # 删除旧的
+                        if default_dir.exists():
+                            shutil.rmtree(default_dir)
+                        
+                        # 复制新的
+                        shutil.copytree(edge_tts_path, default_dir)
+                        
+                        # 获取版本
+                        try:
+                            version_file = default_dir / '__version__.py'
+                            if version_file.exists():
+                                with open(version_file, 'r', encoding='utf-8') as f:
+                                    for line in f:
+                                        if '__version__' in line:
+                                            version = line.split('=')[1].strip().strip('"\'')
+                                            print(f"✅ 已复制默认 edge-tts: {version}")
+                                            break
+                            else:
+                                print(f"✅ 已复制默认 edge-tts")
+                        except:
+                            print(f"✅ 已复制默认 edge-tts")
+                        
+                        print(f"📁 位置: {default_dir}")
+                    else:
+                        print("⚠️ 未找到 edge-tts，跳过复制")
+                        print("💡 打包后的程序将在首次运行时自动安装")
+                
+                except Exception as e:
+                    print(f"⚠️ 复制 edge-tts 失败: {e}")
+                    print("💡 打包后的程序将在首次运行时自动安装")
+                
                 return True
             else:
                 print("❌ 主程序EXE文件未生成")

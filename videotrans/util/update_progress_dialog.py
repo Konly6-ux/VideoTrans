@@ -95,24 +95,298 @@ class UpdateWorkerThread(QThread):
             self.progress.emit(75, "正在重新加载模块...")
             try:
                 import sys
+                import os
+                import subprocess
+                
+                # [诊断] 显示当前环境信息
+                is_frozen = getattr(sys, 'frozen', False)
+                self.progress.emit(76, f"[诊断] 运行环境: {'打包环境 (frozen)' if is_frozen else '开发环境'}")
+                
+                # [关键修复] 动态获取 edge-tts 的安装位置
+                if is_frozen:
+                    # 在打包环境中，sys.executable 指向 EXE，不是 python.exe
+                    # 我们需要找到真正的 python.exe
+                    
+                    # 方法1：从环境变量中查找 python
+                    python_exe = None
+                    
+                    # 尝试常见的 python 命令
+                    for cmd in ['python', 'python3', 'python.exe']:
+                        try:
+                            result = subprocess.run(
+                                [cmd, '--version'],
+                                capture_output=True,
+                                text=True,
+                                timeout=5,
+                                creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0
+                            )
+                            if result.returncode == 0:
+                                python_exe = cmd
+                                self.progress.emit(76, f"[诊断] 找到 Python: {cmd}")
+                                break
+                        except:
+                            continue
+                    
+                    if not python_exe:
+                        self.progress.emit(76, "[诊断] 未找到 Python 命令，尝试从注册表查找...")
+                        
+                        # 方法2：在 Windows 上从注册表查找
+                        if sys.platform == 'win32':
+                            try:
+                                import winreg
+                                # 尝试从注册表获取 Python 安装路径
+                                for version in ['3.11', '3.10', '3.9', '3.8', '3.7']:
+                                    try:
+                                        key = winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, 
+                                                            f'SOFTWARE\\Python\\PythonCore\\{version}\\InstallPath')
+                                        install_path, _ = winreg.QueryValueEx(key, '')
+                                        winreg.CloseKey(key)
+                                        
+                                        test_python = os.path.join(install_path, 'python.exe')
+                                        if os.path.exists(test_python):
+                                            python_exe = test_python
+                                            self.progress.emit(76, f"[诊断] 从注册表找到 Python: {test_python[:60]}...")
+                                            break
+                                    except:
+                                        continue
+                            except:
+                                pass
+                    
+                    if python_exe:
+                        # 使用找到的 python.exe 查询 pip
+                        try:
+                            result = subprocess.run(
+                                [python_exe, "-m", "pip", "show", "edge-tts"],
+                                capture_output=True,
+                                text=True,
+                                timeout=10,
+                                creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0
+                            )
+                            
+                            if result.returncode == 0:
+                                # 解析 Location 行
+                                for line in result.stdout.split('\n'):
+                                    if line.startswith('Location:'):
+                                        site_packages_path = line.split(':', 1)[1].strip()
+                                        self.progress.emit(76, f"[诊断] 从 pip 获取到 site-packages: {site_packages_path[:60]}...")
+                                        
+                                        # 添加到 sys.path
+                                        if site_packages_path and os.path.exists(site_packages_path):
+                                            if site_packages_path not in sys.path:
+                                                sys.path.insert(0, site_packages_path)
+                                                self.progress.emit(76, f"[诊断] 已添加到 sys.path")
+                                            else:
+                                                self.progress.emit(76, f"[诊断] 已在 sys.path 中")
+                                            
+                                            # 验证 edge_tts 是否存在
+                                            edge_path = os.path.join(site_packages_path, 'edge_tts')
+                                            if os.path.exists(edge_path):
+                                                self.progress.emit(77, f"[诊断] 找到 edge_tts: {edge_path[:60]}...")
+                                                
+                                                # 检查版本
+                                                version_file = os.path.join(edge_path, '__version__.py')
+                                                if os.path.exists(version_file):
+                                                    try:
+                                                        with open(version_file, 'r', encoding='utf-8') as f:
+                                                            for vline in f:
+                                                                if '__version__' in vline:
+                                                                    version = vline.split('=')[1].strip().strip('"\'')
+                                                                    self.progress.emit(77, f"[诊断] edge_tts 版本: {version}")
+                                                                    break
+                                                    except:
+                                                        pass
+                                            else:
+                                                self.progress.emit(77, f"[诊断] edge_tts 目录不存在")
+                                        else:
+                                            self.progress.emit(76, f"[诊断] site-packages 路径无效或不存在")
+                                        break
+                                else:
+                                    self.progress.emit(76, "[诊断] pip show 输出中未找到 Location")
+                            else:
+                                self.progress.emit(76, f"[诊断] pip show 失败: {result.stderr[:100]}")
+                        
+                        except subprocess.TimeoutExpired:
+                            self.progress.emit(76, "[诊断] pip show 超时")
+                        except Exception as e:
+                            self.progress.emit(76, f"[诊断] 查询 pip 失败: {str(e)[:100]}")
+                    else:
+                        self.progress.emit(76, "[诊断] 未找到 Python，无法查询 pip")
+                
+                # [诊断] 显示 sys.path 前3个路径
+                self.progress.emit(77, f"[诊断] sys.path[0]: {sys.path[0][:80]}...")
+                if len(sys.path) > 1:
+                    self.progress.emit(77, f"[诊断] sys.path[1]: {sys.path[1][:80]}...")
+                
+                # [诊断] 检查 edge_tts_default
+                if is_frozen:
+                    exe_dir = os.path.dirname(sys.executable)
+                    default_dir = os.path.join(exe_dir, 'edge_tts_default')
+                    self.progress.emit(77, f"[诊断] edge_tts_default 存在: {os.path.exists(default_dir)}")
+                
                 # 删除所有 edge_tts 相关模块
                 modules_to_remove = [key for key in sys.modules.keys() if key.startswith('edge_tts')]
+                self.progress.emit(78, f"[诊断] 删除 {len(modules_to_remove)} 个 edge_tts 模块")
                 for module_name in modules_to_remove:
                     del sys.modules[module_name]
                 
+                # [FIX] 在打包环境中，确保 sys.path 优先级正确
+                if is_frozen:
+                    # 获取系统 site-packages 路径
+                    try:
+                        import subprocess
+                        import shutil
+                        
+                        # 找到真正的 python.exe（不是 .exe 文件）
+                        python_exe = shutil.which("python")
+                        if not python_exe:
+                            # 尝试常见路径
+                            possible_paths = [
+                                r"C:\Users\Administrator\AppData\Local\Programs\Python\Python311\python.exe",
+                                r"C:\Python311\python.exe",
+                            ]
+                            for path in possible_paths:
+                                if os.path.exists(path):
+                                    python_exe = path
+                                    break
+                        
+                        if python_exe:
+                            # 使用原始的 subprocess.run（如果可用）
+                            original_run = getattr(subprocess, '_original_run', subprocess.run)
+                            result = original_run(
+                                [python_exe, '-c', 'import site; sp = site.getsitepackages(); print(sp[1] if len(sp) > 1 else sp[0])'],
+                                capture_output=True, text=True, timeout=5,
+                                creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0
+                            )
+                            if result.returncode == 0:
+                                site_packages = result.stdout.strip()
+                                # 确保 site-packages 在 sys.path 最前面
+                                if site_packages in sys.path:
+                                    sys.path.remove(site_packages)
+                                sys.path.insert(0, site_packages)
+                                self.progress.emit(78, f"[诊断] 已调整 sys.path 优先级: {site_packages[:60]}...")
+                    except Exception as e:
+                        self.progress.emit(78, f"[诊断] 调整 sys.path 失败: {str(e)[:60]}")
+                
                 # 重新导入以验证
-                import edge_tts
-                self.progress.emit(78, f"模块重载成功，版本: {edge_tts.__version__}")
+                try:
+                    import edge_tts
+                    
+                    # [诊断] 显示导入的模块路径和版本
+                    module_file = getattr(edge_tts, '__file__', None)
+                    
+                    # [FIX] 安全处理 module_file
+                    if module_file:
+                        self.progress.emit(79, f"[诊断] edge_tts 加载自: {module_file[:80]}...")
+                    else:
+                        self.progress.emit(79, "[诊断] edge_tts 加载失败: 无法获取模块路径")
+                        # 尝试从 edge_tts_default 加载
+                        if is_frozen:
+                            exe_dir = os.path.dirname(sys.executable)
+                            default_dir = os.path.join(exe_dir, 'edge_tts_default')
+                            if os.path.exists(default_dir):
+                                parent_dir = os.path.dirname(default_dir)
+                                if parent_dir not in sys.path:
+                                    sys.path.append(parent_dir)
+                                    self.progress.emit(79, f"[诊断] 尝试从默认版本加载: {default_dir[:60]}...")
+                                    # 重新导入
+                                    import importlib
+                                    if 'edge_tts' in sys.modules:
+                                        del sys.modules['edge_tts']
+                                    import edge_tts_default as edge_tts
+                                    sys.modules['edge_tts'] = edge_tts
+                                    module_file = getattr(edge_tts, '__file__', None)
+                                    if module_file:
+                                        self.progress.emit(79, f"[诊断] 已从默认版本加载: {module_file[:60]}...")
+                
+                except ImportError as e:
+                    self.progress.emit(79, f"[错误] 无法导入 edge_tts: {str(e)[:100]}")
+                    # 尝试从 edge_tts_default 加载
+                    if is_frozen:
+                        try:
+                            exe_dir = os.path.dirname(sys.executable)
+                            default_dir = os.path.join(exe_dir, 'edge_tts_default')
+                            if os.path.exists(default_dir):
+                                parent_dir = os.path.dirname(default_dir)
+                                if parent_dir not in sys.path:
+                                    sys.path.append(parent_dir)
+                                self.progress.emit(79, f"[诊断] 尝试从默认版本加载: {default_dir[:60]}...")
+                                import edge_tts_default as edge_tts
+                                sys.modules['edge_tts'] = edge_tts
+                                module_file = getattr(edge_tts, '__file__', None)
+                                if module_file:
+                                    self.progress.emit(79, f"[诊断] 已从默认版本加载: {module_file[:60]}...")
+                        except Exception as fallback_error:
+                            self.progress.emit(79, f"[错误] 默认版本加载也失败: {str(fallback_error)[:100]}")
+                            raise
+                
+                # [FIX] 安全获取版本号
+                try:
+                    actual_version = edge_tts.__version__
+                except AttributeError:
+                    # 如果没有 __version__ 属性，尝试其他方法
+                    try:
+                        from importlib.metadata import version
+                        actual_version = version('edge-tts')
+                    except Exception:
+                        # 如果都失败了，使用 pip show
+                        try:
+                            import subprocess
+                            import shutil
+                            python_exe = shutil.which("python")
+                            if python_exe:
+                                result = subprocess.run(
+                                    [python_exe, '-m', 'pip', 'show', 'edge-tts'],
+                                    capture_output=True, text=True, timeout=5,
+                                    creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0
+                                )
+                                if result.returncode == 0:
+                                    for line in result.stdout.split('\n'):
+                                        if line.startswith('Version:'):
+                                            actual_version = line.split(':')[1].strip()
+                                            break
+                                    else:
+                                        actual_version = "Unknown"
+                                else:
+                                    actual_version = "Unknown"
+                            else:
+                                actual_version = "Unknown"
+                        except Exception:
+                            actual_version = "Unknown"
+                
+                self.progress.emit(79, f"模块重载成功，实际版本: {actual_version}")
+                
+                # [FIX] 验证版本是否正确
+                if actual_version != "Unknown" and actual_version != latest_version:
+                    self.progress.emit(79, f"⚠️ [警告] 期望版本 {latest_version}，但实际加载了 {actual_version}")
+                    self.progress.emit(79, "💡 [建议] 可能需要重启程序以使用新版本")
+                
+                # [诊断] 检查是否从 _MEIPASS 加载（说明仍然内嵌）
+                if is_frozen and module_file and '_MEI' in module_file:
+                    self.progress.emit(79, "⚠️ [警告] 模块从 _MEIPASS 加载，说明 EXE 仍然内嵌了 edge-tts！")
+                    self.progress.emit(79, "💡 [建议] 需要用修复后的 spec 文件重新构建 EXE")
+                elif is_frozen and module_file and 'edge_tts_default' in module_file:
+                    self.progress.emit(79, "⚠️ [警告] 模块从 edge_tts_default 加载，说明系统安装未生效")
+                    self.progress.emit(79, "💡 [建议] 需要重启程序以使用系统版本")
+                elif is_frozen and module_file:
+                    self.progress.emit(79, "✅ [成功] 模块从系统 site-packages 加载")
+                
             except Exception as e:
+                import traceback
+                error_detail = traceback.format_exc()
                 self.progress.emit(78, f"模块重载失败: {str(e)}")
+                self.progress.emit(78, f"[诊断] 错误详情: {error_detail[:200]}...")
             
             # 5. 测试最新版本 (80%)
             self.progress.emit(80, f"正在测试 edge-tts {latest_version}...")
             is_working, test_msg = self.smart_updater.test_edge_tts(timeout=10)
             
             if is_working:
-                self.progress.emit(100, "修复成功")
-                self.finished.emit(True, f"已更新到最新版本 {latest_version}")
+                self.progress.emit(100, "更新成功")
+                # 在打包环境中，建议重启以确保完全生效
+                if getattr(sys, 'frozen', False):
+                    self.finished.emit(True, f"✅ 已更新到最新版本 {latest_version}\n\n💡 建议重启程序以确保完全生效")
+                else:
+                    self.finished.emit(True, f"已更新到最新版本 {latest_version}")
             else:
                 self.progress.emit(100, "服务暂时不可用")
                 self.finished.emit(

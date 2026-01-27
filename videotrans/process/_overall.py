@@ -96,7 +96,7 @@ try:
     NUMBA_AVAILABLE = True
 except ImportError:
     NUMBA_AVAILABLE = False
-    print("⚠️ Numba未安装，跳过相关优化")
+    print("[WARN] Numba not installed, skipping optimizations")
 
 from videotrans.util.faster_whisper_wrapper import WhisperModel
 

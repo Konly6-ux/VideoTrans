@@ -112,11 +112,88 @@ class SmartDependencyUpdater:
             os.environ['NO_PROXY'] = '*'
             os.environ['no_proxy'] = '*'
             
-            # 重新导入
-            if 'edge_tts' in sys.modules:
-                del sys.modules['edge_tts']
+            # [FIX] 彻底清除所有 edge_tts 相关模块（包括子模块）
+            modules_to_remove = [key for key in list(sys.modules.keys()) if key.startswith('edge_tts')]
+            for module_name in modules_to_remove:
+                del sys.modules[module_name]
             
+            # [FIX] 在打包环境中，确保 sys.path 优先级正确
+            if getattr(sys, 'frozen', False):
+                # 获取系统 site-packages 路径
+                import subprocess
+                import shutil
+                try:
+                    # 找到真正的 python.exe（不是 .exe 文件）
+                    python_exe = shutil.which("python")
+                    if not python_exe:
+                        # 尝试常见路径
+                        possible_paths = [
+                            r"C:\Users\Administrator\AppData\Local\Programs\Python\Python311\python.exe",
+                            r"C:\Python311\python.exe",
+                        ]
+                        for path in possible_paths:
+                            if os.path.exists(path):
+                                python_exe = path
+                                break
+                    
+                    if python_exe:
+                        # 使用原始的 subprocess.run（如果可用）
+                        original_run = getattr(subprocess, '_original_run', subprocess.run)
+                        result = original_run(
+                            [python_exe, '-c', 'import site; sp = site.getsitepackages(); print(sp[1] if len(sp) > 1 else sp[0])'],
+                            capture_output=True, text=True, timeout=5,
+                            creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0
+                        )
+                        if result.returncode == 0:
+                            site_packages = result.stdout.strip()
+                            # 确保 site-packages 在 sys.path 最前面
+                            if site_packages in sys.path:
+                                sys.path.remove(site_packages)
+                            sys.path.insert(0, site_packages)
+                            print(f"[TEST] 已调整 sys.path 优先级: {site_packages}")
+                except Exception as e:
+                    print(f"[TEST] 调整 sys.path 失败: {e}")
+            
+            # 重新导入
             import edge_tts
+            
+            # [FIX] 安全获取版本号
+            try:
+                actual_version = edge_tts.__version__
+            except AttributeError:
+                # 如果没有 __version__ 属性，尝试其他方法
+                try:
+                    from importlib.metadata import version
+                    actual_version = version('edge-tts')
+                except Exception:
+                    # 如果都失败了，使用 pip show
+                    try:
+                        import subprocess
+                        import shutil
+                        python_exe = shutil.which("python")
+                        if python_exe:
+                            result = subprocess.run(
+                                [python_exe, '-m', 'pip', 'show', 'edge-tts'],
+                                capture_output=True, text=True, timeout=5,
+                                creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0
+                            )
+                            if result.returncode == 0:
+                                for line in result.stdout.split('\n'):
+                                    if line.startswith('Version:'):
+                                        actual_version = line.split(':')[1].strip()
+                                        break
+                                else:
+                                    actual_version = "Unknown"
+                            else:
+                                actual_version = "Unknown"
+                        else:
+                            actual_version = "Unknown"
+                    except Exception:
+                        actual_version = "Unknown"
+            
+            module_file = getattr(edge_tts, '__file__', 'Unknown')
+            print(f"[TEST] 实际加载的 edge-tts 版本: {actual_version}")
+            print(f"[TEST] 模块路径: {module_file}")
             
             # 测试语音合成
             communicate = edge_tts.Communicate("test", voice="en-US-AriaNeural")
@@ -128,7 +205,7 @@ class SmartDependencyUpdater:
                 await asyncio.wait_for(communicate.save(temp_file), timeout=timeout)
                 
                 if os.path.exists(temp_file) and os.path.getsize(temp_file) > 100:
-                    return True, "测试成功"
+                    return True, f"测试成功 (版本: {actual_version})"
                 else:
                     return False, "生成的文件无效"
             finally:
@@ -142,7 +219,9 @@ class SmartDependencyUpdater:
             error_msg = str(e)
             if "403" in error_msg:
                 return False, "403 错误（服务不可用）"
-            return False, f"测试失败: {error_msg[:50]}"
+            elif "No module named" in error_msg:
+                return False, f"模块导入失败: {error_msg[:100]}"
+            return False, f"测试失败: {error_msg[:100]}"
     
     def test_edge_tts(self, timeout: int = 10) -> Tuple[bool, str]:
         """同步测试 Edge TTS 是否可用"""
@@ -152,7 +231,24 @@ class SmartDependencyUpdater:
             return False, f"测试异常: {str(e)}"
     
     def install_package(self, package_name: str, version: Optional[str] = None) -> Tuple[bool, str]:
-        """安装指定版本的包（支持开发环境和打包环境）"""
+        """安装指定版本的包"""
+        # [文件日志] 无论如何都写入文件
+        import os
+        from datetime import datetime
+        try:
+            log_dir = os.path.dirname(sys.executable) if getattr(sys, 'frozen', False) else '.'
+            log_file = os.path.join(log_dir, "edge_tts_install.log")
+            with open(log_file, 'a', encoding='utf-8') as f:
+                f.write(f"\n{'='*70}\n")
+                f.write(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] install_package 被调用\n")
+                f.write(f"  package_name: {package_name}\n")
+                f.write(f"  version: {version}\n")
+                f.write(f"  sys.executable: {sys.executable}\n")
+                f.write(f"  sys.frozen: {getattr(sys, 'frozen', False)}\n")
+                f.flush()
+        except Exception as e:
+            print(f"[LOG_ERROR] 无法写入日志文件: {e}")
+        
         try:
             if version:
                 package_spec = f"{package_name}=={version}"
@@ -161,143 +257,251 @@ class SmartDependencyUpdater:
                 package_spec = package_name
                 print(f"[INSTALL] 安装最新版 {package_name}...")
             
-            # 检测运行环境
+            # [诊断] 显示当前环境
             is_frozen = getattr(sys, 'frozen', False)
-            if is_frozen:
-                print(f"[ENV] 检测到打包环境（EXE）")
-                
-                # 打包环境：使用专用更新器
-                if package_name == "edge-tts":
-                    print(f"[FROZEN] 使用打包环境专用更新器")
-                    try:
-                        from videotrans.util.edge_tts_updater_frozen import frozen_updater
-                        return frozen_updater.update_edge_tts(version)
-                    except Exception as e:
-                        print(f"[ERROR] 打包环境更新器失败: {e}")
-                        return False, f"打包环境更新失败: {str(e)}"
-                
-                # 其他包：使用标准方法
-                exe_dir = os.path.dirname(sys.executable)
-                target_dir = os.path.join(exe_dir, 'site-packages')
-                
-                if hasattr(sys, '_MEIPASS'):
-                    temp_dir = sys._MEIPASS
-                    print(f"[ENV] EXE 目录: {exe_dir}")
-                    print(f"[ENV] 临时目录: {temp_dir}")
-                    print(f"[ENV] 目标目录: {target_dir}")
-                    
-                    os.makedirs(target_dir, exist_ok=True)
-                    
-                    if target_dir not in sys.path:
-                        sys.path.insert(0, target_dir)
-                        print(f"[ENV] 已添加到 sys.path")
-                else:
-                    print(f"[WARN] 无法获取 PyInstaller 临时目录")
-                    target_dir = None
-            else:
-                print(f"[ENV] 检测到开发环境（Python）")
-                target_dir = None
+            print(f"[INSTALL] 当前环境: {'打包环境 (frozen)' if is_frozen else '开发环境'}")
+            print(f"[INSTALL] sys.executable: {sys.executable}")
             
-            # 关键修复：使用 pip._internal API 直接安装，完全绕过 subprocess 拦截器
+            # [文件日志]
             try:
-                from pip._internal.cli.main import main as pip_main
-                
-                # 构建 pip 参数
-                pip_args = [
-                    "install", package_spec,
-                    "-i", "https://pypi.tuna.tsinghua.edu.cn/simple",
-                    "--upgrade", "--quiet", "--disable-pip-version-check"
-                ]
-                
-                # 如果是打包环境且有目标目录，安装到指定位置
-                if is_frozen and target_dir:
-                    pip_args.extend(["--target", target_dir])
-                    print(f"[PIP_INTERNAL] 使用 pip._internal API 安装到: {target_dir}")
-                else:
-                    print(f"[PIP_INTERNAL] 使用 pip._internal API 安装...")
-                
-                # 重定向输出以避免干扰
-                import io
-                import contextlib
-                
-                stdout_buffer = io.StringIO()
-                stderr_buffer = io.StringIO()
-                
-                with contextlib.redirect_stdout(stdout_buffer), contextlib.redirect_stderr(stderr_buffer):
-                    exit_code = pip_main(pip_args)
-                
-                stdout_text = stdout_buffer.getvalue()
-                stderr_text = stderr_buffer.getvalue()
-                
-                result_returncode = exit_code
-                result_stdout = stdout_text
-                result_stderr = stderr_text
-                
-            except ImportError:
-                # 降级方案：使用 subprocess 但尝试绕过拦截器
-                print(f"[FALLBACK] pip._internal 不可用，使用 subprocess...")
+                with open(log_file, 'a', encoding='utf-8') as f:
+                    f.write(f"  package_spec: {package_spec}\n")
+                    f.write(f"  is_frozen: {is_frozen}\n")
+                    f.flush()
+            except:
+                pass
+            
+            # [FIX] 在打包环境中，强制使用 subprocess + python.exe
+            # pip._internal 可能会安装到错误的位置
+            if is_frozen:
+                print(f"[INSTALL] ✅ 检测到打包环境，使用 subprocess 方法...")
                 import subprocess
+                import shutil
                 
-                # 尝试使用原始的 subprocess.run
+                # [文件日志]
+                try:
+                    with open(log_file, 'a', encoding='utf-8') as f:
+                        f.write(f"  进入打包环境分支\n")
+                        f.flush()
+                except:
+                    pass
+                
+                # 找到真正的 python.exe
+                python_exe = shutil.which("python")
+                print(f"[INSTALL] shutil.which('python'): {python_exe}")
+                
+                # [文件日志]
+                try:
+                    with open(log_file, 'a', encoding='utf-8') as f:
+                        f.write(f"  shutil.which('python'): {python_exe}\n")
+                        f.flush()
+                except:
+                    pass
+                
+                if not python_exe:
+                    print(f"[INSTALL] shutil.which 未找到，尝试常见路径...")
+                    # 尝试常见路径
+                    possible_paths = [
+                        r"C:\Users\Administrator\AppData\Local\Programs\Python\Python311\python.exe",
+                        r"C:\Python311\python.exe",
+                    ]
+                    for path in possible_paths:
+                        print(f"[INSTALL] 检查: {path}")
+                        # [文件日志]
+                        try:
+                            with open(log_file, 'a', encoding='utf-8') as f:
+                                f.write(f"  检查路径: {path}\n")
+                                f.flush()
+                        except:
+                            pass
+                        
+                        if os.path.exists(path):
+                            python_exe = path
+                            print(f"[INSTALL] ✅ 找到: {path}")
+                            # [文件日志]
+                            try:
+                                with open(log_file, 'a', encoding='utf-8') as f:
+                                    f.write(f"  ✅ 找到: {path}\n")
+                                    f.flush()
+                            except:
+                                pass
+                            break
+                        else:
+                            print(f"[INSTALL] ❌ 不存在: {path}")
+                
+                if not python_exe:
+                    print(f"[ERROR] ❌ 无法找到 python.exe")
+                    # [文件日志]
+                    try:
+                        with open(log_file, 'a', encoding='utf-8') as f:
+                            f.write(f"  ❌ 无法找到 python.exe\n")
+                            f.flush()
+                    except:
+                        pass
+                    return False, "无法找到 python.exe"
+                
+                print(f"[INSTALL] ✅ 使用 Python: {python_exe}")
+                
+                # 构建完整命令
+                cmd = [
+                    python_exe, "-m", "pip", "install", package_spec,
+                    "-i", "https://pypi.tuna.tsinghua.edu.cn/simple",
+                    "--upgrade", "--force-reinstall", "--no-deps", "--disable-pip-version-check"
+                ]
+                print(f"[INSTALL] 命令: {' '.join(cmd)}")
+                
+                # [文件日志]
+                try:
+                    with open(log_file, 'a', encoding='utf-8') as f:
+                        f.write(f"  命令: {' '.join(cmd)}\n")
+                        f.flush()
+                except:
+                    pass
+                
+                # 使用原始的 subprocess.run
                 original_run = getattr(subprocess, '_original_run', subprocess.run)
+                print(f"[INSTALL] 使用 subprocess.run: {original_run}")
+                
+                print(f"[INSTALL] 开始执行...")
+                # [文件日志]
+                try:
+                    with open(log_file, 'a', encoding='utf-8') as f:
+                        f.write(f"  开始执行 pip install...\n")
+                        f.flush()
+                except:
+                    pass
                 
                 result = original_run(
-                    [sys.executable, "-m", "pip", "install", package_spec,
-                     "-i", "https://pypi.tuna.tsinghua.edu.cn/simple",
-                     "--upgrade", "--quiet", "--disable-pip-version-check"],
+                    cmd,
                     capture_output=True, text=True, timeout=120,
                     creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0
                 )
+                print(f"[INSTALL] 执行完成")
                 
                 result_returncode = result.returncode
                 result_stdout = result.stdout
                 result_stderr = result.stderr
+                
+                # 显示详细输出用于调试
+                print(f"[INSTALL] 返回码: {result_returncode}")
+                if result_stdout:
+                    print(f"[INSTALL] stdout: {result_stdout[:500]}")
+                if result_stderr:
+                    print(f"[INSTALL] stderr: {result_stderr[:500]}")
+                
+                # [文件日志]
+                try:
+                    with open(log_file, 'a', encoding='utf-8') as f:
+                        f.write(f"  返回码: {result_returncode}\n")
+                        f.write(f"  stdout: {result_stdout[:500]}\n")
+                        f.write(f"  stderr: {result_stderr[:500]}\n")
+                        f.flush()
+                except:
+                    pass
+            else:
+                print(f"[INSTALL] 开发环境，使用 pip._internal API...")
+                # [文件日志]
+                try:
+                    with open(log_file, 'a', encoding='utf-8') as f:
+                        f.write(f"  进入开发环境分支\n")
+                        f.flush()
+                except:
+                    pass
+                
+                # 开发环境，使用 pip._internal API
+                try:
+                    from pip._internal.cli.main import main as pip_main
+                    
+                    # 构建 pip 参数
+                    pip_args = [
+                        "install", package_spec,
+                        "-i", "https://pypi.tuna.tsinghua.edu.cn/simple",
+                        "--upgrade", "--quiet", "--disable-pip-version-check"
+                    ]
+                    
+                    print(f"[PIP_INTERNAL] 使用 pip._internal API 安装...")
+                    
+                    # 重定向输出以避免干扰
+                    import io
+                    import contextlib
+                    
+                    stdout_buffer = io.StringIO()
+                    stderr_buffer = io.StringIO()
+                    
+                    with contextlib.redirect_stdout(stdout_buffer), contextlib.redirect_stderr(stderr_buffer):
+                        exit_code = pip_main(pip_args)
+                    
+                    stdout_text = stdout_buffer.getvalue()
+                    stderr_text = stderr_buffer.getvalue()
+                    
+                    result_returncode = exit_code
+                    result_stdout = stdout_text
+                    result_stderr = stderr_text
+                    
+                except ImportError:
+                    # 降级方案：使用 subprocess
+                    print(f"[FALLBACK] pip._internal 不可用，使用 subprocess...")
+                    import subprocess
+                    
+                    result = subprocess.run(
+                        [sys.executable, "-m", "pip", "install", package_spec,
+                         "-i", "https://pypi.tuna.tsinghua.edu.cn/simple",
+                         "--upgrade", "--quiet", "--disable-pip-version-check"],
+                        capture_output=True, text=True, timeout=120,
+                        creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0
+                    )
+                    
+                    result_returncode = result.returncode
+                    result_stdout = result.stdout
+                    result_stderr = result.stderr
             
             if result_returncode == 0:
-                print(f"[OK] 安装成功")
+                print(f"[OK] ✅ 安装成功")
                 
-                # 如果是打包环境，验证安装
-                if is_frozen and target_dir:
-                    # 确保目标目录在 sys.path 最前面
-                    if target_dir not in sys.path:
-                        sys.path.insert(0, target_dir)
-                        print(f"[FROZEN] 已添加到 sys.path[0]: {target_dir}")
-                    else:
-                        sys.path.remove(target_dir)
-                        sys.path.insert(0, target_dir)
-                        print(f"[FROZEN] 已调整到 sys.path[0]: {target_dir}")
+                # [文件日志]
+                try:
+                    with open(log_file, 'a', encoding='utf-8') as f:
+                        f.write(f"  ✅ 安装成功\n")
+                        f.flush()
+                except:
+                    pass
                 
                 # 重新加载模块
                 if package_name.replace('-', '_') in sys.modules:
                     try:
                         del sys.modules[package_name.replace('-', '_')]
-                        print(f"[RELOAD] 已删除旧模块: {package_name.replace('-', '_')}")
                     except:
                         pass
-                
-                # 验证安装（仅对 edge-tts）
-                if package_name == "edge-tts" and version:
-                    try:
-                        import edge_tts
-                        actual_version = edge_tts.__version__
-                        print(f"[VERIFY] 实际版本: {actual_version}")
-                        print(f"[VERIFY] 模块路径: {edge_tts.__file__}")
-                        
-                        if actual_version != version:
-                            print(f"[WARN] 版本不匹配: 期望 {version}, 实际 {actual_version}")
-                            if is_frozen:
-                                print(f"[WARN] 打包环境可能需要重启才能生效")
-                    except Exception as e:
-                        print(f"[WARN] 验证失败: {e}")
                 
                 return True, f"安装成功: {package_spec}"
             else:
                 error_msg = result_stderr or result_stdout
-                print(f"[ERROR] 安装失败: {error_msg[:100]}")
+                print(f"[ERROR] ❌ 安装失败: {error_msg[:100]}")
+                
+                # [文件日志]
+                try:
+                    with open(log_file, 'a', encoding='utf-8') as f:
+                        f.write(f"  ❌ 安装失败: {error_msg[:200]}\n")
+                        f.flush()
+                except:
+                    pass
+                
                 return False, f"安装失败: {error_msg[:100]}"
         
         except Exception as e:
-            print(f"[ERROR] 安装异常: {e}")
+            print(f"[ERROR] ❌ 安装异常: {e}")
+            import traceback
+            traceback.print_exc()
+            
+            # [文件日志]
+            try:
+                with open(log_file, 'a', encoding='utf-8') as f:
+                    f.write(f"  ❌ 异常: {str(e)}\n")
+                    f.write(f"  {traceback.format_exc()}\n")
+                    f.flush()
+            except:
+                pass
+            
             return False, f"安装异常: {str(e)}"
     
     def auto_fix_edge_tts(self) -> Tuple[bool, str]:
@@ -380,7 +584,18 @@ class SmartDependencyUpdater:
                 
                 # 重新导入以验证
                 import edge_tts
-                print(f"[RELOAD] 重新加载成功，版本: {edge_tts.__version__}")
+                
+                # [FIX] 安全获取版本号
+                try:
+                    reload_version = edge_tts.__version__
+                except AttributeError:
+                    try:
+                        from importlib.metadata import version
+                        reload_version = version('edge-tts')
+                    except Exception:
+                        reload_version = "Unknown"
+                
+                print(f"[RELOAD] 重新加载成功，版本: {reload_version}")
             except Exception as e:
                 print(f"[WARN] 模块重载失败: {e}")
             

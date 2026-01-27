@@ -1,6 +1,87 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 
+# [EDGE_TTS] 智能加载 edge-tts（在所有导入之前）
+# 方案 3：优先使用系统版本 > 默认版本 > 自动安装
+import sys as _edge_sys
+import os as _edge_os
+
+def _load_edge_tts():
+    """智能加载 edge-tts"""
+    try:
+        # 1. 尝试从系统导入（优先级最高）
+        import edge_tts as _test_edge
+        _module_file = getattr(_test_edge, '__file__', 'Unknown')
+        
+        # [FIX] 安全获取版本号
+        try:
+            _version = _test_edge.__version__
+        except AttributeError:
+            try:
+                from importlib.metadata import version as get_version
+                _version = get_version('edge-tts')
+            except Exception:
+                _version = "Unknown"
+        
+        print(f"[EDGE_TTS] 使用系统版本: {_version}")
+        print(f"[EDGE_TTS] 加载路径: {_module_file}")
+        return True
+    except ImportError:
+        print("[EDGE_TTS] 系统未安装 edge-tts")
+    
+    # 2. 如果是打包环境，尝试使用默认版本
+    if getattr(_edge_sys, 'frozen', False):
+        print("[EDGE_TTS] 检测到打包环境，尝试使用默认版本...")
+        _exe_dir = _edge_os.path.dirname(_edge_sys.executable)
+        _default_dir = _edge_os.path.join(_exe_dir, 'edge_tts_default')
+        
+        print(f"[EDGE_TTS] EXE 目录: {_exe_dir}")
+        print(f"[EDGE_TTS] 默认目录: {_default_dir}")
+        print(f"[EDGE_TTS] 默认目录存在: {_edge_os.path.exists(_default_dir)}")
+        
+        if _edge_os.path.exists(_default_dir):
+            _parent_dir = _edge_os.path.dirname(_default_dir)
+            # [FIX] 将默认版本添加到 sys.path 末尾，而不是开头
+            # 这样系统安装的版本会优先于默认版本
+            if _parent_dir not in _edge_sys.path:
+                _edge_sys.path.append(_parent_dir)
+                print(f"[EDGE_TTS] 已添加到 sys.path（末尾）: {_parent_dir}")
+            
+            try:
+                import edge_tts_default as _edge_default
+                _edge_sys.modules['edge_tts'] = _edge_default
+                _module_file = getattr(_edge_default, '__file__', 'Unknown')
+                
+                # [FIX] 安全获取版本号
+                try:
+                    _version = _edge_default.__version__
+                except AttributeError:
+                    try:
+                        from importlib.metadata import version as get_version
+                        _version = get_version('edge-tts')
+                    except Exception:
+                        _version = "Unknown"
+                
+                print(f"[EDGE_TTS] 使用默认版本: {_version}")
+                print(f"[EDGE_TTS] 加载路径: {_module_file}")
+                print(f"[EDGE_TTS] 建议更新到最新版本")
+                return True
+            except Exception as _e:
+                print(f"[EDGE_TTS] 加载默认版本失败: {_e}")
+        else:
+            print(f"[EDGE_TTS] 默认目录不存在")
+    
+    # 3. 都没有，提示用户
+    print("[EDGE_TTS] 未找到 edge-tts")
+    print("[EDGE_TTS] 程序将在首次使用时自动安装")
+    return False
+
+# 执行加载
+_load_edge_tts()
+
+# 清理临时变量
+del _load_edge_tts, _edge_sys, _edge_os
+
 # [CRITICAL] 先导入asyncio，避免subprocess补丁冲突
 import asyncio
 
@@ -41,23 +122,71 @@ else:
     print('[IMPORT] 已禁用安全导入 (VT_DISABLE_SAFE_IMPORT=1)')
 
 import sys
-# [FROZEN] 打包环境：添加 site-packages 到 sys.path
+# [FROZEN] 打包环境：添加系统 site-packages 到 sys.path
 # 这样可以加载运行时安装的包（如更新后的 edge-tts）
 if getattr(sys, 'frozen', False):
     import os
-    exe_dir = os.path.dirname(sys.executable)
-    site_packages_dir = os.path.join(exe_dir, 'site-packages')
     
-    if os.path.exists(site_packages_dir):
-        # 添加到 sys.path 最前面，优先使用运行时安装的包
-        if site_packages_dir not in sys.path:
-            sys.path.insert(0, site_packages_dir)
-            print(f"[FROZEN] 已添加运行时 site-packages: {site_packages_dir}")
-        else:
-            # 确保在最前面
-            sys.path.remove(site_packages_dir)
-            sys.path.insert(0, site_packages_dir)
-            print(f"[FROZEN] 已调整 site-packages 优先级: {site_packages_dir}")
+    # [FIX] 在打包环境中，sys.executable 是 .exe 文件，不能直接执行 Python 代码
+    # 需要找到真正的 python.exe
+    
+    # 方法1：尝试从环境变量中找到 Python
+    python_exe = None
+    
+    # 检查常见的 Python 安装路径
+    possible_python_paths = [
+        r"C:\Users\Administrator\AppData\Local\Programs\Python\Python311\python.exe",
+        r"C:\Users\Administrator\AppData\Local\Programs\Python\Python310\python.exe",
+        r"C:\Users\Administrator\AppData\Local\Programs\Python\Python39\python.exe",
+        r"C:\Python311\python.exe",
+        r"C:\Python310\python.exe",
+        r"C:\Python39\python.exe",
+    ]
+    
+    # 尝试从 PATH 中找到 python
+    import shutil
+    python_from_path = shutil.which("python")
+    if python_from_path:
+        possible_python_paths.insert(0, python_from_path)
+    
+    # 查找可用的 Python
+    for path in possible_python_paths:
+        if os.path.exists(path):
+            python_exe = path
+            break
+    
+    if python_exe:
+        print(f"[FROZEN] 找到 Python: {python_exe}")
+        
+        # 使用找到的 Python 获取 site-packages
+        try:
+            import subprocess
+            result = subprocess.run(
+                [python_exe, '-c', 'import site; sp = site.getsitepackages(); print(sp[1] if len(sp) > 1 else sp[0])'],
+                capture_output=True, text=True, timeout=5,
+                creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0
+            )
+            if result.returncode == 0:
+                site_packages_dir = result.stdout.strip()
+                
+                if os.path.exists(site_packages_dir):
+                    # 添加到 sys.path 最前面，优先使用运行时安装的包
+                    if site_packages_dir not in sys.path:
+                        sys.path.insert(0, site_packages_dir)
+                        print(f"[FROZEN] 已添加系统 site-packages: {site_packages_dir}")
+                    else:
+                        # 确保在最前面
+                        sys.path.remove(site_packages_dir)
+                        sys.path.insert(0, site_packages_dir)
+                        print(f"[FROZEN] 已调整 site-packages 优先级: {site_packages_dir}")
+                else:
+                    print(f"[FROZEN] 系统 site-packages 不存在: {site_packages_dir}")
+            else:
+                print(f"[FROZEN] 获取 site-packages 失败: {result.stderr}")
+        except Exception as e:
+            print(f"[FROZEN] 获取 site-packages 异常: {e}")
+    else:
+        print(f"[FROZEN] 未找到 Python，跳过 site-packages 设置")
 
 # 隐藏控制台窗口
 if hasattr(sys, '_MEIPASS'):  # 如果是打包后的EXE
