@@ -426,12 +426,11 @@ def build_main_program():
         import certifi
         cert_file = Path(certifi.where())
         if cert_file.exists():
-            # 正确的格式：源文件路径;目标目录名
-            # 需要包含证书文件所在的整个目录
-            cert_dir = cert_file.parent
-            certifi_data_path = f"--add-data={cert_dir}{os.pathsep}certifi"
-            print(f"✅ 找到 certifi 证书目录: {cert_dir}")
-            print(f"   证书文件: {cert_file}")
+            # 正确的格式：将 cacert.pem 打包到 certifi 目录下
+            # 这样在 _MEIPASS 中会是: _MEIPASS/certifi/cacert.pem
+            certifi_data_path = f"--add-data={cert_file}{os.pathsep}certifi"
+            print(f"✅ 找到 certifi 证书文件: {cert_file}")
+            print(f"   将打包到: certifi/cacert.pem")
         else:
             print(f"⚠️ certifi 证书文件不存在: {cert_file}")
     except Exception as e:
