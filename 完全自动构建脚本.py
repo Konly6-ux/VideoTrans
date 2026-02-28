@@ -323,13 +323,10 @@ def test_tts_functionality():
 # 已移除：CUDA 传统检查（彻底删除）
 
 def check_system_compatibility():
-    """检查系统兼容性"""
+    """检查系统兼容性（包含 CUDA 检查）"""
     print("\n🔍 检查系统兼容性...")
     
     try:
-        # 跳过CUDA环境检查（已移除CUDA逻辑）
-        print("⏭️ 跳过CUDA环境检查（已移除CUDA逻辑）")
-        
         # 尝试导入系统兼容性检查器
         try:
             from system_compatibility_checker import SystemCompatibilityChecker
@@ -423,10 +420,25 @@ def build_main_program():
     else:
         print(f"✅ 找到图标文件: {icon_file}")
     
+    # [FIX] 获取 certifi 证书文件路径
+    certifi_data_path = ""
+    try:
+        import certifi
+        cert_file = Path(certifi.where())
+        if cert_file.exists():
+            certifi_data_path = f"--add-data={cert_file.parent}{os.pathsep}certifi"
+            print(f"✅ 找到 certifi 证书文件: {cert_file}")
+        else:
+            print(f"⚠️ certifi 证书文件不存在: {cert_file}")
+    except Exception as e:
+        print(f"⚠️ 获取 certifi 证书路径失败: {e}")
+    
     # 构建PyInstaller命令 - 修复路径分隔符问题
     pyinstaller_cmd = [
         "python", "-m", "PyInstaller",
         "--onefile",  # 打包成单个exe文件
+        "--noupx",  # 禁用UPX压缩，避免大文件（如CUDA库）解压失败
+        "--clean",  # 清理临时文件
         "--runtime-hook=runtime_hook_videotrans.py",  # 运行时钩子
         "--windowed",  # 禁用命令行窗口（黑窗口）
         "--name=VideoTrans主程序",  # exe文件名
@@ -460,7 +472,13 @@ def build_main_program():
         f"--add-data={current_dir}/videotrans/separate/lib_v5{os.pathsep}videotrans/separate/lib_v5",  # 添加separate/lib_v5目录
         f"--add-data={current_dir}/videotrans/ui/dark{os.pathsep}videotrans/ui/dark",  # 添加dark主题目录
         f"--add-data={current_dir}/videotrans/styles/themes{os.pathsep}videotrans/styles/themes",  # 添加themes目录
-        "--hidden-import=PySide6",  # 隐藏导入
+    ]
+    
+    # [FIX] 添加 certifi 证书文件
+    if certifi_data_path:
+        pyinstaller_cmd.append(certifi_data_path)
+    
+    pyinstaller_cmd.extend([
         # "--hidden-import=PyQt5",  # 注释掉PyQt5，避免与PySide6冲突
         "--hidden-import=pyexpat",  # XML解析器（pkg_resources需要）
         "--hidden-import=xml.etree.ElementTree",  # XML支持
@@ -487,10 +505,10 @@ def build_main_program():
         "--hidden-import=charset_normalizer",
         "--hidden-import=idna",
         "--hidden-import=urllib3",
-        # [EDGE_TTS] 不内嵌 edge-tts，使用外部版本（方案三）
-        # "--hidden-import=edge_tts",  # 已注释：不内嵌 Edge TTS
-        # "--hidden-import=edge_tts.communicate",  # 已注释
-        # "--hidden-import=edge_tts.list_voices",  # 已注释
+        # [EDGE_TTS] 内嵌 edge-tts 到 EXE（方案一 - 稳定可靠）
+        "--hidden-import=edge_tts",
+        "--hidden-import=edge_tts.communicate",
+        "--hidden-import=edge_tts.list_voices",
         "--hidden-import=aiohttp",  # 异步HTTP库（其他模块也需要）
         "--hidden-import=aiohttp.client",
         "--hidden-import=aiohttp.connector",
@@ -504,9 +522,9 @@ def build_main_program():
         "--hidden-import=pydub",  # 音频处理
         "--hidden-import=torch",  # PyTorch核心
         "--hidden-import=torch.nn",  # PyTorch神经网络
-        "--hidden-import=torch.cuda",  # PyTorch CUDA支持
-        "--hidden-import=torch.backends.cudnn",  # cuDNN支持
         "--hidden-import=torch._C",  # PyTorch C扩展
+        # 注意：torch.cuda 会在运行时自动加载，不需要强制导入
+        # 这样可以避免打包时的 CUDA 库解压问题
         "--hidden-import=torchaudio",  # 音频处理
         "--hidden-import=torchaudio.backend",
         "--hidden-import=torchaudio.transforms",
@@ -543,18 +561,22 @@ def build_main_program():
         "--hidden-import=videotrans.component",  # 组件模块
         "--hidden-import=videotrans.separate",  # 分离模块
         "--collect-all=videotrans",  # 收集所有videotrans相关文件
-        # [EDGE_TTS] 不内嵌 edge-tts，使用外部版本（方案三）
-        # "--collect-submodules=edge_tts",  # 已注释：不收集edge_tts子模块
-        "--collect-submodules=torch",  # 收集torch所有子模块
+        # [EDGE_TTS] 内嵌 edge-tts 到 EXE（方案一 - 稳定可靠）
+        "--collect-submodules=edge_tts",  # 收集edge_tts所有子模块
+        # 注意：不使用 --collect-submodules=torch，避免打包所有CUDA库
+        # PyTorch 会在运行时自动加载需要的模块
+        # "--collect-submodules=torch",  # 不收集所有torch子模块，避免CUDA库问题
         "--collect-submodules=torchaudio",  # 收集torchaudio所有子模块
-        # GPU版本PyTorch在打包后不可用，已删除
                  "--exclude-module=tensorboard",  # 排除tensorboard模块
         "--exclude-module=matplotlib.tests",  # 排除matplotlib测试模块
         "--exclude-module=numpy.tests",  # 排除numpy测试模块
         "--exclude-module=scipy.tests",  # 排除scipy测试模块
-        # "--exclude-module=torch",  # 排除torch  # 已恢复PyTorch支持
-        # "--exclude-module=torchvision",  # 排除torchvision  # 已恢复PyTorch支持
-        # "--exclude-module=torchaudio",  # 排除torchaudio  # 已恢复PyTorch支持
+        # 保留 PyTorch，但排除一些不需要的模块
+        "--exclude-module=torch.distributed",  # 排除分布式训练
+        "--exclude-module=torch.testing",  # 排除测试模块
+        # "--exclude-module=torch",  # 不排除torch
+        # "--exclude-module=torchvision",  # 不排除torchvision
+        # "--exclude-module=torchaudio",  # 不排除torchaudio
         "--exclude-module=pysqlite2",  # 排除pysqlite2
         "--exclude-module=MySQLdb",  # 排除MySQLdb
         "--exclude-module=psycopg2",  # 排除psycopg2
@@ -563,7 +585,6 @@ def build_main_program():
         "--exclude-module=numba",  # 排除numba
         "--exclude-module=llvmlite",  # 排除llvmlite
         "--exclude-module=PyQt5",  # 排除PyQt5，避免与PySide6冲突
-        "--exclude-module=edge_tts",  # [EDGE_TTS] 排除edge_tts，使用外部版本
         "--distpath=dist",  # 输出到dist目录
         "--workpath=build",  # 工作目录
         "--specpath=build",  # spec文件目录
@@ -626,53 +647,8 @@ def build_main_program():
                 file_size = exe_file.stat().st_size / (1024 * 1024)  # MB
                 print(f"📦 主程序EXE文件: {exe_file}")
                 print(f"📏 文件大小: {file_size:.2f} MB")
-                
-                # [EDGE_TTS] 复制默认 edge-tts 到 dist 目录
-                print("\n🔧 复制默认 edge-tts...")
-                try:
-                    import site
-                    edge_tts_path = None
-                    
-                    # 查找 edge-tts 安装路径
-                    for site_dir in site.getsitepackages():
-                        test_path = Path(site_dir) / 'edge_tts'
-                        if test_path.exists():
-                            edge_tts_path = test_path
-                            break
-                    
-                    if edge_tts_path:
-                        default_dir = current_dir / "dist" / "edge_tts_default"
-                        
-                        # 删除旧的
-                        if default_dir.exists():
-                            shutil.rmtree(default_dir)
-                        
-                        # 复制新的
-                        shutil.copytree(edge_tts_path, default_dir)
-                        
-                        # 获取版本
-                        try:
-                            version_file = default_dir / '__version__.py'
-                            if version_file.exists():
-                                with open(version_file, 'r', encoding='utf-8') as f:
-                                    for line in f:
-                                        if '__version__' in line:
-                                            version = line.split('=')[1].strip().strip('"\'')
-                                            print(f"✅ 已复制默认 edge-tts: {version}")
-                                            break
-                            else:
-                                print(f"✅ 已复制默认 edge-tts")
-                        except:
-                            print(f"✅ 已复制默认 edge-tts")
-                        
-                        print(f"📁 位置: {default_dir}")
-                    else:
-                        print("⚠️ 未找到 edge-tts，跳过复制")
-                        print("💡 打包后的程序将在首次运行时自动安装")
-                
-                except Exception as e:
-                    print(f"⚠️ 复制 edge-tts 失败: {e}")
-                    print("💡 打包后的程序将在首次运行时自动安装")
+                print()
+                print("✅ edge-tts 已内嵌到 EXE 中")
                 
                 return True
             else:
@@ -945,10 +921,7 @@ def main():
     # 5. 测试TTS配音功能
     test_tts_functionality()
     
-    # 6. 跳过CUDA环境检查（已移除CUDA逻辑）
-    print("⏭️ 跳过CUDA环境检查（已移除CUDA逻辑）")
-    
-    # 7. 检查系统兼容性
+    # 6. 检查系统兼容性（包含 CUDA 检查）
     check_system_compatibility()
     
     # 8. 构建主程序

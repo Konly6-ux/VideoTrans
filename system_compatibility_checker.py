@@ -161,10 +161,12 @@ class SystemCompatibilityChecker:
                     'installed': True,
                     'version': version
                 }
-            except ImportError:
+            except (ImportError, TypeError, AttributeError, Exception) as e:
+                # 捕获所有导入错误，包括模块内部的错误
                 self.check_results['dependencies']['required'][package] = {
                     'installed': False,
-                    'version': None
+                    'version': None,
+                    'error': str(e)
                 }
                 self.check_results['dependencies']['missing_required'].append(package)
         
@@ -177,10 +179,12 @@ class SystemCompatibilityChecker:
                     'installed': True,
                     'version': version
                 }
-            except ImportError:
+            except (ImportError, TypeError, AttributeError, Exception) as e:
+                # 捕获所有导入错误，包括模块内部的错误
                 self.check_results['dependencies']['optional'][package] = {
                     'installed': False,
-                    'version': None
+                    'version': None,
+                    'error': str(e)
                 }
                 self.check_results['dependencies']['missing_optional'].append(package)
         
@@ -237,9 +241,14 @@ class SystemCompatibilityChecker:
                 
                 # 检查CUDA兼容性
                 cuda_version = torch.version.cuda
-                if cuda_version:
-                    major_version = int(cuda_version.split('.')[0])
-                    self.check_results['cuda']['compatible'] = major_version >= 10  # CUDA 10.0+
+                if cuda_version and isinstance(cuda_version, str):
+                    try:
+                        major_version = int(cuda_version.split('.')[0])
+                        self.check_results['cuda']['compatible'] = major_version >= 10  # CUDA 10.0+
+                    except (ValueError, IndexError):
+                        self.check_results['cuda']['compatible'] = False
+                else:
+                    self.check_results['cuda']['compatible'] = False
                 
         except ImportError:
             self.check_results['cuda']['error'] = "PyTorch未安装"

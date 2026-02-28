@@ -198,10 +198,32 @@ class EdgeTTS(BaseTTS):
           </voice>
         </speak>
         """.strip()
+        
+        # [FIX] 配置 SSL 上下文以支持打包环境
+        import ssl
+        try:
+            import certifi
+            # 尝试使用 certifi 证书
+            ssl_context = ssl.create_default_context(cafile=certifi.where())
+        except Exception:
+            # 如果 certifi 失败，使用系统默认
+            ssl_context = ssl.create_default_context()
+        
+        # 配置 SSL 上下文
+        ssl_context.check_hostname = True
+        ssl_context.verify_mode = ssl.CERT_REQUIRED
+        
+        # 创建 TCP 连接器
+        connector = aiohttp.TCPConnector(
+            ssl=ssl_context,
+            limit=10,
+            ttl_dns_cache=300
+        )
+        
         timeout = aiohttp.ClientTimeout(total=45, connect=15, sock_read=30)
         for url in endpoints:
             try:
-                async with aiohttp.ClientSession(timeout=timeout, trust_env=False) as session:
+                async with aiohttp.ClientSession(connector=connector, timeout=timeout, trust_env=False) as session:
                     async with session.post(url, data=ssml.encode('utf-8'), headers=headers_base) as resp:
                         if resp.status == 200:
                             data = await resp.read()
@@ -272,6 +294,19 @@ class EdgeTTS(BaseTTS):
                     if self._in_batch_mode and attempt > 1:
                         delay = self.base_delay * (2 ** (attempt - 2)) + random.uniform(0.0, 0.3)
                         await asyncio.sleep(delay)
+                    
+                    # [FIX] 配置 SSL 上下文以支持打包环境
+                    import ssl
+                    try:
+                        import certifi
+                        ssl_context = ssl.create_default_context(cafile=certifi.where())
+                    except Exception:
+                        ssl_context = ssl.create_default_context()
+                    
+                    ssl_context.check_hostname = True
+                    ssl_context.verify_mode = ssl.CERT_REQUIRED
+                    
+                    connector = aiohttp.TCPConnector(ssl=ssl_context, limit=10)
                     
                     communicate = Communicate(
                         task_data['text'],

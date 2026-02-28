@@ -1,86 +1,16 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 
-# [EDGE_TTS] 智能加载 edge-tts（在所有导入之前）
-# 方案 3：优先使用系统版本 > 默认版本 > 自动安装
-import sys as _edge_sys
-import os as _edge_os
+# [EDGE_TTS] 直接导入 edge-tts（已内嵌到 EXE）
+import edge_tts
 
-def _load_edge_tts():
-    """智能加载 edge-tts"""
-    try:
-        # 1. 尝试从系统导入（优先级最高）
-        import edge_tts as _test_edge
-        _module_file = getattr(_test_edge, '__file__', 'Unknown')
-        
-        # [FIX] 安全获取版本号
-        try:
-            _version = _test_edge.__version__
-        except AttributeError:
-            try:
-                from importlib.metadata import version as get_version
-                _version = get_version('edge-tts')
-            except Exception:
-                _version = "Unknown"
-        
-        print(f"[EDGE_TTS] 使用系统版本: {_version}")
-        print(f"[EDGE_TTS] 加载路径: {_module_file}")
-        return True
-    except ImportError:
-        print("[EDGE_TTS] 系统未安装 edge-tts")
-    
-    # 2. 如果是打包环境，尝试使用默认版本
-    if getattr(_edge_sys, 'frozen', False):
-        print("[EDGE_TTS] 检测到打包环境，尝试使用默认版本...")
-        _exe_dir = _edge_os.path.dirname(_edge_sys.executable)
-        _default_dir = _edge_os.path.join(_exe_dir, 'edge_tts_default')
-        
-        print(f"[EDGE_TTS] EXE 目录: {_exe_dir}")
-        print(f"[EDGE_TTS] 默认目录: {_default_dir}")
-        print(f"[EDGE_TTS] 默认目录存在: {_edge_os.path.exists(_default_dir)}")
-        
-        if _edge_os.path.exists(_default_dir):
-            _parent_dir = _edge_os.path.dirname(_default_dir)
-            # [FIX] 将默认版本添加到 sys.path 末尾，而不是开头
-            # 这样系统安装的版本会优先于默认版本
-            if _parent_dir not in _edge_sys.path:
-                _edge_sys.path.append(_parent_dir)
-                print(f"[EDGE_TTS] 已添加到 sys.path（末尾）: {_parent_dir}")
-            
-            try:
-                import edge_tts_default as _edge_default
-                _edge_sys.modules['edge_tts'] = _edge_default
-                _module_file = getattr(_edge_default, '__file__', 'Unknown')
-                
-                # [FIX] 安全获取版本号
-                try:
-                    _version = _edge_default.__version__
-                except AttributeError:
-                    try:
-                        from importlib.metadata import version as get_version
-                        _version = get_version('edge-tts')
-                    except Exception:
-                        _version = "Unknown"
-                
-                print(f"[EDGE_TTS] 使用默认版本: {_version}")
-                print(f"[EDGE_TTS] 加载路径: {_module_file}")
-                print(f"[EDGE_TTS] 建议更新到最新版本")
-                return True
-            except Exception as _e:
-                print(f"[EDGE_TTS] 加载默认版本失败: {_e}")
-        else:
-            print(f"[EDGE_TTS] 默认目录不存在")
-    
-    # 3. 都没有，提示用户
-    print("[EDGE_TTS] 未找到 edge-tts")
-    print("[EDGE_TTS] 程序将在首次使用时自动安装")
-    return False
+print(f"[EDGE_TTS] 已加载 edge-tts")
+try:
+    _version = edge_tts.__version__
+    print(f"[EDGE_TTS] 版本: {_version}")
+except AttributeError:
+    print(f"[EDGE_TTS] 版本: Unknown")
 
-# 执行加载
-_load_edge_tts()
-
-# 清理临时变量
-del _load_edge_tts, _edge_sys, _edge_os
 
 # [CRITICAL] 先导入asyncio，避免subprocess补丁冲突
 import asyncio
@@ -201,6 +131,36 @@ if hasattr(sys, '_MEIPASS'):  # 如果是打包后的EXE
             user32.ShowWindow(hWnd, SW_HIDE)
     except:
         pass
+
+# [FIX] 修复打包环境中的 certifi SSL 证书路径
+if getattr(sys, 'frozen', False):
+    try:
+        import certifi
+        from pathlib import Path
+        
+        # 获取 certifi 声称的证书路径
+        cert_path = certifi.where()
+        
+        # 检查文件是否存在
+        if not os.path.exists(cert_path):
+            print(f"[WARN] certifi 证书文件不存在: {cert_path}")
+            
+            # 尝试从 _MEIPASS 中找到证书
+            if hasattr(sys, '_MEIPASS'):
+                meipass_cert = Path(sys._MEIPASS) / 'certifi' / 'cacert.pem'
+                if meipass_cert.exists():
+                    print(f"[FIX] 使用 _MEIPASS 中的证书: {meipass_cert}")
+                    # 修改 certifi 的返回值
+                    certifi.where = lambda: str(meipass_cert)
+                else:
+                    print(f"[WARN] _MEIPASS 中也没有证书: {meipass_cert}")
+                    # 尝试使用系统证书
+                    import ssl
+                    print(f"[FIX] 使用系统默认 SSL 上下文")
+        else:
+            print(f"[OK] certifi 证书文件存在: {cert_path}")
+    except Exception as e:
+        print(f"[WARN] certifi 路径修复失败: {e}")
 
 #当前软件开发项目，用于交易使用，故本项目文件夹中内所有文件均为交付信息。 串码：42068654891  该项目编码：42068654891 该项目在任何地方解释权归 42068654891 所有。
 
@@ -6746,9 +6706,27 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
         try:
             import torch
             
+            # [FIX] 打包环境特殊处理
+            is_frozen = getattr(sys, 'frozen', False)
+            if is_frozen:
+                print("[CUDA] 检测打包环境中的CUDA...")
+            
             # 检查基本CUDA支持
             if not torch.cuda.is_available():
-                return False, "[ERROR] PyTorch CUDA不可用", self.check_nvidia_gpu()
+                # [FIX] 在打包环境中，可能需要重新初始化
+                if is_frozen:
+                    try:
+                        print("[CUDA] 尝试重新初始化CUDA上下文...")
+                        torch.cuda.init()
+                        if torch.cuda.is_available():
+                            print("[CUDA] CUDA重新初始化成功")
+                        else:
+                            return False, "[ERROR] PyTorch CUDA不可用", self.check_nvidia_gpu()
+                    except Exception as e:
+                        print(f"[CUDA] CUDA重新初始化失败: {e}")
+                        return False, "[ERROR] PyTorch CUDA不可用", self.check_nvidia_gpu()
+                else:
+                    return False, "[ERROR] PyTorch CUDA不可用", self.check_nvidia_gpu()
             
             # 检查CUDA设备数量 - 这是关键修复点
             device_count = torch.cuda.device_count()
@@ -6797,6 +6775,9 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
             status_text += f"[HOT] 检测到 {device_count} 个GPU设备，总内存: {total_memory}GB\n"
             status_text += "\n".join([f"   • {info}" for info in gpu_info])
             status_text += f"\n[TIP] 启用CUDA可显著提升Whisper识别速度"
+            
+            if is_frozen:
+                print(f"[CUDA] 打包环境检测成功: {device_count} 个GPU")
             
             return True, status_text, False  # CUDA可用，不需要安装
             
@@ -12338,39 +12319,9 @@ Mimi定制版检测到您的系统支持CUDA，但缺少cuBLAS库，这会导致
                 if edge_ok:
                     self.log(f"[OK] Edge TTS 当前版本可用")
                 else:
-                    self.log("[WARN] Edge TTS 服务不可用，启动自动修复...")
-                    
-                    # 使用新的带 GUI 的自动修复系统
-                    try:
-                        from videotrans.util.update_progress_dialog import show_update_progress_dialog
-                        
-                        self.log("[AUTO_FIX] 显示自动修复进度对话框...")
-                        fix_success, fix_message = show_update_progress_dialog()
-                        
-                        if fix_success:
-                            self.log(f"[OK] Edge TTS 自动修复成功: {fix_message}")
-                            self.log("[INFO] 请重新启动程序以应用更新")
-                            warnings.append("Edge TTS 已修复，请重启程序")
-                        else:
-                            self.log(f"[WARN] Edge TTS 自动修复失败: {fix_message}")
-                            warnings.append(f"Edge TTS 修复失败: {fix_message}")
-                    
-                    except ImportError:
-                        # 降级到命令行模式
-                        self.log("[AUTO_FIX] GUI 不可用，使用命令行模式...")
-                        try:
-                            from videotrans.util.auto_dependency_updater import auto_fix_dependencies
-                            fix_success, fix_message = auto_fix_dependencies()
-                            
-                            if fix_success:
-                                self.log(f"[OK] Edge TTS 自动修复成功: {fix_message}")
-                                warnings.append("Edge TTS 已修复，请重启程序")
-                            else:
-                                self.log(f"[WARN] Edge TTS 自动修复失败: {fix_message}")
-                                warnings.append(f"Edge TTS: {fix_message}")
-                        except Exception as e:
-                            self.log(f"[ERROR] 自动修复失败: {e}")
-                            warnings.append("Edge TTS 不可用，请手动修复")
+                    self.log("[WARN] Edge TTS 服务不可用")
+                    self.log("[INFO] 建议：切换到其他 TTS 服务或联系管理员")
+                    warnings.append("Edge TTS 不可用，建议切换到其他 TTS 服务")
             
             except Exception as e:
                 self.log(f"[WARN] Edge TTS 检查跳过: {e}")
