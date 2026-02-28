@@ -74,6 +74,8 @@ echo.
 cd /d "%~dp0"
 
 :: 启动主程序
+echo [启动] 运行主程序...
+echo.
 "%PYTHON_EXE%" "sp.py"
 
 if !errorlevel! neq 0 (

@@ -80,10 +80,10 @@ echo.
 cd /d "%~dp0"
 
 :: 运行安装脚本
-if exist "最终依赖安装器.py" (
-    echo [运行] 最终依赖安装器.py
+if exist "install.py" (
+    echo [运行] install.py
     echo.
-    "%PYTHON_EXE%" "最终依赖安装器.py"
+    "%PYTHON_EXE%" "install.py"
 ) else if exist "requirements.txt" (
     echo [运行] pip install -r requirements.txt
     echo.

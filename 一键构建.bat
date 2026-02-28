@@ -77,8 +77,8 @@ echo [成功] 找到 Python: %PYTHON_EXE%
 echo.
 
 :: 检查构建脚本
-if not exist "完全自动构建脚本.py" (
-    echo [错误] 未找到 完全自动构建脚本.py
+if not exist "build.py" (
+    echo [错误] 未找到 build.py
     echo.
     pause
     exit /b 1
@@ -91,7 +91,7 @@ echo.
 echo [开始] 运行构建脚本...
 echo.
 cd /d "%~dp0"
-"%PYTHON_EXE%" "完全自动构建脚本.py"
+"%PYTHON_EXE%" "build.py"
 
 echo.
 echo ========================================
