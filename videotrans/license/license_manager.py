@@ -26,6 +26,7 @@ try:
     PYMYSQL_AVAILABLE = True
 except ImportError:
     PYMYSQL_AVAILABLE = False
+    DictCursor = None  # 设置为 None，避免 NameError
     print("[WARN] pymysql 未安装，卡密验证功能不可用")
 
 
@@ -41,7 +42,7 @@ class LicenseManager:
             'password': 'm18003918041-',
             'database': 'mimi',
             'charset': 'utf8mb4',
-            'cursorclass': DictCursor,
+            'cursorclass': DictCursor if PYMYSQL_AVAILABLE else None,
             'connect_timeout': 10,
             'read_timeout': 30,
             'write_timeout': 30

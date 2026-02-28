@@ -116,9 +116,10 @@ def install_dependencies():
     install_package("torchaudio>=2.0.0,<3.0.0", "TorchAudio")
     install_package("torchvision>=0.15.0,<1.0.0", "TorchVision")
     
-    # 第3步：安装 GUI 框架
-    print("\n[步骤 3/6] 安装 GUI 框架...")
+    # 第3步：安装 GUI 框架和数据库
+    print("\n[步骤 3/6] 安装 GUI 框架和数据库...")
     install_package("PySide6>=6.6.0,<7.0.0", "PySide6")
+    install_package("pymysql>=1.1.0", "PyMySQL")
     
     # 第4步：安装 TTS 和语音识别
     print("\n[步骤 4/6] 安装 TTS 和语音识别...")
