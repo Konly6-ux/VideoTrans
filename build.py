@@ -482,7 +482,7 @@ def build_main_program():
     if certifi_data_path:
         pyinstaller_cmd.append(certifi_data_path)
     
-    pyinstaller_cmd.extend [
+    pyinstaller_cmd.extend([
         # "--hidden-import=PyQt5",  # 注释掉PyQt5，避免与PySide6冲突
         "--hidden-import=pyexpat",  # XML解析器（pkg_resources需要）
         "--hidden-import=xml.etree.ElementTree",  # XML支持
@@ -593,7 +593,7 @@ def build_main_program():
         "--workpath=build",  # 工作目录
         "--specpath=build",  # spec文件目录
         str(main_entry)  # 主程序入口文件路径
-    ]
+    ])
     
     print("🔨 执行主程序打包...")
     print(f"📁 工作目录: {current_dir}")
