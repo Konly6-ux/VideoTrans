@@ -70,8 +70,11 @@ exit /b 1
 echo [成功] 找到 Python: %PYTHON_EXE%
 echo.
 
+:: 切换到脚本所在目录
+cd /d "%~dp0"
+
 :: 启动主程序
-"%PYTHON_EXE%" sp.py
+"%PYTHON_EXE%" "sp.py"
 
 if !errorlevel! neq 0 (
     echo.

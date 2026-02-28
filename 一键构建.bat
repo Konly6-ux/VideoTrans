@@ -84,10 +84,14 @@ if not exist "完全自动构建脚本.py" (
     exit /b 1
 )
 
+echo [成功] 找到构建脚本
+echo.
+
 :: 运行构建脚本
 echo [开始] 运行构建脚本...
 echo.
-"%PYTHON_EXE%" 完全自动构建脚本.py
+cd /d "%~dp0"
+"%PYTHON_EXE%" "完全自动构建脚本.py"
 
 echo.
 echo ========================================

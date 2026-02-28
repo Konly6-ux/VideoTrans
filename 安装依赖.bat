@@ -76,15 +76,18 @@ echo [成功] 找到 Python: %PYTHON_EXE%
 "%PYTHON_EXE%" --version
 echo.
 
+:: 切换到脚本所在目录
+cd /d "%~dp0"
+
 :: 运行安装脚本
 if exist "最终依赖安装器.py" (
     echo [运行] 最终依赖安装器.py
     echo.
-    "%PYTHON_EXE%" 最终依赖安装器.py
+    "%PYTHON_EXE%" "最终依赖安装器.py"
 ) else if exist "requirements.txt" (
     echo [运行] pip install -r requirements.txt
     echo.
-    "%PYTHON_EXE%" -m pip install -r requirements.txt
+    "%PYTHON_EXE%" -m pip install -r "requirements.txt"
     echo.
     echo ========================================
     echo    安装完成
