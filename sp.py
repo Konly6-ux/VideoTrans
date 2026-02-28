@@ -150,17 +150,35 @@ if getattr(sys, 'frozen', False):
                 meipass_cert = Path(sys._MEIPASS) / 'certifi' / 'cacert.pem'
                 if meipass_cert.exists():
                     print(f"[FIX] 使用 _MEIPASS 中的证书: {meipass_cert}")
+                    print(f"[FIX] 证书文件大小: {meipass_cert.stat().st_size} bytes")
                     # 修改 certifi 的返回值
                     certifi.where = lambda: str(meipass_cert)
+                    # 验证修复是否生效
+                    print(f"[FIX] 验证: certifi.where() = {certifi.where()}")
                 else:
                     print(f"[WARN] _MEIPASS 中也没有证书: {meipass_cert}")
+                    # 列出_MEIPASS目录内容以便调试
+                    if Path(sys._MEIPASS).exists():
+                        print(f"[DEBUG] _MEIPASS 目录内容:")
+                        for item in Path(sys._MEIPASS).iterdir():
+                            if item.is_dir():
+                                print(f"[DEBUG]   📁 {item.name}/")
+                                # 如果是certifi目录，列出其内容
+                                if item.name == 'certifi':
+                                    for subitem in item.iterdir():
+                                        print(f"[DEBUG]     📄 {subitem.name}")
+                            else:
+                                print(f"[DEBUG]   📄 {item.name}")
                     # 尝试使用系统证书
                     import ssl
                     print(f"[FIX] 使用系统默认 SSL 上下文")
         else:
             print(f"[OK] certifi 证书文件存在: {cert_path}")
+            print(f"[OK] 证书文件大小: {os.path.getsize(cert_path)} bytes")
     except Exception as e:
         print(f"[WARN] certifi 路径修复失败: {e}")
+        import traceback
+        traceback.print_exc()
 
 #当前软件开发项目，用于交易使用，故本项目文件夹中内所有文件均为交付信息。 串码：42068654891  该项目编码：42068654891 该项目在任何地方解释权归 42068654891 所有。
 

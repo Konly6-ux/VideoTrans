@@ -295,18 +295,9 @@ class EdgeTTS(BaseTTS):
                         delay = self.base_delay * (2 ** (attempt - 2)) + random.uniform(0.0, 0.3)
                         await asyncio.sleep(delay)
                     
-                    # [FIX] 配置 SSL 上下文以支持打包环境
-                    import ssl
-                    try:
-                        import certifi
-                        ssl_context = ssl.create_default_context(cafile=certifi.where())
-                    except Exception:
-                        ssl_context = ssl.create_default_context()
-                    
-                    ssl_context.check_hostname = True
-                    ssl_context.verify_mode = ssl.CERT_REQUIRED
-                    
-                    connector = aiohttp.TCPConnector(ssl=ssl_context, limit=10)
+                    # [FIX] 确保使用正确的SSL证书路径（打包环境）
+                    # sp.py已经修复了certifi.where()的返回值
+                    # 这里只需要正常调用即可
                     
                     communicate = Communicate(
                         task_data['text'],
@@ -315,6 +306,7 @@ class EdgeTTS(BaseTTS):
                         volume=actual_volume,
                         proxy=None,
                         pitch=actual_pitch)
+                    
                     # 保存前确保父目录存在（批量模式下每任务独立子目录）
                     Path(task_data['filename']).parent.mkdir(parents=True, exist_ok=True)
                     await communicate.save(task_data['filename'])
