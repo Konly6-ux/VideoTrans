@@ -90,10 +90,10 @@ def install_dependencies():
     print("=" * 60)
     print()
     
-    # 检查 requirements_exact.txt 是否存在
-    requirements_file = Path("requirements_exact.txt")
+    # 检查 requirements.txt 是否存在
+    requirements_file = Path("requirements.txt")
     if not requirements_file.exists():
-        print("❌ 未找到 requirements_exact.txt 文件")
+        print("❌ 未找到 requirements.txt 文件")
         print("   请确保该文件与此脚本在同一目录")
         return False
     

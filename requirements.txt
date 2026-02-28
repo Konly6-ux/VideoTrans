@@ -1,72 +1,98 @@
-# VideoTrans 项目依赖库清单
-# 使用命令安装: pip install -r requirements.txt
+# VideoTrans 通用依赖列表
+# 此文件可在任何 Python 环境中安装
+# 生成时间: 2026-02-28 15:59:19.931672
 
-# GUI框架
-PySide6>=6.5.0
-
-# 深度学习框架 - GPU版本
-# 注意：这些包需要从PyTorch官方源安装GPU版本
-# 安装命令：pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
-torch>=2.1.0+cu121
-torchvision>=0.16.0+cu121
-torchaudio>=2.1.0+cu121
-
-# 语音识别
-openai-whisper>=20231117
-faster-whisper>=0.10.0
-
-# 音频处理
-pydub>=0.25.1
-soundfile>=0.12.1
-librosa>=0.10.0
-
-# 视频处理
-opencv-python>=4.8.0
-moviepy>=1.0.3
-
-# 图像处理
-Pillow>=10.0.0
-
-# 数据处理
-numpy>=1.24.0
-pandas>=2.0.0
-
-# 网络请求
-requests>=2.31.0
-urllib3>=2.0.0
-aiohttp>=3.8.0
-
-# 语音合成
-# Edge TTS 版本说明：
-# - 7.2.7: 最新稳定版本（2026-01-21 测试通过）
-# - 6.1.19: 旧版本（2026-01-21 开始失效，返回 403）
-# 如果遇到 Edge TTS 403 错误，请运行: pip install edge-tts==7.2.7 --upgrade
+aiohappyeyeballs==2.6.1
+aiohttp==3.13.3
+aiosignal==1.4.0
+annotated-types==0.7.0
+anyio==3.7.1
+attrs==25.4.0
+audioread==3.1.0
+av==16.0.1
+certifi==2026.1.4
+cffi==2.0.0
+charset-normalizer==3.4.4
+click==8.1.8
+colorama==0.4.6
+coloredlogs==15.0.1
+ctranslate2==4.6.2
+decorator==5.2.1
+distro==1.9.0
 edge-tts==7.2.7
-gtts>=2.4.0
-
-# 翻译服务
-googletrans==4.0.0rc1
-
-# 文本处理
-chardet>=5.2.0
-
-# 配置文件
-PyYAML>=6.0
-configparser>=6.0.0
-
-# 加密安全
-cryptography>=41.0.0
-
-# 工具库
-tqdm>=4.66.0
-loguru>=0.7.0
-psutil>=5.9.0
-packaging>=23.0
-setuptools>=68.0.0
-wheel>=0.41.0
-
-# 可选依赖 (根据需要安装)
-# funasr  # 中文语音识别
-# transformers>=4.30.0  # Transformer模型
-# accelerate>=0.20.0  # 模型加速
-# sentencepiece>=0.1.99  # 文本分词
+faster-whisper==1.2.1
+filelock==3.20.0
+flatbuffers==25.9.23
+frozenlist==1.8.0
+fsspec==2025.12.0
+gTTS==2.5.4
+h11==0.16.0
+httpcore==1.0.9
+httpx==0.28.1
+huggingface-hub==0.36.0
+humanfriendly==10.0
+idna==3.11
+Jinja2==3.1.3
+joblib==1.5.2
+lazy_loader==0.4
+librosa==0.10.1
+llvmlite==0.46.0
+MarkupSafe==2.1.5
+mpmath==1.3.0
+msgpack==1.1.2
+multidict==6.7.1
+networkx==3.5
+numba==0.63.0
+numpy==1.26.4
+onnxruntime==1.23.2
+openai==1.3.7
+opencv-python==4.12.0.88
+packaging==25.0
+pefile==2024.8.26
+pillow==11.3.0
+platformdirs==4.5.1
+plyer==2.1.0
+pooch==1.8.2
+propcache==0.4.1
+protobuf==6.33.2
+psutil==5.9.6
+pycparser==2.23
+pydantic==2.12.5
+pydantic_core==2.41.5
+pydub==0.25.1
+PyMySQL==1.1.0
+PyQt5==5.15.10
+PyQt5-Qt5==5.15.2
+PyQt5_sip==12.17.2
+pyreadline3==3.5.4
+PySide6==6.6.1
+PySide6-Addons==6.6.1
+PySide6-Essentials==6.6.1
+pywin32-ctypes==0.2.3
+PyYAML==6.0.3
+regex==2025.11.3
+requests==2.32.5
+safetensors==0.7.0
+scikit-learn==1.7.2
+scipy==1.11.4
+shiboken6==6.6.1
+six==1.17.0
+sniffio==1.3.1
+soundfile==0.12.1
+soxr==1.0.0
+sympy==1.14.0
+tabulate==0.9.0
+threadpoolctl==3.6.0
+tokenizers==0.15.0
+torch==2.1.0
+torchaudio==2.1.0
+torchvision==0.16.0
+tqdm==4.67.1
+transformers==4.35.2
+typing-inspection==0.4.2
+typing_extensions==4.15.0
+urllib3==2.6.1
+websockets==15.0.1
+whisper==1.1.10
+yarl==1.22.0
+zhconv==1.4.3
