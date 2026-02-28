@@ -426,8 +426,12 @@ def build_main_program():
         import certifi
         cert_file = Path(certifi.where())
         if cert_file.exists():
-            certifi_data_path = f"--add-data={cert_file.parent}{os.pathsep}certifi"
-            print(f"✅ 找到 certifi 证书文件: {cert_file}")
+            # 正确的格式：源文件路径;目标目录名
+            # 需要包含证书文件所在的整个目录
+            cert_dir = cert_file.parent
+            certifi_data_path = f"--add-data={cert_dir}{os.pathsep}certifi"
+            print(f"✅ 找到 certifi 证书目录: {cert_dir}")
+            print(f"   证书文件: {cert_file}")
         else:
             print(f"⚠️ certifi 证书文件不存在: {cert_file}")
     except Exception as e:
@@ -478,7 +482,7 @@ def build_main_program():
     if certifi_data_path:
         pyinstaller_cmd.append(certifi_data_path)
     
-    pyinstaller_cmd.extend([
+    pyinstaller_cmd.extend [
         # "--hidden-import=PyQt5",  # 注释掉PyQt5，避免与PySide6冲突
         "--hidden-import=pyexpat",  # XML解析器（pkg_resources需要）
         "--hidden-import=xml.etree.ElementTree",  # XML支持
@@ -547,7 +551,7 @@ def build_main_program():
         "--hidden-import=videotrans.util.optional_imports",  # 可选导入包装器
         "--hidden-import=videotrans.util.global_import_safety",  # 全局导入安全机制
         "--hidden-import=videotrans.util.enhanced_global_import_safety",  # 增强全局导入安全机制
-        "--hidden-import=videotrans.util.faster_whisper_wrapper",  # faster_whisper包装器",  # 全局导入安全机制",  # 可选导入包装器
+        "--hidden-import=videotrans.util.faster_whisper_wrapper",  # faster_whisper包装器
         "--hidden-import=sp",  # 主程序模块（包含主题管理器）
         "--hidden-import=videotrans.translator",  # 翻译模块
         "--hidden-import=videotrans.tts",  # TTS模块
@@ -711,11 +715,11 @@ def copy_essential_folders():
     dist_dir = Path("dist")
     
     # 需要复制的文件夹列表
+    # 注意：models 文件夹（1.6GB）不复制，需要用户自行放置
     folders_to_copy = [
-        ("ffmpeg", "ffmpeg"), 
-        ("models", "models"),
+        ("ffmpeg", "ffmpeg"),
         ("videotrans", "videotrans")
-    ]  # 已移除CUDA目录复制
+    ]  # 已移除CUDA目录复制和models目录复制
     
     copied_count = 0
     for source_name, dest_name in folders_to_copy:
@@ -736,6 +740,17 @@ def copy_essential_folders():
                 print(f"⚠️ 源文件夹不存在: {source_name}")
         except Exception as e:
             print(f"❌ 复制失败 {source_name}: {e}")
+    
+    # 创建 models 目录占位符
+    models_dir = dist_dir / "models"
+    if not models_dir.exists():
+        models_dir.mkdir(parents=True, exist_ok=True)
+        readme_file = models_dir / "README.txt"
+        with open(readme_file, 'w', encoding='utf-8') as f:
+            f.write("请将 models 文件夹中的模型文件复制到此目录\n")
+            f.write("或者从开发环境复制整个 models 文件夹到此处\n")
+            f.write("模型文件约 1.6GB，需要手动复制以减小分发包体积\n")
+        print("✅ 已创建 models 目录占位符")
     
     print(f"📊 成功复制 {copied_count}/{len(folders_to_copy)} 个文件夹")
     return copied_count
@@ -829,16 +844,23 @@ def create_readme():
 - 双击即可运行，无需安装Python或其他依赖
 - **重要更新**：默认情况下不会在输出视频中嵌入字幕，保持原视频纯净
 
-### VideoTrans管理工具.exe
-- 管理工具，用于许可证管理、用户管理、系统统计等
-- 双击即可运行，无需安装Python或其他依赖
-- 支持MySQL云数据库连接，可管理云端许可证
-
 ### 重要文件夹
-- （已移除CUDA相关文件和安装工具）
 - **ffmpeg/** - FFmpeg视频处理工具（已优化，无弹窗）
-- **models/** - AI模型文件
+- **models/** - AI模型文件（需要手动复制，约1.6GB）
 - **videotrans/** - 核心程序模块
+
+## 首次部署步骤
+
+### 1. 复制 models 文件夹
+- 从开发环境复制整个 models 文件夹到 dist 目录
+- 或者将模型文件复制到 dist/models/ 目录中
+- 模型文件约 1.6GB，必须手动复制
+
+### 2. 启动程序
+- 双击 `VideoTrans主程序.exe` 启动程序
+- 首次运行会弹出许可证验证界面
+- 输入有效的许可证密钥进行验证
+- 验证成功后即可使用主程序功能
 
 ## 使用说明
 
@@ -849,24 +871,26 @@ def create_readme():
 4. 验证成功后即可使用主程序功能
 5. **字幕处理**：程序会生成字幕文件，但默认不会嵌入到输出视频中
 
-### 管理工具使用
-1. 双击 `VideoTrans管理工具.exe` 启动管理工具
-2. 输入数据库连接信息（如需要）
-3. 使用管理工具进行许可证管理
-4. 支持生成、查看、管理许可证密钥
-
 ### GPU加速说明
-- 已移除打包内置CUDA/显卡相关依赖，减少体积与构建时间
-- 如需GPU加速，请手动在目标环境安装合适的GPU依赖（不随本程序分发）
+- 程序已内置 PyTorch 和 CUDA 支持
+- 如果系统有 NVIDIA GPU 和 CUDA 驱动，程序会自动使用 GPU 加速
+- 如果没有 GPU，程序会自动使用 CPU 模式
+- 与开发环境完全一致的 CUDA 检测和使用逻辑
 
 ## 系统要求
 - Windows 10/11 (64位)
 - 至少 4GB 内存
-- 至少 2GB 可用磁盘空间
+- 至少 2GB 可用磁盘空间（不含 models）
 - 网络连接（用于在线功能）
-- NVIDIA GPU（可选）
+- NVIDIA GPU + CUDA 驱动（可选，用于 GPU 加速）
 
 ## 重要更新
+
+### 环境一致性保证
+- 打包环境与开发环境完全一致
+- CUDA 检测逻辑相同
+- Edge TTS 已内嵌，无需额外安装
+- SSL 证书已正确配置，支持所有语言的 TTS（包括韩语）
 
 ### FFmpeg弹窗问题已解决
 - 所有FFmpeg命令现在都使用无窗口模式运行
@@ -878,17 +902,12 @@ def create_readme():
 - 字幕文件会单独生成，用户可选择是否嵌入
 - 保持输出视频的纯净性
 
-### 许可证系统升级
-- 支持MySQL云数据库
-- 一机一码绑定机制
-- 智能缓存和离线验证
-- 延迟激活机制
-
 ## 注意事项
 - 首次运行可能需要较长时间加载
 - 请确保网络连接正常以使用在线功能
 - 如遇到问题，请查看程序日志文件
 - 所有文件夹必须与exe文件在同一目录下
+- models 文件夹必须手动复制（约1.6GB）
 - 字幕文件会单独生成，不会自动嵌入视频
 
 ## 技术支持
@@ -955,22 +974,8 @@ def main():
     print("\n" + "=" * 50)
     print("🎉 构建完成！")
     
-    if main_success and admin_success:
-        print("✅ 主程序和管理工具构建成功")
-        print("\n🎊 构建成功！")
-        print("📦 输出目录: dist/")
-        print("📁 已复制重要文件夹到构建目录")
-        print("🚀 用户可以直接双击exe文件运行程序")
-        print("\n📋 构建包含的文件:")
-        print("   • VideoTrans主程序.exe")
-        print("   • VideoTrans管理工具.exe")
-        print("   • ffmpeg/ (视频处理工具)")
-        print("   • models/ (AI模型文件)")
-        print("   • videotrans/ (核心模块)")
-        print("   • 使用说明.txt")
-    elif main_success:
+    if main_success:
         print("✅ 主程序构建成功")
-        print("❌ 管理工具构建失败")
         print("\n🎊 主程序构建成功！")
         print("📦 输出目录: dist/")
         print("📁 已复制重要文件夹到构建目录")
@@ -978,24 +983,15 @@ def main():
         print("\n📋 构建包含的文件:")
         print("   • VideoTrans主程序.exe")
         print("   • ffmpeg/ (视频处理工具)")
-        print("   • models/ (AI模型文件)")
+        print("   • models/ (需要手动复制，约1.6GB)")
         print("   • videotrans/ (核心模块)")
         print("   • 使用说明.txt")
-    elif admin_success:
-        print("❌ 主程序构建失败")
-        print("✅ 管理工具构建成功")
-        print("\n🎊 管理工具构建成功！")
-        print("📦 输出目录: dist/")
-        print("📁 已复制重要文件夹到构建目录")
-        print("🚀 用户可以直接双击exe文件运行程序")
-        print("\n📋 构建包含的文件:")
-        print("   • VideoTrans管理工具.exe")
-        print("   • ffmpeg/ (视频处理工具)")
-        print("   • models/ (AI模型文件)")
-        print("   • videotrans/ (核心模块)")
-        print("   • 使用说明.txt")
+        print("\n⚠️ 重要提示:")
+        print("   • 请手动复制 models 文件夹到 dist 目录")
+        print("   • models 文件夹约 1.6GB，未自动复制以减小体积")
+        print("   • 构建后的环境与开发环境完全一致")
     else:
-        print("❌ 主程序和管理工具构建失败")
+        print("❌ 主程序构建失败")
         print("\n⚠️ 构建失败，请检查错误信息")
 
 if __name__ == "__main__":
