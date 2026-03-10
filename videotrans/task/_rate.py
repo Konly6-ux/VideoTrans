@@ -3314,11 +3314,12 @@ class PreciseSpeedRate:
             
             config.logger.info(f"[EXTEND] 延长比例计算: {extend_ratio:.3f}x")
             
-            # [PERFORMANCE] 使用GPU加速延长视频
+            # [PERFORMANCE] 使用GPU加速延长视频，但有CPU回退方案
             cuda_available = self._check_cuda_availability()
             
+            # 第一次尝试：GPU模式
             if cuda_available:
-                # GPU加速模式
+                config.logger.info(f"[EXTEND] 尝试使用GPU加速延长视频")
                 cmd = [
                     config.FFMPEG_BIN, '-y',
                     '-hwaccel', 'cuda',
@@ -3334,8 +3335,17 @@ class PreciseSpeedRate:
                     '-an',
                     output_video
                 ]
-            else:
-                # CPU回退模式
+                
+                result = run_ffmpeg_command(cmd)
+                
+                # GPU失败时自动回退到CPU
+                if result.returncode != 0:
+                    config.logger.warning(f"[WARN] GPU延长失败，自动回退到CPU模式")
+                    cuda_available = False
+            
+            # 第二次尝试或直接使用CPU模式
+            if not cuda_available:
+                config.logger.info(f"[EXTEND] 使用CPU模式延长视频")
                 cmd = [
                     config.FFMPEG_BIN, '-y',
                     '-i', input_video,
@@ -3346,30 +3356,48 @@ class PreciseSpeedRate:
                     '-an',
                     output_video
                 ]
+                
+                result = run_ffmpeg_command(cmd)
             
-            result = run_ffmpeg_command(cmd)
-            if result.returncode == 0 and Path(output_video).exists():
-                # 验证延长结果
-                extended_duration = self._get_video_duration_ms_from_file(output_video) / 1000.0
-                actual_extend = extended_duration - original_duration
-                
-                # 验证延长结果是否合理 - 允许100ms误差
-                if abs(actual_extend - extend_duration_sec) > 0.1:
-                    config.logger.warning(f"[WARN] 延长时长不匹配: 期望{extend_duration_sec:.2f}s, 实际{actual_extend:.2f}s")
-                
-                # 最终验证：确保视频时长与目标时长一致
-                if abs(extended_duration - target_duration) > 0.1:
-                    config.logger.error(f"[ERROR] 最终时长验证失败: 期望{target_duration:.2f}s, 实际{extended_duration:.2f}s")
-                    return False
-                
-                config.logger.info(f"[OK] 视频延长验证通过: {extended_duration:.2f}s")
-                return True
-            else:
-                config.logger.error(f"[ERROR] 视频延长失败")
+            # [FIX] 添加详细的错误日志
+            if result.returncode != 0:
+                config.logger.error(f"[ERROR] FFmpeg视频延长命令失败")
+                config.logger.error(f"[ERROR] 返回码: {result.returncode}")
+                if hasattr(result, 'stderr') and result.stderr:
+                    # 只记录关键错误信息，避免日志过长
+                    stderr_lines = result.stderr.split('\n')
+                    error_lines = [line for line in stderr_lines if 'error' in line.lower() or 'failed' in line.lower()]
+                    if error_lines:
+                        config.logger.error(f"[ERROR] 错误信息: {error_lines[-1]}")
+                    else:
+                        # 如果没有明确的错误行，记录最后几行
+                        last_lines = [l for l in stderr_lines[-5:] if l.strip()]
+                        if last_lines:
+                            config.logger.error(f"[ERROR] 输出: {last_lines}")
                 return False
+            
+            if not Path(output_video).exists():
+                config.logger.error(f"[ERROR] 输出文件不存在: {output_video}")
+                return False
+            
+            # 验证延长结果
+            extended_duration = self._get_video_duration_ms_from_file(output_video) / 1000.0
+            actual_extend = extended_duration - original_duration
+            
+            # 验证延长结果是否合理 - 允许100ms误差
+            if abs(actual_extend - extend_duration_sec) > 0.1:
+                config.logger.warning(f"[WARN] 延长时长不匹配: 期望{extend_duration_sec:.2f}s, 实际{actual_extend:.2f}s")
+            
+            # 最终验证：确保视频时长与目标时长一致
+            if abs(extended_duration - target_duration) > 0.1:
+                config.logger.error(f"[ERROR] 最终时长验证失败: 期望{target_duration:.2f}s, 实际{extended_duration:.2f}s")
+                return False
+            
+            config.logger.info(f"[OK] 视频延长验证通过: {extended_duration:.2f}s")
+            return True
                 
         except Exception as e:
-            config.logger.error(f"[ERROR] 合并视频片段失败: {str(e)}")
+            config.logger.error(f"[ERROR] 视频延长异常: {str(e)}")
             return False
 
     def _adjust_last_segment_if_needed(self, video_segments: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -3527,89 +3555,6 @@ class PreciseSpeedRate:
                 
         except Exception as e:
             config.logger.error(f"[ERROR] 合并音频和视频失败: {str(e)}")
-            return False
-
-    def _extend_video_by_duration(self, input_video: str, output_video: str, extend_duration_sec: float) -> bool:
-        """智能延长视频时长 - 只延长最后一段画面，使其变慢以匹配音频长度"""
-        try:
-            if not Path(input_video).exists():
-                config.logger.error(f"输入视频文件不存在: {input_video}")
-                return False
-            
-            # 获取原视频时长
-            original_duration = self._get_video_duration_ms_from_file(input_video) / 1000.0
-            target_duration = original_duration + extend_duration_sec
-            
-            # 删除耗时的延长计算日志
-            config.logger.info(f"   原视频时长: {original_duration:.2f}s")
-            config.logger.info(f"   需要延长: {extend_duration_sec:.2f}s")
-            config.logger.info(f"   目标总时长: {target_duration:.2f}s")
-            
-            # [FIX] 关键修复：使用setpts滤镜延长最后一段画面
-            # 计算延长比例：如果原视频是5秒，需要延长到8秒，那么最后一段需要变慢3倍
-            # 这样最后一段的1秒就会变成3秒，总时长变成8秒
-            extend_ratio = target_duration / original_duration
-            
-            config.logger.info(f"[EXTEND] 延长比例计算: {extend_ratio:.3f}x")
-            
-            # [PERFORMANCE] 使用GPU加速延长视频
-            cuda_available = self._check_cuda_availability()
-            
-            if cuda_available:
-                # GPU加速模式
-                cmd = [
-                    config.FFMPEG_BIN, '-y',
-                    '-hwaccel', 'cuda',
-                    '-hwaccel_output_format', 'cuda',
-                    '-i', input_video,
-                    '-filter:v', f'setpts={extend_ratio}*PTS',
-                    '-c:v', 'h264_nvenc',
-                    '-preset', 'p1',
-                    '-tune', 'hq',
-                    '-rc', 'vbr',
-                    '-cq', '28',
-                    '-b:v', '5M',
-                    '-an',
-                    output_video
-                ]
-                config.logger.debug("[GPU] 使用GPU加速延长视频")
-            else:
-                # CPU回退模式
-                cmd = [
-                    config.FFMPEG_BIN, '-y',
-                    '-i', input_video,
-                    '-filter:v', f'setpts={extend_ratio}*PTS',
-                    '-c:v', 'libx264',
-                    '-preset', 'ultrafast',
-                    '-crf', '28',
-                    '-an',
-                    output_video
-                ]
-                config.logger.debug("[CPU] 使用CPU模式延长视频")
-            
-            result = run_ffmpeg_command(cmd)
-            if result.returncode == 0 and Path(output_video).exists():
-                # 验证延长结果
-                extended_duration = self._get_video_duration_ms_from_file(output_video) / 1000.0
-                actual_extend = extended_duration - original_duration
-                
-                # 验证延长结果是否合理 - 允许100ms误差
-                if abs(actual_extend - extend_duration_sec) > 0.1:
-                    config.logger.warning(f"[WARN] 延长时长不匹配: 期望{extend_duration_sec:.2f}s, 实际{actual_extend:.2f}s")
-                
-                # 最终验证：确保视频时长与目标时长一致
-                if abs(extended_duration - target_duration) > 0.1:
-                    config.logger.error(f"[ERROR] 最终时长验证失败: 期望{target_duration:.2f}s, 实际{extended_duration:.2f}s")
-                    return False
-                
-                config.logger.info(f"[OK] 视频延长验证通过: {extended_duration:.2f}s")
-                return True
-            else:
-                config.logger.error(f"[ERROR] 视频延长失败")
-                return False
-                
-        except Exception as e:
-            config.logger.error(f"[ERROR] 延长视频失败: {str(e)}")
             return False
 
     def _truncate_video_to_duration(self, input_video: str, output_video: str, target_duration_sec: float) -> bool:
